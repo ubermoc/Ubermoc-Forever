@@ -194,6 +194,8 @@ end
 function FP.pinsName() return cfg().on and "On" or "Off" end
 function FP.togglePins() local c = cfg(); c.on = not c.on; FP.refreshPins(); return c.on end
 function FP.hide(id) cfg().hidden[id] = true; FP.refreshPins() end
+FP.cfg = cfg
+function FP.hiddenCount() local n = 0; for _ in pairs(cfg().hidden) do n = n + 1 end; return n end
 function FP.unhideAll() cfg().hidden = {}; FP.refreshPins() end
 
 -- where a node is on a map being shown (x, y from 0 to 1), or nil when it is not on that map: the continent map itself, a zone inside the
@@ -236,7 +238,7 @@ function FP.goTo(n, mapID, x, y)
     if not mapID then mapID, x, y = n.map, n.x, n.y end
     C_Map.SetUserWaypoint(UiMapPoint.CreateFromCoordinates(mapID, x, y))
     if C_SuperTrack and C_SuperTrack.SetSuperTrackedUserWaypoint then C_SuperTrack.SetSuperTrackedUserWaypoint(true) end
-    UF.say("Waypoint set on " .. n.name .. ". The quest arrow points at it while no quest is selected.")
+    UF.say("Waypoint set on " .. n.name .. ". The quest arrow points at it while no quest is focused.")
     return true
 end
 

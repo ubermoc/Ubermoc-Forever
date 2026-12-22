@@ -250,6 +250,7 @@ local function lock(b, on)
     else
         if b.UnlockHighlight then b:UnlockHighlight() end
     end
+    if b.ufFocus then b.ufFocus(b, on) end      -- a line of the options window draws its own highlight (Rows.lua)
     local row = b.navRow
     if row then
         if on then row:LockHighlight() else row:UnlockHighlight() end

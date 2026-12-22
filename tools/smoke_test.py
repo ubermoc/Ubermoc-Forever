@@ -84,6 +84,7 @@ local function proxy(name)
                 local sc = rawget(s, "__scripts"); if sc and sc.OnShow then sc.OnShow(s) end
             end
         end end
+        if k == "SetShown" then return function(s, on) if on then s:Show() else s:Hide() end end end
         if k == "GetFrameLevel" then return function() return 1 end end
         if k == "GetVerticalScroll" or k == "GetVerticalScrollRange" or k == "GetTop" or k == "GetBottom" then return function() return 0 end end
         if k == "SetScript" then return function(s, ev, fn) rawset(s, "__scripts", rawget(s, "__scripts") or {}); s.__scripts[ev] = fn end end
@@ -447,6 +448,27 @@ print("Exit: choosing it again after clearing binds the stepped Start button: OK
 names = L("""function() local UF = UbermocForever; return UF.actionName("CLICK UbermocMenu:LeftButton") .. "|" .. UF.actionName("CLICK SomeAddonButton:LeftButton") end""")()
 assert str(names) == "Exit / game menu (Start)|Press: SomeAddonButton", names
 print("code-like binds get plain names: OK")
+
+# Default binds: Undo brings back what was there, and setting the defaults twice does not lose it
+r = L("""function()
+    local UF = UbermocForever
+    local d = UF.DB()
+    d.bindBackup = nil
+    local realGuid = UnitGUID
+    UnitGUID = function() return "Player-1" end
+    UF.applyDefaults("standard"); d.bindBackup = nil
+    SetBinding("PAD1", "JUMP"); SetBinding("CTRL-PAD4", nil)
+    __calls.cvars.GamePadEmulateShift = "PADPADDLE1"
+    local out = {}
+    UF.applyDefaults("standard"); out[#out + 1] = tostring(GetBindingAction("PAD1"))
+    UF.applyDefaults("standard"); out[#out + 1] = tostring(UF.canUndoDefaults())
+    UF.undoDefaults(); out[#out + 1] = tostring(GetBindingAction("PAD1")) .. tostring(__calls.cvars.GamePadEmulateShift) .. tostring(UF.canUndoDefaults())
+    local a = GetBindingAction("CTRL-PAD4"); out[#out + 1] = (a == nil or a == "") and "empty" or a
+    UnitGUID = realGuid
+    return table.concat(out, ",")
+end""")()
+assert str(r) == "ACTIONBUTTON2,true,JUMPPADPADDLE1false,empty", r
+print("Default binds: Undo brings your own back, also after setting the defaults twice: OK")
 
 # ---- a binding with no category goes under "Other"; a failure building the list is reported, not silent ----
 other = L("""function()
@@ -1582,15 +1604,16 @@ r = L("""function()
     end
     out[#out + 1] = tostring(B.padKey(1, 1)) .. "," .. tostring(B.padKey(2, 1)) .. "," .. tostring((B.padKey(3, 1)))
     GetBindingKey = nil
-    -- the Bars page
-    local page = UF.BarsPage.build(UIParent, UIParent)
-    local rows = UF.BarsPage.navRows()
-    out[#out + 1] = #rows .. "," .. #rows[1] .. "," .. #rows[3] .. "," .. #rows[4]
-    out[#out + 1] = UF.BarsPage.valueText({}, nil) .. UF.BarsPage.valueText({}, 0.5)
+    -- the Bars page: one setting per line, changed through the lines themselves
+    local page = UF.Pages.build.bars(UIParent, UIParent)
+    out[#out + 1] = #page.lines .. "," .. #page.starts
+    local before = B.cfg().size
+    page.lines[2].ufStep(1); page.lines[2].ufBack()
+    out[#out + 1] = tostring(B.cfg().size == before) .. (page.lines[2].value.__text or "?")
     UbermocForeverDB.gbar = nil
     return table.concat(out, ",")
 end""")()
-assert str(r) == "0.0,0.8,0.0,nil,PAD3,PADLSTICK,nil,8,3,2,4,Normal50%", r
+assert str(r) == "0.0,0.8,0.0,nil,PAD3,PADLSTICK,nil,15,2,true44 px", r
 print("Gamepad layout 2: forced art no mouse-over, Edit Mode suspends, bound buttons, Bars page: OK")
 # Gamepad layout: a button of bars 5 to 8 joins the row through Other binds and goes back to the game when it leaves (it stayed on every layer)
 r = L("""function()
@@ -1786,36 +1809,62 @@ r = L("""function()
     F.toggleHide("player")
     out[#out + 1] = goal("player", inCombat)                 -- hidden for good
     F.toggleHide("player"); F.reset("player")
-    F.step("target", "idle", -1)                              -- from Normal, a step down starts at 90 %
+    F.turn("target", "idle", -1)                              -- from Normal, a step down is 100 %, a step up goes round to 0 %
     out[#out + 1] = F.percentText(F.value("target", "idle"))
-    F.step("target", "idle", 1); out[#out + 1] = F.percentText(F.value("target", "idle"))   -- back to 100 %
+    F.turn("target", "idle", 1); F.turn("target", "idle", 1); out[#out + 1] = F.percentText(F.value("target", "idle"))
     F.set("target", "idle", nil)
     out[#out + 1] = tostring(F.get("target"))                -- nothing left: the element is forgotten
     out[#out + 1] = F.percentText(nil)
     out[#out + 1] = #F.STATES
     return table.concat(out, ",")
 end""")()
-assert str(r) == "n,0.31.00.1,0.3,0.0,90%,100%,nil,Normal,3", r
+assert str(r) == "n,0.31.00.1,0.3,0.0,100%,0%,nil,Normal,3", r
 print("Fading: situation priority, Normal, hide, steps: OK")
-# Fading page: builds, the first list is open, buttons change the element's values
+# Fading page: builds: presets, the picture, 12 groups (all closed), the lines of the chosen part
 r = L("""function()
     local UF = UbermocForever
     UbermocForeverDB.fade = nil
-    local page = UF.FadePage.build(UIParent, UIParent)
-    local rows0 = #UF.FadePage.navRows()
-    -- row layout: 12 headers (chat and the Bars page elements have their own pages) + the first list's 5 elements + hide + 3 states + copy/paste + apply + reset + reset all
-    return tostring(page ~= nil) .. "," .. rows0
+    local P = UF.FadePage
+    local page = P.build(UIParent, UIParent)
+    local rows, cards, boxes, lines = P.navRows(), 0, 0, 0
+    for _, row in ipairs(rows) do for _, b in ipairs(row) do
+        if b.preset then cards = cards + 1 elseif b.part then boxes = boxes + 1 elseif b.spec then lines = lines + 1 end
+    end end
+    return tostring(page ~= nil) .. "," .. cards .. "," .. boxes .. "," .. (#rows - 1 - boxes - lines) .. "," .. lines
 end""")()
-assert str(r) == "true,26", r
-print("Fading page builds with one list open: OK")
+assert str(r) == "true,4,9,12,11", r
+print("Fading page builds: presets, picture, groups and lines: OK")
+# Every page of settings builds, has a value on every line, and every line can be used without an error
 r = L("""function()
     local UF = UbermocForever
-    local page = UF.ChatPage.build(UIParent, UIParent)
-    local rows = UF.ChatPage.navRows()
-    return tostring(page ~= nil) .. "," .. #rows .. "," .. #rows[1] .. "," .. #rows[2]
+    local saved = UbermocForeverDB
+    local out = {}
+    for _, key in ipairs({ "bars", "chat", "quests", "nameplates", "comfort", "tools" }) do
+        UbermocForeverDB = { seedChecked = true }
+        local p = UF.Pages.build[key](UIParent, UIParent)
+        p.refresh()
+        for i, b in ipairs(p.lines) do
+            local sp = b.spec
+            assert(type(b.label.__text) == "string" and b.label.__text ~= "", key .. " line " .. i .. " has no name")
+            assert(type(b.value.__text) == "string" and b.value.__text ~= "", key .. " line " .. i .. " has no value")
+            if sp.kind == "toggle" then
+                local v = sp.get() and true or false
+                sp.set(); assert((sp.get() and true or false) ~= v, key .. ": " .. b.label.__text .. " did not switch")
+                sp.set(); assert((sp.get() and true or false) == v, key .. ": " .. b.label.__text .. " did not switch back")
+            elseif sp.kind == "step" and b.label.__text ~= "Part" then
+                local t = sp.text()
+                sp.step(1); local t2 = sp.text(); sp.step(-1)
+                assert(t2 ~= t, key .. ": " .. b.label.__text .. " did not change")
+                assert(sp.text() == t or t == "Custom", key .. ": " .. b.label.__text .. " did not step back: " .. t .. " / " .. sp.text())
+            end
+        end
+        out[#out + 1] = key .. #p.lines .. "/" .. #p.starts
+    end
+    UbermocForeverDB = saved
+    return table.concat(out, ",")
 end""")()
-assert str(r) == "true,8,4,5", r
-print("Chat page builds: message buttons, five parts, three situations, mouse over, hide and reset, edit box on top: OK")
+assert str(r) == "bars15/2,chat14/2,quests8/2,nameplates8/3,comfort11/3,tools8/2", r
+print("Pages: every line has a name and a value, switches and steps, and steps back to where it was: OK (%s)" % r)
 # Descriptions (Describe.lua): a title and text per button; the bottom panel follows the controller highlight, with a default
 # when nothing is highlighted or the highlighted button has none; the mouse tooltip uses the same words.
 r = L("""function()
@@ -1852,7 +1901,7 @@ r = L("""function()
 end""")()
 assert str(r) == "default|Alpha/What alpha does.|Beta now/Worked out.|survived|cleared|hidden|Mouse title+Mouse text", r
 print("Descriptions: the panel follows the highlight, defaults and raising descriptions are survived, the tooltip says the same: OK")
-# Every button reachable on the Chat, Bars, Quality of life and Fading pages has a title and a text of its own
+# Every line of every page, and every button of the Fading page, has a title and a text of its own
 r = L("""function()
     local UF = UbermocForever
     local missing, total = {}, 0
@@ -1867,15 +1916,13 @@ r = L("""function()
             end
         end
     end
-    UF.ChatPage.build(UIParent, UIParent);  check("Chat", UF.ChatPage, UF.ChatPage.navRows())
-    UF.BarsPage.build(UIParent, UIParent);  check("Bars", UF.BarsPage, UF.BarsPage.navRows())
-    UF.QolPage.build(UIParent, UIParent);   check("Qol", UF.QolPage, UF.QolPage.navRows())
+    for key, build in pairs(UF.Pages.build) do check(key, nil, build(UIParent, UIParent).navRows()) end
     UF.FadePage.build(UIParent, UIParent);  check("Fading", UF.FadePage, UF.FadePage.navRows())
     return total .. ":" .. table.concat(missing, ",")
 end""")()
 n, _, gaps = str(r).partition(":")
 assert int(n) > 40 and gaps == "", r
-print("Descriptions: every button reachable on the Chat, Bars, Quality of life and Fading pages has a title and a text (%s buttons): OK" % n)
+print("Descriptions: every line and button of the pages has a title and a text (%s): OK" % n)
 # Chat edit box on top (ChatEdit.lua): the game's anchors from the XML when Off, above the dock / the tab when On, never in combat
 r = L("""function()
     local UF = UbermocForever
@@ -1937,33 +1984,86 @@ assert str(r) == ("false|00|BOTTOMLEFT>Dock:TOPLEFT:-3:2,BOTTOMRIGHT>Dock:TOPRIG
                   "TOPLEFT>ChatFrame1:BOTTOMLEFT:-5:-2,RIGHT>ChatFrame1Scroll:RIGHT:8:0|truetrue|"
                   "falseBOTTOMLEFT>Dock:TOPLEFT:-3:2|2"), r
 print("Chat edit box on top: the game's own anchors when Off, above the dock or the tab when On, not in combat, one failure contained: OK")
-# Options window: the triggers go through the pages (settings, fading, chat)
+# Options window: the triggers go through the pages, the highlight and the words on the right go with them, left and right change a value
 r = L("""function()
     local UF = UbermocForever
     local w = UbermocForeverOptions
-    w:Hide(); w:Show()
+    UF.DB().vendor = nil
+    w.showPage(1); w:Hide(); w:Show()
     local function press(key)
         local b = _G["UbermocForeverNav_" .. key]
         b.__scripts.OnClick(b, "LeftButton", true)
         b.__scripts.OnClick(b, "LeftButton", false)
     end
-    local out = { UF.optionsPage() }
-    press("PADRTRIGGER"); out[#out + 1] = UF.optionsPage()
-    press("PADRTRIGGER"); out[#out + 1] = UF.optionsPage()
-    press("PADLTRIGGER"); out[#out + 1] = UF.optionsPage()
-    press("PADLTRIGGER"); out[#out + 1] = UF.optionsPage()
-    press("PADLTRIGGER"); out[#out + 1] = UF.optionsPage()            -- left of the first page is the last (Quality of life)
-    local q = UF.QolPage.navRows()
-    out[#out + 1] = #q .. "/" .. #q[1] .. "/" .. #q[2] .. "/" .. #q[3] .. "/" .. #q[4] .. "/" .. #q[5] .. "/" .. #q[6] .. "/" .. #q[7] .. "/" .. #q[8]   -- aim dot; fast loot; vendor; nameplates; name health; plate range; quest marks; quest arrow
-    local before = UF.Vendor.cfg().guild
-    UF.Nav.SetFocus(q[3][3]); press("PAD1")                            -- A on Guild bank first flips it
-    out[#out + 1] = tostring(UF.Vendor.cfg().guild ~= before)
-    UF.Vendor.toggleGuild()
-    press("PADRTRIGGER"); out[#out + 1] = UF.optionsPage()            -- right of the last page is the first
+    local Nav, D = UF.Nav, UF.Describe
+    local pages = UF.optionsPages()
+    local out = { UF.optionsPage() .. "of" .. #pages }
+    press("PADLTRIGGER"); out[#out + 1] = pages[UF.optionsPage()].name            -- left of the first is the last
+    press("PADRTRIGGER"); out[#out + 1] = pages[UF.optionsPage()].name            -- and back
+    for i = 1, #pages do
+        press("PADRTRIGGER")
+        local f = Nav.focus
+        assert(f and f:IsVisible() and D.of(f), "page " .. pages[UF.optionsPage()].name .. " starts with no highlight or no words")
+    end
+    w.showPage(7)                                                                  -- Comfort
+    out[#out + 1] = Nav.focus.label.__text
+    press("PADRSHOULDER"); out[#out + 1] = Nav.focus.label.__text                 -- the bumpers go from heading to heading, round
+    press("PADRSHOULDER"); out[#out + 1] = Nav.focus.label.__text
+    press("PADRSHOULDER"); out[#out + 1] = Nav.focus.label.__text
+    press("PADLSHOULDER"); press("PADDDOWN"); press("PADDDOWN")
+    out[#out + 1] = Nav.focus.label.__text
+    local before = UF.Vendor.cfg().sell
+    press("PAD1"); out[#out + 1] = tostring(UF.Vendor.cfg().sell ~= before)        -- A switches
+    press("PADDLEFT"); out[#out + 1] = tostring(UF.Vendor.cfg().sell == before)    -- so do left and right
+    UF.GamepadBar.cfg().on = false
+    w.showPage(2)                                                                  -- Bars
+    press("PADDDOWN")
+    local off = UF.GamepadBar.cfg().size
+    press("PADDRIGHT"); out[#out + 1] = tostring(UF.GamepadBar.cfg().size == off)  -- a greyed-out line does nothing
+    UF.GamepadBar.cfg().on = true
+    local size = UF.GamepadBar.cfg().size
+    press("PADDRIGHT"); press("PADDRIGHT"); press("PAD3"); out[#out + 1] = tostring(UF.GamepadBar.cfg().size - size)   -- up, up, X down
+    press("PADDLEFT")
+    UF.DB().gbar = nil
+    w.showPage(1)
     return table.concat(out, ",")
 end""")()
-assert str(r) == "1,2,3,2,1,5,9/3/2/3/2/2/1/3/3,true,1", r
-print("Options: the triggers go through the pages: OK")
+assert str(r) == "1of8,Tools,Binds,Cinematic mode,Aim dot,Fast loot,Cinematic mode,Sell grey items,true,true,true,1", r
+print("Options: tabs, headings, left and right change values, the highlight follows the page: OK")
+# Fading: the lines of a part, B back to the part, X undoes, Y hides; presets keep your own settings
+r = L("""function()
+    local UF = UbermocForever
+    local F, P, Nav = UF.Fade, UF.FadePage, UF.Nav
+    local w = UbermocForeverOptions
+    local d = UF.DB()
+    d.fade, d.fadePreset, d.fadeOwn = { player = { idle = 0.7 }, chat = { idle = 0.2 } }, nil, nil
+    w:Hide(); w:Show(); w.showPage(3)
+    local function press(key)
+        local b = _G["UbermocForeverNav_" .. key]
+        b.__scripts.OnClick(b, "LeftButton", true)
+        b.__scripts.OnClick(b, "LeftButton", false)
+    end
+    local out = { Nav.focus.pick.key }
+    press("PAD1"); out[#out + 1] = Nav.focus.label.__text                          -- A: to the part's lines
+    press("PADDDOWN"); press("PADDDOWN"); out[#out + 1] = Nav.focus.label.__text
+    press("PADDRIGHT"); press("PADDRIGHT"); out[#out + 1] = tostring(F.value("player", "idle"))
+    press("PAD2"); out[#out + 1] = Nav.focus.pick.key .. tostring(w:IsShown())      -- B: back to the part, the window stays
+    press("PAD3"); out[#out + 1] = tostring(F.value("player", "idle"))              -- X: both steps are one change
+    press("PAD4"); out[#out + 1] = tostring(F.hidden("player")); press("PAD3"); out[#out + 1] = tostring(F.hidden("player"))
+    F.applyPreset("quiet"); out[#out + 1] = F.preset() .. tostring(F.value("target", "idle")) .. tostring(F.value("chat", "idle"))
+    F.set("target", "idle", 1)
+    F.applyPreset("fight"); out[#out + 1] = tostring(F.value("target", "idle"))
+    F.applyPreset("own"); out[#out + 1] = F.preset() .. tostring(F.value("player", "idle")) .. tostring(F.value("target", "idle")) .. tostring(d.fadeOwn)
+    F.undo(); F.undo(); F.undo(); out[#out + 1] = F.preset() .. tostring(F.value("target", "idle"))
+    F.undo(); out[#out + 1] = F.preset() .. tostring(F.value("player", "idle"))
+    F.resetAll(); out[#out + 1] = tostring(F.value("player", "idle")) .. tostring(F.value("chat", "idle")); F.undo(); out[#out + 1] = tostring(F.value("player", "idle"))
+    press("PAD2"); out[#out + 1] = tostring(w:IsShown())                            -- B on a part closes
+    d.fade, d.fadePreset, d.fadeOwn = nil, nil, nil
+    w:Show(); w.showPage(1)
+    return table.concat(out, ",")
+end""")()
+assert str(r) == "player,In combat,Out of combat,0.9,playertrue,0.7,true,false,quiet0.40.2,0,own0.7nilnil,quiet0.4,own0.7,nil0.2,0.7,false", r
+print("Fading: A to the lines, B back, X undo, Y hide, presets keep your own settings, undo goes back one by one: OK")
 # Fading page: the D-pad moves by position, across the left list and the right pane
 r = L("""function()
     local P = UbermocForever.FadePage
@@ -2102,7 +2202,7 @@ r = L("""function()
     out[#out + 1] = string.format("%.1f", F.wanted("minimap", idle, true))   -- already higher: kept
     F.set("minimap", "idle", 0.2); F.toggleHide("minimap")
     out[#out + 1] = string.format("%.1f", F.wanted("minimap", idle, true))   -- hidden for good: stays 0
-    F.stepMouse(-1); out[#out + 1] = F.percentText(F.mouse())               -- 70 %
+    F.turnMouse(-1); out[#out + 1] = F.percentText(F.mouse())               -- 70 %
     F.setMouse(nil); out[#out + 1] = tostring(F.mouse())
     F.resetAll()
     return table.concat(out, ",")
@@ -2121,7 +2221,7 @@ r = L("""function()
     out[#out + 1] = w("chat") .. "/" .. w("minimap")                 -- both follow the universal one
     F.setMouseOwn("chat", 0.5)
     out[#out + 1] = w("chat") .. "/" .. w("minimap")                 -- chat 0.5, minimap still 0.8
-    F.stepMouseOwn("chat", 1); out[#out + 1] = F.percentText(F.mouse("chat"))   -- 60 %
+    F.turnMouseOwn("chat", 1); out[#out + 1] = F.percentText(F.mouse("chat"))   -- 60 %
     F.setMouseOwn("chat", false)
     out[#out + 1] = w("chat") .. "/" .. tostring(F.mouse("chat"))    -- Off for chat: its own 0.2, no mouse value
     F.setMouseOwn("chat", nil)

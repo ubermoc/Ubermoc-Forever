@@ -30,6 +30,7 @@ function L.toggle() local d = UF.DB(); d.fastLoot = not L.enabled() end
 -- quick loop one (the in-house way) or two (SpeedyAutoLoot's way)
 function L.loop() return UF.DB().fastLootLoop or "two" end
 function L.nextLoop() local d = UF.DB(); d.fastLootLoop = (L.loop() == "one") and "two" or "one" end
+function L.loopShort() return (L.loop() == "two") and "One by one" or "All at once" end
 function L.loopName() return (L.loop() == "two") and "Staggered loop" or "Instant loop" end
 
 -- Are we the master looter? (then the game must ask who gets each item)

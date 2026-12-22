@@ -172,7 +172,7 @@ F.CATEGORIES = {
     } },
 }
 
--- The chat parts are set on the Chat page of the options window (ChatPage.lua), not on the Fading page: they are not in F.CATEGORIES.
+-- The chat parts are set on the Chat page of the options window (Pages.lua), not on the Fading page: they are not in F.CATEGORIES.
 F.CHAT = {
     E("chat", "Chat windows", { "ChatFrame1", "ChatFrame2", "ChatFrame3", "ChatFrame4" }),
     E("chattabs", "Chat tabs", { "GeneralDockManager", "ChatFrame1Tab", "ChatFrame2Tab", "ChatFrame3Tab", "ChatFrame4Tab" }),
@@ -201,7 +201,6 @@ F.GBAR = {
 }
 
 local FADE_TIME = 0.4
-local STEP = 0.1   -- the page's - and + buttons move the value by this much
 
 ----------------------------------------------------------------------
 -- Settings: UF.DB().fade[elementKey] = { combat = 0..1, flight = ..., idle = ..., hide = true }
@@ -251,21 +250,51 @@ local function prune(key)
     if o and next(o) == nil then store()[key] = nil end
 end
 
+----------------------------------------------------------------------
+-- Undo: every change made in the options window (the lines, presets, resets) puts a copy of the fading settings aside first, the last 20, for
+-- this session. Steps of the same value one after the other count as one change, so Undo goes back to where it was before you started.
+----------------------------------------------------------------------
+local undo, lastTag = {}, nil
+local function copyAll(t) local o = {}; for k, v in pairs(t or {}) do o[k] = type(v) == "table" and copyAll(v) or v end; return o end
+local UNDO_KEYS = { "fade", "fadeMouse", "fadeMouseOff", "fadeMouseBy", "fadePreset", "fadeOwn" }
+local function mark(tag)
+    if tag and tag == lastTag then return end
+    lastTag = tag
+    store()
+    local d, snap = UF.DB(), {}
+    for _, k in ipairs(UNDO_KEYS) do local v = d[k]; if type(v) == "table" then snap[k] = copyAll(v) else snap[k] = v end end
+    undo[#undo + 1] = snap
+    if #undo > 20 then table.remove(undo, 1) end
+end
+function F.canUndo() return #undo > 0 end
+function F.undo()
+    local snap = table.remove(undo)
+    if not snap then return false end
+    local d = UF.DB()
+    for _, k in ipairs(UNDO_KEYS) do d[k] = snap[k] end
+    lastTag = nil
+    F.evaluate()
+    return true
+end
+
 function F.set(key, state, v)
+    mark("set " .. key .. state)
     local s = store()
     s[key] = s[key] or {}
     if v == nil then s[key][state] = nil else s[key][state] = math.max(0, math.min(1, v)) end
     prune(key)
     F.evaluate()
 end
--- Moves a state's value one step (-1 or +1); from "normal" a step down starts at 90 %, a step up at 100 %.
-function F.step(key, state, dir)
-    local v = F.value(key, state)
-    if v == nil then v = 1 end
-    v = math.floor(v / STEP + 0.5) * STEP + dir * STEP
-    F.set(key, state, v)
+-- One step round: 0 %, 10 % ... 100 %, Normal (the game's own), and 0 % again.
+local TOP = 11
+local function turned(v, dir)
+    local i = v == nil and TOP or math.floor(v * 10 + 0.5)
+    i = (i + dir) % (TOP + 1)
+    if i ~= TOP then return i / 10 end
 end
+function F.turn(key, state, dir) F.set(key, state, turned(F.value(key, state), dir)) end
 function F.toggleHide(key)
+    mark()
     local s = store()
     s[key] = s[key] or {}
     s[key].hide = (not s[key].hide) or nil
@@ -273,6 +302,7 @@ function F.toggleHide(key)
     F.evaluate()
 end
 function F.reset(key)
+    mark()
     store()[key] = nil
     local d = UF.DB()
     if d.fadeMouseBy then d.fadeMouseBy[key] = nil end
@@ -297,28 +327,28 @@ function F.mouse(key)
     return 1
 end
 function F.setMouse(v)
+    mark("mouse")
     local d = UF.DB()
     if v == nil then d.fadeMouse = nil; d.fadeMouseOff = true
     else d.fadeMouse = math.max(0, math.min(1, v)); d.fadeMouseOff = nil end
     F.evaluate()
 end
-function F.stepMouse(dir)
-    local v = F.mouse()
-    if v == nil then v = 1 end
-    F.setMouse(math.floor(v / STEP + 0.5) * STEP + dir * STEP)
-end
+function F.turnMouse(dir) F.setMouse(turned(F.mouse(), dir)) end      -- round: 0 % to 100 %, Off
 -- v: nil = follow the universal setting, false = Off for this part, a number 0..1
 function F.setMouseOwn(key, v)
+    mark("mouse " .. key)
     local d = UF.DB()
     d.fadeMouseBy = d.fadeMouseBy or {}
     if v == nil or v == false then d.fadeMouseBy[key] = v
     else d.fadeMouseBy[key] = math.max(0, math.min(1, v)) end
     F.evaluate()
 end
-function F.stepMouseOwn(key, dir)
-    local v = F.mouse(key)
-    if v == nil then v = 1 end
-    F.setMouseOwn(key, math.floor(v / STEP + 0.5) * STEP + dir * STEP)
+-- round: Same as Fading, Off, 0 % to 100 %
+function F.turnMouseOwn(key, dir)
+    local own = F.mouseOwn(key)
+    local i = own == nil and 0 or own == false and 1 or math.floor(own * 10 + 0.5) + 2
+    i = (i + dir) % 13
+    if i == 0 then F.setMouseOwn(key, nil) elseif i == 1 then F.setMouseOwn(key, false) else F.setMouseOwn(key, (i - 2) / 10) end
 end
 
 function F.percentText(v) return v == nil and "Normal" or (math.floor(v * 100 + 0.5) .. "%") end
@@ -578,12 +608,14 @@ function F.hasClipboard() return clipboard ~= nil end
 function F.clipboardFrom() return clipboard and clipboard.from end
 function F.paste(key)
     if not clipboard then return false end
+    mark()
     local s = store()
     if next(clipboard.data) == nil then s[key] = nil else s[key] = copyOf(clipboard.data) end
     F.evaluate()
     return true
 end
 function F.applyToList(key)
+    mark()
     local s = store()
     local data = copyOf(s[key])
     for _, c in ipairs(F.CATEGORIES) do
@@ -603,7 +635,48 @@ function F.applyToList(key)
 end
 
 -- Opacity put back for everything (the options page's "Reset all", and when the addon is switched off).
+-- Presets: how the whole screen fades, chosen at the top of the Fading page. "My own" is what you had set yourself: it is put aside when you leave
+-- it for a preset, and comes back when you choose it. What you change on top of a preset is not lost either: Undo has it.
+-- A preset sets the big parts only (their pieces follow them) and the gamepad bar; chat, the micro menu, the bags and the XP bar keep their own.
+F.PRESETS = {
+    { key = "all", name = "All visible", text = "Nothing fades" },
+    { key = "quiet", name = "Quiet", text = "40% until a fight starts", idle = 0.4 },
+    { key = "fight", name = "Fight only", text = "Hidden until a fight starts", idle = 0 },
+    { key = "own", name = "My own", text = "What you set yourself" },
+}
+local BIG = { "gbar", "mainbar", "bar2", "bar3", "bar4", "bar5", "bar6", "bar7", "bar8", "stance", "petbar", "possess", "totembar", "player", "target", "focus", "pet", "party", "raid",
+              "raidmgr", "boss", "arena", "castbar", "petcast", "totems", "buffs", "debuffs", "minimap", "tracker" }
+function F.preset() return UF.DB().fadePreset or "own" end
+function F.applyPreset(key)
+    local p
+    for _, x in ipairs(F.PRESETS) do if x.key == key then p = x end end
+    local d = UF.DB()
+    if not p or key == F.preset() then return end
+    mark()
+    local s = store()
+    if F.preset() == "own" then d.fadeOwn = copyAll(s) end
+    if key == "own" then
+        d.fade, d.fadeOwn, d.fadePreset = d.fadeOwn or {}, nil, nil
+        F.evaluate()
+        return
+    end
+    d.fadePreset = key
+    for _, c in ipairs(F.CATEGORIES) do for _, e in ipairs(c.elements) do s[e.key] = nil end end
+    s.gbar = nil
+    if p.idle then for _, k in ipairs(BIG) do s[k] = { idle = p.idle } end end
+    F.evaluate()
+end
+-- how many parts have a setting (the Fading page's own)
+function F.countSet(t)
+    t = t or store()
+    local n = 0
+    for _, c in ipairs(F.CATEGORIES) do for _, e in ipairs(c.elements) do if t[e.key] then n = n + 1 end end end
+    return n
+end
+
 function F.resetAll()   -- the Fading page's elements; the chat parts have their own page and are kept
+    mark()
+    UF.DB().fadePreset = nil
     local s = store()
     for key in pairs(s) do
         local chat = false
@@ -613,7 +686,7 @@ function F.resetAll()   -- the Fading page's elements; the chat parts have their
     end
     F.evaluate()
 end
-function F.resetChat() local s = store(); for _, e in ipairs(F.CHAT) do s[e.key] = nil end; F.evaluate() end
+function F.resetChat() mark(); local s = store(); for _, e in ipairs(F.CHAT) do s[e.key] = nil end; F.evaluate() end
 
 local ev = CreateFrame("Frame")
 for _, e in ipairs({ "PLAYER_ENTERING_WORLD", "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED", "PLAYER_CONTROL_LOST", "PLAYER_CONTROL_GAINED",

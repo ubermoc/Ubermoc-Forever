@@ -97,12 +97,56 @@ local function enablePad()
     if ok and v ~= "1" then pcall(SetCVar, "GamePadEnable", "1") end
 end
 
+-- What the defaults are about to replace, so Undo can put it back: what every controller button does on every layer, what the interact and jump
+-- keys were, and which buttons are Shift, Ctrl and Alt. Kept per character in the saved settings, so it is still there after a /reload.
+local function snapshotBinds()
+    local snap = { keys = {}, cvars = {} }
+    local function add(k) local a = GetBindingAction(k); snap.keys[k] = (a and a ~= "") and a or false end
+    for _, layer in ipairs(LAYERS) do
+        for _, pad in ipairs(UF.PAD_ORDER) do add(layer .. pad) end
+        for _, list in ipairs({ STEAM_INTERACT, STEAM_JUMP, PAD_INTERACT, PAD_JUMP }) do for _, k in ipairs(list) do add(layer .. k) end end
+    end
+    for i = 1, GetNumBindings() do
+        local t = { GetBinding(i) }
+        for j = 3, #t do if type(t[j]) == "string" and (isPadKey(t[j]) or t[1] == "INTERACTTARGET") then snap.keys[t[j]] = t[1] end end
+    end
+    for _, c in ipairs({ "GamePadEmulateShift", "GamePadEmulateCtrl", "GamePadEmulateAlt" }) do
+        local ok, v = pcall(GetCVar, c)
+        if ok and v ~= nil then snap.cvars[c] = v end
+    end
+    return snap
+end
+local function sameBinds(a, b)
+    for k, v in pairs(a.keys) do if (b.keys[k] or false) ~= v then return false end end
+    for k, v in pairs(b.keys) do if (a.keys[k] or false) ~= v then return false end end
+    for k, v in pairs(a.cvars) do if b.cvars[k] ~= v then return false end end
+    return true
+end
+function UF.canUndoDefaults()
+    local g, d = UF.guid(), UF.DB()
+    return (g and d.bindBackup and d.bindBackup[g]) and true or false
+end
+function UF.undoDefaults()
+    if InCombatLockdown() then UF.say("Controller binds can't be set in combat."); return false end
+    if not UF.canUndoDefaults() then return false end
+    local g, d = UF.guid(), UF.DB()
+    local snap = d.bindBackup[g]
+    clearPadBinds()
+    for k, cmd in pairs(snap.keys) do if cmd then SetBinding(k, cmd) else SetBinding(k) end end
+    for c, v in pairs(snap.cvars) do pcall(SetCVar, c, v) end
+    save()
+    d.bindBackup[g] = nil
+    d.applied[g] = snap.applied
+    return true
+end
+
 -- Removes every controller bind, then sets the default layout for the controller kind.
 -- Returns true when it was applied. Never runs in combat (the game blocks binding changes there).
 function UF.applyDefaults(setId)
     if InCombatLockdown() then UF.say("Controller binds can't be set in combat."); return false end
     setId = setId or UF.activeSet()
     local steam = setId == "steam"
+    local before = snapshotBinds()
     enablePad()
     clearPadBinds()
     if steam then
@@ -123,7 +167,12 @@ function UF.applyDefaults(setId)
     bindSystem(steam)
     save()
     local g = UF.guid()
-    if g then UF.DB().applied[g] = steam and "steam" or "standard" end
+    if g then
+        local d = UF.DB()
+        before.applied = d.applied[g]
+        d.applied[g] = steam and "steam" or "standard"
+        if not sameBinds(before, snapshotBinds()) then d.bindBackup = d.bindBackup or {}; d.bindBackup[g] = before end      -- pressing it twice keeps the first
+    end
     return true
 end
 

@@ -1,7 +1,7 @@
 ----------------------------------------------------------------------
 -- Ubermoc Forever: name-only nameplates (UF.Nameplates)
 --
--- Two settings on the Quality of life page, both On by default (the author's settings, in UF.SEED): an enemy plate and a
+-- Two settings on the Nameplates page, both On by default (the author's settings, in UF.SEED): an enemy plate and a
 -- friendly plate show the unit's name with no health bar. Off gives every piece we hid back the alpha it had BEFORE we hid it.
 --
 -- Friendly players already have the game's own name-only mode: CVar nameplateShowOnlyNameForFriendlyPlayerUnits

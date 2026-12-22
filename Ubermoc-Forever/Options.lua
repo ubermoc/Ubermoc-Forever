@@ -1,33 +1,44 @@
 ----------------------------------------------------------------------
 -- Ubermoc Forever: options window
--- One window, opened from the game menu (see Menu.lua). Pick a layer (nothing held, Shift button held, Ctrl
--- button held, both), click a row to choose what that button does, X clears the row the cursor is on, Y resets
--- everything to the default.
+-- One window, opened from the game menu (see Menu.lua), with a tab for each page. The first page is the controller binds: pick a layer (nothing
+-- held, the Shift button held, the Ctrl button held, both), choose a row to change what that button does, X clears the row, Y sets the defaults.
+-- The other pages are lists of settings, one per line (Pages.lua, Rows.lua), and Fading (FadePage.lua).
 --
--- It is laid out the way the game lays out its own windows (Blizzard_SharedXML ButtonFrameTemplate): a header
--- band under the title, the content inside the frame's marble inset, and the action buttons in the bottom bar as
--- "magic" buttons. Every piece of text is one line, so nothing can wrap into the row below it.
+-- It is laid out the way the game lays out its own windows (Blizzard_SharedXML ButtonFrameTemplate): the game's top tabs, the page inside the
+-- frame's marble inset with a panel on its right that says what the highlighted setting does (and shows a picture where that helps), and the
+-- legend in the bottom bar. Every piece of text in a list is one line, so nothing can wrap into the row below it.
 ----------------------------------------------------------------------
 local _, UF = ...
 
-local DESC_H = 84            -- the description panel under the list (Describe.lua)
-local WIN_W, WIN_H = 740, 560 + DESC_H
+local WIN_W, WIN_H = 920, 606
+local SIDE_W = 270            -- the panel on the right
 local ROW_H = 30
-local LIST_W = 680            -- width of the rows inside the inset (the inset is WIN_W - 10 wide, minus margins and the scroll bar)
+local LIST_W = 570            -- width of the bind rows
 local win, inset, content, picker, legend, info, layerButtons, rows, hovered
+local area                     -- the part of the inset the pages use (the rest is the panel on the right)
 local layer = 1
-local pageBtn, pageNo = nil, 1   -- the page switch (1 = settings and binds, 2 = fading, 3 = chat, 4 = bars, 5 = quality of life)
-local PAGES = 5
-local cineBtn, barsBtn, edgesBtn   -- declared here, above every function that uses it
+local pageNo = 1
+local undoBtn, tabs
+local PAGES = {
+    { name = "Binds", text = "What every controller button does, on each of the four layers." },
+    { key = "bars", name = "Bars", text = "The gamepad bar: size, place and what it shows, and how visible it, the experience bar, the micro menu and the bags are." },
+    { name = "Fading", text = "How visible each part of the screen is in a fight, out of a fight and on a flight path." },
+    { key = "chat", name = "Chat", text = "How long messages stay and when the chat hides itself." },
+    { key = "quests", name = "Quests", text = "The quest arrow, and what the map shows." },
+    { key = "nameplates", name = "Nameplates", text = "What the nameplates of enemies and friends show." },
+    { key = "comfort", name = "Comfort", text = "The cinematic camera, the aim dot, fast loot, and selling and repairing at vendors." },
+    { key = "tools", name = "Tools", text = "How the controller moves through the game's windows, and what to do when something is wrong." },
+}
 function UF.optionsLayer() return layer end
-function UF.optionsPage() return pageNo end   -- for the offline test   -- for the offline test
+function UF.optionsPage() return pageNo end   -- for the offline test
+function UF.optionsPages() return PAGES end
 
 StaticPopupDialogs["UBERMOCFOREVER_RESET"] = {
-    text = "Reset every controller bind to the default for %s?",
+    text = "Set every controller bind to the default for %s?\n\nUndo brings your own binds back.",
     button1 = YES,
     button2 = NO,
     OnAccept = function()
-        if UF.applyDefaults(UF.activeSet()) then UF.say("Controller binds reset to the default.") end
+        if UF.applyDefaults(UF.activeSet()) then UF.say("Controller binds set to the default. Undo on the Binds page brings the old ones back.") end
         if UF.RefreshOptions then UF.RefreshOptions() end
     end,
     OnShow = function(self) UF.Nav.TakePopup(self) end,
@@ -60,18 +71,11 @@ function UF.RefreshOptions()
     local setId = UF.activeSet()
     local d = UF.DB()
     local set = UF.SETS[setId]
-    if barsBtn and UF.Cinematic then
-        barsBtn:SetText("Bars: " .. UF.Cinematic.barsName())
-        edgesBtn:SetText("Edges: " .. UF.Cinematic.edgesName())
-    end
-    if pageBtn then pageBtn:SetText(pageNo == 2 and "Page: Fading" or pageNo == 3 and "Page: Chat" or pageNo == 4 and "Page: Bars" or pageNo == 5 and "Page: Quality of life" or "Page: Settings") end
-    if pageNo == 2 and UF.FadePage then UF.FadePage.refresh() end
-    if pageNo == 3 and UF.ChatPage then UF.ChatPage.refresh() end
-    if pageNo == 4 and UF.BarsPage then UF.BarsPage.refresh() end
-    if pageNo == 5 and UF.QolPage then UF.QolPage.refresh() end
-    if cineBtn then cineBtn:SetText("Cinematic mode: " .. (d.cinema == false and "Off" or "On")) end
-    info:SetText((set and set.name or "?") .. (d.layout == "auto" and "  (detected)" or "  (chosen)") .. "  |cff808080v" .. UF.getVersion() .. "|r")
-    -- A short name on the button, sized to fit: the full name is in the line to its left.
+    local page = PAGES[pageNo]
+    if pageNo == 3 then UF.FadePage.refresh() elseif page.built then page.built.refresh() end
+    if undoBtn then undoBtn:SetEnabled(UF.canUndoDefaults()) end
+    info:SetText((set and set.name or "?") .. (d.layout == "auto" and " (detected)" or " (chosen)"))
+    -- A short name on the button, sized to fit: the full name is beside the tabs.
     win.controllerBtn:SetText(d.layout == "auto" and "Auto" or (set and set.short or "?"))
     win.controllerBtn:SetWidth(math.max(110, math.min(190, (win.controllerBtn:GetTextWidth() or 0) + 28)))
 
@@ -150,7 +154,7 @@ local function buildPicker()
     -- layer buttons drawing on top of the picker. Its children are created after this, so they follow it.
     picker:SetFrameStrata("FULLSCREEN_DIALOG")
     picker:SetFrameLevel(100)
-    picker:SetAllPoints(inset)
+    picker:SetAllPoints(area)
     local black = picker:CreateTexture(nil, "BACKGROUND", nil, -8)
     black:SetAllPoints()
     black:SetColorTexture(0, 0, 0, 1)
@@ -316,7 +320,7 @@ local function buildPicker()
             if r.pad == picker.pad and r:IsShown() then UF.Nav.SetFocus(r.btn); break end
         end
         if win and win:IsShown() then
-            legend:Set({ PAD1 = "Select", PAD2 = "Back", PAD3 = "Clear", PAD4 = "Reset", PADLSHOULDER = "Prev", PADRSHOULDER = "Next", PADLTRIGGER = "Page", PADRTRIGGER = "Page" })
+            win.resetLegend()
         end
     end)
 end
@@ -360,7 +364,7 @@ local function makeInset()
     local ok, f = pcall(CreateFrame, "Frame", nil, win, "InsetFrameTemplate")
     local i = ok and f or CreateFrame("Frame", nil, win)
     i:SetPoint("TOPLEFT", 4, -60)
-    i:SetPoint("BOTTOMRIGHT", -6, 26 + DESC_H)
+    i:SetPoint("BOTTOMRIGHT", -6, 26)
     return i
 end
 
@@ -373,109 +377,104 @@ local function bottomButton(text, width)
     return b
 end
 
+-- One of the game's top tabs, else a plain panel button.
+local function makeTab(p)
+    local ok, b = pcall(CreateFrame, "Button", nil, win, "PanelTopTabButtonTemplate")
+    b = ok and b or nil
+    if b and not (b.LeftActive and _G.PanelTemplates_SelectTab) then b:Hide(); b = nil end
+    if b then b.gameTab = true else b = CreateFrame("Button", nil, win, "UIPanelButtonTemplate"); b:SetSize(84, 24) end
+    b:SetText(p.name)
+    if b.gameTab and _G.PanelTemplates_TabResize then pcall(_G.PanelTemplates_TabResize, b, 14) end
+    UF.Rows.focusBox(b)
+    UF.Describe.set(b, p.name, p.text .. " The left and right triggers go from page to page.")
+    return b
+end
+local function markTabs()
+    for i, b in ipairs(tabs) do
+        if b.gameTab then pcall(i == pageNo and _G.PanelTemplates_SelectTab or _G.PanelTemplates_DeselectTab, b)
+        elseif i == pageNo then b:SetButtonState("PUSHED", true) else b:SetButtonState("NORMAL", false) end
+    end
+end
+
 local function build()
     win = makeWindow()
     inset = makeInset()
-    inset:SetPoint("BOTTOMRIGHT", win, "BOTTOMRIGHT", -6, 26 + DESC_H)   -- the room under it is the description panel
+    inset:ClearAllPoints()
+    inset:SetPoint("TOPLEFT", win, "TOPLEFT", 4, -62)
+    inset:SetPoint("BOTTOMRIGHT", win, "BOTTOMRIGHT", -6, 28)
     table.insert(UISpecialFrames, "UbermocForeverOptions")
+    area = CreateFrame("Frame", nil, win)
+    area:SetPoint("TOPLEFT", inset, "TOPLEFT", 0, 0)
+    area:SetPoint("BOTTOMRIGHT", inset, "BOTTOMRIGHT", -SIDE_W, 0)
 
-    -- The description panel: what the highlighted setting does, in words (Describe.lua; the mouse tooltip says the same).
-    local okD, descBox = pcall(CreateFrame, "Frame", nil, win, "InsetFrameTemplate")
-    if not okD then descBox = CreateFrame("Frame", nil, win) end
-    descBox:SetPoint("TOPLEFT", inset, "BOTTOMLEFT", 0, -2)
-    descBox:SetPoint("BOTTOMRIGHT", win, "BOTTOMRIGHT", -6, 26)
-    local descTitle = descBox:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    descTitle:SetPoint("TOPLEFT", descBox, "TOPLEFT", 10, -7)
+    -- The panel on the right: a picture when the page has one, and what the highlighted setting does (Describe.lua; the mouse tooltip says the same).
+    local side = CreateFrame("Frame", nil, win)
+    side:SetPoint("TOPLEFT", area, "TOPRIGHT", 0, -8)
+    side:SetPoint("BOTTOMRIGHT", inset, "BOTTOMRIGHT", -8, 8)
+    UF.Rows.box(side, { 0, 0, 0, 0.35 }, { 0.42, 0.33, 0.18, 0.8 })
+    local picture = CreateFrame("Frame", nil, side)
+    picture:SetPoint("TOPLEFT", 8, -8)
+    picture:SetPoint("TOPRIGHT", -8, -8)
+    picture:SetHeight(160)
+    picture:Hide()
+    local descTitle = side:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
     descTitle:SetJustifyH("LEFT")
-    local descText = descBox:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    descText:SetPoint("TOPLEFT", descTitle, "BOTTOMLEFT", 0, -4)
-    descText:SetPoint("BOTTOMRIGHT", descBox, "BOTTOMRIGHT", -10, 6)
+    local descText = side:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    descText:SetPoint("TOPLEFT", descTitle, "BOTTOMLEFT", 0, -8)
+    descText:SetWidth(SIDE_W - 34)
     descText:SetJustifyH("LEFT")
     descText:SetJustifyV("TOP")
-    if descText.SetWordWrap then descText:SetWordWrap(true) end
+    if descText.SetSpacing then descText:SetSpacing(2) end
+    if descText.SetWordWrap then descTitle:SetWordWrap(true); descText:SetWordWrap(true) end
+    descTitle:SetWidth(SIDE_W - 34)
     UF.Describe.bind(descTitle, descText)
 
-    -- Header band, between the title and the inset: what controller this is, and the button to choose it by hand.
+    -- The tabs, with the triggers' pictures at both ends, and which controller this is
+    tabs = {}
+    local lt = oneLine(win:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge"))
+    lt:SetPoint("BOTTOMLEFT", inset, "TOPLEFT", 8, 6)
+    local rt = oneLine(win:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge"))
+    local prev
+    for i, p in ipairs(PAGES) do
+        local b = makeTab(p)
+        if prev then b:SetPoint("BOTTOMLEFT", prev, "BOTTOMRIGHT", b.gameTab and 6 or 2, 0) else b:SetPoint("BOTTOMLEFT", inset, "TOPLEFT", 42, b.gameTab and -2 or 4) end
+        tabs[i], prev = b, b
+    end
+    rt:SetPoint("BOTTOMLEFT", prev, "BOTTOMRIGHT", 14, 8)
+    info = oneLine(win:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"))
+    info:SetPoint("TOPRIGHT", win, "TOPRIGHT", -32, -6)      -- on the title bar, beside the X
+    info:SetJustifyH("RIGHT")
+
+    -- Binds page, top row: the controller. On a Steam Deck, Steam Input can hand the game a pad it calls "Xbox", in which case this button switches
+    -- to Steam Deck / Steam Controller and Set defaults applies that layout.
+    local cLabel = oneLine(win:CreateFontString(nil, "OVERLAY", "GameFontHighlight"))
+    cLabel:SetPoint("TOPLEFT", area, "TOPLEFT", 14, -15)
+    cLabel:SetText("Controller")
     win.controllerBtn = CreateFrame("Button", nil, win, "UIPanelButtonTemplate")
     win.controllerBtn:SetSize(140, 22)
-    win.controllerBtn:SetPoint("TOPRIGHT", -12, -32)
-    info = oneLine(win:CreateFontString(nil, "OVERLAY", "GameFontHighlight"))
-    info:SetPoint("LEFT", win, "TOPLEFT", 16, -43)
-    -- The page switch: the binds and settings, or the fading of the game's interface (FadePage.lua).
-    pageBtn = CreateFrame("Button", nil, win, "UIPanelButtonTemplate")
-    pageBtn:SetSize(170, 22)
-    pageBtn:SetPoint("RIGHT", win.controllerBtn, "LEFT", -6, 0)
-    -- Cinematic camera while talking to an NPC (Cinematic.lua): one button, On or Off.
-    cineBtn = CreateFrame("Button", nil, win, "UIPanelButtonTemplate")
-    cineBtn:SetSize(160, 22)
-    cineBtn:SetPoint("TOPLEFT", inset, "TOPLEFT", 8, -8)
-    cineBtn:SetScript("OnClick", function()
-        local d = UF.DB()
-        d.cinema = (d.cinema == false)
-        if d.cinema == false and UF.Cinematic then UF.Cinematic.stopNow() end
-        if UF.DialogButtons then UF.DialogButtons.refresh() end
-        UF.RefreshOptions()
-    end)
-    cineBtn:SetScript("OnEnter", function(self)
-        GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
-        GameTooltip:SetText("Cinematic mode")
-        GameTooltip:AddLine("While you talk to a quest giver or other NPC, the camera moves in and the screen gets black bars. The game's own quest window is not changed, and the A and B pictures are added to its buttons.", 1, 1, 1, true)
-        GameTooltip:Show()
-    end)
-    cineBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
-    local function cineButton(width, prev, click, tip)
-        local b = CreateFrame("Button", nil, win, "UIPanelButtonTemplate")
-        b:SetSize(width, 22)
-        b:SetPoint("LEFT", prev, "RIGHT", 6, 0)
-        UF.cycleButton(b, click, UF.RefreshOptions)
-        b:SetScript("OnEnter", function(self)
-            GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
-            GameTooltip:SetText(tip[1])
-            GameTooltip:AddLine(tip[2], 1, 1, 1, true)
-            GameTooltip:Show()
-        end)
-        b:SetScript("OnLeave", function() GameTooltip:Hide() end)
-        return b
-    end
-    barsBtn = cineButton(140, cineBtn, UF.Cinematic.nextBars, { "Black bars", "How thick the black bars at the top and bottom are during a talk. A steps forward, X steps back; a short preview shows it." })
-    edgesBtn = cineButton(150, barsBtn, UF.Cinematic.nextEdges, { "Dark edges", "How far the dark, cloudy edges come in during a talk. A steps forward, X steps back; a short preview shows it." })
-
-    info:SetPoint("RIGHT", pageBtn, "LEFT", -8, 0)
-
-    -- What the game itself calls the device: on a Steam Deck, Steam Input can hand the game a pad it calls "Xbox", in
-    -- which case this button switches to Steam Deck / Steam Controller and Reset to default applies that layout.
-    win.controllerBtn:SetScript("OnEnter", function(self)
-        GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
-        GameTooltip:SetText("Controller")
-        GameTooltip:AddLine("The game reports: " .. (UF.deviceName or "no controller"), 1, 1, 1)
-        GameTooltip:AddLine("Click to choose the controller by hand.", 0.8, 0.8, 0.8)
-        GameTooltip:AddLine("Ubermoc Forever " .. UF.getVersion(), 0.5, 0.5, 0.5)
-        GameTooltip:Show()
-    end)
-    win.controllerBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
-    win.controllerBtn:SetScript("OnClick", function()
+    win.controllerBtn:SetPoint("TOPLEFT", area, "TOPLEFT", 100, -10)
+    UF.cycleButton(win.controllerBtn, function(dir)
         -- Auto, then each controller in turn
         local d = UF.DB()
         local order = { "auto" }
         for _, id in ipairs(UF.SET_ORDER) do order[#order + 1] = id end
         local idx = 1
         for i, id in ipairs(order) do if id == d.layout then idx = i end end
-        d.layout = order[idx % #order + 1]
+        d.layout = order[UF.stepIndex(idx, #order, dir)]
         UF.RefreshOptions()
     end)
 
-    -- Inside the inset: the four layers across the top, then the list.
+    -- The four layers, then the list.
     layerButtons = {}
     local widths = { 94, 134, 134, 160 }
     for i = 1, 4 do
         local b = CreateFrame("Button", nil, win, "UIPanelButtonTemplate")
         b:SetSize(widths[i], 24)
-        if i == 1 then b:SetPoint("TOPLEFT", inset, "TOPLEFT", 8, -36)
+        if i == 1 then b:SetPoint("TOPLEFT", area, "TOPLEFT", 10, -40)
         else b:SetPoint("LEFT", layerButtons[i - 1], "RIGHT", 6, 0) end
         b:SetScript("OnClick", function() layer = i; UF.RefreshOptions() end)
-        -- glow over the game's own button highlight art (ButtonHilight-Square, Blizzard button template art); this is the
-        -- only yellow in the mod (UF.KEYBIND_GLOW, Core.lua): keybind layer row only, the active layer button, covering
-        -- the button exactly, so the layer you are binding is obvious when the bumpers change it
+        -- glow over the game's own button highlight art (ButtonHilight-Square, Blizzard button template art), on the active layer button and
+        -- covering it exactly, so the layer you are binding is obvious when the bumpers change it (UF.KEYBIND_GLOW, Core.lua)
         local h = UF.KEYBIND_GLOW
         local glow = b:CreateTexture(nil, "OVERLAY")
         glow:SetAllPoints(b)
@@ -488,8 +487,8 @@ local function build()
     end
 
     local sf = CreateFrame("ScrollFrame", nil, win, "UIPanelScrollFrameTemplate")
-    sf:SetPoint("TOPLEFT", inset, "TOPLEFT", 8, -68)
-    sf:SetPoint("BOTTOMRIGHT", inset, "BOTTOMRIGHT", -28, 8)
+    sf:SetPoint("TOPLEFT", area, "TOPLEFT", 10, -72)
+    sf:SetPoint("BOTTOMRIGHT", area, "BOTTOMRIGHT", -32, 8)
     win.scroll = sf
     content = CreateFrame("Frame", nil, sf)
     content:SetSize(LIST_W, 10)
@@ -514,12 +513,14 @@ local function build()
         sep:SetPoint("BOTTOMLEFT", 4, 0)
         sep:SetPoint("BOTTOMRIGHT", -4, 0)
         sep:SetHeight(1)
+        UF.Rows.focusBox(r)
         r.btn = CreateFrame("Button", nil, r, "UIPanelButtonTemplate")
         r.btn:SetSize(92, 22)
         r.btn:SetPoint("RIGHT", -4, 0)
         r.btn:SetText("Change")
         r.btn.navRow = r
         r.btn.navScroll = sf
+        r.btn.ufFocus = function(_, on) r.ufFocus(r, on) end
         local function choose()
             if InCombatLockdown() then UF.say("Binds can't be changed in combat."); return end
             picker:Open(pad)
@@ -533,35 +534,30 @@ local function build()
         rows[#rows + 1] = r
     end
 
-    -- The bottom bar: the legend on the left, the action buttons on the right (the game's magic buttons).
+    -- The bottom bar: the legend on the left, and on the Binds page the defaults and their undo on the right (the game's magic buttons).
     legend = UF.CreateLegend(win)
     legend:SetPoint("BOTTOMLEFT", win, "BOTTOMLEFT", 12, 3)
-    legend:SetMaxWidth(WIN_W - 12 - 120 - 60 - 20, true)   -- the room left of the Checks and Reset buttons: one row, shrinking if it must
-    legend:Set({ PAD1 = "Select", PAD2 = "Back", PAD3 = "Clear", PAD4 = "Reset", PADLSHOULDER = "Prev", PADRSHOULDER = "Next" })
 
-    local reset = bottomButton("Reset to default", 120)
+    local reset = bottomButton("Set defaults", 120)
     reset:SetPoint("BOTTOMRIGHT", win, "BOTTOMRIGHT", -6, 4)
-    reset:SetScript("OnClick", function()
-        StaticPopup_Show("UBERMOCFOREVER_RESET", (UF.SETS[UF.activeSet()] or {}).name or "this controller")
+    local function askDefaults() StaticPopup_Show("UBERMOCFOREVER_RESET", (UF.SETS[UF.activeSet()] or {}).name or "this controller") end
+    reset:SetScript("OnClick", askDefaults)
+    undoBtn = bottomButton("Undo defaults", 120)
+    undoBtn:SetPoint("RIGHT", reset, "LEFT", -1, 0)
+    undoBtn:SetScript("OnClick", function()
+        if UF.undoDefaults() then UF.say("Your binds from before are back."); UF.RefreshOptions() end
     end)
-    local checks = bottomButton("Checks", 60)
-    checks:SetPoint("RIGHT", reset, "LEFT", -1, 0)
-    checks:SetScript("OnClick", function() UF.reportChecks() end)
 
     -- What each button of this page does, for the tooltip and the description panel (Describe.lua)
     local D = UF.Describe
-    D.set(cineBtn, "Cinematic mode", "While you talk to a quest giver or another NPC the camera moves in on them and black bars and dark edges frame the screen. The game's own quest window stays as it is, with A and B pictures on its buttons. A switches this on or off.")
-    D.set(barsBtn, "Black bars", "How thick the black bars at the top and bottom of the screen are during a cinematic talk. A steps through the choices, X steps back; a short preview shows the result.")
-    D.set(edgesBtn, "Dark edges", "How far the dark, cloudy edges come in from the sides of the screen during a cinematic talk. A steps through the choices, X steps back; a short preview shows the result.")
-    D.set(pageBtn, "Page", "This window has five pages: the controller binds, Fading, Chat, Bars and Quality of life. A moves to the next page; the left and right triggers do the same from anywhere in the window.")
     D.fn(win.controllerBtn, function()
-        return "Controller", "The game reports: " .. (UF.deviceName or "no controller") .. ". A chooses the controller by hand (Auto, then each controller in turn); the button pictures and the default binds follow it. Version " .. UF.getVersion() .. "."
+        return "Controller", "The game reports: " .. (UF.deviceName or "no controller") .. ". Auto follows it; A and X go through the kinds by hand. The button pictures and the default binds follow this. Version " .. UF.getVersion() .. "."
     end)
     local layerText = {
-        "The binds you get with no modifier held. Pick a row below to change what that controller button does.",
-        "The binds you get while the first modifier button is held (shown on this button).",
-        "The binds you get while the second modifier button is held (shown on this button).",
-        "The binds you get while both modifier buttons are held (shown on this button).",
+        "What the buttons do with nothing held. Pick a row below to change one.",
+        "What the buttons do while you hold the first modifier button (shown on this button).",
+        "What the buttons do while you hold the second modifier button (shown on this button).",
+        "What the buttons do while you hold both modifier buttons (shown on this button).",
     }
     for i, b in ipairs(layerButtons) do
         D.fn(b, function(self) return "Layer: " .. (self:GetText() or ""), layerText[i] end)
@@ -570,115 +566,156 @@ local function build()
         D.fn(r.btn, function()
             local now = r.action and r.action:GetText() or "?"
             return "Change what " .. (r.glyph and r.glyph:GetText() or "this button") .. " does",
-                "Right now it does: " .. now .. ". A opens the list of actions to choose from. X clears it, Y puts every bind back to this controller's defaults. This is the layer picked above."
+                "Now: " .. now .. ".\n\nA opens the list of actions to choose from. X clears it. The bumpers change the layer."
         end)
     end
-    D.set(reset, "Reset to default", "Puts every bind back to the defaults for this controller. It asks you first.")
-    D.set(checks, "Checks", "Writes a report in the chat window: the addon version, the controller the game sees, the game's controller settings, and whether each of the addon's own self-checks passed. Copy it into a bug report.")
+    D.set(reset, "Set defaults", "Sets every controller bind to the defaults for this controller. It asks you first, and Undo defaults brings your own binds back.")
+    D.fn(undoBtn, function() return "Undo defaults", UF.canUndoDefaults() and "Brings back the controller binds you had before the defaults were set." or "Nothing to undo: the defaults have not replaced any binds of this character." end)
 
     buildPicker()
 
-    -- Moving around (Nav.lua): the D-pad moves a highlight from button to button, A presses the highlighted button,
-    -- the bumpers change layer, B goes back, X clears the highlighted row, Y resets. While this window is open these
-    -- buttons are taken from the action bars; they are given back when it closes (and by the game when combat starts).
+    -- Moving around (Nav.lua): the D-pad moves a highlight from line to line, left and right change a value, A presses, X steps back, B goes back,
+    -- the bumpers change layer (Binds) or jump to the next heading, the triggers change page. While this window is open these buttons are taken
+    -- from the action bars; they are given back when it closes (and by the game when combat starts).
     local Nav = UF.Nav
-    -- Switching page: the settings page's pieces hide, the fading page shows (built the first time).
-    local function showPage(n)
-        pageNo = n
-        local fadeFrame = UF.FadePage.build(win, inset)
-        local chatFrame = UF.ChatPage.build(win, inset)
-        local barsFrame = UF.BarsPage.build(win, inset)
-        local qolFrame = UF.QolPage.build(win, inset)
-        local one = { cineBtn, barsBtn, edgesBtn, win.scroll }
-        for _, b in ipairs(layerButtons) do one[#one + 1] = b end
-        for _, f in ipairs(one) do if f then f:SetShown(n == 1) end end
-        fadeFrame:SetShown(n == 2)
-        chatFrame:SetShown(n == 3)
-        barsFrame:SetShown(n == 4)
-        qolFrame:SetShown(n == 5)
-        win.updateLegend()
-        UF.RefreshOptions()
+    local function pickerOpen() return picker and picker:IsShown() end
+    local one = { cLabel, win.controllerBtn, win.scroll, reset, undoBtn }
+    for _, b in ipairs(layerButtons) do one[#one + 1] = b end
+    local function frameOf(n)      -- a page's frame, built the first time it is shown
+        if n == 1 then return nil end
+        if n == 3 then return UF.FadePage.build(win, area) end
+        local p = PAGES[n]
+        if not p.built then p.built = UF.Pages.build[p.key](win, area) end
+        return p.built.frame
     end
-    -- The legend fits the page, and the highlighted button: on a button that steps through values A is Next and X is Previous.
+    local function firstOf(n)
+        if n == 3 then return UF.FadePage.firstElement() end
+        if PAGES[n].built then return PAGES[n].built.first() end
+        for _, r in ipairs(rows) do if r:IsShown() then return r.btn end end
+    end
+    local function showPage(n)
+        local onTab
+        for _, b in ipairs(tabs) do if Nav.focus == b then onTab = true end end
+        frameOf(n)
+        pageNo = n
+        for _, f in ipairs(one) do f:SetShown(n == 1) end
+        for i, p in ipairs(PAGES) do
+            local f = (i == 3 and UF.FadePage.frame()) or (p.built and p.built.frame)
+            if f then f:SetShown(i == n) end
+            if p.picture then p.picture:SetShown(i == n) end
+        end
+        -- the picture on the right, and the words under it
+        local p = PAGES[n]
+        local draw = p.built and p.built.preview
+        if draw and not p.picture then
+            p.picture = CreateFrame("Frame", nil, picture)
+            p.picture:SetAllPoints(picture)
+            p.picture.w, p.picture.h = SIDE_W - 24, 160
+            draw(p.picture)
+            local refresh = p.built.refresh
+            p.built.refresh = function() refresh(); p.picture.Refresh() end
+        end
+        picture:SetShown(draw ~= nil)
+        descTitle:ClearAllPoints()
+        if draw then descTitle:SetPoint("TOPLEFT", picture, "BOTTOMLEFT", 4, -12) else descTitle:SetPoint("TOPLEFT", side, "TOPLEFT", 12, -12) end
+        lt:SetText(UF.glyph("PADLTRIGGER")); rt:SetText(UF.glyph("PADRTRIGGER"))
+        markTabs()
+        UF.RefreshOptions()
+        -- the highlight moves to the new page, so the words on the right are about it (they stayed those of the page before)
+        if win:IsShown() then
+            if onTab then Nav.SetFocus(tabs[n]) else Nav.ClearFocus(); Nav.SetFocus(firstOf(n)) end
+        end
+        win.updateLegend()
+    end
+    win.showPage = showPage
+    for i, b in ipairs(tabs) do b:SetScript("OnClick", function() showPage(i) end) end
+
+    -- The legend fits the page and the highlighted button.
     local legendKey
+    function win.resetLegend() legendKey = nil; win.updateLegend() end      -- after the list of actions, which shows its own
     function win.updateLegend()
+        if pickerOpen() then return end
         local f = Nav.focus
-        local stepping = f and f.ufBack and f.IsVisible and f:IsVisible() and not (picker and picker:IsShown())
-        local key = pageNo .. (stepping and "s" or "")
+        local kind = f and f.spec and f.spec.kind or (f and f.ufBack and "step") or "press"
+        local onLine = pageNo == 3 and UF.FadePage.onLine()
+        local part = pageNo == 3 and f and f.pick and "part" or ""
+        local key = pageNo .. kind .. tostring(onLine) .. part
         if key == legendKey then return end
         legendKey = key
-        local t
-        if pageNo ~= 1 then
-            t = { PAD1 = "Press", PAD2 = "Back", PADLTRIGGER = "Page", PADRTRIGGER = "Page" }
+        local t = { PAD1 = kind == "step" and "Next" or kind == "toggle" and "Switch" or "Select", PAD2 = onLine and "Back to the part" or "Close", PADLTRIGGER = "", PADRTRIGGER = "Page" }
+        if kind == "step" then t.PAD3 = "Previous" end
+        if pageNo == 1 then
+            t.PADLSHOULDER, t.PADRSHOULDER = "", "Layer"
+            if kind ~= "step" then t.PAD1 = "Change"; t.PAD3 = "Clear" end
+            t.PAD4 = "Defaults"
+        elseif pageNo == 3 then
+            if not onLine then t.PAD3 = "Undo" end
+            if onLine or part ~= "" then t.PAD4 = "Hide for good" end
+            if part ~= "" then t.PAD1 = "Change" end
         else
-            t = { PAD1 = "Select", PAD2 = "Back", PAD3 = "Clear", PAD4 = "Reset", PADLSHOULDER = "Prev", PADRSHOULDER = "Next", PADLTRIGGER = "Page", PADRTRIGGER = "Page" }
+            t.PADLSHOULDER, t.PADRSHOULDER = "", "Heading"
         end
-        if stepping then t.PAD1 = "Next"; t.PAD3 = "Previous" end
+        legend:SetMaxWidth(WIN_W - 24 - (pageNo == 1 and 250 or 0), true)      -- one row, shrinking if it must
         legend:Set(t)
     end
-    pageBtn:SetScript("OnClick", function() showPage(pageNo % PAGES + 1) end)
-    local function pickerOpen() return picker and picker:IsShown() end
     local function navRows()
-        local out = {}
         if pickerOpen() then return picker.navRows() end
-        local header = { pageBtn, win.controllerBtn }   -- left to right as drawn: Page, the controller button, then the X
-        if win.CloseButton and win.CloseButton:IsVisible() then header[3] = win.CloseButton end
-        out[1] = header
-        if pageNo == 2 then
+        local header = {}
+        for i, b in ipairs(tabs) do header[i] = b end
+        if win.CloseButton and win.CloseButton:IsVisible() then header[#header + 1] = win.CloseButton end
+        local out = { header }
+        if pageNo == 3 then
             for _, r in ipairs(UF.FadePage.navRows()) do out[#out + 1] = r end
             return out
-        elseif pageNo == 3 then
-            for _, r in ipairs(UF.ChatPage.navRows()) do out[#out + 1] = r end
-            return out
-        elseif pageNo == 4 then
-            for _, r in ipairs(UF.BarsPage.navRows()) do out[#out + 1] = r end
-            return out
-        elseif pageNo == 5 then
-            for _, r in ipairs(UF.QolPage.navRows()) do out[#out + 1] = r end
+        elseif pageNo ~= 1 then
+            for _, r in ipairs(PAGES[pageNo].built.navRows()) do out[#out + 1] = r end
             return out
         end
-        out[2] = { cineBtn, barsBtn, edgesBtn }
+        out[2] = { win.controllerBtn }
         out[3] = layerButtons
         for _, r in ipairs(rows) do
             if r:IsShown() then out[#out + 1] = { r.btn } end
         end
-        out[#out + 1] = { checks, reset }
+        out[#out + 1] = { undoBtn, reset }
         return out
     end
     local function startRow() return (pickerOpen() or pageNo ~= 1) and 2 or 4 end
+    local function moveTo(dir)
+        local f = Nav.focus
+        if (dir == "LEFT" or dir == "RIGHT") and f and f.ufStep and f:IsVisible() and not pickerOpen() then f.ufStep(dir == "RIGHT" and 1 or -1); return end
+        if pageNo == 3 and not pickerOpen() then
+            local onTab
+            for _, b in ipairs(tabs) do if f == b then onTab = true end end
+            if onTab and dir ~= "DOWN" then Nav.Move(dir, function() return { tabs } end, 1)
+            else UF.FadePage.move(dir, tabs) end
+        else Nav.Move(dir, navRows, startRow()) end
+    end
+    local function turnPage(dir) if not pickerOpen() then showPage(UF.stepIndex(pageNo, #PAGES, dir)) end end
+    local function bumper(dir)
+        if pickerOpen() then return end
+        if pageNo == 1 then layer = UF.stepIndex(layer, 4, dir); UF.RefreshOptions()
+        elseif pageNo ~= 3 then PAGES[pageNo].built.section(dir) end
+    end
     local navMap = {
-        PADDUP = function()
-            -- the header's Page and controller buttons sit below the X: up goes to it
-            local f = Nav.focus
-            local x = win.CloseButton
-            if not pickerOpen() and x and x:IsVisible() and (f == pageBtn or f == win.controllerBtn) then
-                Nav.SetFocus(x)
-                return
-            end
-            if pageNo == 2 and not pickerOpen() then UF.FadePage.move("UP", { win.controllerBtn, pageBtn, win.CloseButton }) else Nav.Move("UP", navRows, startRow()) end
+        PADDUP = function() moveTo("UP") end,
+        PADDDOWN = function() moveTo("DOWN") end,
+        PADDLEFT = function() moveTo("LEFT") end,
+        PADDRIGHT = function() moveTo("RIGHT") end,
+        PAD1 = function() if not Nav.Click() then moveTo("DOWN") end end,
+        PADLTRIGGER = function() turnPage(-1) end,
+        PADRTRIGGER = function() turnPage(1) end,
+        PADLSHOULDER = function() bumper(-1) end,
+        PADRSHOULDER = function() bumper(1) end,
+        PAD2 = function()
+            if pickerOpen() then picker:Hide() elseif pageNo == 3 and UF.FadePage.back() then return else win:Hide() end
         end,
-        PADDDOWN = function() if pageNo == 2 and not pickerOpen() then UF.FadePage.move("DOWN", { win.controllerBtn, pageBtn, win.CloseButton }) else Nav.Move("DOWN", navRows, startRow()) end end,
-        PADDLEFT = function() if pageNo == 2 and not pickerOpen() then UF.FadePage.move("LEFT", { win.controllerBtn, pageBtn, win.CloseButton }) else Nav.Move("LEFT", navRows, startRow()) end end,
-        PADDRIGHT = function() if pageNo == 2 and not pickerOpen() then UF.FadePage.move("RIGHT", { win.controllerBtn, pageBtn, win.CloseButton }) else Nav.Move("RIGHT", navRows, startRow()) end end,
-        PAD1 = function()
-            if not Nav.Click() then
-                if pageNo == 2 and not pickerOpen() then UF.FadePage.move("DOWN", { win.controllerBtn, pageBtn, win.CloseButton })
-                else Nav.Move("DOWN", navRows, startRow()) end
-            end
-        end,
-        -- the triggers go through the pages: settings, fading
-        PADLTRIGGER = function() if not pickerOpen() then showPage((pageNo + PAGES - 2) % PAGES + 1) end end,
-        PADRTRIGGER = function() if not pickerOpen() then showPage(pageNo % PAGES + 1) end end,
-        PADLSHOULDER = function() if not pickerOpen() and pageNo == 1 then layer = layer == 1 and 4 or layer - 1; UF.RefreshOptions() end end,
-        PADRSHOULDER = function() if not pickerOpen() and pageNo == 1 then layer = layer == 4 and 1 or layer + 1; UF.RefreshOptions() end end,
-        PAD2 = function() if pickerOpen() then picker:Hide() else win:Hide() end end,
         PAD3 = function()
             if pickerOpen() then return end
-            -- a button that steps through values: X steps back
-            local fb = Nav.focus
-            if fb and fb.ufBack and fb:IsVisible() and (not fb.IsEnabled or fb:IsEnabled()) then fb.ufBack(); return end
-            if pageNo ~= 1 then return end
+            -- a value: X steps back
             local f = Nav.focus
+            if f and f.ufBack and f:IsVisible() and (not f.IsEnabled or f:IsEnabled()) then f.ufBack(); return end
+            if pageNo == 3 then UF.FadePage.undoHere() end
+            if pageNo ~= 1 then return end
             local r = (f and f.navRow) or hovered
             if r then
                 local combo = UF.combo(layer, r.pad)
@@ -688,21 +725,19 @@ local function build()
             end
         end,
         PAD4 = function()
-            if pickerOpen() or pageNo ~= 1 then return end
-            StaticPopup_Show("UBERMOCFOREVER_RESET", (UF.SETS[UF.activeSet()] or {}).name or "this controller")
+            if pickerOpen() then return end
+            if pageNo == 1 then askDefaults() elseif pageNo == 3 then UF.FadePage.hideHere() end
         end,
     }
-    -- after every controller press the legend follows the highlighted button
-    for k, fn in pairs(navMap) do navMap[k] = function(...) fn(...); win.updateLegend() end end
+    -- after every controller press the legend follows the highlighted button, and the words on the right the value
+    for k, fn in pairs(navMap) do navMap[k] = function(...) fn(...); D.refresh(); win.updateLegend() end end
     local navToken
     win:SetScript("OnShow", function()
         UF.try("Options.detect", UF.detect)
         if legend then legend:Refresh() end   -- measured again now that the text exists, so it fits
         if CanAutoSetGamePadCursorControl and CanAutoSetGamePadCursorControl(true) then SetGamePadCursorControl(true) end
-        UF.RefreshOptions()
         navToken = Nav.Push(navMap)
-        Nav.ClearFocus()
-        Nav.Move("DOWN", navRows, startRow())   -- highlight the first row (the bind list)
+        showPage(pageNo)      -- the page it was closed on, with its first line highlighted
     end)
     win:SetScript("OnHide", function()
         picker:Hide()

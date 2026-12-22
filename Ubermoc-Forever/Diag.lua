@@ -110,7 +110,7 @@ local function finishIncident()
     while #d.stealthIncidents > 12 do table.remove(d.stealthIncidents, 1) end
     local since = inc.sinceFight and string.format("%.1f s after the fight ended", inc.sinceFight)
         or inc.sinceTalk and string.format("%.1f s after the talk ended", inc.sinceTalk) or "with no recent fight or talk"
-    UF.say(string.format("Stealth refused %s. In combat: %s. The game said: %s. (/ubf combat has the timeline.)", since, inc.inCombat and "yes" or "no", inc.text or "nothing"))
+    UF.say(string.format("Stealth refused %s. In combat: %s. The game said: %s. (Tools page, Combat report, has the timeline.)", since, inc.inCombat and "yes" or "no", inc.text or "nothing"))
 end
 
 D.finishIncident = finishIncident      -- for the test

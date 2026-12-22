@@ -119,7 +119,7 @@ drv:SetScript("OnUpdate", function(_, dt)
     Ch.pollTyping()
 end)
 
--- (the Chat page of the options window sets all of this: ChatPage.lua)
+-- (the Chat page of the options window sets all of this: Pages.lua)
 -- A part with "Fade by itself" On is hidden (0) until the chat is used and has no value of its own for the situation that is on:
 -- the chat window also shows on a new message (above), every part while you type (below), then waits and fades.
 function Ch.registerAuto()

@@ -1,0 +1,246 @@
+----------------------------------------------------------------------
+-- Ubermoc Forever: what is on the pages of the options window (Options.lua), as lists of lines (Rows.lua):
+-- Bars, Chat, Quests, Nameplates, Comfort and Tools. The controller binds are in Options.lua and Fading has a page of its own (FadePage.lua).
+-- Each entry says where its value lives; nothing is stored here.
+----------------------------------------------------------------------
+local ADDON, UF = ...
+local P = {}
+UF.Pages = P
+
+local function onOff(label, get, set, desc, enabled) return { label = label, kind = "toggle", get = get, set = set, desc = desc, enabled = enabled } end
+local function step(label, text, fn, desc, more)
+    local t = { label = label, kind = "step", text = text, step = fn, desc = desc }
+    for k, v in pairs(more or {}) do t[k] = v end
+    return t
+end
+local function act(label, text, run, desc, enabled) return { label = label, kind = "action", text = text, run = run, desc = desc, enabled = enabled } end
+
+----------------------------------------------------------------------
+-- The opacity lines, the same on Bars, Chat and Fading: key() is the part they are about
+----------------------------------------------------------------------
+local WHEN = {
+    combat = "while you are fighting",
+    flight = "while you ride a flight path",
+    idle = "while you are not fighting",
+}
+function P.opacityLines(key, name)
+    local F = UF.Fade
+    local out = {}
+    for _, st in ipairs(F.STATES) do
+        out[#out + 1] = step(st.label, function() return F.percentText(F.value(key(), st.key)) end, function(dir) F.turn(key(), st.key, dir) end,
+            function() return "How visible the " .. name() .. " is " .. WHEN[st.key] .. ". 0% is invisible, 100% is solid, Normal leaves it to the game. Right or A goes up, left or X goes down." end,
+            { share = function() return F.value(key(), st.key) end, enabled = function() return not F.hidden(key()) end })
+    end
+    return out
+end
+local function hideLine(key, name)
+    local F = UF.Fade
+    return onOff("Hide for good", function() return F.hidden(key()) end, function() F.toggleHide(key()) end,
+        function() return "Keeps the " .. name() .. " invisible all the time, whatever happens and wherever the mouse is." end)
+end
+local function resetLine(key, name)
+    local F = UF.Fade
+    return act("Reset this part", "Reset", function() F.reset(key()) end,
+        function() return "Removes every opacity setting of the " .. name() .. ", so it looks the way the game has it." end, function() return F.get(key()) ~= nil or F.mouseOwn(key()) ~= nil end)
+end
+local function undoLine()
+    local F = UF.Fade
+    return act("Undo last change", function() return F.canUndo() and "Undo" or "Nothing to undo" end, F.undo,
+        "Takes back the last change to how visible things are, on this page, Fading, Bars or Chat. Press it again to go back further, up to 20 changes.", F.canUndo)
+end
+P.undoLine = undoLine
+-- a list of parts, one of them chosen: { key, short }
+local function chooser(parts)
+    local at = 1
+    local C = {}
+    function C.key() return parts[at].key end
+    function C.name() return parts[at].word or parts[at].short:lower() end
+    C.line = step("Part", function() return parts[at].short end, function(dir) at = UF.stepIndex(at, #parts, dir) end,
+        function() return "Which part the lines below are about. Left and right go through them." end)
+    function C.pick(key) for i, p in ipairs(parts) do if p.key == key then at = i end end end
+    return C
+end
+
+----------------------------------------------------------------------
+P.build = {}
+
+function P.build.bars(parent, area)
+    local B = UF.GamepadBar
+    local C = chooser({ { key = "gbar", short = "Gamepad bar" }, { key = "xpall", short = "Experience bar" }, { key = "micro", short = "Micro menu" }, { key = "bags", short = "Bags", word = "bag bar" } })
+    local on = function() return B.cfg().on and true or false end
+    local items = {
+        { head = "Gamepad bar" },
+        onOff("Gamepad bar", on, B.toggle, "One row of action buttons at the bottom of the screen. It shows action bar 1, and bars 2, 3 and 4 while you hold the modifier buttons. Each button shows the controller button it is bound to. Off puts the game's own bars back."),
+        step("Button size", function() return B.cfg().size .. " px" end, B.nextSize, "How big the buttons in the row are.", { enabled = on }),
+        step("Gap", function() return B.cfg().gap .. " px" end, B.nextGap, "The space between the buttons.", { enabled = on }),
+        step("Height", function() return B.cfg().raise .. " px" end, B.nextRaise, "How far the row sits above the bottom edge of the screen.", { enabled = on }),
+        onOff("Hide empty buttons", function() return B.cfg().hideEmpty end, B.toggleEmpty, "Buttons with nothing on them are left out and the rest are spaced evenly in the middle. In a fight the change waits until the fight is over.", on),
+        onOff("Colored face buttons", function() return B.cfg().faceColor end, B.toggleColor, "On uses the game's colored A, B, X and Y pictures. Off draws them in black and white, to match the rest of the screen.", on),
+        onOff("Other binds", function() return B.cfg().extras end, B.toggleExtras, "Shows the other things your controller buttons do for the modifiers you hold (jump, interact, map and so on) at the end of the row.", on),
+        act("Move the bars", "Edit Mode", B.openEditMode, "Opens the game's Edit Mode, where you can move the experience bar, the micro menu and the bags. This window closes."),
+        { head = "How visible" },
+        C.line,
+    }
+    for _, l in ipairs(P.opacityLines(C.key, C.name)) do items[#items + 1] = l end
+    items[#items + 1] = hideLine(C.key, C.name)
+    items[#items + 1] = resetLine(C.key, C.name)
+    items[#items + 1] = undoLine()
+    return UF.Rows.page(parent, area, items)
+end
+
+function P.build.chat(parent, area)
+    local F, Ch = UF.Fade, UF.Chat
+    local C = chooser({ { key = "chat", short = "Chat window" }, { key = "chattabs", short = "Tabs", word = "chat tabs" }, { key = "chatedit", short = "Edit box", word = "chat edit box" },
+        { key = "chatbtns", short = "Buttons", word = "chat buttons" }, { key = "quickjoin", short = "Quick join button" } })
+    local items = {
+        { head = "Messages" },
+        onOff("Lines fade out", function() return Ch.cfg().on end, Ch.toggle, "Each chat line fades away a few seconds after it arrives. Off gives the game's own timing back."),
+        step("Seconds a line stays", Ch.visibleName, Ch.nextVisible, "How long a line stays before it fades. A chat window that hides itself stays open this long after a message, too."),
+        step("Seconds to fade", Ch.fadeName, Ch.nextFade, "How long the fading takes."),
+        onOff("New message shows chat", function() return Ch.cfg().reveal end, Ch.toggleReveal, "A chat window you have made see-through comes back when a message arrives, then fades again. Combat log lines do not count."),
+        onOff("Edit box on top", UF.ChatEdit.on, UF.ChatEdit.toggle, "Puts the box you type in above the chat window. In a fight it moves when the fight is over."),
+        { head = "How visible" },
+        C.line,
+        onOff("Hide until used", function() return Ch.autoOn(C.key()) end, function() Ch.toggleAuto(C.key()) end,
+            function() return "The " .. C.name() .. " stays hidden until you use the chat: it comes back while you type, and the chat window also comes back for a new message. A value in the lines below wins over this." end),
+    }
+    for _, l in ipairs(P.opacityLines(C.key, C.name)) do items[#items + 1] = l end
+    items[#items + 1] = step("Mouse over", function()
+            local own = F.mouseOwn(C.key())
+            if own == nil then return "Same as Fading" elseif own == false then return "Off" end
+            return F.percentText(own)
+        end, function(dir) F.turnMouseOwn(C.key(), dir) end,
+        function() return "How visible the " .. C.name() .. " gets while the mouse is over it. Same as Fading follows the Mouse over line on the Fading page." end)
+    items[#items + 1] = hideLine(C.key, C.name)
+    items[#items + 1] = resetLine(C.key, C.name)
+    items[#items + 1] = undoLine()
+    return UF.Rows.page(parent, area, items)
+end
+
+----------------------------------------------------------------------
+-- Quests: with a picture of the arrow at the size, place and opacity it has
+----------------------------------------------------------------------
+local function questPreview(f)
+    local Q = UF.QuestArrow
+    local sky = UF.Rows.color(f, "BACKGROUND", 0.33, 0.43, 0.5, 1)
+    sky:SetPoint("TOPLEFT"); sky:SetPoint("RIGHT"); sky:SetHeight(86)
+    local land = UF.Rows.color(f, "BACKGROUND", 0.25, 0.31, 0.19, 1)
+    land:SetPoint("TOPLEFT", 0, -86); land:SetPoint("BOTTOMRIGHT")
+    for i = 1, 8 do
+        local b = UF.Rows.color(f, "BORDER", 0.09, 0.08, 0.07, 1)
+        b:SetSize(10, 10); b:SetPoint("BOTTOM", (i - 4.5) * 12, 6)
+    end
+    local a = f:CreateTexture(nil, "ARTWORK")
+    a:SetTexture(Q.ART)
+    local yd = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    yd:SetPoint("TOP", a, "BOTTOM", 0, 2); yd:SetText("143 yd")
+    function f.Refresh()
+        local w, h = f.w or 260, f.h or 160
+        local p, c = Q.place(), Q.cfg()
+        local px = math.max(10, c.px * w / 420)       -- about three times too big for the picture, or the sizes could not be told apart
+        a:SetSize(px, px)
+        a:ClearAllPoints()
+        a:SetPoint("CENTER", f, "BOTTOMLEFT", math.max(16, math.min(w - 16, p.fx * w)), math.max(56, math.min(h - 22, p.fy * h)))
+        if a.SetRotation then a:SetRotation(-0.6) end
+        a:SetAlpha(c.on and c.opacity / 100 or 0.15)
+        yd:SetAlpha(c.on and c.opacity / 100 or 0.15)
+    end
+end
+
+function P.build.quests(parent, area)
+    local Q, G, FP = UF.QuestArrow, UF.QuestGuide, UF.FlightPaths
+    local on = function() return Q.cfg().on end
+    local zones
+    local function zonesText()
+        local z = G.zones()
+        if not (G.data() and #z > 0) then return G.data() and "No quest in the data suits your level right now." or ("The " .. G.noData() .. ".") end
+        local out = {}
+        for i = 1, math.min(6, #z) do out[#out + 1] = ("%s: %d quests, levels %d to %d"):format(z[i].name, z[i].count, z[i].low, z[i].high) end
+        return table.concat(out, "\n")
+    end
+    local items = {
+        { head = "Quest arrow" },
+        onOff("Quest arrow", on, Q.toggle, "A small arrow that points at the next thing to do: the nearest unfinished part of the quest you focused in the tracker, or where to turn it in. With no quest focused it takes the nearest from your whole log, and with an empty log the nearest quest you can pick up. The distance and the stop after it are written below."),
+        step("Size", Q.sizeName, Q.nextSize, "How wide the arrow is on the screen.", { enabled = on }),
+        step("Place", Q.positionName, Q.nextPosition, "Where the arrow sits on the screen. You can also drag the arrow with a mouse or the trackpad; then it says Custom.", { enabled = on }),
+        step("Opacity", Q.opacityName, function(dir) Q.nextOpacity(-dir) end, "How solid the arrow and its text are.", { enabled = on, share = function() return Q.cfg().opacity / 100 end }),
+        onOff("Point at my map waypoint", G.waypointOn, G.toggleWaypoint, "When you put a waypoint on the map and no quest is focused, the arrow points at the waypoint.", on),
+        { head = "Map" },
+        onOff("Flight paths I have not found", function() return FP.cfg().on end, FP.togglePins, "Shows the flight masters of your faction that you have not found yet as pins on the world map. On a pin, A puts your waypoint there and X hides the pin. A pin goes away once you have found that flight path."),
+        act("Hidden flight pins", function() local n = FP.hiddenCount(); return n > 0 and ("Bring back " .. n) or "None" end, FP.unhideAll, "Brings back the flight path pins you have hidden on the map.", function() return FP.hiddenCount() > 0 end),
+        act("Best zones for my level", "Show list", function() zones = zonesText() end, function() return zones or "Lists the zones with the most quests that suit your level, race and class, here in this panel." end),
+    }
+    return UF.Rows.page(parent, area, items, { preview = questPreview })
+end
+
+function P.build.nameplates(parent, area)
+    local N, H, PQ = UF.Nameplates, UF.NameHealth, UF.PlateQuest
+    local any = function() return N.enabled("enemy") or N.enabled("friendly") end
+    return UF.Rows.page(parent, area, {
+        { head = "Name only" },
+        onOff("Enemies: name only", function() return N.enabled("enemy") end, function() N.toggle("enemy") end, "Enemy nameplates show the name and the level, without the health bar."),
+        onOff("Friendly: name only", function() return N.enabled("friendly") end, function() N.toggle("friendly") end, "Friendly nameplates show only the name. For players this switches on the game's own setting, and Off gives your old value back."),
+        onOff("Name shows health", function() return H.db().health end, function() H.toggle("health") end, "The name works as the health bar: the part for lost health turns white. Needs one of the two name-only switches.", any),
+        onOff("Health percent", function() return H.db().percent end, function() H.toggle("percent") end, "Writes the health in percent beside the name. Needs one of the two name-only switches.", any),
+        onOff("Level of friendly players", UF.PlateLevel.enabled, UF.PlateLevel.toggle, "The game leaves out the level of friendly players in its name-only mode. This writes it to the left of the name.", function() return N.enabled("friendly") end),
+        { head = "Quests" },
+        onOff("Mark quest mobs", PQ.enabled, function() PQ.toggle("quest") end, "A small quest mark beside the name of everything one of your quests still needs."),
+        onOff("Quest progress", PQ.textEnabled, function() PQ.toggle("text") end, "Writes how far you are beside the mark, for example 3/8.", PQ.enabled),
+        { head = "Distance" },
+        onOff("See players from further away", UF.PlateRange.enabled, UF.PlateRange.toggle, "The game shows nameplates of NPCs from 45 yards and of players from 40. This sets both to 45, the furthest the game allows. Off gives your old values back."),
+    })
+end
+
+function P.build.comfort(parent, area)
+    local C, A, L, V = UF.Cinematic, UF.Aim, UF.Loot, UF.Vendor
+    local cine = C.enabled
+    local aim = function() return A.cfg().on end
+    return UF.Rows.page(parent, area, {
+        { head = "Talking to people" },
+        onOff("Cinematic mode", C.enabled, function()
+            local d = UF.DB()
+            d.cinema = (d.cinema == false)
+            if d.cinema == false then C.stopNow() end
+            if UF.DialogButtons then UF.DialogButtons.refresh() end
+        end, "While you talk to someone, the camera moves in and black bars and dark edges frame the screen. The game's own quest window stays as it is."),
+        step("Black bars", C.barsName, C.nextBars, "How thick the black bars are. A short preview shows it.", { enabled = cine }),
+        step("Dark edges", C.edgesName, C.nextEdges, "How far the dark edges come in. A short preview shows it.", { enabled = cine }),
+        { head = "Ground spells" },
+        onOff("Aim dot", aim, A.toggle, "A small white dot shows where a ground spell (Blizzard, Heroic Leap) will land while you aim it."),
+        step("Where it starts", A.distanceName, A.nextDistance, "How far from you the dot starts, from Closest to Furthest.", { enabled = aim }),
+        step("Dot size", A.sizeName, A.nextSize, "How big the white dot is while you aim.", { enabled = aim }),
+        { head = "Loot and vendors" },
+        onOff("Fast loot", L.enabled, L.toggle, "Takes everything the moment you open a corpse or chest. The window stays only for what is left. Not used while you are the master looter."),
+        step("Loot speed", function() return L.loopShort and L.loopShort() or L.loopName() end, function() L.nextLoop() end, "All at once takes everything right away. One by one takes a slot every 0.033 seconds, newest first.", { enabled = L.enabled }),
+        onOff("Sell grey items", function() return V.cfg().sell end, V.toggleSell, "Sells every grey item in your bags when you open a vendor, and says what it made."),
+        onOff("Repair", function() return V.cfg().repair end, V.toggleRepair, "Repairs all your gear when you open a vendor that repairs, and says what it cost."),
+        onOff("Guild bank pays first", function() return V.cfg().guild end, V.toggleGuild, "Uses the guild bank for repairs when your guild allows it and it covers the whole cost. Otherwise you pay.", function() return V.cfg().repair end),
+    })
+end
+
+function P.build.tools(parent, area)
+    local d = UF.DB
+    local shown = {}
+    local function errors()
+        local f, order = UF.failures()
+        if #order == 0 then return "No errors since you logged in." end
+        local out = {}
+        for i = math.max(1, #order - 3), #order do out[#out + 1] = order[i] .. " (" .. f[order[i]].n .. "x): " .. f[order[i]].err end
+        return table.concat(out, "\n")
+    end
+    return UF.Rows.page(parent, area, {
+        { head = "Controller" },
+        onOff("Move through game windows", function() return d().gameNav ~= false end, function() d().gameNav = (d().gameNav == false) end, "The D-pad moves a highlight through the game's own windows (bags, vendors, quests, map), A and X are left and right click and B closes. Off leaves the buttons to your binds."),
+        onOff("Reverse right stick scrolling", function() return d().stickFlip and true or false end, function() d().stickFlip = not d().stickFlip end, "The right stick scrolls lists and text. On turns the direction round."),
+        onOff("Interact opens the target's menu", UF.TargetMenu.enabled, function() UF.TargetMenu.set(not UF.TargetMenu.enabled()) end, "When your target is someone you cannot interact with, the interact button opens their menu (whisper, invite, inspect)."),
+        { head = "When something is wrong" },
+        act("Checks", "Run", function() shown.checks = (UF.runChecks() == 0) and "Every check passed." or (UF.checksFailed .. " check(s) failed. The list is in your chat window."); UF.reportChecks() end,
+            function() return shown.checks or "Tests everything this addon needs from the game and writes a report in your chat window: the version, the controller the game sees and its settings. Copy it into a bug report." end),
+        act("Errors", function() local _, order = UF.failures(); return #order == 0 and "None" or ("Show " .. #order) end, function() shown.errors = errors(); UF.reportErrors() end,
+            function() return shown.errors or "Shows the errors this addon has caught since you logged in." end),
+        act("Why is the arrow hidden?", "Tell me", function() shown.arrow = UF.QuestArrow.cfg().on and (UF.QuestArrow.why and ("The arrow is hidden: " .. UF.QuestArrow.why .. ".") or "The arrow is showing.") or "The quest arrow is switched off, on the Quests page." end,
+            function() return shown.arrow or "Says why the quest arrow is not on the screen right now." end),
+        onOff("Stealth and combat recorder", UF.Diag.enabled, UF.Diag.toggle, "Writes down what happens around fights and talks, and says in chat when the game refuses Stealth and why. For finding a problem; it is off unless you switch it on."),
+        act("Combat report", "Write to chat", UF.Diag.report, "Writes what the recorder saw around your last fight or talk in the chat window.", UF.Diag.enabled),
+    })
+end
