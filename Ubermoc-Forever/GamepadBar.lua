@@ -548,6 +548,11 @@ function B.layout()
         for _, btn in ipairs(all) do take(btn); layerOf[btn] = i; dress(btn, true) end
         layers[i] = L
     end
+    -- a button that was in the row and is on no layer any more (Other binds switched off, a bind to bars 5 to 8 changed) goes back to the game:
+    -- kept, it stayed on top of the row in every layer
+    local keep = {}
+    for _, L in ipairs(layers) do for _, btn in ipairs(L.buttons) do keep[btn] = true end end
+    for btn in pairs(taken) do if not keep[btn] then layerOf[btn] = nil; release(btn) end end
     for k = labelN + 1, #labelPool do labelPool[k]:Hide() end
     for k = extraN + 1, #extraPool do extraPool[k]:Hide() end
     for k = slotN + 1, #slotPool do slotPool[k]:Hide() end

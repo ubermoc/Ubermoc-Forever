@@ -1,3 +1,11 @@
+Ubermoc-Forever 1.3.182
+- Fixed: an Xbox controller over Bluetooth ("Xbox Wireless Controller") was taken for a PlayStation one and got its button pictures.
+- Fixed: with Chat fade off the chat window went invisible and new messages did not bring it back. Reveal on message now works on its own.
+- Fixed: Gamepad bar: a button added by Other binds stayed on the bar, on every layer, after Other binds was switched off or its bind changed. It goes back to its own bar now.
+- Fixed: Quest arrow: within 15 yards of a stop it named the next stop while the distance and the arrow were still for the first one. All three are for the same stop now, and the "Then:" line is the stop after it.
+- Fixed: Quest guide: a creature, item or object you have finished is no longer a stop while another of the same quest is still open (when the objective's text names it).
+- Tests: a case for each fix in the offline test.
+
 Ubermoc-Forever 1.3.181
 - Audit: the whole addon was checked with TradeSkillMaster's WoW Lua checker (wowlua-ls 0.39.0, `wowlua_ls check`), the project's own checker and the offline test. 32 warnings before, 30 after; the rest are false alarms (template fields the checker cannot see, plain tables passed as map positions, which the game accepts) or old API names that still work.
 - Fixed: B's close target in window navigation read an undefined variable (`menu`); it was always nil, so nothing visible changed, but it is gone.

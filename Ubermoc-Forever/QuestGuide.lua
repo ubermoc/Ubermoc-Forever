@@ -120,15 +120,45 @@ end
 
 -- ---------------------------------------------------------------------------------------------- what a quest needs from you
 -- the game's objective types mapped to the data's lists: monster -> creatures (and kill credit), item -> who drops it, object -> objects,
--- event / log -> the place in the data's "go here" entry. A type whose objectives are all finished drops out.
+-- event / log -> the place in the data's "go here" entry. A type whose objectives are all finished drops out. Within a type the objectives' own
+-- texts ("Defias Trapper slain: 10/10") tell which creature, item or object is finished: left.texts[type] = { done = { ... }, open = { ... } }.
 local function unfinishedTypes(questID)
-    local left = {}
+    local left = { texts = {} }
     local objs = C_QuestLog and C_QuestLog.GetQuestObjectives and C_QuestLog.GetQuestObjectives(questID)
     if type(objs) ~= "table" or #objs == 0 then return nil end
     for _, o in ipairs(objs) do
-        if not o.finished then left[o.type or "?"] = (left[o.type or "?"] or 0) + 1 end
+        local kind = o.type or "?"
+        if not o.finished then left[kind] = (left[kind] or 0) + 1 end
+        local text = o.text
+        if type(text) == "string" and not (issecretvalue and issecretvalue(text)) then
+            local t = left.texts[kind] or { done = {}, open = {} }
+            left.texts[kind] = t
+            local list = o.finished and t.done or t.open
+            list[#list + 1] = text:lower()
+        end
     end
     return left
+end
+G.unfinishedTypes = unfinishedTypes      -- for the offline test
+
+-- Is what is called `name` finished? Only when a finished objective of that kind names it and no unfinished one does; a name no objective
+-- carries (another language, an objective in its own words) counts as unfinished, so nothing is left out on a guess.
+function G.finished(left, kind, name)
+    local t = left and left.texts and left.texts[kind]
+    if not t or type(name) ~= "string" or name == "" then return false end
+    name = name:lower()
+    for _, s in ipairs(t.open) do if s:find(name, 1, true) then return false end end
+    for _, s in ipairs(t.done) do if s:find(name, 1, true) then return true end end
+    return false
+end
+-- the ids of a list whose things are not finished; all of them when that would leave nothing (the type itself still has something to do)
+local function unfinishedIds(left, kind, ids, from)
+    local out = {}
+    for _, id in ipairs(ids or NONE) do
+        local thing = from[id]
+        if not (thing and G.finished(left, kind, thing.n)) then out[#out + 1] = id end
+    end
+    return #out > 0 and out or ids or NONE
 end
 
 local function isComplete(questID)
@@ -156,11 +186,11 @@ function G.targetsFor(questID, complete, left, me)
     end
     local want = function(t) return (left == nil) or (left[t] or 0) > 0 end
     if want("monster") then
-        for _, id in ipairs(q.c or NONE) do local n = d.N[id]; if n then spawnsOf(n, q.n .. ": " .. n.n, questID, "kill", out) end end
+        for _, id in ipairs(unfinishedIds(left, "monster", q.c, d.N)) do local n = d.N[id]; if n then spawnsOf(n, q.n .. ": " .. n.n, questID, "kill", out) end end
         for _, id in ipairs(q.k or NONE) do local n = d.N[id]; if n then spawnsOf(n, q.n .. ": " .. n.n, questID, "kill", out) end end
     end
     if want("item") then
-        for _, id in ipairs(q.i or NONE) do
+        for _, id in ipairs(unfinishedIds(left, "item", q.i, d.I)) do
             local it = d.I[id]
             if it then
                 for _, nid in ipairs(it.d or {}) do local n = d.N[nid]; if n then spawnsOf(n, q.n .. ": " .. (it.n or "item") .. " from " .. n.n, questID, "loot", out) end end
@@ -169,7 +199,7 @@ function G.targetsFor(questID, complete, left, me)
         end
     end
     if want("object") then
-        for _, id in ipairs(q.o or NONE) do local o = d.O[id]; if o then spawnsOf(o, q.n .. ": " .. o.n, questID, "use", out) end end
+        for _, id in ipairs(unfinishedIds(left, "object", q.o, d.O)) do local o = d.O[id]; if o then spawnsOf(o, q.n .. ": " .. o.n, questID, "use", out) end end
     end
     if (want("event") or want("log")) and q.t then
         for zone, pts in pairs(q.t[2]) do
@@ -333,10 +363,17 @@ function G.zones(me)
 end
 
 -- ---------------------------------------------------------------------------------------------- the answer
--- the trail: from where you stand, the nearest stop of any quest, then the nearest of the remaining quests from there, and so on
-function G.trail(here, perQuest, limit)
+-- the trail: from where you stand, the nearest stop of any quest, then the nearest of the remaining quests from there, and so on. `first` (the
+-- focused quest's stop) starts the trail when given, so what follows is what is nearest from there.
+function G.trail(here, perQuest, limit, first)
     local stops, used, from = {}, {}, here
-    for _ = 1, limit or G.TRAIL do
+    if first then
+        stops[1] = first
+        if first.quest then used[first.quest] = true end
+        local cont, wx, wy = G.world(first.map, first.x, first.y)
+        from = { cont = cont, wx = wx, wy = wy }
+    end
+    for _ = #stops + 1, limit or G.TRAIL do
         local best, bestY, bestQ
         for qid, pts in pairs(perQuest) do
             if not used[qid] then
@@ -382,7 +419,8 @@ function G.search()
     if focus and per[focus] and #per[focus] > 0 then
         local pt, y, b = G.nearest(here, per[focus])
         if pt then
-            return { point = pt, yards = y, bearing = b, mode = "focused", trail = G.trail(here, per) }
+            pt.yards = y
+            return { point = pt, yards = y, bearing = b, mode = "focused", trail = G.trail(here, per, nil, pt) }
         end
     end
     local trail = G.trail(here, per)
@@ -397,6 +435,19 @@ function G.search()
     local pt, y, b = G.nearest(here, pickupPts)
     if pt then return { point = pt, yards = y, bearing = b, mode = "pickup", trail = { pt } } end
     return nil, "nothing to do on this continent: no quest in your log has a place here and no suitable quest starts here"
+end
+
+-- what to show for an aim: the stop, its yards and its bearing. Closer than G.ARRIVE to the aim's own stop, the next one of the trail is taken,
+-- measured from where you stand (kept at the first one when the game cannot measure the next).
+function G.showing(a)
+    if a.yards and a.yards < G.ARRIVE and a.trail and a.trail[2] then
+        local here = G.here()
+        if here then
+            local _, y, b = G.nearest(here, { a.trail[2] })
+            if y then return a.trail[2], y, b end
+        end
+    end
+    return a.point, a.yards, a.bearing
 end
 
 -- /ubf guide: the trail and where to level

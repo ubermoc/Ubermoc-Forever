@@ -79,7 +79,9 @@ local SHOWN = { "chat" }   -- the tabs are not touched: they follow only their o
 local function onLine()
     local c = cfg()
     local F = UF.Fade
-    if not (c.on and c.reveal and F) then return end
+    -- "Reveal on message" alone decides. It used to need "Chat fade" (the lines' own timer) as well: with that off, a window that hides itself
+    -- ("Fade by itself", on by default) stayed invisible and no message brought it back.
+    if not (c.reveal and F) then return end
     for _, k in ipairs(SHOWN) do F.reveal(k, c.visible, c.fade) end
 end
 Ch.onLine = onLine

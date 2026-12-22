@@ -1359,6 +1359,26 @@ end""")()
 assert str(r) == "0,0.5,nil,00", r
 print("Chat: the edit box fades by itself, its own setting wins, off leaves it alone: OK")
 print("Chat: new lines reveal the chat, the edit box in use holds it, then wait and fade: OK")
+# Chat: with Chat fade (the lines' own timer) off, a new message still brings back a window that hides itself; Reveal on message off does not
+r = L("""function()
+    local UF = UbermocForever
+    local F, Ch = UF.Fade, UF.Chat
+    local realTime, now = GetTime, 90000
+    GetTime = function() return now end
+    UbermocForeverDB.chat = nil; UbermocForeverDB.fade = nil
+    Ch.registerAuto()
+    local idle, out = { idle = true }, {}
+    Ch.cfg().on = false
+    out[#out + 1] = tostring(F.target("chat", idle, false))
+    Ch.onLine(); out[#out + 1] = tostring(F.target("chat", idle, false))
+    now = now + 6; out[#out + 1] = tostring(F.target("chat", idle, false))
+    Ch.cfg().reveal = false
+    Ch.onLine(); out[#out + 1] = tostring(F.target("chat", idle, false))
+    GetTime = realTime; UbermocForeverDB.chat = nil
+    return table.concat(out, ",")
+end""")()
+assert str(r) == "0,1,0,0", r
+print("Chat: a message brings the window back with Chat fade off, Reveal on message decides alone: OK")
 # Menu entries that open a submenu: found by their description, and the submenu frame by the entry it is anchored to
 r = L("""function()
     local G = UbermocForever.GameNav
@@ -1572,6 +1592,49 @@ r = L("""function()
 end""")()
 assert str(r) == "0.0,0.8,0.0,nil,PAD3,PADLSTICK,nil,8,3,2,4,Normal50%", r
 print("Gamepad layout 2: forced art no mouse-over, Edit Mode suspends, bound buttons, Bars page: OK")
+# Gamepad layout: a button of bars 5 to 8 joins the row through Other binds and goes back to the game when it leaves (it stayed on every layer)
+r = L("""function()
+    local UF = UbermocForever
+    local B = UF.GamepadBar
+    local function mk(n)
+        local b = { action = n, x = "game", alpha = 1, ignore = false }
+        function b:GetNumPoints() return 1 end
+        function b:GetPoint() return "CENTER", UIParent, "CENTER", "game", 0 end
+        function b:SetPoint(p, rel, rp, x) self.x = x end
+        function b:GetScale() return 1 end
+        function b:GetWidth() return 45 end
+        function b:GetHeight() return 45 end
+        function b:GetParent() return UIParent end
+        function b:GetAlpha() return self.alpha end
+        function b:SetAlpha(v) self.alpha = v end
+        function b:SetIgnoreParentAlpha(v) self.ignore = v end
+        for _, m in ipairs({ "SetScale", "SetSize", "ClearAllPoints", "EnableMouse", "SetFrameLevel" }) do b[m] = function() end end
+        return b
+    end
+    local names = { "ActionButton", "MultiBarBottomLeftButton", "MultiBarBottomRightButton", "MultiBarRightButton" }
+    for bar = 1, 4 do for n = 1, 12 do _G[names[bar] .. n] = mk((bar - 1) * 12 + n) end end
+    MultiBarLeftButton1 = mk(99)
+    local x = MultiBarLeftButton1
+    local realTalk, realBind = UF.Cinematic.talking, GetBindingAction
+    UF.Cinematic.talking = function() return false end
+    GetBindingAction = function(k) return k == "PADRSTICK" and "MULTIACTIONBAR4BUTTON1" or "" end
+    HasAction = function() return true end
+    UbermocForeverDB.gbar = { on = true, extras = true }
+    B.layout()
+    local out = { type(x.x) .. x.alpha .. tostring(x.ignore) }
+    UbermocForeverDB.gbar.extras = false
+    B.layout()
+    out[#out + 1] = tostring(x.x) .. x.alpha .. tostring(x.ignore)            -- the game's place, following its own bar again
+    out[#out + 1] = type(ActionButton1.x) .. tostring(ActionButton1.ignore)   -- the row itself is still ours
+    x.alpha = 0.5; B.refresh(); out[#out + 1] = tostring(x.alpha)             -- and nothing of ours touches it any more
+    UbermocForeverDB.gbar.on = false; B.layout()
+    for bar = 1, 4 do for n = 1, 12 do _G[names[bar] .. n] = nil end end
+    MultiBarLeftButton1, HasAction, GetBindingAction, UF.Cinematic.talking = nil, nil, realBind, realTalk
+    UbermocForeverDB.gbar = nil
+    return table.concat(out, ",")
+end""")()
+assert str(r) == "number1true,game1false,numbertrue,0.5", r
+print("Gamepad layout: a button that leaves the row goes back to the game: OK")
 # Gamepad layout, part three: cooldown look, range state, where the micro menu / bags / XP bar start
 r = L("""function()
     local UF = UbermocForever
@@ -4207,6 +4270,78 @@ r = L("""function()
 end""")()
 assert str(r) == "48.2,42.9|50.0,-1.0|-1.0|true|string:1", r
 print("Quest guide: packed spawns unpack to zone, x, y (and -1,-1 for instances), once per creature: OK")
+
+# Controller kinds: the makers are told apart before the words "wireless controller" (an Xbox pad over Bluetooth is "Xbox Wireless Controller")
+c = lambda name, vendor=None, product=None: UF.classify(name, vendor, product)
+assert c("Xbox Wireless Controller", 1118) == "xbox" and c("Xbox Wireless Controller") == "xbox", "an Xbox pad must not be read as a PlayStation"
+assert c("Wireless Controller", 1118) == "xbox" and c("Wireless Controller", 1406) == "switch", "the maker's number wins over the words"
+assert c("Wireless Controller", 1356, 1476) == "ps5" and c("Wireless Controller") == "ps5" and c("DualSense Wireless Controller", 1356) == "ps5"
+assert c("PLAYSTATION(R)3 Controller", 1356, 616) == "ps3" and c("Pro Controller", 1406) == "switch"
+assert c("evdev Controller (XBOX 360 For Windows)", 10462) == "steam" and c("Steam Virtual Gamepad") == "steam" and c("Something else") is None
+print("Controller kinds: Xbox, PlayStation, Nintendo and Steam pads told apart by maker first: OK")
+
+# Quest guide: a finished kill is no target any more, and what the arrow shows is one place (words, yards and direction)
+r = L("""function()
+    local G = UbermocForever.QuestGuide
+    local out = {}
+    local saved = { UbermocForever.QuestData, C_Map, CreateVector2D, C_QuestLog, C_SuperTrack, UnitFactionGroup }
+    CreateVector2D = function(x, y) return { x = x, y = y } end
+    UnitFactionGroup = function() return "Alliance" end
+    local px, py = 0.5, 0.5
+    C_Map = {
+        GetWorldPosFromMapPos = function(map, v) return 1, { x = (1 - v.y) * 1000, y = (1 - v.x) * 1000 } end,
+        GetBestMapForUnit = function() return 100 end,
+        GetPlayerMapPosition = function() return { x = px, y = py } end,
+    }
+    local function at(x, y) return { [10] = { { x, y } } } end
+    UbermocForever.QuestData = { Z = { [10] = 100 }, E = {}, O = {},
+        Q = { [1] = { n = "Militia", c = { 60, 61 }, i = { 70, 71 } }, [2] = { n = "Errand", c = { 62 } }, [3] = { n = "Near", c = { 63 } } },
+        N = { [60] = { n = "Trapper", s = at(50, 49) }, [61] = { n = "Smuggler", s = at(50, 30) }, [62] = { n = "Rat", s = at(80, 49) }, [63] = { n = "Bat", s = at(50, 52) } },
+        I = { [70] = { n = "Pelt", d = { 62 } }, [71] = { n = "Fang", d = { 63 } } } }
+    local objs = { [1] = { { type = "monster", finished = true, text = "Trapper slain: 10/10" }, { type = "monster", finished = false, text = "Smuggler slain: 2/10" } },
+                   [2] = { { type = "monster", finished = false, text = "Rat slain: 0/5" } }, [3] = { { type = "monster", finished = false, text = "Bat slain: 0/5" } } }
+    local log = { 1 }
+    C_QuestLog = { GetNumQuestLogEntries = function() return #log end, GetInfo = function(i) return { questID = log[i] } end,
+                   GetQuestObjectives = function(id) return objs[id] end, IsComplete = function() return false end }
+    local function labels(id) local s = {}; for _, p in ipairs(G.targetsFor(id, false, G.unfinishedTypes(id), {})) do s[#s + 1] = p.label end return table.concat(s, "+") end
+    out[#out + 1] = labels(1)                                                         -- the finished kind is left out
+    objs[1][1].text, objs[1][2].text = "Fallen tot: 10/10", "Schmuggler tot: 2/10"     -- texts that name nothing in the data: both kept
+    out[#out + 1] = labels(1)
+    objs[1] = { { type = "item", finished = true, text = "Pelt: 5/5" }, { type = "item", finished = false, text = "Fang: 0/5" } }
+    out[#out + 1] = labels(1)
+    out[#out + 1] = tostring(G.finished({ texts = { monster = { done = { "kobold worker slain: 5/5" }, open = { "kobold slain: 1/5" } } } }, "monster", "Kobold"))
+        .. tostring(G.finished({ texts = { monster = { done = { "kobold worker slain: 5/5" }, open = { "kobold slain: 1/5" } } } }, "monster", "Kobold Worker"))
+    -- the arrow: 10 yards from the Trapper, so the next stop is shown with its own yards and bearing
+    objs[1] = { { type = "monster", finished = false, text = "Trapper slain: 1/10" } }
+    UbermocForever.QuestData.Q[1].c = { 60 }
+    log = { 1, 2 }
+    G.invalidate()
+    local a = G.search()
+    local stop, yards, bearing = G.showing(a)
+    out[#out + 1] = string.format("%s,%.0f,%.0f", stop.label, yards, bearing * 180 / math.pi)
+    py = 0.7
+    a = G.search()
+    stop, yards = G.showing(a)
+    out[#out + 1] = string.format("%s,%.0f", stop.label, yards)                        -- far from it: the first stop itself
+    -- a focused quest starts the trail, and the nearest other stop (nearer than the focus) comes next instead of being skipped
+    py = 0.5; log = { 1, 2, 3 }
+    C_SuperTrack = { GetSuperTrackedQuestID = function() return 2 end }
+    G.invalidate()
+    a = G.search()
+    out[#out + 1] = a.mode .. ":" .. #a.trail .. a.trail[1].label .. "," .. a.trail[2].label .. "," .. a.trail[3].label
+    UbermocForever.QuestData, C_Map, CreateVector2D, C_QuestLog, C_SuperTrack, UnitFactionGroup = saved[1], saved[2], saved[3], saved[4], saved[5], saved[6]
+    G.invalidate(); G.invalidateAvailable()
+    return table.concat(out, "|")
+end""")()
+parts = str(r).split("|")
+assert parts[0] == "Militia: Smuggler", parts
+assert parts[1] == "Militia: Trapper+Militia: Smuggler", parts
+assert parts[2] == "Militia: Fang from Bat", parts
+assert parts[3] == "falsetrue", parts
+assert parts[4] == "Errand: Rat,300,272", parts                  # 300 yd east (270), a touch north
+assert parts[5] == "Militia: Trapper,210", parts
+assert parts[6] in ("focused:3Errand: Rat,Militia: Trapper,Near: Bat", "focused:3Errand: Rat,Near: Bat,Militia: Trapper"), parts
+print("Quest guide: a finished kill or item is no target, the arrow's words, yards and direction are one stop, a focused quest starts the trail: OK")
 
 print("VERSION", L("UbermocForever").getVersion())
 print("ALL TESTS PASSED")

@@ -17,15 +17,17 @@ local function classify(name, vendor, product)
     local n = (name or ""):lower()
     if n:find("steam") or n:find("valve") then return "steam" end
     if type(vendor) == "number" and vendor == 10462 then return "steam" end               -- Valve
-    if n:find("dualsense") or n:find("ps5") or n:find("dualshock 4") or n:find("ps4") or n:find("wireless controller") then return "ps5" end
+    if n:find("dualsense") or n:find("ps5") or n:find("dualshock 4") or n:find("ps4") then return "ps5" end
+    -- "Wireless Controller" is Sony's name for its pad, but an Xbox pad over Bluetooth is "Xbox Wireless Controller" (and Nintendo's can carry the
+    -- words too): the makers that can be told for certain are looked at before those two words are.
+    if n:find("xbox") or n:find("x%-box") or n:find("xinput") or vendor == 1118 then return "xbox" end    -- Microsoft
+    if n:find("nintendo") or vendor == 1406 then return "switch" end                                       -- Nintendo
+    if n:find("wireless controller") then return "ps5" end
     if n:find("dualshock 3") or n:find("ps3") or n:find("playstation%(r%)3") or n:find("playstation 3") then return "ps3" end
     if n:find("switch") or n:find("pro controller") or n:find("joy%-con") or n:find("nintendo") then return "switch" end
     if type(vendor) == "number" then
         if vendor == 1356 then return (product == 616) and "ps3" or "ps5" end              -- Sony
-        if vendor == 1406 then return "switch" end                                         -- Nintendo
-        if vendor == 1118 then return "xbox" end                                           -- Microsoft
     end
-    if n:find("xbox") or n:find("x%-box") or n:find("xinput") then return "xbox" end
     return nil
 end
 UF.classify = classify

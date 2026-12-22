@@ -649,11 +649,10 @@ local function update()
     if not g then Q.why = gwhy or "the quest guide is not loaded"; hide(); return end
     local face = Q.facing()  -- claim C6
     if not face then Q.why = "the game does not give the direction you face"; hide(); return end
-    local yards, angle = g.yards, g.bearing
+    -- a stop reached: the next one in the trail is shown (the guide picks it again as objectives finish), and the distance and the direction are
+    -- the shown stop's own, so the words and the arrow always speak of the same place
+    local stop, yards, angle = UF.QuestGuide.showing(g)
     local turn = Q.rotation(angle, face)
-    -- a stop reached: the next one in the trail is shown (the guide picks it again as objectives finish)
-    local stop = g.point
-    if yards and yards < (UF.QuestGuide.ARRIVE or 15) and g.trail and g.trail[2] then stop = g.trail[2] end
     Q.last = { here = here, target = stop.map, source = g.mode, quest = stop.quest }
     f.source = g.mode
 
@@ -669,9 +668,11 @@ local function update()
     d.turnUsed, d.whyNoView, d.label = "facing", nil, stop.label
     local okR, applied = pcall(f.art.GetRotation, f.art)
     d.applied = (okR and type(applied) == "number") and applied or nil
-    local nextStop = g.trail and g.trail[2]
+    -- the stop after the one shown
+    local nextStop
+    for i, s in ipairs(g.trail or {}) do if s == stop then nextStop = g.trail[i + 1] end end
     local note = stop.label or ""
-    if nextStop and nextStop ~= stop then note = note .. "\nThen: " .. (nextStop.label or "?") end
+    if nextStop then note = note .. "\nThen: " .. (nextStop.label or "?") end
     Q.setNote(f, note)
     f.art:SetShown(true)
     Q.showDistance(f, yards, false)
