@@ -1,3 +1,21 @@
+Ubermoc-Forever 1.3.183
+- Fixed: a controller button bound to the same action button on two layers was invisible on one of them.
+- Fixed: the D-pad could move sideways when you pressed down. Up and down now keep to the column, left and right to the row.
+- Fixed: the bumpers did nothing in a window that hides one of its tabs.
+- Fixed: "Use" was offered on worn items that have no use.
+- Fixed: the quest arrow points at your own map waypoint while no quest is focused, as the flight path pins said it would.
+- Fixed: the pins of flight paths you have not found can be reached with the D-pad (A sets the waypoint, X hides the pin).
+- Fixed: combat log lines no longer keep the chat window open during a fight.
+- Fixed: a part whose fading you reset could stay cut off from its frame.
+- Fixed: "Sold grey items" was said even when the vendor window had closed first.
+- Fixed: name-only nameplates pick up a name that arrives late.
+- Fixed: an error while the addon starts stays in the error list and in Checks.
+- Changed: the stealth and combat recorder is off by default.
+- Performance: the quest data (11 MB) is a folder of its own, Ubermoc-Forever-QuestData, loaded only when the quest arrow is on. Copy both folders when you install by hand.
+- Performance: fading makes no garbage while nothing changes (it was about 126 KB a second), your own position is no longer remembered (about 3 MB in 17 minutes), the gamepad bar is redrawn once when many abilities go out of range together, and a D-pad press in a window walks its frames once instead of twice.
+- Performance: the learned trail is switched off; the quest guide does not use it.
+- Tests: a case for each of these in the offline test.
+
 Ubermoc-Forever 1.3.182
 - Fixed: an Xbox controller over Bluetooth ("Xbox Wireless Controller") was taken for a PlayStation one and got its button pictures.
 - Fixed: with Chat fade off the chat window went invisible and new messages did not bring it back. Reveal on message now works on its own.

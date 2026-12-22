@@ -376,7 +376,9 @@ function T.start()
     ev:RegisterEvent("PLAYER_ENTERING_WORLD")
     ev:SetScript("OnEvent", function() T.loaded() end)
 end
-if UF.OnLogin then UF.OnLogin(T.start) end
+-- Not started since 1.3.183: the quest guide steers the arrow from its own data and nothing reads what this learned, while it looked at your
+-- position twice a second and could save 8000 points per continent. What is already saved is left alone (/ubf learned still counts it).
+-- T.start() brings it back.
 
 ----------------------------------------------------------------------
 -- What the routing asks for

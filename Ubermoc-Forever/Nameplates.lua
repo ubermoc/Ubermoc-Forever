@@ -190,6 +190,7 @@ local f = CreateFrame("Frame")
 N._frame = f   -- for the offline test
 f:RegisterEvent("NAME_PLATE_UNIT_ADDED")
 f:RegisterEvent("UNIT_FACTION")
+f:RegisterEvent("UNIT_NAME_UPDATE")          -- a name the game did not have yet when the plate appeared (it was left as "Unknown")
 f:RegisterEvent("NAME_PLATE_UNIT_REMOVED")   -- NameHealth: a plate that goes away lets go of its unit's health events
 f:RegisterEvent("PLAYER_LOGIN")
 f:RegisterEvent("PLAYER_ENTERING_WORLD")
@@ -217,5 +218,6 @@ f:SetScript("OnEvent", function(_, event, unit)
         if ok and type(plate) == "table" and type(plate.UnitFrame) == "table" then NH.clear(plate.UnitFrame) end
         return
     end
+    if event == "UNIT_NAME_UPDATE" and not (type(unit) == "string" and unit:find("^nameplate")) then return end      -- party, target ...: not a plate
     styleFor(unit)
 end)

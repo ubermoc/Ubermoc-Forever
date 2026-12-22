@@ -11,12 +11,16 @@ tag="${1:?usage: release.sh vX.Y.Z}"; ver="${tag#v}"
 git fetch -q origin
 [ "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" ] || { echo "main and origin/main differ: push first (bash tools/ship.sh ...)."; exit 1; }
 [ "$ver" = "$(grep '^## Version' Ubermoc-Forever/Ubermoc-Forever.toc | sed 's/.*: *//')" ] || { echo "The .toc version is not $ver."; exit 1; }
+[ "$ver" = "$(grep '^## Version' Ubermoc-Forever-QuestData/Ubermoc-Forever-QuestData.toc | sed 's/.*: *//')" ] || { echo "The quest data .toc version is not $ver."; exit 1; }
 gh release view "$tag" >/dev/null 2>&1 && { echo "$tag is already released."; exit 1; }
 zip="/tmp/Ubermoc-Forever-$tag-forever.zip"; rm -f "$zip"
 python3 -I - "$zip" <<'PY'
-import shutil, sys, os
-base = sys.argv[1][:-4]
-shutil.make_archive(base, "zip", root_dir=".", base_dir="Ubermoc-Forever")
+import sys, os
+import zipfile
+with zipfile.ZipFile(sys.argv[1], "w", zipfile.ZIP_DEFLATED) as z:      # both addon folders: the quest data is one of its own
+    for top in ("Ubermoc-Forever", "Ubermoc-Forever-QuestData"):
+        for d, _, files in sorted(os.walk(top)):
+            for f in sorted(files): z.write(os.path.join(d, f))
 PY
 # Notes: every CHANGELOG entry from this version down to (not including) the previous release, so people who skipped versions see all of it.
 # Headers before the rename still say `UbermocForever <version>`, so an entry starts at either spelling.

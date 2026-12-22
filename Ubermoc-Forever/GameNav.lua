@@ -26,10 +26,54 @@ UF.GameNav = G
 ----------------------------------------------------------------------
 -- Pure helpers (tested offline)
 ----------------------------------------------------------------------
--- Nodes are { cx, cy, l, r, t, b } in screen units, y up. Pick the best node from `cur` in direction UP/DOWN/LEFT/RIGHT:
--- it must lie ahead (at least 6 units along the direction) and within about 80 degrees of it; the score is the
--- distance times (1 + the angle off the direction / 45), so straight ahead beats a closer node off to the side.
-function G.pick(nodes, cur, dir)
+-- Nodes are { cx, cy, l, r, t, b } in screen units, y up. Pick the best node from `cur` in direction UP/DOWN/LEFT/RIGHT.
+-- The rule is Ubermoc UI's (Extras.lua, move): up and down keep to a column, left and right keep to a row.
+--   1. what lies straight that way (it covers the column or row the run started in, `keep`, or shares it with `cur`): the nearest, unless
+--      it is more than a couple of rows further than something else roughly that way
+--   2. else what lies within 45 degrees, by distance times (1 + the angle off the direction / 45)
+--   3. else the same out to 80 degrees, so there is always a way to a button off to the side
+-- The old rule was the last one alone: a button 45 units away at a steep angle beat the one 125 units straight below.
+local function off(v, lo, hi)
+    if v < lo then return lo - v elseif v > hi then return v - hi end
+    return 0
+end
+function G.pick(nodes, cur, dir, keep)
+    local vertical = dir == "UP" or dir == "DOWN"
+    local curLo, curHi, mine, size
+    if vertical then curLo, curHi, mine, size = cur.l or cur.cx, cur.r or cur.cx, cur.cx, (cur.t or cur.cy) - (cur.b or cur.cy)
+    else curLo, curHi, mine, size = cur.b or cur.cy, cur.t or cur.cy, cur.cy, (cur.r or cur.cx) - (cur.l or cur.cx) end
+    keep = keep or mine
+    local near, line, lineRank, lineAlong, cone, coneScore
+    for _, n in ipairs(nodes) do
+        if n ~= cur then
+            local along
+            if dir == "UP" then along = n.cy - cur.cy elseif dir == "DOWN" then along = cur.cy - n.cy
+            elseif dir == "LEFT" then along = cur.cx - n.cx else along = n.cx - cur.cx end
+            local lo, hi, ns
+            if vertical then lo, hi, ns = n.l or n.cx, n.r or n.cx, (n.t or n.cy) - (n.b or n.cy) else lo, hi, ns = n.b or n.cy, n.t or n.cy, (n.r or n.cx) - (n.l or n.cx) end
+            if along >= math.max(6, math.min(size, ns) * 0.5) then      -- beside it in the same row never counts as above or below
+                local kept = off(keep, lo, hi) == 0
+                local shares = math.min(hi, curHi) - math.max(lo, curLo) > 0
+                if kept or shares then
+                    if not near or along < near then near = along end
+                    local rank = kept and 0 or 1
+                    -- the kept column first when it is not much further than one that only shares it
+                    if not line or (rank == lineRank and along < lineAlong) or (rank < lineRank and along <= lineAlong + 2.2 * math.max(28, size))
+                        or (rank > lineRank and along + 2.2 * math.max(28, size) < lineAlong) then
+                        line, lineRank, lineAlong = n, rank, along
+                    end
+                elseif off(mine, lo, hi) <= along then
+                    if not near or along < near then near = along end
+                    local across = (vertical and n.cx or n.cy) - mine
+                    local score = math.sqrt(along * along + across * across) * (1 + math.deg(math.atan(math.abs(across) / along)) / 45)
+                    if not coneScore or score < coneScore then cone, coneScore = n, score end
+                end
+            end
+        end
+    end
+    if line and lineAlong <= near + 2.2 * math.max(28, size) then return line end
+    if cone then return cone end
+    if line then return line end
     local best, bestScore
     for _, n in ipairs(nodes) do
         if n ~= cur then
@@ -1040,12 +1084,15 @@ local function collectGroups(f, depth, out, seen)
     end
     if type(f.numTabs) == "number" and f.numTabs > 1 then
         local n = f.GetName and f:GetName()
-        local list = {}
+        local list, cur = {}, nil
         for i = 1, f.numTabs do
             local b = n and _G[n .. "Tab" .. i]
-            if usable(b) then list[#list + 1] = b end
+            if usable(b) then
+                list[#list + 1] = b
+                if i == tonumber(f.selectedTab) then cur = #list end      -- its place among the tabs that show: a hidden one before it used to shift the count
+            end
         end
-        add(list, tonumber(f.selectedTab))
+        add(list, cur)
     end
     -- side tabs that sit together under one frame, whatever the window calls them, top to bottom
     if f.GetChildren then
@@ -1080,9 +1127,24 @@ end
 -- The group of tabs nearest the highlight (the first one when nothing is highlighted). `vertical` true asks for the
 -- stacked side tabs (the triggers step those); false asks for the bumpers' group: the across-the-top kind, or any
 -- group when the window has no other.
-local function pickGroup(vertical)
+-- Finding the tabs walks every frame of the window, and one press asks for them several times (the triggers, the legend): the answer is kept for
+-- a quarter of a second, or until a tab is pressed or the open windows change.
+local tabsFound, tabsAt, tabsSig
+local function forgetTabs() tabsFound = nil end
+G.forgetTabs = forgetTabs      -- for the offline test
+local function allTabs()
+    local now = GetTime and GetTime() or 0
+    local same = tabsFound and tabsSig and #tabsSig == #wins and now >= tabsAt and now - tabsAt < 0.25
+    if same then for i = 1, #wins do if tabsSig[i] ~= wins[i] then same = false end end end
+    if same then return tabsFound end
     local all, seen = {}, {}
     for i = #wins, 1, -1 do collectGroups(wins[i], 0, all, seen) end
+    tabsFound, tabsAt, tabsSig = all, now, {}
+    for i = 1, #wins do tabsSig[i] = wins[i] end
+    return all
+end
+local function pickGroup(vertical)
+    local all = allTabs()
     local groups = {}
     for _, g in ipairs(all) do
         if isVertical(g) == (vertical and true or false) then groups[#groups + 1] = g end
@@ -1107,11 +1169,13 @@ local function pickGroup(vertical)
 end
 
 local function stepTab(step, vertical)
+    forgetTabs()
     local g = pickGroup(vertical)
     if not g then return false end
     local nxt = G.stepTab(#g.buttons, g.cur, step)
     local b = nxt and g.buttons[nxt]
     if b then pressTab(b) end
+    forgetTabs()
     G.scrolled = true
     return true
 end
@@ -1348,6 +1412,13 @@ local function startFocus()
     setFocus(startNode())
 end
 
+-- The column (up, down) or row (left, right) a run of presses keeps to: where it started, until the highlight is moved some other way.
+function G.columnFor(cur, dir)
+    local axis = (dir == "UP" or dir == "DOWN") and "V" or "H"
+    if G.ranTo ~= cur.frame or G.ranAxis ~= axis then G.ranAxis, G.ranAt = axis, axis == "V" and cur.cx or cur.cy end
+    return G.ranAt
+end
+
 local function move(dir)
     G.userMoved = true
     rescan()
@@ -1366,8 +1437,8 @@ local function move(dir)
         if n then setFocus(n.frame); return end
     end
     if not cur then setFocus(startNode()); return end
-    local nxt = G.pick(nodes, cur, dir)
-    if nxt then setFocus(nxt.frame); return end
+    local nxt = G.pick(nodes, cur, dir, G.columnFor(cur, dir))
+    if nxt then setFocus(nxt.frame); G.ranTo = nxt.frame; return end
     -- nothing further in view: a list that can still scroll that way scrolls half a page, then the move is tried again
     if (dir == "UP" or dir == "DOWN") and focus then
         local sc, kind = scrollerOf(focus)
@@ -1783,8 +1854,8 @@ function G.update()
             rescan()
             local cur = focus and nodeOf(focus)
             if not cur and G.lastRect then cur = G.nearest(nodes, G.lastRect.cx, G.lastRect.cy) end
-            local nxt = cur and G.pick(nodes, cur, G.retry.dir)
-            if nxt then setFocus(nxt.frame); G.retry = nil
+            local nxt = cur and G.pick(nodes, cur, G.retry.dir, G.ranAxis == "V" and G.ranAt or nil)
+            if nxt then setFocus(nxt.frame); G.ranTo = nxt.frame; G.retry = nil
             else
                 G.retry.tries = G.retry.tries - 1
                 if G.retry.tries <= 0 then G.retry = nil end

@@ -34,8 +34,10 @@ function D.log(kind, a, b)
     L[#L + 1] = { t = GetTime and GetTime() or 0, k = kind, a = text(a), b = text(b) }
     while #L > D.MAX do table.remove(L, 1) end
 end
+-- Off by default since 1.3.183 (it ran for every player and said so in chat): switched on the Tools page, DB.diag.
+function D.enabled() return UF.DB().diag == true end
 -- the other modules write down what they do through this
-function UF.diag(kind, a, b) D.log(kind, a, b) end
+function UF.diag(kind, a, b) if D.enabled() then D.log(kind, a, b) end end
 
 local function spellName(id)
     if not id then return nil end
@@ -156,7 +158,8 @@ end
 
 local ev
 function D.start()
-    if ev then return end
+    if ev or not D.enabled() then return end
+    UF.DB().combatLog = {}      -- the times are the game's clock, which starts again with the computer: old lines would sort wrongly among new ones
     ev = CreateFrame("Frame")
     -- spell casts only for you: the game then sends none for party, raid and nameplate units (busy in crowds and groups)
     for _, e in ipairs(EVENTS) do
@@ -172,6 +175,11 @@ function D.start()
         UF.try("Diag.sample", D.sample)
     end)
 end
+function D.toggle()
+    local d = UF.DB()
+    d.diag = not D.enabled() or nil
+    if d.diag then D.start() elseif ev then ev:UnregisterAllEvents(); ev:SetScript("OnUpdate", nil); ev, watch = nil, nil end
+end
 if UF.OnLogin then UF.OnLogin(D.start) end
 
 -- /ubf combat: the events around the last end of combat, relative to it
@@ -183,6 +191,7 @@ function D.report()
         UF.say(string.format("  in combat %s, %s, the game said: %s", last.inCombat and "yes" or "no",
             last.sinceFight and string.format("%.1f s after a fight", last.sinceFight) or last.sinceTalk and string.format("%.1f s after a talk", last.sinceTalk) or "no recent fight or talk", tostring(last.text)))
     end
+    if not D.enabled() then UF.say("The stealth and combat recorder is off. Switch it on on the Tools page.") end
     local L = store()
     if #L == 0 then UF.say("Nothing recorded yet: kill something, try Stealth, then /ubf combat."); return end
     local base

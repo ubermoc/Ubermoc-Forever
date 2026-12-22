@@ -17,6 +17,7 @@ ADDON="Ubermoc-Forever"
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 WORK="$(cd "$HERE/.." && pwd -P)"    # the project folder this script belongs to: a worker copy, or main
 SRC="${UBF_SRC:-$WORK/$ADDON}"        # what gets copied into the game
+DATA="Ubermoc-Forever-QuestData"      # the quest data, an addon folder of its own beside it (the game loads it only when the quest arrow asks)
 
 MODE="copy"
 EXPLICIT="${WOW_ADDONS:-}"
@@ -160,127 +161,14 @@ for dest in "${FOUND[@]}"; do
       fi
       ;;
   esac
-done
-
-if [ "$MODE" != "uninstall" ] && [ ! -f "$SRC/$ADDON.toc" ]; then
-  echo "Can't find the addon at $SRC (no $ADDON.toc). Run this from a full clone of the repo."
-  exit 1
-fi
-
-# --- find the Forever AddOns folders -------------------------------------------------------------------------
-declare -a ROOTS=()   # World of Warcraft folders (the ones holding .build.info)
-declare -a FOUND=()   # .../_forever_/Interface/AddOns
-
-add_root() {
-  local r="$1" real
-  [ -f "$r/.build.info" ] || return 0
-  real="$(cd "$r" && pwd -P)" || return 0
-  local x
-  for x in "${ROOTS[@]:-}"; do [ "$x" = "$real" ] && return 0; done
-  ROOTS+=("$real")
-}
-
-steam_libraries() {
-  local sub root vdf p
-  for sub in ".local/share/Steam" ".steam/steam" ".steam/root" ".var/app/com.valvesoftware.Steam/.local/share/Steam" ".var/app/com.valve.Steam/.local/share/Steam"; do
-    root="$HOME/$sub"
-    [ -d "$root" ] || continue
-    echo "$root"
-    vdf="$root/steamapps/libraryfolders.vdf"
-    [ -f "$vdf" ] || continue
-    # lines like:   "path"   "/run/media/mmcblk0p1"
-    sed -n 's/^[[:space:]]*"path"[[:space:]]*"\(.*\)"[[:space:]]*$/\1/p' "$vdf" | while IFS= read -r p; do
-      [ -n "$p" ] && echo "${p//\\\\//}"
-    done
-  done
-}
-
-find_roots() {
-  local lib pfx sub
-  while IFS= read -r lib; do
-    [ -d "$lib/steamapps/compatdata" ] || continue
-    for pfx in "$lib"/steamapps/compatdata/*/pfx; do
-      [ -d "$pfx" ] || continue
-      for sub in "drive_c/Program Files (x86)/World of Warcraft" "drive_c/Program Files/World of Warcraft"; do
-        add_root "$pfx/$sub"
-      done
-      # an install somewhere else inside the same prefix
-      while IFS= read -r f; do add_root "$(dirname "$f")"; done < <(find "$pfx/drive_c" -maxdepth 4 -name .build.info 2>/dev/null)
-    done
-  done < <(steam_libraries | awk '!seen[$0]++')
-  if [ -d "$HOME/Games" ]; then
-    while IFS= read -r f; do add_root "$(dirname "$f")"; done < <(find "$HOME/Games" -maxdepth 7 -name .build.info 2>/dev/null)
+  # the quest data folder goes the same way
+  dtarget="$dest/$DATA"; dsrc="$(dirname "$SRC")/$DATA"
+  if [ -e "$dtarget" ] || [ -L "$dtarget" ]; then rm -rf "$dtarget"; fi
+  if [ "$MODE" != "uninstall" ]; then
+    if [ ! -f "$dsrc/$DATA.toc" ]; then echo "Note: no $DATA folder beside $SRC, so the quest arrow will have no quest data."
+    elif [ "$MODE" = "link" ]; then ln -s "$(cd "$dsrc" && pwd -P)" "$dtarget"; echo "linked    $dtarget"
+    else cp -a "$dsrc" "$dtarget" && diff -rq "$dsrc" "$dtarget" >/dev/null || { echo "Could not copy $DATA into $dest"; exit 1; }; echo "installed $dtarget"; fi
   fi
-  add_root "/Applications/World of Warcraft"
-}
-
-is_forever() { # a game folder whose .flavor.info names the product wowf
-  local flavor="$1/.flavor.info"
-  [ -f "$flavor" ] && [ "$(sed -n '2p' "$flavor" | tr -d '\r[:space:]')" = "wowf" ]
-}
-
-if [ -n "$EXPLICIT" ]; then
-  if [ ! -d "$EXPLICIT" ]; then echo "That folder doesn't exist: $EXPLICIT"; exit 1; fi
-  FOUND+=("$EXPLICIT")
-else
-  find_roots
-  for root in "${ROOTS[@]:-}"; do
-    [ -n "$root" ] || continue
-    for game in "$root"/_*_; do
-      [ -d "$game" ] || continue
-      if is_forever "$game"; then
-        mkdir -p "$game/Interface/AddOns"
-        FOUND+=("$game/Interface/AddOns")
-      fi
-    done
-  done
-fi
-
-if [ "${#FOUND[@]}" -eq 0 ]; then
-  echo "Couldn't find a World of Warcraft: Forever install."
-  if [ "${#ROOTS[@]}" -gt 0 ]; then
-    echo "Found these World of Warcraft folders, but none is a Forever client (.flavor.info doesn't say wowf):"
-    printf '  %s\n' "${ROOTS[@]}"
-  fi
-  echo "Start Forever once so it creates its folders, or pass the folder yourself:"
-  echo "  bash tools/install.sh \"/path/to/World of Warcraft/_forever_/Interface/AddOns\""
-  exit 1
-fi
-
-# --- do it ---------------------------------------------------------------------------------------------------
-if pgrep -f "Wow.exe" >/dev/null 2>&1; then
-  echo "Note: the game is running. Type /reload in the game (or restart it) to load the new files."
-fi
-
-for dest in "${FOUND[@]}"; do
-  target="$dest/$ADDON"
-  case "$MODE" in
-    uninstall)
-      if [ -e "$target" ] || [ -L "$target" ]; then rm -rf "$target"; echo "removed   $target"; else echo "not installed in $dest"; fi
-      ;;
-    link)
-      rm -rf "$target"
-      ln -s "$(cd "$SRC" && pwd -P)" "$target"
-      echo "linked    $target -> $(cd "$SRC" && pwd -P)"
-      ;;
-    copy)
-      # the whole folder, not single files: remove the game's folder, then copy the whole folder you are working in as one unit
-      echo "copy from $SRC (project folder $(basename "$WORK"), branch $(git -C "$WORK" rev-parse --abbrev-ref HEAD 2>/dev/null || echo unknown))"
-      if [ -e "$target" ] || [ -L "$target" ]; then
-        rm -rf "$target" || { echo "Could not remove $target"; exit 1; }
-        echo "removed   $target"
-      fi
-      cp -a "$SRC" "$dest" || { echo "Copy failed into $dest"; exit 1; }
-      [ -f "$target/$ADDON.toc" ] || { echo "Copy failed: $target/$ADDON.toc is missing."; exit 1; }
-      if diff -rq "$SRC" "$target" >/dev/null 2>&1; then
-        echo "installed $target ($(find "$target" -type f | wc -l | tr -d ' ') files, identical to $(cd "$SRC" && pwd -P), version $(sed -n 's/^## Version: *//p' "$target/$ADDON.toc" | tr -d '\r'))"
-      else
-        echo "Copy is NOT identical to $(cd "$SRC" && pwd -P):"
-        diff -rq "$SRC" "$target"
-        exit 1
-      fi
-      ;;
-  esac
 done
 
 if [ "$MODE" != "uninstall" ]; then

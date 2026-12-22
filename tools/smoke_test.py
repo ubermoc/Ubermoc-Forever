@@ -4081,6 +4081,7 @@ r = L("""function()
     local D = UF.Diag
     local saved = { GetTime, IsStealthed, UnitAffectingCombat }
     UF.DB().combatLog = nil
+    UF.DB().diag = true                                   -- the recorder is off unless it is switched on
     local now = 100
     GetTime = function() return now end
     local stealthed = false
@@ -4152,6 +4153,43 @@ r = L("""function()
 end""")()
 assert str(r) == "1/true/2.5/You can't do that while in combat. | said | 2", r
 print("Stealth incidents: a refused Stealth, Prowl or Shadowmeld cast is saved with its timeline and the game's error text, and told in one line: OK")
+# The recorder is off by default: nothing is written down, and the switch starts and stops it
+r = L("""function()
+    local UF = _G.UbermocForever
+    local D, d = UF.Diag, UF.DB()
+    d.diag, d.combatLog = nil, nil
+    UF.diag("ours", "x")
+    local out = { tostring(D.enabled()) .. tostring(d.combatLog) }
+    D.toggle(); UF.diag("ours", "x"); out[#out + 1] = tostring(D.enabled()) .. #d.combatLog
+    D.toggle(); UF.diag("ours", "y"); out[#out + 1] = tostring(D.enabled()) .. #d.combatLog
+    d.combatLog = nil
+    return table.concat(out, ",")
+end""")()
+assert str(r) == "falsenil,true1,false1", r
+print("Stealth and combat recorder: off by default, its switch starts and stops it: OK")
+
+# Quest data: an addon folder of its own that loads only when something asks; missing, the arrow says so and nothing breaks
+QDATA = ADDON + "-QuestData"
+qtoc = open(QDATA + "/Ubermoc-Forever-QuestData.toc").read()
+mtoc = open(ADDON + "/Ubermoc-Forever.toc").read()
+import re as _re
+ver = lambda t: _re.search(r"## Version: (\S+)", t).group(1)
+assert ver(qtoc) == ver(mtoc), "the two .toc versions differ"
+assert "## LoadOnDemand: 1" in qtoc and "## Dependencies: Ubermoc-Forever" in qtoc and "QuestData" not in mtoc
+lua.globals()["__qsrc"] = open(QDATA + "/QuestData.lua").read()
+r = L("""function()
+    local G = UbermocForever.QuestGuide
+    local n = 0
+    C_AddOns = C_AddOns or {}
+    C_AddOns.LoadAddOn = function(name) n = n + 1; assert((load or loadstring)(__qsrc, name))(name, {}); return true end
+    local before = UbermocForever.QuestData == nil
+    local d = G.data(); G.data()
+    __qsrc = nil
+    return tostring(before) .. "," .. tostring(d ~= nil) .. "," .. n .. "," .. (G.noData():find("Ubermoc%-Forever%-QuestData") and "named" or "no")
+end""")()
+assert str(r) == "true,true,1,named", r
+print("Quest data: loaded on the first question and once only: OK")
+
 # Quest guide: the addon's own data (QuestData.lua, built from QuestieDB's Forever data) is loaded and readable
 r = L("""function()
     local D = UbermocForever.QuestData
@@ -4342,6 +4380,142 @@ assert parts[4] == "Errand: Rat,300,272", parts                  # 300 yd east (
 assert parts[5] == "Militia: Trapper,210", parts
 assert parts[6] in ("focused:3Errand: Rat,Militia: Trapper,Near: Bat", "focused:3Errand: Rat,Near: Bat,Militia: Trapper"), parts
 print("Quest guide: a finished kill or item is no target, the arrow's words, yards and direction are one stop, a focused quest starts the trail: OK")
+
+# The rest of the 2026-12-22 audit
+# 1. a game button bound on two layers shows on both, at its place in each
+r = L("""function()
+    local UF = UbermocForever
+    local B = UF.GamepadBar
+    local function mk(n)
+        local b = { action = n, alpha = 1 }
+        function b:GetNumPoints() return 1 end
+        function b:GetPoint() return "CENTER", UIParent, "CENTER", 0, 0 end
+        function b:SetPoint(p, rel, rp, x) self.x = x end
+        function b:GetScale() return 1 end
+        function b:GetWidth() return 45 end
+        function b:GetHeight() return 45 end
+        function b:GetParent() return UIParent end
+        function b:GetAlpha() return self.alpha end
+        function b:SetAlpha(v) self.alpha = v end
+        function b:EnableMouse(v) self.mouse = v end
+        for _, m in ipairs({ "SetScale", "SetSize", "ClearAllPoints", "SetFrameLevel", "SetIgnoreParentAlpha" }) do b[m] = function() end end
+        return b
+    end
+    local names = { "ActionButton", "MultiBarBottomLeftButton", "MultiBarBottomRightButton", "MultiBarRightButton" }
+    for bar = 1, 4 do for n = 1, 12 do _G[names[bar] .. n] = mk((bar - 1) * 12 + n) end end
+    MultiBarLeftButton1 = mk(99)
+    local x = MultiBarLeftButton1
+    local realTalk, realBind = UF.Cinematic.talking, GetBindingAction
+    UF.Cinematic.talking = function() return false end
+    -- on the plain layer and with both modifiers; on the plain layer three more buttons are left out, so its place differs
+    GetBindingAction = function(k) return (k == "PADRSTICK" or k == "CTRL-SHIFT-PADRSTICK") and "MULTIACTIONBAR4BUTTON1" or "" end
+    HasAction = function(a) return a ~= 1 end
+    local shift, ctrl = false, false
+    IsShiftKeyDown = function() return shift end; IsControlKeyDown = function() return ctrl end; IsAltKeyDown = function() return false end
+    UbermocForeverDB.fade = nil
+    UbermocForeverDB.gbar = { on = true, extras = true, hideEmpty = true }
+    B.layout()
+    local out = { x.alpha .. tostring(x.mouse) }
+    local x1 = x.x
+    shift = true; B.refresh(); out[#out + 1] = x.alpha .. tostring(x.mouse)
+    ctrl = true; B.refresh(); out[#out + 1] = x.alpha .. tostring(x.mouse) .. tostring(x.x ~= x1)
+    shift, ctrl = false, false; B.refresh(); out[#out + 1] = x.alpha .. tostring(x.x == x1)
+    -- range: many changes, one redraw
+    local n, real = 0, B.refresh
+    for i = 1, 48 do B.setRange(i, false, true) end
+    out[#out + 1] = tostring(B.rangeDirty); B.rangeDirty = nil
+    for i = 1, 48 do B.setRange(i, false, true) end
+    out[#out + 1] = tostring(B.rangeDirty)
+    for i = 1, 48 do B.setRange(i, true, true) end
+    B.rangeDirty = nil
+    UbermocForeverDB.gbar.on = false; B.layout()
+    for bar = 1, 4 do for i = 1, 12 do _G[names[bar] .. i] = nil end end
+    MultiBarLeftButton1, HasAction, GetBindingAction, UF.Cinematic.talking = nil, nil, realBind, realTalk
+    IsShiftKeyDown, IsControlKeyDown, IsAltKeyDown = nil, nil, nil
+    UbermocForeverDB.gbar = nil
+    return table.concat(out, ",")
+end""")()
+assert str(r) == "1true,0false,1truetrue,1true,true,nil", r
+print("Gamepad layout: a button on two layers shows on both at its own place, range changes are drawn once: OK")
+# 2. moving: a column is kept, and the bumpers count the tabs that show
+r = L("""function()
+    local G = UbermocForever.GameNav
+    local function n(x, y, w, h) w, h = w or 36, h or 36; return { cx = x, cy = y, l = x - w / 2, r = x + w / 2, t = y + h / 2, b = y - h / 2 } end
+    local out = {}
+    local cur, steep, below = n(100, 200), n(142, 184), n(100, 75)
+    out[#out + 1] = tostring(G.pick({ steep, below }, cur, "DOWN") == below)
+    -- a wide row between, then back to the column the run started in
+    local wide, left, right = n(160, 150, 200, 24), n(100, 100), n(220, 100)
+    out[#out + 1] = tostring(G.pick({ wide, left, right }, cur, "DOWN", 100) == wide) .. tostring(G.pick({ cur, left, right }, wide, "DOWN", 100) == left)
+        .. tostring(G.pick({ cur, left, right }, wide, "DOWN", 220) == right)
+    -- something straight that way but far off does not beat what is right there; and a button off to the side can still be reached
+    local far, close = n(100, -400), n(130, 130, 20, 20)
+    out[#out + 1] = tostring(G.pick({ far, close }, cur, "DOWN") == close) .. tostring(G.pick({ steep }, n(60, 200), "DOWN") == steep)
+    -- a row of tabs whose first is hidden: the open one is the first of those that show
+    local function tab(shown) return { IsShown = function() return shown end, Click = function() end, GetTop = function() return 0 end } end
+    _G.UbfTestWinTab1, _G.UbfTestWinTab2, _G.UbfTestWinTab3 = tab(false), tab(true), tab(true)
+    local win = { numTabs = 3, selectedTab = 2, GetName = function() return "UbfTestWin" end, IsShown = function() return true end, GetChildren = function() end }
+    local g = G.groupsFor(win)[1]
+    out[#out + 1] = #g.buttons .. ":" .. g.cur
+    return table.concat(out, ",")
+end""")()
+assert str(r) == "true,truetruetrue,truetrue,2:1", r
+print("Navigation: up and down keep the column, far things do not win, hidden tabs are not counted: OK")
+# 3. the waypoint, late names, vendor, combat log, pins, start-up errors, letting go of a part
+r = L("""function()
+    local UF = UbermocForever
+    local G, F = UF.QuestGuide, UF.Fade
+    local out = {}
+    local saved = { C_Map, CreateVector2D, C_QuestLog, C_SuperTrack }
+    CreateVector2D = function(x, y) return { x = x, y = y } end
+    local way = { uiMapID = 100, position = { x = 0.5, y = 0.3 } }
+    C_Map = {
+        GetWorldPosFromMapPos = function(map, v) return 1, { x = (1 - v.y) * 1000, y = (1 - v.x) * 1000 } end,
+        GetBestMapForUnit = function() return 100 end, GetPlayerMapPosition = function() return { x = 0.5, y = 0.5 } end,
+        GetUserWaypoint = function() return way end,
+    }
+    C_QuestLog = { GetNumQuestLogEntries = function() return 0 end, GetInfo = function() end }
+    C_SuperTrack = { GetSuperTrackedQuestID = function() return 0 end }
+    G.invalidate()
+    local a = G.aim(); out[#out + 1] = a.mode .. string.format("%.0f", a.yards)
+    G.toggleWaypoint(); a = G.aim(); out[#out + 1] = a and a.mode or "nothing"
+    G.toggleWaypoint(); way = nil; G.invalidate(); a = G.aim(); out[#out + 1] = a and a.mode or "nothing"
+    C_Map, CreateVector2D, C_QuestLog, C_SuperTrack = saved[1], saved[2], saved[3], saved[4]
+    G.invalidate(); G.invalidateAvailable()
+    -- a part that was already at 100 % when its setting went is given back to its frame, whatever the clock says
+    local stuck = 0
+    for try = 1, 6 do
+        local p = { ign = false, a = 1 }
+        function p:SetAlpha(v) self.a = v end
+        function p:IsIgnoringParentAlpha() return self.ign end
+        function p:SetIgnoreParentAlpha(v) self.ign = v end
+        UbfPart = p
+        F.byKey.ubftest = { key = "ubftest", label = "t", frames = { "UbfPart" }, part = true }
+        F.set("ubftest", "idle", 1)
+        for i = 1, 10 do F._tick(0.1) end
+        for i = 1, try do F._tick(0.1) end
+        F.reset("ubftest")
+        F._tick(0.1); F._tick(0.1)
+        if p.ign then stuck = stuck + 1 end
+        F.byKey.ubftest = nil
+    end
+    out[#out + 1] = "stuck" .. stuck
+    -- a vendor closed again before the sale: no line in the chat
+    local sold = 0
+    MerchantFrame = { IsShown = function() return false end }
+    C_MerchantFrame = { SellAllJunkItems = function() sold = sold + 1 end }
+    __calls.chat = ""
+    UF.Vendor.sell()
+    out[#out + 1] = sold .. (__calls.chat == "" and "quiet" or "said")
+    MerchantFrame, C_MerchantFrame = nil, nil
+    out[#out + 1] = tostring(UF.Nameplates._frame.__events.UNIT_NAME_UPDATE)
+    return table.concat(out, ",")
+end""")()
+assert str(r) == "waypoint200,pickup,pickup,stuck0,0quiet,true" or str(r) == "waypoint200,nothing,nothing,stuck0,0quiet,true", r
+gn, fp, ch = (open(ADDON + "/" + f, encoding="utf-8").read() for f in ("GameNav.lua", "FlightPaths.lua", "Chat.lua"))
+assert 'CreateFrame("Button", nil, canvas)' in fp and '"OnClick", onClick' in fp and "RegisterForClicks" in fp, "the map pins must be buttons"
+assert "f ~= _G.ChatFrame2" in ch, "the combat log must not count as a message"
+print("Waypoint first when no quest is focused, parts let go, a closed vendor says nothing, late names, map pins are buttons: OK")
 
 print("VERSION", L("UbermocForever").getVersion())
 print("ALL TESTS PASSED")

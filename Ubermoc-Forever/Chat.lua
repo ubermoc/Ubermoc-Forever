@@ -88,7 +88,8 @@ Ch.onLine = onLine
 local hooked = {}
 local function hookLines()
     for _, f in ipairs(frames()) do
-        if f.AddMessage and not hooked[f] then
+        -- not the combat log (the game's own test is frame == ChatFrame2, IsCombatLog in FloatingChatFrame.lua): its lines kept chat open all fight
+        if f.AddMessage and not hooked[f] and f ~= _G.ChatFrame2 then
             hooked[f] = true
             hooksecurefunc(f, "AddMessage", onLine)
         end

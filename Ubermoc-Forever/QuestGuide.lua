@@ -1,7 +1,8 @@
--- QuestGuide.lua: where to go next for your quests, from the addon's own quest data (QuestData.lua, built from QuestieDB's Forever data).
+-- QuestGuide.lua: where to go next for your quests, from the addon's own quest data (Ubermoc-Forever-QuestData, built from QuestieDB's Forever data).
 --
 -- What it answers (the arrow, QuestArrow.lua, points at the first stop):
 --   * the quest you focused in the tracker: its nearest unfinished objective, or where it is turned in once it is complete
+--   * nothing focused, and a waypoint of your own on the map: that waypoint
 --   * nothing focused: the nearest unfinished objective or turn-in over every quest in your log
 --   * an empty log (or nothing on this continent): the nearest quest you can pick up that suits your level
 --   * the trail: the next few stops in closest-first order
@@ -17,7 +18,25 @@ G.TRAIL = 5              -- stops shown in the trail
 G.ARRIVE = 15            -- yards: closer than this to a stop and the next one is taken
 G.PICKUP_ABOVE = 3       -- a quest up to this many levels above you still counts as suitable
 
-local function D() return UF.QuestData end
+-- The data (11 MB in the game's memory) is an addon folder of its own, Ubermoc-Forever-QuestData, that the game loads only when it is asked for:
+-- here, the first time the arrow, the zones list or /ubf guide needs it. With the quest arrow off nothing asks.
+local DATA_ADDON = "Ubermoc-Forever-QuestData"
+local asked
+local function D()
+    if not UF.QuestData and not asked then
+        asked = true
+        local load = (C_AddOns and C_AddOns.LoadAddOn) or _G.LoadAddOn
+        if load then
+            local ok, loaded, why = UF.try("QuestGuide loads its data", load, DATA_ADDON)
+            if not (ok and loaded) then G.dataWhy = tostring(why or "it could not be loaded") end
+        end
+    end
+    return UF.QuestData
+end
+G.data = D
+function G.noData()
+    return "the quest data is not loaded: the addon folder " .. DATA_ADDON .. " is missing or switched off" .. (G.dataWhy and (" (" .. G.dataWhy .. ")") or "")
+end
 local NONE = {}           -- the data leaves empty lists out
 
 -- ---------------------------------------------------------------------------------------------- facts about the player
@@ -45,20 +64,20 @@ G.player = player
 
 -- ---------------------------------------------------------------------------------------------- positions
 local worldCache = {}
+local function measure(uiMap, x, y)
+    local ok, cont, pos = pcall(C_Map.GetWorldPosFromMapPos, uiMap, CreateVector2D(x, y))
+    if not (ok and cont and pos) then return nil end
+    if pos.GetXY then return cont, pos:GetXY() end
+    return cont, pos.x, pos.y
+end
 -- continent and world yards for a point on a UiMap (x and y as fractions 0-1)
 function G.world(uiMap, x, y)
     if not (uiMap and x and y and C_Map and C_Map.GetWorldPosFromMapPos and CreateVector2D) then return nil end
     local key = uiMap * 1e8 + math.floor(x * 1e4) * 1e4 + math.floor(y * 1e4)
     local c = worldCache[key]
     if c == nil then
-        local ok, cont, pos = pcall(C_Map.GetWorldPosFromMapPos, uiMap, CreateVector2D(x, y))
-        if ok and cont and pos then
-            local wx, wy = pos.x, pos.y
-            if pos.GetXY then wx, wy = pos:GetXY() end
-            c = { cont, wx, wy }
-        else
-            c = false
-        end
+        local cont, wx, wy = measure(uiMap, x, y)
+        c = cont and { cont, wx, wy } or false
         worldCache[key] = c
     end
     if c then return c[1], c[2], c[3] end
@@ -71,7 +90,8 @@ function G.here()
     local pos = C_Map.GetPlayerMapPosition(map, "player")
     if not (pos and pos.x and pos.y) then return nil end
     if issecretvalue and (issecretvalue(pos.x) or issecretvalue(pos.y)) then return nil end
-    local cont, wx, wy = G.world(map, pos.x, pos.y)
+    if not CreateVector2D then return nil end
+    local cont, wx, wy = measure(map, pos.x, pos.y)      -- not kept: your own position is new twenty times a second (it grew by 3 MB in 17 minutes)
     if not cont then return nil end
     return { map = map, x = pos.x, y = pos.y, cont = cont, wx = wx, wy = wy }
 end
@@ -272,6 +292,22 @@ function G.focused()
     if type(id) == "number" and id > 0 then return id end
 end
 
+-- your own map waypoint (C_Map.GetUserWaypoint: a UiMapPoint with uiMapID and position), unless the option is off
+function G.waypointOn() return UF.DB().qarrowWaypoint ~= false end
+function G.toggleWaypoint() UF.DB().qarrowWaypoint = not G.waypointOn(); G.invalidate() end
+local wayPt
+function G.waypoint()
+    if not (G.waypointOn() and C_Map and C_Map.GetUserWaypoint) then return nil end
+    local w = C_Map.GetUserWaypoint()
+    if type(w) ~= "table" or not (w.uiMapID and w.position) then return nil end
+    local x, y = w.position.x, w.position.y
+    if not (x and y) then return nil end
+    if not (wayPt and wayPt.map == w.uiMapID and wayPt.x == x and wayPt.y == y) then
+        wayPt = { map = w.uiMapID, x = x, y = y, label = "Your map waypoint", kind = "waypoint" }
+    end
+    return wayPt
+end
+
 -- ---------------------------------------------------------------------------------------------- quests you can pick up
 local function done(id) return C_QuestLog and C_QuestLog.IsQuestFlaggedCompleted and C_QuestLog.IsQuestFlaggedCompleted(id) end
 local function onQuest(id) return C_QuestLog and C_QuestLog.IsOnQuest and C_QuestLog.IsOnQuest(id) end
@@ -340,6 +376,7 @@ end
 -- zones ranked by how many suitable quests start there: { {map, name, count, low, high}, ... }
 function G.zones(me)
     local d = D()
+    if not (d and d.Q) then return {} end
     local per = {}
     for _, id in ipairs(G.available(me)) do
         local q = d.Q[id]
@@ -411,11 +448,18 @@ end
 
 function G.search()
     local d = D()
-    if not (d and d.Q) then return nil, "the quest data is not loaded" end
+    local focus = G.focused()
+    local way = not focus and G.waypoint() or nil
+    if not way and not (d and d.Q) then return nil, G.noData() end
     local here = G.here()
     if not here then return nil, "the game does not give your position here" end
+    -- the waypoint you put on the map yourself, while no quest is focused (a flight path pin sets it too, FlightPaths.lua)
+    if way then
+        local pt, y, b = G.nearest(here, { way })
+        if pt then return { point = pt, yards = y, bearing = b, mode = "waypoint", trail = { pt } } end
+        if not (d and d.Q) then return nil, G.noData() end
+    end
     local per = questTargets()
-    local focus = G.focused()
     if focus and per[focus] and #per[focus] > 0 then
         local pt, y, b = G.nearest(here, per[focus])
         if pt then
@@ -459,6 +503,7 @@ function G.report()
             if i > 1 then UF.say(string.format("  then %s, %.0f yd from the stop before", s.label or "?", s.yards or 0)) end
         end
     end
+    if not D() then UF.say("Quest guide: " .. G.noData()); return end
     local me = player()
     local z = G.zones(me)
     if #z == 0 then UF.say("No quest in the data suits level " .. me.level .. " for you."); return end
@@ -471,11 +516,11 @@ end
 -- the quest log and levels change: the cached targets are read again
 local ev = CreateFrame and CreateFrame("Frame")
 if ev then
-    for _, e in ipairs({ "QUEST_LOG_UPDATE", "QUEST_ACCEPTED", "QUEST_REMOVED", "QUEST_TURNED_IN", "UNIT_QUEST_LOG_CHANGED", "SUPER_TRACKING_CHANGED", "PLAYER_LEVEL_UP", "PLAYER_ENTERING_WORLD" }) do
+    for _, e in ipairs({ "QUEST_LOG_UPDATE", "QUEST_ACCEPTED", "QUEST_REMOVED", "QUEST_TURNED_IN", "UNIT_QUEST_LOG_CHANGED", "SUPER_TRACKING_CHANGED", "USER_WAYPOINT_UPDATED", "PLAYER_LEVEL_UP", "PLAYER_ENTERING_WORLD" }) do
         UF.try("QuestGuide registers " .. e, ev.RegisterEvent, ev, e)
     end
     ev:SetScript("OnEvent", function(_, e)
         G.invalidate()
-        if e ~= "QUEST_LOG_UPDATE" and e ~= "UNIT_QUEST_LOG_CHANGED" and e ~= "SUPER_TRACKING_CHANGED" then G.invalidateAvailable() end
+        if e ~= "QUEST_LOG_UPDATE" and e ~= "UNIT_QUEST_LOG_CHANGED" and e ~= "SUPER_TRACKING_CHANGED" and e ~= "USER_WAYPOINT_UPDATED" then G.invalidateAvailable() end
     end)
 end

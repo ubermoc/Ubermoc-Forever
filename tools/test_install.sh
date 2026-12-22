@@ -15,6 +15,7 @@ fail() { echo "INSTALL TEST FAILED: $1"; exit 1; }
 [ ! -e "$ADD/UbermocForever" ] || fail "the pre-rename folder is still there"
 [ -f "$ADD/OtherAddon/Keep.lua" ] || fail "another addon was touched"
 diff -rq "$HERE/../Ubermoc-Forever" "$ADD/Ubermoc-Forever" || fail "the installed folder differs from the project's"
+diff -rq "$HERE/../Ubermoc-Forever-QuestData" "$ADD/Ubermoc-Forever-QuestData" || fail "the quest data folder differs from the project's"
 ls -A "$T/_forever_/Interface" | grep -q '^\.ubf-install' && fail "the temporary folder was left behind"
 # a source without a TOC must be refused and must leave the installed addon alone
 mkdir -p "$T/bad"; before="$(find "$ADD/Ubermoc-Forever" -type f | wc -l)"

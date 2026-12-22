@@ -86,6 +86,7 @@ function V.junk()
 end
 
 function V.sell()
+    if MerchantFrame and MerchantFrame.IsShown and not MerchantFrame:IsShown() then return end      -- closed again in the moment we waited: nothing is sold, nothing is said
     local count, total, slots = V.junk()
     if count == 0 then return end
     local MF = C_MerchantFrame

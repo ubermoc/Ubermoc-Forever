@@ -260,12 +260,12 @@ local function onEnter(pin)
     GameTooltip:SetOwner(pin, "ANCHOR_RIGHT")
     GameTooltip:SetText(n.name)
     GameTooltip:AddLine("Flight path not found yet", 1, 0.82, 0)
-    GameTooltip:AddLine("Click: put your map waypoint here", 0.7, 0.7, 0.7)
-    GameTooltip:AddLine("Right-click: hide this pin", 0.7, 0.7, 0.7)
+    GameTooltip:AddLine("A or click: put your map waypoint here", 0.7, 0.7, 0.7)
+    GameTooltip:AddLine("X or right-click: hide this pin", 0.7, 0.7, 0.7)
     GameTooltip:Show()
 end
 
-local function onMouseUp(pin, button)
+local function onClick(pin, button)
     local n = pin.node
     if not n then return end
     if button == "RightButton" then FP.hide(n.id)
@@ -273,13 +273,14 @@ local function onMouseUp(pin, button)
 end
 
 local function newPin(canvas)
-    local pin = CreateFrame("Frame", nil, canvas)
+    local pin = CreateFrame("Button", nil, canvas)      -- a button, so the D-pad finds it (GameNav.lua looks for buttons): A and X are its two clicks
     pin.tex = pin:CreateTexture(nil, "ARTWORK")
     pin.tex:SetAllPoints()
     pin:EnableMouse(true)
+    pin:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     pin:SetScript("OnEnter", onEnter)
     pin:SetScript("OnLeave", function(self) if GameTooltip and GameTooltip:IsOwned(self) then GameTooltip:Hide() end end)
-    pin:SetScript("OnMouseUp", onMouseUp)
+    pin:SetScript("OnClick", onClick)
     return pin
 end
 

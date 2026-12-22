@@ -312,6 +312,7 @@ local function talking()
     return UF.Cinematic and UF.Cinematic.talking and UF.Cinematic.enabled and UF.Cinematic.enabled() and UF.Cinematic.talking()
 end
 
+local heldHas, NOTHING = {}, {}     -- reused: the held layer's buttons
 function B.refresh()
     local c = cfg()
     if not c.on or not root or #layers == 0 then return end
@@ -328,6 +329,16 @@ function B.refresh()
     end
     local okF, fade = pcall(root.GetAlpha, root)
     if not okF or type(fade) ~= "number" then fade = 1 end
+    -- a game button can be bound on two layers: the held layer decides for it (each layer used to set it in turn, so the last one won and the
+    -- button was invisible on the others). Out of combat it also moves to its place in the held layer's row; in combat nothing may move.
+    for b in pairs(heldHas) do heldHas[b] = nil end
+    local H = layers[held]
+    if H then
+        for _, b in ipairs(H.buttons) do heldHas[b] = true end
+        if not InCombatLockdown() then
+            for b, p in pairs(H.twice or NOTHING) do if btnPos[b] ~= p then btnPos[b] = p; reapply(b) end end
+        end
+    end
     for i, L in ipairs(layers) do
         local active = (i == held)
         for _, t in ipairs(L.slotbg or {}) do t:SetAlpha(active and 1 or 0) end
@@ -338,19 +349,22 @@ function B.refresh()
         for _, btn in ipairs(L.buttons) do
             local shown = (active and L.shown[btn]) and 1 or 0
             local a = shown * fade
-            wantAlpha[btn] = a
+            local decides = active or not heldHas[btn]
             local label = L.labels and L.labels[btn]
             if label then label:SetAlpha(shown) end
             if label then
                 local act = actionOf(btn)
                 label:SetRed(shown == 1 and act ~= nil and outOfRange[act] == true)   -- out of range: the button picture gets a slight red hue
             end
-            local ok, cur = pcall(btn.GetAlpha, btn)
-            if not ok or cur ~= a then pcall(btn.SetAlpha, btn, a) end
+            if decides then
+                wantAlpha[btn] = a
+                local ok, cur = pcall(btn.GetAlpha, btn)
+                if not ok or cur ~= a then pcall(btn.SetAlpha, btn, a) end
+            end
             -- layers sit on top of each other: only the held one takes the mouse (tooltips, dragging on and off), and it sits above the
             -- game's own bar frames, which take the mouse too (MainActionBar has enableMouse and frame level 50, MainActionBar.xml) and
             -- are only made invisible here. Frame levels and the mouse only change out of combat.
-            if not InCombatLockdown() then
+            if decides and not InCombatLockdown() then
                 local lvl = barTop + (active and 40 or 20)
                 if lastLevel[btn] ~= lvl then lastLevel[btn] = lvl; pcall(btn.SetFrameLevel, btn, lvl) end
                 local m = (active and L.shown[btn]) and true or false
@@ -497,7 +511,7 @@ function B.layout()
                 if mb then all[#all + 1] = mb; padOver[mb] = m.pad end
             end
         end
-        local L = { buttons = all, shown = {}, labels = {}, extras = {}, slotbg = {} }
+        local L = { buttons = all, shown = {}, labels = {}, extras = {}, slotbg = {}, pos = {} }
         local shownList, hiddenList = {}, {}
         local slotOf = {}
         for n = 1, PER_BAR do
@@ -521,6 +535,7 @@ function B.layout()
                 L.slotbg[#L.slotbg + 1] = t
             end
             btnPos[btn] = { x = xs[k], s = s }
+            L.pos[btn] = btnPos[btn]
             -- which controller button this one is bound to: the game's own button picture, in the corner of the button
             local pad = padOver[btn] or B.padKey(i, slotOf[btn])
             if pad then
@@ -544,14 +559,19 @@ function B.layout()
             paintLabel(l, e.pad, x, s, c.faceColor)
             L.extras[#L.extras + 1] = { frame = f, label = l }
         end
-        for _, btn in ipairs(hiddenList) do btnPos[btn] = { x = -5000, s = s } end   -- out of sight and out of the mouse's way
+        for _, btn in ipairs(hiddenList) do btnPos[btn] = { x = -5000, s = s }; L.pos[btn] = btnPos[btn] end   -- out of sight and out of the mouse's way
         for _, btn in ipairs(all) do take(btn); layerOf[btn] = i; dress(btn, true) end
         layers[i] = L
     end
     -- a button that was in the row and is on no layer any more (Other binds switched off, a bind to bars 5 to 8 changed) goes back to the game:
     -- kept, it stayed on top of the row in every layer
     local keep = {}
-    for _, L in ipairs(layers) do for _, btn in ipairs(L.buttons) do keep[btn] = true end end
+    for _, L in ipairs(layers) do
+        for _, btn in ipairs(L.buttons) do
+            if keep[btn] and keep[btn] ~= L then L.twice = L.twice or {}; L.twice[btn] = L.pos[btn]; keep[btn].twice = keep[btn].twice or {}; keep[btn].twice[btn] = keep[btn].pos[btn] end
+            keep[btn] = L
+        end
+    end
     for btn in pairs(taken) do if not keep[btn] then layerOf[btn] = nil; release(btn) end end
     for k = labelN + 1, #labelPool do labelPool[k]:Hide() end
     for k = extraN + 1, #extraPool do extraPool[k]:Hide() end
@@ -579,8 +599,10 @@ end
 function B.setRange(slot, inRange, checksRange)
     if type(slot) ~= "number" then return end
     if issecretvalue and (issecretvalue(inRange) or issecretvalue(checksRange)) then return end
-    outOfRange[slot] = (checksRange and not inRange) and true or nil
-    B.refresh()
+    local now = (checksRange and not inRange) and true or nil
+    if outOfRange[slot] == now then return end
+    outOfRange[slot] = now
+    B.rangeDirty = true      -- drawn once on the next frame: a target walking off sends one of these for every ability
 end
 function B.isOutOfRange(slot) return outOfRange[slot] == true end
 
@@ -837,6 +859,7 @@ UF.OnLogin(function()
         return (okS and not (issecretvalue and issecretvalue(v)) and v) and "1" or "0"
     end
     ev:SetScript("OnUpdate", function(_, dt)
+        if B.rangeDirty then B.rangeDirty = nil; B.refresh() end
         acc = acc + dt
         if acc < 0.1 then return end
         acc = 0

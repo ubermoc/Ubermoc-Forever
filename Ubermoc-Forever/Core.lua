@@ -199,8 +199,10 @@ local function atlasExists(name)
     return info ~= nil
 end
 
+local startErrors = {}      -- a module that failed at login: kept here, the self-check below wipes and refills its list
 function UF.runChecks()
     wipe(UF.checks)
+    for _, e in ipairs(startErrors) do check("Error while starting", false, e) end
     check("Gamepad API (C_GamePad)", C_GamePad ~= nil)
     check("Gamepad device list", C_GamePad ~= nil and C_GamePad.GetAllDeviceIDs ~= nil)
     for _, a in ipairs({ "Gamepad_Ltr_A_64", "Gamepad_Shp_Cross_64", "Gamepad_Rev_B_64", "Gamepad_Gen_Paddle1_64" }) do
@@ -249,12 +251,16 @@ ev:SetScript("OnEvent", function()
     UF.DB()
     for _, fn in ipairs(loginJobs) do
         local ok, err = pcall(fn)
-        if not ok then check("Error while starting", false, tostring(err)) end
+        if not ok then
+            startErrors[#startErrors + 1] = tostring(err)
+            UF.fail("Error while starting", err)      -- /ubf errors and the load log see it too
+        end
     end
     C_Timer.After(2, function()
         local bad = UF.runChecks()
         if bad > 0 then
-            UF.say(bad .. " game feature(s) it needs were not found. Open the game menu > Ubermoc Forever and press Checks.")
+            UF.say((#startErrors > 0 and (#startErrors .. " part(s) of the addon did not start. ") or (bad .. " game feature(s) it needs were not found. "))
+                .. "Open the game menu > Ubermoc Forever and press Checks.")
         end
     end)
 end)

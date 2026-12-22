@@ -362,11 +362,20 @@ for _, e in ipairs(F.GBAR) do byKey[e.key] = e end
 F.byKey = byKey
 
 -- A frame by name or by a dotted path ("MainActionBar.EndCaps.LeftEndCap"); nil when this game does not have it.
+-- The path is cut up once and the pieces kept (cutting it on every look made about 126 KB of garbage a second); the frame itself is looked up
+-- each time, because the game makes some of them late or anew.
+local paths = {}
 local function frameOf(name)
+    local p = paths[name]
+    if not p then
+        p = {}
+        for part in string.gmatch(name, "[^%.]+") do p[#p + 1] = part end
+        paths[name] = p
+    end
     local f = _G
-    for part in string.gmatch(name, "[^%.]+") do
+    for i = 1, #p do
         if type(f) ~= "table" then return nil end
-        f = f[part]
+        f = f[p[i]]
         if f == nil then return nil end
     end
     if f == _G or type(f) ~= "table" or not f.SetAlpha then return nil end
@@ -523,7 +532,8 @@ local function tick(self, dt)
             elseif c > target then c = math.max(target, c - dt / (revealFade[key] or FADE_TIME)) end
             if c == target and not revealed(key) then revealFade[key] = nil end
             cur[key] = c
-            if c ~= before or force then apply(key, c, goal ~= nil or c ~= 1) end   -- the game resets some frames' opacity by itself: re-applied twice a second
+            local letGo = goal == nil and c == 1      -- its last turn here: always applied, or a part already at 100 % stayed cut off from its frame
+            if c ~= before or force or letGo then apply(key, c, goal ~= nil or c ~= 1) end   -- the game resets some frames' opacity by itself: re-applied twice a second
             touchedKeys[key] = (goal ~= nil) or (c ~= 1) or nil
             if c ~= target then moving = true end
         end
@@ -532,6 +542,7 @@ local function tick(self, dt)
     -- nothing set and nothing easing back: the driver rests (the poll below wakes it)
     if not any and not moving then self:Hide() end
 end
+F._tick = function(dt) tick(driver, dt) end   -- for the offline test
 driver:SetScript("OnUpdate", function(self, dt)
     acc = acc + dt
     if acc < (easing and 0.05 or 0.1) then return end         -- smooth while fading; half the work while everything holds still

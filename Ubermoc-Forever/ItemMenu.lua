@@ -246,7 +246,7 @@ local function useText(itemID)
             text = table.concat(parts, " ")
         end
     end
-    if text ~= nil then useCache[itemID] = text end
+    if text ~= nil and text ~= "" then useCache[itemID] = text end      -- an empty answer is not kept: the item's data may not have arrived yet
     return text
 end
 
@@ -268,12 +268,13 @@ end
 -- Whether the item has its own use. The spell lookup can answer nothing (C147), so the item's own tooltip
 -- `Use:` line (read through `GetItemByID`, C149) counts as well: a weapon-buff item the lookup misses - the
 -- user's Crippling Poison, item 3775 with spell 173555 (C150) - still gets its entries. This is not a rule for
--- that item alone: it holds for every item whose tooltip shows a Use: line.
+-- that item alone: it holds for every item whose tooltip shows a Use: line. A tooltip with no Use: line ("") is a no: it used to count as a yes,
+-- so every worn item got a Use entry.
 local function hasUse(itemID)
     if not itemID then return false end
     local name, spellID = useSpell(itemID)
     if name ~= nil or spellID ~= nil then return true end
-    return useText(itemID) ~= nil
+    return (useText(itemID) or "") ~= ""
 end
 
 -- Equipment slots in the game's numbering, with what the item's use text calls them. The wording comes from a scan of the
@@ -314,7 +315,7 @@ end
 -- "Item Enhancement" class counts; a consumable with a use that is not a potion, elixir, flask, scroll, food or bandage counts
 -- when its use text says what it goes on (M.targets).
 function M.usedOnItems(itemID)
-    if not hasUse(itemID) then return false end
+    if not itemID or (not hasUse(itemID) and useText(itemID) == nil) then return false end
     local classID, subClassID = instant(itemID)
     if classID == CLASS.itemEnhancement then return true end
     if classID == CLASS.consumable and not NOT_ON_ITEMS[subClassID or -1] then
