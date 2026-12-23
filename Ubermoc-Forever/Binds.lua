@@ -188,6 +188,8 @@ end
 -- The game keeps which buttons are Shift and Ctrl in its own settings file, not with the binds, so a new install brings the binds back
 -- but not R4 and R5. "wrong": the Xbox layout was set on a Steam Controller (the player is asked, Prompt.lua). "lost": the Steam layout
 -- was set, but Shift or Ctrl is back on a trigger or bumper that layout uses for something else.
+-- The binds and those two settings are shared by all characters of an account (unless one has its own binds), but `applied` is kept for each
+-- character: one that never set the defaults itself still plays with what another one set, so then the settings themselves are looked at.
 local TAKEN = { PADLTRIGGER = true, PADRTRIGGER = true, PADLSHOULDER = true, PADRSHOULDER = true }
 function UF.steamModifierState()
     local g, d = UF.guid(), UF.DB()
@@ -197,6 +199,7 @@ function UF.steamModifierState()
     if not (ok1 and ok2) or not (TAKEN[s] or TAKEN[c]) then return nil end
     if d.applied[g] == "standard" then return "wrong" end
     if d.applied[g] == "steam" then return "lost" end
+    if s == "PADLTRIGGER" and c == "PADRTRIGGER" and GetBindingAction("CTRL-PAD1") == MAIN_BARS[3] .. "2" then return "wrong" end
     return nil
 end
 function UF.restoreSteamModifiers()

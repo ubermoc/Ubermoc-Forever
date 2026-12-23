@@ -501,14 +501,27 @@ r = L("""function()
     out[#out + 1] = table.concat(asked, "+") .. cv.GamePadEmulateShift
     StaticPopupDialogs.UBERMOCFOREVER_STEAMFIX.OnAccept()
     out[#out + 1] = cv.GamePadEmulateShift .. cv.GamePadEmulateCtrl .. GetBindingAction("SHIFT-PAD1")
-    d.applied["Player-steam"] = nil; d.bindBackup = nil; d.layout = layout
+    d.applied["Player-steam"] = nil; d.bindBackup = nil
+    -- the settings are shared by the account: another character set the Xbox layout, this one never set any and said No to the defaults
+    UnitGUID = function() return "Player-other" end
+    UF.applyDefaults("xbox")
+    UnitGUID = function() return "Player-steam" end
+    d.declined["Player-steam"] = true
+    out[#out + 1] = tostring(d.applied["Player-steam"]) .. tostring(UF.steamModifierState())
+    StaticPopupDialogs.UBERMOCFOREVER_STEAMFIX.OnAccept()
+    out[#out + 1] = cv.GamePadEmulateShift .. cv.GamePadEmulateCtrl .. d.applied["Player-steam"] .. tostring(UF.steamModifierState())
+    -- the game's own modifiers on a character that never set defaults are not ours to call wrong
+    d.applied["Player-steam"] = nil; cv.GamePadEmulateShift = "PADLTRIGGER"; cv.GamePadEmulateCtrl = "PADLSHOULDER"
+    out[#out + 1] = tostring(UF.steamModifierState())
+    d.applied["Player-steam"] = nil; d.applied["Player-other"] = nil; d.declined["Player-steam"] = nil; d.bindBackup = nil; d.layout = layout
     UnitGUID, C_GamePad, StaticPopup_Show, InCombatLockdown = realGuid, realPad, realShow, realLock
     UF.detect()
     return table.concat(out, ",")
 end""")()
 assert str(r) == ("falsePADLSHOULDERnil,truePADPADDLE1PADPADDLE3steam,asked0,PADPADDLE1PADPADDLE30,PADPADDLE2PADPADDLE4,"
-                  "UBERMOCFOREVER_STEAMFIXPADLTRIGGER,PADPADDLE1PADPADDLE3MULTIACTIONBAR1BUTTON2"), r
-print("Steam Controller: wrong layout is offered a repair once, lost R4 / R5 come back, own choice kept, no controller sets nothing: OK")
+                  "UBERMOCFOREVER_STEAMFIXPADLTRIGGER,PADPADDLE1PADPADDLE3MULTIACTIONBAR1BUTTON2,"
+                  "nilwrong,PADPADDLE1PADPADDLE3steamnil,nil"), r
+print("Steam Controller: wrong layout is offered a repair once, lost R4 / R5 come back, own choice kept, no controller sets nothing, another character's layout is seen: OK")
 
 # ---- a binding with no category goes under "Other"; a failure building the list is reported, not silent ----
 other = L("""function()

@@ -50,7 +50,7 @@ StaticPopupDialogs["UBERMOCFOREVER_STEAMFIX"] = {
 local fixShown = false
 local function checkModifiers()
     if InCombatLockdown() then return end
-    local state = UF.steamModifierState()
+    local state = UF.steamModifierState()       -- also for a character that said No to the defaults: this is another question
     if state == "lost" then UF.restoreSteamModifiers(); return end
     local g, d = UF.guid(), UF.DB()
     if state ~= "wrong" or fixShown or (d.steamFixNo and d.steamFixNo[g]) then return end
@@ -68,6 +68,7 @@ local function tryPrompt()
     local d = UF.DB()
     if d.applied[g] or d.declined[g] then return end
     if InCombatLockdown() then return end
+    if fixShown or (d.steamFixNo and d.steamFixNo[g]) then return end      -- one question about the binds is enough
     shown = true
     local set = UF.SETS[UF.activeSet()]
     StaticPopup_Show("UBERMOCFOREVER_DEFAULTS", set and set.name or "A")
