@@ -6,8 +6,9 @@
 -- A Steam Controller / Steam Deck holds R4 for Shift and R5 for Ctrl; every other controller holds the left
 -- trigger for Shift and the right trigger for Ctrl.
 -- Interact and jump are on L4 / L5 (or the stick clicks on a controller without back buttons).
--- Start is the stepped Exit button (Start.lua): closes what is open, clears the target, then opens the game menu.
--- Select is the map (with Shift all bags, with Ctrl the character panel, with both the spellbook), and auto-run is the left stick click (Shift + left stick click on controllers whose
+-- Start is the stepped Exit button (Start.lua): closes what is open, clears the target, then opens the game menu (with Shift all bags, with
+-- Ctrl the professions, with both the group finder).
+-- Select is the map (with Shift the character panel, with Ctrl the spellbook, with both the talents), and auto-run is the left stick click (Shift + left stick click on controllers whose
 -- left stick click interacts).
 ----------------------------------------------------------------------
 local _, UF = ...
@@ -79,10 +80,14 @@ local function bindSystem(steam)
     -- Start does the stepped press (Start.lua): close windows, clear the target, then the game menu.
     UF.bindStart()
     SetBinding("PADBACK", "TOGGLEWORLDMAP")
-    -- Select with the modifiers: the panels that are the same for every character (the game's own commands, Bindings_Camelot.xml)
-    SetBinding("SHIFT-PADBACK", "OPENALLBAGS")
-    SetBinding("CTRL-PADBACK", "TOGGLECHARACTER0")
-    SetBinding("CTRL-SHIFT-PADBACK", "TOGGLESPELLBOOK")
+    -- Start and Select with the modifiers: the panels that are the same for every character (the game's own commands, Bindings_Camelot.xml),
+    -- the author's own choice (2026-12-23)
+    SetBinding("SHIFT-PADFORWARD", "OPENALLBAGS")
+    SetBinding("CTRL-PADFORWARD", "TOGGLEPROFESSIONBOOK")
+    SetBinding("CTRL-SHIFT-PADFORWARD", "TOGGLEGROUPFINDER")
+    SetBinding("SHIFT-PADBACK", "TOGGLECHARACTER0")
+    SetBinding("CTRL-PADBACK", "TOGGLESPELLBOOK")
+    SetBinding("CTRL-SHIFT-PADBACK", "TOGGLETALENTS")
     SetBinding(steam and "PADLSTICK" or "SHIFT-PADLSTICK", "TOGGLEAUTORUN")
 end
 
@@ -133,7 +138,7 @@ function UF.undoDefaults()
     local snap = d.bindBackup[g]
     clearPadBinds()
     for k, cmd in pairs(snap.keys) do if cmd then SetBinding(k, cmd) else SetBinding(k) end end
-    for c, v in pairs(snap.cvars) do pcall(SetCVar, c, v) end
+    for c, v in pairs(snap.cvars) do UF.try("Binds.undo", SetCVar, c, v) end
     save()
     d.bindBackup[g] = nil
     d.applied[g] = snap.applied
@@ -188,6 +193,8 @@ end
 -- The game keeps which buttons are Shift and Ctrl in its own settings file, not with the binds, so a new install brings the binds back
 -- but not R4 and R5. "wrong": the Xbox layout was set on a Steam Controller (the player is asked, Prompt.lua). "lost": the Steam layout
 -- was set, but Shift or Ctrl is back on a trigger or bumper that layout uses for something else.
+-- The binds and those two settings are shared by all characters of an account (unless one has its own binds), but `applied` is kept for each
+-- character: one that never set the defaults itself still plays with what another one set, so then the settings themselves are looked at.
 local TAKEN = { PADLTRIGGER = true, PADRTRIGGER = true, PADLSHOULDER = true, PADRSHOULDER = true }
 function UF.steamModifierState()
     local g, d = UF.guid(), UF.DB()
@@ -197,6 +204,7 @@ function UF.steamModifierState()
     if not (ok1 and ok2) or not (TAKEN[s] or TAKEN[c]) then return nil end
     if d.applied[g] == "standard" then return "wrong" end
     if d.applied[g] == "steam" then return "lost" end
+    if s == "PADLTRIGGER" and c == "PADRTRIGGER" and GetBindingAction("CTRL-PAD1") == MAIN_BARS[3] .. "2" then return "wrong" end
     return nil
 end
 function UF.restoreSteamModifiers()

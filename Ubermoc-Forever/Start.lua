@@ -78,7 +78,7 @@ starter:SetScript("PostClick", function()
     if not InCombatLockdown() then starter:SetAttribute("type", "macro") end
 end)
 
--- Start on every layer does the stepped press, and the game's own Escape button is turned off so it cannot take the press.
+-- Start on every layer does the stepped press (the defaults then put panels on the layers with a modifier, Binds.lua bindSystem), and the game's own Escape button is turned off so it cannot take the press.
 function UF.bindStart()
     for _, layer in ipairs(UF.LAYERS) do SetBinding(layer .. "PADFORWARD", UF.START_BIND) end
     pcall(SetCVar, "GamePadEmulateEsc", "NONE")

@@ -214,11 +214,18 @@ for k in ["PAD3", "PAD1", "SHIFT-PAD1", "CTRL-SHIFT-PAD4", "PADRSHOULDER", "PADL
     print("  ", k, "->", b[k])
 c = L("__calls.cvars")
 print("  modifiers:", c["GamePadEmulateShift"], c["GamePadEmulateCtrl"])
-for layer in ["", "SHIFT-", "CTRL-", "CTRL-SHIFT-"]:
-    assert b[layer + "PADFORWARD"] == "CLICK UbermocForeverStart:LeftButton", "Start should be the stepped button on layer '%s'" % layer
+SYSTEM_BINDS = {
+    "PADFORWARD": "CLICK UbermocForeverStart:LeftButton", "SHIFT-PADFORWARD": "OPENALLBAGS",
+    "CTRL-PADFORWARD": "TOGGLEPROFESSIONBOOK", "CTRL-SHIFT-PADFORWARD": "TOGGLEGROUPFINDER",
+    "PADBACK": "TOGGLEWORLDMAP", "SHIFT-PADBACK": "TOGGLECHARACTER0", "CTRL-PADBACK": "TOGGLESPELLBOOK", "CTRL-SHIFT-PADBACK": "TOGGLETALENTS",
+}
+for key, cmd in SYSTEM_BINDS.items():
+    assert b[key] == cmd, "%s should be %s, is %s" % (key, cmd, b[key])
 assert c["GamePadEmulateEsc"] == "NONE", "the game's own Escape button should be off so it cannot take the press"
-print("  default: Start = stepped exit / game menu on every layer: OK")
+print("  default: Start = stepped exit / game menu, panels on Start and Select with the modifiers: OK")
 ok = UF.applyDefaults("steam")
+for key, cmd in SYSTEM_BINDS.items():
+    assert b[key] == cmd, "steam: %s should be %s, is %s" % (key, cmd, b[key])
 print("applyDefaults steam ->", ok, "| shift/ctrl:", c["GamePadEmulateShift"], c["GamePadEmulateCtrl"], "| PADLSTICK:", b["PADLSTICK"], "| F6:", b["F6"], "| PADRSTICK:", b["PADRSTICK"], "| bar5 spill:", b["MULTIACTIONBAR4BUTTON1"])
 
 # checks + options window + nav
@@ -501,14 +508,27 @@ r = L("""function()
     out[#out + 1] = table.concat(asked, "+") .. cv.GamePadEmulateShift
     StaticPopupDialogs.UBERMOCFOREVER_STEAMFIX.OnAccept()
     out[#out + 1] = cv.GamePadEmulateShift .. cv.GamePadEmulateCtrl .. GetBindingAction("SHIFT-PAD1")
-    d.applied["Player-steam"] = nil; d.bindBackup = nil; d.layout = layout
+    d.applied["Player-steam"] = nil; d.bindBackup = nil
+    -- the settings are shared by the account: another character set the Xbox layout, this one never set any and said No to the defaults
+    UnitGUID = function() return "Player-other" end
+    UF.applyDefaults("xbox")
+    UnitGUID = function() return "Player-steam" end
+    d.declined["Player-steam"] = true
+    out[#out + 1] = tostring(d.applied["Player-steam"]) .. tostring(UF.steamModifierState())
+    StaticPopupDialogs.UBERMOCFOREVER_STEAMFIX.OnAccept()
+    out[#out + 1] = cv.GamePadEmulateShift .. cv.GamePadEmulateCtrl .. d.applied["Player-steam"] .. tostring(UF.steamModifierState())
+    -- the game's own modifiers on a character that never set defaults are not ours to call wrong
+    d.applied["Player-steam"] = nil; cv.GamePadEmulateShift = "PADLTRIGGER"; cv.GamePadEmulateCtrl = "PADLSHOULDER"
+    out[#out + 1] = tostring(UF.steamModifierState())
+    d.applied["Player-steam"] = nil; d.applied["Player-other"] = nil; d.declined["Player-steam"] = nil; d.bindBackup = nil; d.layout = layout
     UnitGUID, C_GamePad, StaticPopup_Show, InCombatLockdown = realGuid, realPad, realShow, realLock
     UF.detect()
     return table.concat(out, ",")
 end""")()
 assert str(r) == ("falsePADLSHOULDERnil,truePADPADDLE1PADPADDLE3steam,asked0,PADPADDLE1PADPADDLE30,PADPADDLE2PADPADDLE4,"
-                  "UBERMOCFOREVER_STEAMFIXPADLTRIGGER,PADPADDLE1PADPADDLE3MULTIACTIONBAR1BUTTON2"), r
-print("Steam Controller: wrong layout is offered a repair once, lost R4 / R5 come back, own choice kept, no controller sets nothing: OK")
+                  "UBERMOCFOREVER_STEAMFIXPADLTRIGGER,PADPADDLE1PADPADDLE3MULTIACTIONBAR1BUTTON2,"
+                  "nilwrong,PADPADDLE1PADPADDLE3steamnil,nil"), r
+print("Steam Controller: wrong layout is offered a repair once, lost R4 / R5 come back, own choice kept, no controller sets nothing, another character's layout is seen: OK")
 
 # ---- a binding with no category goes under "Other"; a failure building the list is reported, not silent ----
 other = L("""function()
