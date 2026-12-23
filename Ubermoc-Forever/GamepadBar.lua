@@ -786,16 +786,75 @@ function B.releaseCaps()
     for _, def in ipairs(CAPS) do local f = capFrame(def); if f then releaseCap(f) end end
 end
 
--- The Move bars button: the game's own Edit Mode (/editmode does the same: Blizzard_ChatFrameBase/Mainline/SlashCommandsOverrides.lua).
+-- The Move bars button: the game's own Edit Mode. It must not be opened by our code, not even through securecallfunction (that keeps an error away
+-- from the caller, it does not take our taint off): entering Edit Mode redraws the raid frames, whose health color is a secret value, and the game
+-- raised "attempt to compare local 'oldR' (a secret number value, while execution tainted by 'Ubermoc-Forever')" (CompactUnitFrame.lua:698, 1.4.4).
+-- So a secure button runs the game's own /editmode. The controller's A is bound to it while the line has the highlight (Nav.lua, b.navSecure), and it
+-- lies over the line or the Yes button while the mouse is on it (B.watchEditMode). It is never anchored to them: that would make our window
+-- protected, and it could not be closed in combat.
+B.EDIT_BUTTON = "UbermocForeverEditMode"
+local editBtn = CreateFrame("Button", B.EDIT_BUTTON, UIParent, "SecureActionButtonTemplate")
+editBtn:RegisterForClicks("AnyUp")
+editBtn:SetAttribute("useOnKeyDown", false)
+editBtn:SetAttribute("type", "macro")
+editBtn:SetAttribute("macrotext", _G.SLASH_EDITMODE1 or "/editmode")
+-- our windows close first, as before; when the game says no, they stay and /editmode itself says why
+editBtn:SetScript("PreClick", function()
+    if InCombatLockdown() then return end
+    local m = _G.EditModeManagerFrame
+    local ok, can = pcall(function() return m:CanEnterEditMode() end)
+    if not (ok and can) then return end
+    if _G.UbermocForeverOptions then _G.UbermocForeverOptions:Hide() end
+    if StaticPopup_Hide then StaticPopup_Hide("UBERMOCFOREVER_MOVEPARTS") end
+end)
+local watched, over = {}, nil      -- the frames it stands in for; the one it lies over now
+B._watched = watched               -- for the offline test
+local function park()
+    if over and not InCombatLockdown() then over = nil; editBtn:ClearAllPoints() end
+end
+local function place(f)
+    local l, b, w, h = f:GetRect()
+    if not l then return end
+    local s = f:GetEffectiveScale() / editBtn:GetEffectiveScale()
+    editBtn:SetFrameStrata(f:GetFrameStrata())
+    editBtn:SetFrameLevel(f:GetFrameLevel() + 5)
+    editBtn:SetSize(w * s, h * s)
+    editBtn:ClearAllPoints()
+    editBtn:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", l * s, b * s)
+    over = f
+    editBtn.ufL, editBtn.ufB = l, b
+end
+local watcher = CreateFrame("Frame")
+watcher:Hide()
+function B._watchTick()
+    if InCombatLockdown() then return end
+    if over then
+        local l, b = over:GetRect()
+        if not (watched[over] and over:IsVisible() and l == editBtn.ufL and b == editBtn.ufB and editBtn:IsMouseOver()) then park() end
+        return
+    end
+    local any
+    for f in pairs(watched) do
+        if f:IsVisible() then
+            any = true
+            if f:IsMouseMotionFocus() then place(f); return end
+        end
+    end
+    if not any then watcher:Hide() end
+end
+watcher:SetScript("OnUpdate", B._watchTick)
+watcher:RegisterEvent("PLAYER_REGEN_DISABLED")      -- the last moment it can be moved
+watcher:SetScript("OnEvent", park)
+function B.watchEditMode(f, on)
+    watched[f] = on and true or nil
+    if on then watcher:Show() end
+    if not on and over == f then park() end
+end
+-- Reached only when the secure button did not take the press: say where Edit Mode is instead of opening it from here.
 function B.openEditMode()
     if InCombatLockdown() then UF.say("Edit Mode can't be opened in combat."); return false end
-    local m = _G.EditModeManagerFrame
-    if not (m and m.CanEnterEditMode) then UF.say("This game has no Edit Mode."); return false end
-    local ok, can = pcall(m.CanEnterEditMode, m)
-    if not (ok and can) then UF.say("Edit Mode can't be opened right now."); return false end
-    if _G.UbermocForeverOptions then _G.UbermocForeverOptions:Hide() end
-    if securecallfunction then securecallfunction(ShowUIPanel, m) else ShowUIPanel(m) end
-    return true
+    UF.say("Open Edit Mode from the game menu (Esc, then Edit Mode).")
+    return false
 end
 
 -- Which action bars are on in the game's settings? (A bar that is off keeps its buttons hidden, so its layer shows nothing.)
