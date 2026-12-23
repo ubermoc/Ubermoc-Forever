@@ -2,7 +2,7 @@ Ubermoc-Forever 1.4.2
 - Fixed: the window that offers to repair R4 and R5 on a Steam Controller only came up on the character whose defaults had been set wrong. The game shares the binds between your characters, so the others had the same trouble and were never asked. Now every character is asked once, also one that said No to the default binds.
 - Fixed: four errors in the options window and Undo defaults were dropped without a word; /ubf errors lists them now.
 - Tests: a case for a character that plays with the binds another one set.
-Not tested in the game yet.
+The R4 and R5 repair is confirmed in the game.
 
 Ubermoc-Forever 1.4.1
 - Fixed: a Steam Controller could get the Xbox binds when the game had not listed it yet, which put Shift and Ctrl on the triggers and left R4 and R5 doing nothing. The controller is looked for again before the defaults are set, and nothing is set while none is found.
