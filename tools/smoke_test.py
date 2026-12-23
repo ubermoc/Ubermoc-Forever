@@ -3018,15 +3018,16 @@ print("Plate range: a brand-new install defaults to On and applies it at login: 
 
 # NameHealth: nothing is read back from our strings or the bar, no health numbers, no hook, no game method
 src = open(ADDON + "/NameHealth.lua", encoding="utf-8").read()
-for bad in ["hooksecurefunc", "OnUpdate", "GetText", "GetStringWidth", "GetWidth", "GetHeight", "GetLeft",
+for bad in ["hooksecurefunc", "GetText", "GetStringWidth", "GetWidth", "GetHeight", "GetLeft",
             "GetRight", "GetTop", "GetBottom", "GetCenter", "UnitHealth(", "UnitHealthMax", "UnitHealthMin",
             "SetShowOnlyName", "RegisterEvent", "UpdateShownState", "UpdateAnchors", "UpdateName",
             "SetAlpha", "GetAlpha", "SetCVar"]:
     assert bad not in src, "NameHealth.lua contains " + bad
-assert src.count("pcall(UnitHealthPercent, unit, false, CurveConstants.ScaleTo100)") == 2, src.count("pcall(UnitHealthPercent, unit, false, CurveConstants.ScaleTo100)")
-assert src.count("UnitHealthPercent(unit, false, CurveConstants.ScaleTo100)") == 0, "UnitHealthPercent must only be called inside pcall"
+assert src.count("pcall(UnitHealthPercent, unit, true, CurveConstants.ScaleTo100)") == 2, src.count("pcall(UnitHealthPercent, unit, true, CurveConstants.ScaleTo100)")
+assert src.count("UnitHealthPercent(unit, ") == 0, "UnitHealthPercent must only be called inside pcall"
+assert src.count('"OnUpdate"') == 1, "one shared ticker for every plate, never one for each"
 assert src.count("RegisterUnitEvent") == 2, src.count("RegisterUnitEvent")
-print("NameHealth: no hook, no OnUpdate, nothing read of our strings or the bar, no health numbers, the secret "
+print("NameHealth: no hook, one shared OnUpdate, nothing read of our strings or the bar, no health numbers, the secret "
       "values go straight to SetText and SetValue, Show/Hide only through Nameplates: OK")
 
 # NameHealth (the name as the health bar): the secret name and the secret percent must reach the calls that accept
@@ -3074,6 +3075,7 @@ r = L("""function()
         t.SetClipsChildren = function(_, v) t.clips = v and true or false end
         t.SetFrameLevel = function(_, lvl) t.level = lvl end
         t.GetFrameLevel = function() return 1 end
+        t.IsVisible = function() return true end
         t.SetStatusBarTexture = function(_, path) t.texture = path; t.tex = obj("texture", "tex", t.mark) end
         t.GetStatusBarTexture = function() return t.tex end
         t.RegisterUnitEvent = function(_, ev, u) t.events[ev] = u end
@@ -3249,6 +3251,7 @@ r = L("""function()
             if k == "CreateFontString" then return function() return new("fs") end end
             if k == "GetStatusBarTexture" then return function() return new("tex") end end
             if k == "GetFrameLevel" then return function() return 5 end end
+            if k == "IsVisible" then return function() return true end end
             if k == "SetScript" then return function(s, n, f) s.scripts[n] = f end end
             if k == "SetFont" then return function(s, f) s.font = f end end
             if k == "SetText" then return function(s, x) if not s.font then error("Font not set") end s.text = x end end
@@ -3304,11 +3307,25 @@ r = L("""function()
     pctNow = PCT2
     local ok6 = pcall(ev.scripts.OnEvent, ev, "UNIT_HEALTH", "secret-unit")   -- a secret string: type() says "string"
     out[#out + 1] = "secretunit=" .. tostring(ok6) .. "," .. tostring(sb.value == PCT2)
+    -- 7: the value lands only after the event: the next frame picks it up. 8: no event at all: a fight re-reads it, peace does not.
+    -- 9: the unit is gone (nil): the last value stays and ours is not let go
+    local late, missed, gone = { secret = true }, { secret = true }, nil
+    local lock = InCombatLockdown
+    InCombatLockdown = function() return false end
+    pctNow = late; NH.tick(0.01)
+    out[#out + 1] = "nextframe=" .. tostring(sb.value == late)
+    pctNow = missed; NH.tick(0.3); local peace = sb.value == late
+    InCombatLockdown = function() return true end
+    NH.tick(0.3)
+    out[#out + 1] = "reread=" .. tostring(peace) .. "," .. tostring(sb.value == missed)
+    pctNow = gone; NH.tick(0.3)
+    out[#out + 1] = "gone=" .. tostring(sb.value == missed) .. "," .. tostring(p6.UnitFrame.name.alpha)
+    InCombatLockdown = lock
     UbermocForeverDB, CreateFrame, issecretvalue, UnitName, UnitHealthPercent, CurveConstants, UnitReaction, UnitCanAttack,
         C_NamePlate, STANDARD_TEXT_FONT = table.unpack(saved, 1, 10)
     return table.concat(out, "|")
 end""")()
-assert str(r) == "realfont=true,true,0|noflags=true|unreadable=true|nofont=false,nil|raises=true,false,nil|applyall=3|secretunit=true,true", r
+assert str(r) == "realfont=true,true,0|noflags=true|unreadable=true|nofont=false,nil|raises=true,false,nil|applyall=3|secretunit=true,true|nextframe=true|reread=true,true|gone=true,0", r
 src = open(ADDON + "/Nameplates.lua", encoding="utf-8").read()
 assert 'RegisterEvent("NAME_PLATE_UNIT_REMOVED")' in src, "Nameplates.lua must register NAME_PLATE_UNIT_REMOVED, its handler is dead without it"
 print("NameHealth (review fixes): the font flags are text, an unreadable font falls back, a raising UnitHealthPercent is contained, "

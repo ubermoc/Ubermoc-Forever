@@ -1,3 +1,7 @@
+Ubermoc-Forever 1.4.1
+- Fixed: the health on a name-only nameplate could stay at an old number while you hit the mob. It now reads the same health the game's own nameplates use, reads it again on the frame after each change, and during a fight checks every nameplate on screen five times a second.
+- Tests: a case for a late health value, a missed health event and a unit that is gone.
+
 Ubermoc-Forever 1.4.0
 - New: the options window has a new look, with a tab for each page: Binds, Bars, Fading, Chat, Quests, Nameplates, Comfort and Tools. The triggers change page.
 - New: one setting per line. Up and down go from line to line, left and right change the value, A steps forward and X back. The bumpers go from heading to heading.

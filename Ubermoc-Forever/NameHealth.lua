@@ -18,7 +18,12 @@
 -- Everything here is OUR frames (children of the plate's unit frame, so the plate's fading and
 -- visibility carry over). Nothing is written on a game frame; the only reads of a game piece are
 -- GetJustifyH (SimpleFontAPIDocumentation.lua 104) and GetFont (33), both plain answers. No hook, no
--- update loop, no game method.
+-- game method.
+--
+-- When the health is read: the game's own plates take the predicted health (UnitHealth's default) and read it on the
+-- frame AFTER the event (CompactUnitFrame.lua 191, 213, 725). Asking for the unpredicted health inside the event
+-- could answer the value from before the hit, with no second event to correct it. So: predicted, at the event and
+-- once more on the next frame, and during a fight the plates on screen are read again a few times a second.
 ----------------------------------------------------------------------
 local _, UF = ...
 local NH = {}
@@ -124,6 +129,8 @@ function NH.ensure(uf)
         local who = plain(payload)
         if type(who) == "string" and type(o.unit) == "string" and who ~= o.unit then return end
         NH.update(uf, o.unit)
+        o.dirty = true
+        NH.anyDirty = true
     end)
     objs[uf] = o
     return o
@@ -199,7 +206,7 @@ function NH.show(uf, unit, opts)
     end
     -- the health percent (a secret) is asked once, inside pcall (a restricted unit can make the call itself raise), and is only
     -- passed on to SetValue and SetFormattedText
-    local okp, pct = pcall(UnitHealthPercent, unit, false, CurveConstants.ScaleTo100)
+    local okp, pct = pcall(UnitHealthPercent, unit, true, CurveConstants.ScaleTo100)
     if not okp then
         NH.clear(uf)
         return false
@@ -251,8 +258,8 @@ function NH.update(uf, unit)
     local o = objs[uf]
     if not o or not o.shown or type(unit) ~= "string" then return end
     if not (UnitHealthPercent and CurveConstants and CurveConstants.ScaleTo100) then return end
-    local okp, v = pcall(UnitHealthPercent, unit, false, CurveConstants.ScaleTo100)
-    if not okp then return end
+    local okp, v = pcall(UnitHealthPercent, unit, true, CurveConstants.ScaleTo100)
+    if not okp or type(v) == "nil" then return end      -- the unit is gone: keep what is shown, never let go of the plate
     if o.showHealth and not pcall(o.sb.SetValue, o.sb, v) then
         NH.clear(uf)
         return
@@ -278,3 +285,24 @@ function NH.clear(uf)
     if N and N.restore and type(name) == "table" then pcall(N.restore, name) end
     o.name = nil
 end
+
+-- one frame for all plates: what an event marked is read again on the next frame, and in a fight every plate on screen
+-- is read again each REREAD seconds, so a missed event can never leave an old number standing
+local REREAD = 0.2
+local since = 0
+function NH.tick(dt)
+    since = since + (dt or 0)
+    local all = since >= REREAD
+    if all then
+        since = 0
+        all = InCombatLockdown and InCombatLockdown() and true or false
+    end
+    if not (all or NH.anyDirty) then return end
+    NH.anyDirty = false
+    for uf, o in pairs(objs) do
+        if o.shown and (o.dirty or (all and o.nf:IsVisible())) then NH.update(uf, o.unit) end
+        o.dirty = false
+    end
+end
+local ticker = CreateFrame("Frame")
+ticker:SetScript("OnUpdate", function(_, dt) NH.tick(dt) end)
