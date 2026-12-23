@@ -10,7 +10,7 @@ StaticPopupDialogs["UBERMOCFOREVER_DEFAULTS"] = {
     button1 = YES,
     button2 = NO,
     OnAccept = function()
-        if UF.applyDefaults(UF.activeSet()) then
+        if UF.applyDefaults() then
             UF.say("Default controller binds set. Change them in the game menu under Ubermoc Forever.")
         end
     end,
@@ -26,8 +26,42 @@ StaticPopupDialogs["UBERMOCFOREVER_DEFAULTS"] = {
     preferredIndex = 3,
 }
 
+-- The Xbox layout was set on what is a Steam Controller (it was not recognised at that moment): Shift and Ctrl are on the triggers and
+-- R4 / R5 do nothing. Asked once for each character; No is remembered.
+StaticPopupDialogs["UBERMOCFOREVER_STEAMFIX"] = {
+    text = "This is a Steam Controller, but its binds were set for an Xbox one, so R4 and R5 do nothing.\n\nSet the Steam Controller binds (R4 = Shift, R5 = Ctrl)? This replaces your current controller binds. Undo is on the Binds page.",
+    button1 = YES,
+    button2 = NO,
+    OnAccept = function()
+        if UF.applyDefaults("steam") then UF.say("Steam Controller binds set: R4 is Shift, R5 is Ctrl.") end
+        if UF.RefreshOptions then UF.RefreshOptions() end
+    end,
+    OnCancel = function()
+        local g, d = UF.guid(), UF.DB()
+        if g then d.steamFixNo = d.steamFixNo or {}; d.steamFixNo[g] = true end
+    end,
+    OnShow = function(self) UF.Nav.TakePopup(self) end,
+    OnHide = function(self) UF.Nav.ReleasePopup(self) end,
+    timeout = 0,
+    whileDead = 1,
+    hideOnEscape = 1,
+    preferredIndex = 3,
+}
+local fixShown = false
+local function checkModifiers()
+    if InCombatLockdown() then return end
+    local state = UF.steamModifierState()
+    if state == "lost" then UF.restoreSteamModifiers(); return end
+    local g, d = UF.guid(), UF.DB()
+    if state ~= "wrong" or fixShown or (d.steamFixNo and d.steamFixNo[g]) then return end
+    fixShown = true
+    StaticPopup_Show("UBERMOCFOREVER_STEAMFIX")
+end
+UF.checkModifiers = checkModifiers
+
 local shown = false
 local function tryPrompt()
+    checkModifiers()
     if shown then return end
     local g = UF.guid()
     if not g or not UF.detected then return end

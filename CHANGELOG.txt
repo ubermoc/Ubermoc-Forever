@@ -1,4 +1,7 @@
 Ubermoc-Forever 1.4.1
+- Fixed: a Steam Controller could get the Xbox binds when the game had not listed it yet, which put Shift and Ctrl on the triggers and left R4 and R5 doing nothing. The controller is looked for again before the defaults are set, and nothing is set while none is found.
+- New: if that already happened to your character, a window asks once whether to set the Steam Controller binds (R4 = Shift, R5 = Ctrl). Undo is on the Binds page.
+- Fixed: after a new install of the game, R4 and R5 get Shift and Ctrl back when your Steam Controller binds are still there.
 - Fixed: the health on a name-only nameplate could stay at an old number while you hit the mob. It now reads the same health the game's own nameplates use, reads it again on the frame after each change, and during a fight checks every nameplate on screen five times a second.
 - Tests: a case for a late health value, a missed health event and a unit that is gone.
 

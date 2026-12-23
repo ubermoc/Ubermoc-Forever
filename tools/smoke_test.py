@@ -470,6 +470,46 @@ end""")()
 assert str(r) == "ACTIONBUTTON2,true,JUMPPADPADDLE1false,empty", r
 print("Default binds: Undo brings your own back, also after setting the defaults twice: OK")
 
+# Steam Controller: the Xbox layout set by mistake is offered a repair once, lost modifiers come back, and no controller means no defaults
+r = L("""function()
+    local UF = UbermocForever
+    local d, cv = UF.DB(), __calls.cvars
+    local realGuid, realPad, realShow, realLock, layout = UnitGUID, C_GamePad, StaticPopup_Show, InCombatLockdown, d.layout
+    UnitGUID = function() return "Player-steam" end
+    InCombatLockdown = function() return false end
+    local ids, asked, out = { 1 }, {}, {}
+    StaticPopup_Show = function(n) asked[#asked + 1] = n end
+    C_GamePad = { GetActiveDeviceID = function() return nil end, GetAllDeviceIDs = function() return ids end,
+                  GetDeviceRawState = function() return { name = "Steam Controller", vendorID = 10462, productID = 4866 } end }
+    d.layout = "auto"
+    -- not listed yet: refused, nothing changes
+    ids = {}; cv.GamePadEmulateShift = "PADLTRIGGER"; cv.GamePadEmulateCtrl = "PADLSHOULDER"
+    out[#out + 1] = tostring(UF.applyDefaults()) .. cv.GamePadEmulateCtrl .. tostring(d.applied["Player-steam"])
+    -- listed by the time Yes is pressed: the Steam layout
+    ids = { 1 }
+    out[#out + 1] = tostring(UF.applyDefaults()) .. cv.GamePadEmulateShift .. cv.GamePadEmulateCtrl .. d.applied["Player-steam"]
+    -- right already: quiet
+    UF.checkModifiers(); out[#out + 1] = "asked" .. #asked
+    -- a new install: the binds are there, the modifiers are the game's own again
+    cv.GamePadEmulateShift = "PADLTRIGGER"; cv.GamePadEmulateCtrl = "PADLSHOULDER"
+    UF.checkModifiers(); out[#out + 1] = cv.GamePadEmulateShift .. cv.GamePadEmulateCtrl .. #asked
+    -- the player's own choice of another button is left alone
+    cv.GamePadEmulateShift = "PADPADDLE2"; cv.GamePadEmulateCtrl = "PADPADDLE4"
+    UF.checkModifiers(); out[#out + 1] = cv.GamePadEmulateShift .. cv.GamePadEmulateCtrl
+    -- the author's state: the Xbox layout on a Steam Controller. Asked once, not changed until Yes
+    UF.applyDefaults("xbox"); UF.checkModifiers(); UF.checkModifiers()
+    out[#out + 1] = table.concat(asked, "+") .. cv.GamePadEmulateShift
+    StaticPopupDialogs.UBERMOCFOREVER_STEAMFIX.OnAccept()
+    out[#out + 1] = cv.GamePadEmulateShift .. cv.GamePadEmulateCtrl .. GetBindingAction("SHIFT-PAD1")
+    d.applied["Player-steam"] = nil; d.bindBackup = nil; d.layout = layout
+    UnitGUID, C_GamePad, StaticPopup_Show, InCombatLockdown = realGuid, realPad, realShow, realLock
+    UF.detect()
+    return table.concat(out, ",")
+end""")()
+assert str(r) == ("falsePADLSHOULDERnil,truePADPADDLE1PADPADDLE3steam,asked0,PADPADDLE1PADPADDLE30,PADPADDLE2PADPADDLE4,"
+                  "UBERMOCFOREVER_STEAMFIXPADLTRIGGER,PADPADDLE1PADPADDLE3MULTIACTIONBAR1BUTTON2"), r
+print("Steam Controller: wrong layout is offered a repair once, lost R4 / R5 come back, own choice kept, no controller sets nothing: OK")
+
 # ---- a binding with no category goes under "Other"; a failure building the list is reported, not silent ----
 other = L("""function()
     local UF = UbermocForever

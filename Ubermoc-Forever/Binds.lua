@@ -144,7 +144,16 @@ end
 -- Returns true when it was applied. Never runs in combat (the game blocks binding changes there).
 function UF.applyDefaults(setId)
     if InCombatLockdown() then UF.say("Controller binds can't be set in combat."); return false end
-    setId = setId or UF.activeSet()
+    if not setId then
+        -- look again now: at login the game may not have listed the controller yet, and with none known the kind would fall back to Xbox,
+        -- which put a Steam Controller's Shift and Ctrl on the triggers
+        pcall(UF.detect)
+        if UF.DB().layout == "auto" and #UF.devices == 0 then
+            UF.say("The game does not see a controller yet. Press a button on it and try again, or choose yours with Controller on the Binds page.")
+            return false
+        end
+        setId = UF.activeSet()
+    end
     local steam = setId == "steam"
     local before = snapshotBinds()
     enablePad()
@@ -173,6 +182,27 @@ function UF.applyDefaults(setId)
         d.applied[g] = steam and "steam" or "standard"
         if not sameBinds(before, snapshotBinds()) then d.bindBackup = d.bindBackup or {}; d.bindBackup[g] = before end      -- pressing it twice keeps the first
     end
+    return true
+end
+
+-- The game keeps which buttons are Shift and Ctrl in its own settings file, not with the binds, so a new install brings the binds back
+-- but not R4 and R5. "wrong": the Xbox layout was set on a Steam Controller (the player is asked, Prompt.lua). "lost": the Steam layout
+-- was set, but Shift or Ctrl is back on a trigger or bumper that layout uses for something else.
+local TAKEN = { PADLTRIGGER = true, PADRTRIGGER = true, PADLSHOULDER = true, PADRSHOULDER = true }
+function UF.steamModifierState()
+    local g, d = UF.guid(), UF.DB()
+    if not g or UF.activeSet() ~= "steam" then return nil end
+    local ok1, s = pcall(GetCVar, "GamePadEmulateShift")
+    local ok2, c = pcall(GetCVar, "GamePadEmulateCtrl")
+    if not (ok1 and ok2) or not (TAKEN[s] or TAKEN[c]) then return nil end
+    if d.applied[g] == "standard" then return "wrong" end
+    if d.applied[g] == "steam" then return "lost" end
+    return nil
+end
+function UF.restoreSteamModifiers()
+    if InCombatLockdown() or UF.steamModifierState() ~= "lost" then return false end
+    setModifiers("PADPADDLE1", "PADPADDLE3")
+    UF.say("R4 is Shift and R5 is Ctrl again.")
     return true
 end
 

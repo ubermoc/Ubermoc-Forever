@@ -38,7 +38,7 @@ StaticPopupDialogs["UBERMOCFOREVER_RESET"] = {
     button1 = YES,
     button2 = NO,
     OnAccept = function()
-        if UF.applyDefaults(UF.activeSet()) then UF.say("Controller binds set to the default. Undo on the Binds page brings the old ones back.") end
+        if UF.applyDefaults() then UF.say("Controller binds set to the default. Undo on the Binds page brings the old ones back.") end
         if UF.RefreshOptions then UF.RefreshOptions() end
     end,
     OnShow = function(self) UF.Nav.TakePopup(self) end,
@@ -540,7 +540,7 @@ local function build()
 
     local reset = bottomButton("Set defaults", 120)
     reset:SetPoint("BOTTOMRIGHT", win, "BOTTOMRIGHT", -6, 4)
-    local function askDefaults() StaticPopup_Show("UBERMOCFOREVER_RESET", (UF.SETS[UF.activeSet()] or {}).name or "this controller") end
+    local function askDefaults() if UF.DB().layout == "auto" then pcall(UF.detect) end; StaticPopup_Show("UBERMOCFOREVER_RESET", (UF.SETS[UF.activeSet()] or {}).name or "this controller") end
     reset:SetScript("OnClick", askDefaults)
     undoBtn = bottomButton("Undo defaults", 120)
     undoBtn:SetPoint("RIGHT", reset, "LEFT", -1, 0)
