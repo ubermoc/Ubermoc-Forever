@@ -129,6 +129,8 @@ In words: **commit** = save your work in git on your own branch; **merge + push*
   cached for a while.
 - The new feature also goes into the description (`docs/DESCRIPTION.md` is the source text). The screenshots section of the CurseForge description is `docs/screenshots.html` (images from `docs/images/` through raw.githubusercontent.com URLs); insert it before the "What it does now" heading of the converted description. The originals are in the author's Steam screenshots folder (`~/.steam/steam/userdata/<id>/760/remote/<game>/screenshots/`), the file names are the labels. Newer ones (from 2026-11-17 afternoon) are in `~/.steam/steam/userdata/5623127/760/remote/6078525/screenshots/`, named by time only: look at each picture to label it. Seven of those were added on 2026-11-18 (controller-mailbox, item-menu-poison, item-menu-armor-kit, equipment-flyout, spellbook-bind, in-combat, out-of-combat-tooltip); window shots are cropped to a quarter of the 4K frame, everything is saved at 1600x900.
 
+- **CurseForge's editor since 2026-12-23** is tiptap, no longer tinymce, for the changelog and the description: `document.querySelector('.tiptap-content .ProseMirror').editor`, then `getHTML()` / `commands.setContent(html, true)`. The changelog of a file covers everything since the last file on CurseForge. Before saving the description, compare the live text with the new one: the live page leaves out the title and the "Current version" line, and it must keep the Licence section.
+
 ## The user
 Marcos tests fast on a Steam Deck and reports from the game, sometimes with phone photos or pasted errors. Believe a
 bug report and reproduce it. He is exact about how buttons should behave; do not change stated behaviour without asking.

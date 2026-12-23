@@ -1,3 +1,9 @@
+Ubermoc-Forever 1.4.3
+- Fixed: X on a piece you wear did nothing. It uses the item now, like the game's right click (a trinket). The legend shows Use when the item has a use.
+- Fixed: X at a vendor did nothing on a bag slot whose button has no name. It sells the item now. An item the vendor would still take back for what you paid is not sold this way; chat says so. The Y menu's Sell does the same.
+- Fixed: X did nothing on the game's buttons that only listen to the mouse going down or up. It presses them with the right button now.
+- Tests: a case for each of the three.
+
 Ubermoc-Forever 1.4.2
 - Fixed: the window that offers to repair R4 and R5 on a Steam Controller only came up on the character whose defaults had been set wrong. The game shares the binds between your characters, so the others had the same trouble and were never asked. Now every character is asked once, also one that said No to the default binds.
 - Fixed: four errors in the options window and Undo defaults were dropped without a word; /ubf errors lists them now.

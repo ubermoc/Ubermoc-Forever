@@ -835,7 +835,7 @@ r = L("""function()
     g1[#g1 + 1] = act(M.rightClickAction(poison))
     MerchantFrame = { IsShown = function() return true end, selectedTab = 1 }
     g2[#g2 + 1] = act(M.rightClickAction(recipe))         -- sells, through the button's name
-    g2[#g2 + 1] = act(M.rightClickAction(gamepad))        -- no name to click: nothing
+    g2[#g2 + 1] = act(M.rightClickAction(gamepad))        -- no name to click: an empty macro, sold after the press (1.4.3)
     MerchantFrame.selectedTab = 2                         -- the buyback tab: the game sells nothing
     g2[#g2 + 1] = act(M.rightClickAction(recipe))
     MerchantFrame.selectedTab = 1                         -- back to the sell tab for the legend
@@ -859,8 +859,8 @@ end""")()
 g1, g2, g3 = r
 assert str(g1) == "macro|/use 0 5;macro|/use 0 6;macro|/use 0 7;macro|/use 0 8;macro|/use 0 9", g1
 print("X on a bag item: the game's use command as a macro (/use <bag> <slot>) for every type now, recipe, gamepad slot, armor kit, bag and poison: OK")
-assert str(g2) == "macro|/click FakeRecipe RightButton;none;none;Right-click", g2
-print("X at a vendor: sells through the button name, nothing for an unnamed gamepad slot, nothing on the buyback tab, legend still Right-click: OK")
+assert str(g2) == "macro|/click FakeRecipe RightButton;macro|;none;Right-click", g2
+print("X at a vendor: sells through the button name, an unnamed slot is sold after the press, nothing on the buyback tab, legend still Right-click: OK")
 assert str(g3) == "true;macro|/use 0 5;macro|/use 0 7;macro|/use 0 9;none;none;Use,Use,Use,Right-click", g3
 print("X on the rest of the highlight: plain button still clicked, an empty slot gives nothing, mail still taken in the hook, legend says Use for the use command (kit, poison, recipe):", g3)
 # Items used on other items, profession actions, and what the bag menu offers
@@ -2572,6 +2572,63 @@ r = L("""function()
 end""")()
 assert str(r) == "nosecure,true,true,false,1:4|1:4,Auction,false", r
 print("X at the auction house: bag item goes into the sell slot (named and unnamed), label Auction: OK")
+
+# X follows the game's right click in the three places it did not (1.4.3): worn gear, a bag slot with no name at a vendor, and a button that only has
+# mouse scripts. The press itself is run through the real right-click button's PostClick hook.
+r = L("""function()
+    local UF = UbermocForever
+    local M, G = UF.ItemMenu, UF.GameNav
+    local out = {}
+    local saved = { C_Container, MerchantFrame, C_Item, C_TooltipInfo, GetInventoryItemID, GetInventoryItemLink, CursorHasItem, ClearCursor, PickupMerchantItem }
+    local function act(a, slot) return a and (a.type .. ":" .. tostring(a.macrotext)) or (slot and "nothing" or "plain") end
+    -- worn gear: 9001 has a use, 9002 has none (its tooltip says so)
+    C_Item = { GetItemSpell = function(id) if id == 9001 then return "Use", 5 end end }
+    C_TooltipInfo = { GetItemByID = function() return { lines = { { leftText = "Just a hat" } } } end }
+    local worn = { [13] = 9001, [1] = 9002 }
+    GetInventoryItemID = function(_, id) return worn[id] end
+    GetInventoryItemLink = function(_, id) return worn[id] and "link" or nil end
+    local function gear(name, id) return { GetName = function() return name end, GetID = function() return id end } end
+    out[#out + 1] = act(M.rightClickAction(gear("CharacterTrinket0Slot", 13)))
+    out[#out + 1] = act(M.rightClickAction(gear("CharacterHeadSlot", 1)))
+    out[#out + 1] = act(M.rightClickAction(gear("CharacterNeckSlot", 2)))
+    out[#out + 1] = tostring(G.xLabel(gear("CharacterTrinket0Slot", 13))) .. "/" .. tostring(G.xLabel(gear("CharacterHeadSlot", 1)))
+    out[#out + 1] = act(M.rightClickAction(gear("SomeOtherButton", 13)))
+    -- a vendor and a slot with no name: slot 1 sells, 2 is not wanted, 3 can still be refunded
+    local cursor, sold, cleared = nil, {}, 0
+    C_Container = { GetContainerItemInfo = function(bag, slot) if slot <= 3 then return { itemID = 9000 + slot } end end,
+        GetContainerItemPurchaseInfo = function(_, slot) if slot == 3 then return { refundSeconds = 60, money = 100, itemCount = 0, currencyCount = 0 } end end,
+        PickupContainerItem = function(_, slot) cursor = slot end }
+    CursorHasItem = function() return cursor ~= nil end
+    ClearCursor = function() cursor = nil; cleared = cleared + 1 end
+    PickupMerchantItem = function() if cursor == 1 then sold[#sold + 1] = cursor; cursor = nil end end
+    MerchantFrame = { IsShown = function() return true end, selectedTab = 1 }
+    local function slot(id, name) return { GetBagID = function() return 1 end, GetID = function() return id end, GetName = function() return name end } end
+    out[#out + 1] = tostring((M.vendorSlot(slot(1)))) .. tostring((M.vendorSlot(slot(1, "Named")))) .. tostring((M.vendorSlot(slot(9))))
+    out[#out + 1] = tostring(M.sellSlot(1, 1)) .. tostring(M.sellSlot(1, 2)) .. tostring(M.sellSlot(1, 3)) .. " sold " .. table.concat(sold, "+") .. " back " .. cleared
+    MerchantFrame.selectedTab = 2
+    out[#out + 1] = tostring((M.vendorSlot(slot(1))))
+    MerchantFrame = saved[2]
+    -- a button with mouse scripts only gets both with the right button; one with an OnClick, a drop-down and a placing highlight get none
+    local got = {}
+    local function mouse(scripts, extra)
+        local f = { GetName = function() return nil end, GetScript = function(_, k) return scripts[k] end, Click = function() end }
+        for k, v in pairs(extra or {}) do f[k] = v end
+        return f
+    end
+    local s = { OnMouseDown = function(_, b) got[#got + 1] = "down " .. b end, OnMouseUp = function(_, b, inside) got[#got + 1] = "up " .. b .. " " .. tostring(inside) end }
+    out[#out + 1] = tostring(G.rightMouse(mouse(s)))
+    out[#out + 1] = tostring(G.rightMouse(mouse({ OnClick = function() end, OnMouseUp = s.OnMouseUp })))
+    out[#out + 1] = tostring(G.rightMouse(mouse(s, { SetMenuOpen = function() end })))
+    local was = G.placing
+    G.placing = {}
+    out[#out + 1] = tostring(G.rightMouse(mouse(s)))
+    G.placing = was
+    out[#out + 1] = table.concat(got, "+")
+    C_Container, MerchantFrame, C_Item, C_TooltipInfo, GetInventoryItemID, GetInventoryItemLink, CursorHasItem, ClearCursor, PickupMerchantItem = table.unpack(saved, 1, 9)
+    return table.concat(out, ",")
+end""")()
+assert str(r) == "macro:/use 13,nothing,nothing,Use/nil,plain,1nilnil,truefalsefalse sold 1 back 1,nil,true,false,false,false,down RightButton+up RightButton true", r
+print("X on worn gear, an unnamed bag slot at a vendor and a button with mouse scripts only: OK")
 
 # Gamepad layout: other binds of the held combination get a slot
 r = L("""function()

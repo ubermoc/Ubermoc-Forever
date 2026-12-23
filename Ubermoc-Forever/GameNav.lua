@@ -574,6 +574,15 @@ local function buttons()
             if idx then pcall(takeMail, idx); return end
             -- X on a bag item at the auction house: into the sell slot, the way the game's right click does it
             if UF.ItemMenu and UF.ItemMenu.postToAuction then UF.try("X puts an item up for auction", UF.ItemMenu.postToAuction, focus) end
+            -- X on a bag item at a vendor whose button has no name: sold after the press (ItemMenu.lua, M.vendorSlot)
+            if UF.ItemMenu and UF.ItemMenu.vendorSlot then
+                local bag, slot = UF.ItemMenu.vendorSlot(focus)
+                if bag then
+                    if G.xAction(focus) then UF.try("X sells an item", UF.ItemMenu.sellSlot, bag, slot) end
+                    return
+                end
+            end
+            G.rightMouse(focus)
         end)
     end
     return clicker, backer, rclicker
@@ -666,6 +675,20 @@ function G.xAction(f)
     if act then return act end
     if isBagSlot then return nil end   -- a bag slot with nothing X can do (no item, or a vendor slot with no name): no click, nothing to show
     return { type = "click", clickbutton = f }
+end
+
+-- Some of the game's buttons have no OnClick and act on the mouse going down or up, which a click from here does not send (A does the same for its left
+-- click, in the PostClick hook above): X runs those scripts with the right button. Only where X is a plain right click on that very button;
+-- drop-downs and side tabs are left to A and the triggers. Returns true when a script was run.
+function G.rightMouse(f)
+    if not f or InCombatLockdown() or not f.GetScript then return false end
+    if f.SetMenuOpen or (f.SelectedTexture and f.TabGlow) then return false end
+    local act = G.xAction(f)
+    if not act or act.type ~= "click" or act.clickbutton ~= f or f:GetScript("OnClick") then return false end
+    local down, up = f:GetScript("OnMouseDown"), f:GetScript("OnMouseUp")
+    if down then UF.try("X, mouse down", down, f, "RightButton") end
+    if up then UF.try("X, mouse up", up, f, "RightButton", true) end
+    return (down or up) and true or false
 end
 
 -- what the legend says for X on the highlighted node: nothing when X has nothing to do there
