@@ -133,7 +133,7 @@ function UF.undoDefaults()
     local snap = d.bindBackup[g]
     clearPadBinds()
     for k, cmd in pairs(snap.keys) do if cmd then SetBinding(k, cmd) else SetBinding(k) end end
-    for c, v in pairs(snap.cvars) do pcall(SetCVar, c, v) end
+    for c, v in pairs(snap.cvars) do UF.try("Binds.undo", SetCVar, c, v) end
     save()
     d.bindBackup[g] = nil
     d.applied[g] = snap.applied

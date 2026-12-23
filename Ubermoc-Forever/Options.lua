@@ -333,7 +333,7 @@ local function makeWindow()
     local ok = pcall(function() f = CreateFrame("Frame", "UbermocForeverOptions", UIParent, "ButtonFrameTemplate") end)
     if ok and f then
         if ButtonFrameTemplate_HidePortrait then pcall(ButtonFrameTemplate_HidePortrait, f) end
-        if f.SetTitle then pcall(f.SetTitle, f, UF.title) end
+        if f.SetTitle then UF.try("Options.title", f.SetTitle, f, UF.title) end
     else
         f = CreateFrame("Frame", "UbermocForeverOptions", UIParent, "BackdropTemplate")
         f:SetBackdrop({ bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background",
@@ -391,7 +391,7 @@ local function makeTab(p)
 end
 local function markTabs()
     for i, b in ipairs(tabs) do
-        if b.gameTab then pcall(i == pageNo and _G.PanelTemplates_SelectTab or _G.PanelTemplates_DeselectTab, b)
+        if b.gameTab then UF.try("Options.tab", i == pageNo and _G.PanelTemplates_SelectTab or _G.PanelTemplates_DeselectTab, b)
         elseif i == pageNo then b:SetButtonState("PUSHED", true) else b:SetButtonState("NORMAL", false) end
     end
 end
@@ -540,7 +540,7 @@ local function build()
 
     local reset = bottomButton("Set defaults", 120)
     reset:SetPoint("BOTTOMRIGHT", win, "BOTTOMRIGHT", -6, 4)
-    local function askDefaults() if UF.DB().layout == "auto" then pcall(UF.detect) end; StaticPopup_Show("UBERMOCFOREVER_RESET", (UF.SETS[UF.activeSet()] or {}).name or "this controller") end
+    local function askDefaults() if UF.DB().layout == "auto" then UF.try("Options.detect", UF.detect) end; StaticPopup_Show("UBERMOCFOREVER_RESET", (UF.SETS[UF.activeSet()] or {}).name or "this controller") end
     reset:SetScript("OnClick", askDefaults)
     undoBtn = bottomButton("Undo defaults", 120)
     undoBtn:SetPoint("RIGHT", reset, "LEFT", -1, 0)
