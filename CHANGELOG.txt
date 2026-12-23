@@ -3,7 +3,7 @@ Ubermoc-Forever 1.4.2
 - Fixed: four errors in the options window and Undo defaults were dropped without a word; /ubf errors lists them now.
 - Tests: a case for a character that plays with the binds another one set.
 - Changed: the default binds of Start and Select with the modifiers. Start: Shift all bags, Ctrl professions, both the group finder. Select: Shift the character panel, Ctrl the spellbook, both the talents. Your binds only change when you press Set defaults.
-The repair puts Shift and Ctrl on R4 and R5 in the game's settings; the author reports that holding them still does nothing, which is being looked into.
+Note: on a new character, holding both modifiers can look dead. The game keeps the group finder and the talents closed until the character can use them, and action bar 4 starts empty.
 
 Ubermoc-Forever 1.4.1
 - Fixed: a Steam Controller could get the Xbox binds when the game had not listed it yet, which put Shift and Ctrl on the triggers and left R4 and R5 doing nothing. The controller is looked for again before the defaults are set, and nothing is set while none is found.
