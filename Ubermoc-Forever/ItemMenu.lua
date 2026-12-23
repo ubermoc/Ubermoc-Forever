@@ -149,6 +149,46 @@ function M.kind(btn)
     if spellOf(btn) then return "spell" end
 end
 
+-- 1.4.3: a piece you wear. The game's right click on a gear slot is UseInventoryItem (Camelot/PaperDollFrame.lua, PaperDollItemSlotButton_OnClick), refused
+-- through a button our code stored just like a bag slot, so it goes the same way: "/use <slot>" (SecureCmdItemParse reads a lone number as the
+-- gear slot). An item known to have no use, and an empty slot, give X nothing to do.
+local hasUse, useText      -- defined below (item facts)
+local function wornAction(btn)
+    local n = btn.GetName and btn:GetName()
+    if type(n) ~= "string" or not n:find("^Character[%a%d]+Slot$") or M.bagBarSlot(btn) then return nil end
+    local id = equipSlot(btn) or (btn.GetID and btn:GetID())
+    if type(id) ~= "number" or id < 1 or id > 19 then return nil end
+    local itemID = GetInventoryItemID and GetInventoryItemID("player", id)
+    if not itemID or (not hasUse(itemID) and useText(itemID) ~= nil) then return nil, true end
+    return { type = "macro", macrotext = "/use " .. id }
+end
+-- 1.4.3: selling from a bag slot whose button has no name (the bag buttons the game makes from a pool), so there is nothing for "/click" to press: the item
+-- is picked up and handed to the vendor after the press, the way the Y menu's Sell does it. An item the vendor would still take back for what you
+-- paid is left alone: the game asks first there (ContainerFrame_GetExtendedPriceString), and this route would not.
+function M.sellSlot(bag, slot)
+    local ok, info = UF.try("Sell: refund check", C_Container.GetContainerItemPurchaseInfo, bag, slot, false)
+    if not ok then return false end
+    if info and info.refundSeconds and ((info.money or 0) > 0 or (info.itemCount or 0) > 0 or (info.currencyCount or 0) > 0) then
+        UF.say("Not sold: the vendor still takes this item back for what you paid. Right-click it with the mouse to choose.")
+        return false
+    end
+    C_Container.PickupContainerItem(bag, slot)
+    if not (CursorHasItem and CursorHasItem()) then return false end
+    PickupMerchantItem(0)
+    if CursorHasItem() then ClearCursor(); return false end      -- the vendor does not buy it: back into the bag
+    return true
+end
+-- the bag and slot X sells from itself (after the press), or nil
+function M.vendorSlot(btn)
+    if type(btn) ~= "table" or not (MerchantFrame and MerchantFrame:IsShown()) or MerchantFrame.selectedTab == 2 then return nil end
+    local name = btn.GetName and btn:GetName()
+    if name and name ~= "" then return nil end
+    local bag, slot = bagSlot(btn)
+    if not bag or not (C_Container and C_Container.GetContainerItemInfo) then return nil end
+    local ok, info = pcall(C_Container.GetContainerItemInfo, bag, slot)
+    if ok and info then return bag, slot end
+end
+
 -- What X (the right click) should do on the highlighted button, as attributes for the secure right-click
 -- button, or nil when X has nothing to do there. Second return: true when the button is a bag slot, so the
 -- caller knows X has no action for it and must not fall back to a plain click.
@@ -172,16 +212,17 @@ end
 function M.rightClickAction(btn)
     if type(btn) ~= "table" then return nil end
     local bag, slot = bagSlot(btn)
-    if not bag then return nil end
+    if not bag then return wornAction(btn) end
     local no = function() return nil, true end
     local name = btn.GetName and btn:GetName()
     -- At a vendor the game's own right click sells (ContainerFrame.lua:1543-1549, and nothing on the buyback
     -- tab). That click is the game's action on the button itself, so we can only reach it through a macro,
-    -- which needs the button's name; a slot inside the gamepad bag window has no name (see bagBarSlot above),
-    -- so X has nothing to do there at a vendor. Everywhere else the right click is the item's own use.
+    -- which needs the button's name; a slot with no name is sold after the press instead (M.vendorSlot, M.sellSlot,
+    -- run by GameNav's X button). Everywhere else the right click is the item's own use.
     if MerchantFrame and MerchantFrame:IsShown() then
         if MerchantFrame.selectedTab == 2 then return no() end   -- the game sells nothing on the buyback tab
         if name and name ~= "" then return { type = "macro", macrotext = "/click " .. name .. " RightButton" } end
+        if M.vendorSlot(btn) then return { type = "macro", macrotext = "" } end
         return no()
     end
     if not (C_Container and C_Container.GetContainerItemInfo) then return no() end
@@ -228,7 +269,7 @@ local NOT_ON_ITEMS = { [1] = true, [2] = true, [3] = true, [4] = true, [5] = tru
 -- If the tooltip cannot be read, the class rule alone is used.
 local useCache = {}
 -- The item's own "Use:" text, lower case, joined; nil when the tooltip cannot be read.
-local function useText(itemID)
+function useText(itemID)
     if useCache[itemID] ~= nil then return useCache[itemID] or nil end
     local text
     if C_TooltipInfo and C_TooltipInfo.GetItemByID then
@@ -270,7 +311,7 @@ end
 -- user's Crippling Poison, item 3775 with spell 173555 (C150) - still gets its entries. This is not a rule for
 -- that item alone: it holds for every item whose tooltip shows a Use: line. A tooltip with no Use: line ("") is a no: it used to count as a yes,
 -- so every worn item got a Use entry.
-local function hasUse(itemID)
+function hasUse(itemID)
     if not itemID then return false end
     local name, spellID = useSpell(itemID)
     if name ~= nil or spellID ~= nil then return true end
@@ -716,13 +757,7 @@ local function openBag(btn)
         if name and name ~= "" then
             add("Sell", { type = "macro", macrotext = "/click " .. name .. " RightButton" })
         else
-            add("Sell", nil, function()
-                pcall(C_Container.PickupContainerItem, bag, slot)
-                if CursorHasItem and CursorHasItem() then
-                    pcall(PickupMerchantItem, 0)
-                    if CursorHasItem() then ClearCursor() end
-                end
-            end)
+            add("Sell", nil, function() UF.try("Sell from the Y menu", M.sellSlot, bag, slot) end)
         end
     else
         -- At the auction house the right-click on the bag item button puts the item in the sell slot (ContainerFrame.lua: AuctionHouseFrame:SetPostItem)

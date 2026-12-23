@@ -552,3 +552,10 @@ Sourced this session (claims C1-C4 in the harness):
   every attribute X's button uses, so a right click finds the action whichever way the game tries them, and assumption A1
   is no longer something the code rests on. `/ubf x` prints the state X is in and what it resolves to on the highlighted
   node - the same state the legend uses, so no X in the legend means the report says nothing.
+
+- **1.4.3, the right clicks X did not follow** (build 1.60.1.71619): a gear slot's right click ends in `UseInventoryItem(self:GetID())`
+  (`Camelot/PaperDollFrame.lua`, around 2107-2148); `/use <number>` reaches the same call, since `SecureCmdItemParse` reads a lone number as
+  the gear slot and `SecureCmdUseItem` calls `UseInventoryItem(slot, target)` (`ChatFrameUtil.lua`:1212-1236). At a vendor the game's right click
+  on a bag item asks first when the item can still be refunded (`ContainerFrame.lua`:1418-1433, `refundSeconds` with a money, item or currency
+  price from `C_Container.GetContainerItemPurchaseInfo`), so the pick-up-and-hand-over route stops there. Drop-down buttons open on mouse
+  down whatever the button (`Blizzard_Menu/DropdownButton.lua`:100-106), so X leaves them to A.
