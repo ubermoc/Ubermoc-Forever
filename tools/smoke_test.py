@@ -214,11 +214,18 @@ for k in ["PAD3", "PAD1", "SHIFT-PAD1", "CTRL-SHIFT-PAD4", "PADRSHOULDER", "PADL
     print("  ", k, "->", b[k])
 c = L("__calls.cvars")
 print("  modifiers:", c["GamePadEmulateShift"], c["GamePadEmulateCtrl"])
-for layer in ["", "SHIFT-", "CTRL-", "CTRL-SHIFT-"]:
-    assert b[layer + "PADFORWARD"] == "CLICK UbermocForeverStart:LeftButton", "Start should be the stepped button on layer '%s'" % layer
+SYSTEM_BINDS = {
+    "PADFORWARD": "CLICK UbermocForeverStart:LeftButton", "SHIFT-PADFORWARD": "OPENALLBAGS",
+    "CTRL-PADFORWARD": "TOGGLEPROFESSIONBOOK", "CTRL-SHIFT-PADFORWARD": "TOGGLEGROUPFINDER",
+    "PADBACK": "TOGGLEWORLDMAP", "SHIFT-PADBACK": "TOGGLECHARACTER0", "CTRL-PADBACK": "TOGGLESPELLBOOK", "CTRL-SHIFT-PADBACK": "TOGGLETALENTS",
+}
+for key, cmd in SYSTEM_BINDS.items():
+    assert b[key] == cmd, "%s should be %s, is %s" % (key, cmd, b[key])
 assert c["GamePadEmulateEsc"] == "NONE", "the game's own Escape button should be off so it cannot take the press"
-print("  default: Start = stepped exit / game menu on every layer: OK")
+print("  default: Start = stepped exit / game menu, panels on Start and Select with the modifiers: OK")
 ok = UF.applyDefaults("steam")
+for key, cmd in SYSTEM_BINDS.items():
+    assert b[key] == cmd, "steam: %s should be %s, is %s" % (key, cmd, b[key])
 print("applyDefaults steam ->", ok, "| shift/ctrl:", c["GamePadEmulateShift"], c["GamePadEmulateCtrl"], "| PADLSTICK:", b["PADLSTICK"], "| F6:", b["F6"], "| PADRSTICK:", b["PADRSTICK"], "| bar5 spill:", b["MULTIACTIONBAR4BUTTON1"])
 
 # checks + options window + nav
