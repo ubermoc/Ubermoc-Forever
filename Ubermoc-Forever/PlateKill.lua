@@ -1,257 +1,52 @@
 ----------------------------------------------------------------------
--- Ubermoc Forever: a skull on the target's nameplate when the damage still
--- to come will kill it (UF.PlateKill).
+-- Ubermoc Forever: the kill marker (UF.PlateKill), 1.4.6. A skull above an enemy's name:
+--   * plain skull: the DoTs you have running on THAT enemy will kill it;
+--   * red skull, on your target only: the spell you are casting, or your class's finisher pressed now, will finish it
+--     (your DoTs still to tick are counted with it).
 --
--- What is counted, all of it plain numbers of ours:
---   * the class's finisher (Execute, Hammer of Wrath, Shadow Word: Death,
---     Shadowburn, Eviscerate, Ferocious Bite),
---   * the DoTs still running on the target, counted tick by tick until they
---     run out,
---   * a spell the player has started casting, counted from the moment the cast
---     begins until it lands (UNIT_SPELLCAST_START, then SUCCEEDED or
---     STOP/FAILED/INTERRUPTED; UnitDocumentation.lua:4819-4870).
+-- The enemy's health is secret (UnitDocumentation.lua:1526). It is never compared: it goes straight into a bar of ours with
+-- SetMinMaxValues(damage, damage + 1), which is empty when the health is at most the damage and full above it. A clipping frame
+-- from the fill's right edge to the bar's right edge holds the skull, so it shows only on an empty bar (NameHealth.lua's method).
+-- The damage is a plain number of ours, read from the spell's own tooltip text (C_Spell.GetSpellDescription), which has the
+-- player's spell damage in it. A range counts as its low end. Not in it: armor, resistance, critical hits.
 --
--- Health is secret for our code (UnitDocumentation.lua:1526), so it is never
--- compared, only passed to SetValue (SimpleStatusBarAPIDocumentation.lua:355),
--- the way NameHealth.lua does it: a hidden bar of ours with
--- SetMinMaxValues(damage, damage + 1) is empty while the unit has damage worth
--- no more than our total and full above it. A clipping frame from the fill's
--- right edge holds the game's own skull (the same atlas the game's nameplate
--- level badge uses, Blizzard_NamePlateLevelFrame.xml:26).
---
--- DoTs cannot be read from the game (secret auras), so they are tracked from
--- the player's own casts: UNIT_SPELLCAST_SUCCEEDED for one of the class's DoT
--- spells starts a tick clock of our own. Only the current target is tracked:
--- NPC GUIDs are secret, so which plate a DoT landed on cannot be told.
+-- Auras on the enemy are secret in combat, so DoTs are followed from the player's own casts (UNIT_SPELLCAST_*, readable for the
+-- player). They belong to one enemy each: by GUID where it is readable, else by nameplate token until that plate goes away.
+-- Not counted: weapon poisons and procs (no cast of ours to see), and ground effects (nobody says who stands in them).
+-- A miss or resist on the target takes the DoT away again (UNIT_COMBAT, the event word only; the amount is not used).
+-- All work runs from our own update, never inside the game's nameplate events.
 ----------------------------------------------------------------------
 local _, UF = ...
 local PK = {}
 UF.PlateKill = PK
 
-PK.SKULL_ATLAS = "ui-hud-nameplates-levelindicator-skull"
-PK.SKULL_TEXTURE = "Interface\\TargetingFrame\\UI-TargetingFrame-Skull"
-PK.CAST_WINDOW = 4        -- seconds a cast in the air still counts after it started
-PK.REREAD = 0.25          -- seconds between re-reads while the target is hurt
+PK.SKULL_ATLAS = "ui-hud-nameplates-levelindicator-skull"   -- Blizzard_NamePlateLevelFrame.xml:26
+PK.EVERY = 0.15       -- seconds between two looks
+PK.FLIGHT = 1.5       -- how long a cast that has left the hand may still be flying
+PK.MISS = 0.8         -- a miss this soon after a DoT was cast is that DoT's
 
--- The class's finisher, from docs/KILL-MARKER.md:28-39.
+-- The finisher of each class that has one; the ranks from low to high (ForeverPlusPlus' ClassSpells.lua). power: what the
+-- spell turns into extra damage (Enum.PowerType: Rage 1, Energy 3).
 PK.FINISHERS = {
-    WARRIOR = { name = "Execute", ids = { 5308, 20658, 20660, 20661, 20662 } },
+    WARRIOR = { name = "Execute", power = 1, ids = { 5308, 20658, 20660, 20661, 20662 } },
     PALADIN = { name = "Hammer of Wrath", ids = { 24275, 24274, 24239 } },
     PRIEST = { name = "Shadow Word: Death", ids = { 1309595, 1309633, 1309635, 1309636 } },
     WARLOCK = { name = "Shadowburn", ids = { 17877, 18867, 18868, 18869, 18870, 18871 } },
     ROGUE = { name = "Eviscerate", ids = { 2098, 6760, 6761, 6762, 8623, 8624, 11299, 11300, 31016 } },
-    DRUID = { name = "Ferocious Bite", ids = { 1328618, 22568, 22827, 22828, 22829, 31018 } },
-    HUNTER = nil, MAGE = nil, SHAMAN = nil,
+    DRUID = { name = "Ferocious Bite", power = 3, ids = { 1328618, 22568, 22827, 22828, 22829, 31018 } },
 }
+PK.NO_DOTS = { PALADIN = true }
 
--- DoT spells of each class: { spellID, tick in ms, ticks, damage of one tick
--- without spell damage }. The tick counts and periods are the client's own
--- (EffectAuraPeriod / the effect counts); the per-tick numbers are the base
--- damage the same tables give. The spell's own tooltip, which already includes
--- spell damage, is preferred when it can be read.
+-- Spells that leave damage on their target: one rank of each and the seconds between ticks (ForeverPlusPlus' damage-ticks.csv;
+-- Bane of Agony is 12 ticks in 24 sec; Black Arrow's is not in that table). Other ranks are found by the spell's name.
+-- group: only one of them can be on an enemy. bleed: a physical one.
 PK.DOTS = {
-    DRUID = {
-        { 8921, 3000, 3, 4 },
-        { 339, 3000, 4, 5 },
-        { 8924, 3000, 4, 6 },
-        { 8925, 3000, 4, 9 },
-        { 1062, 3000, 5, 9 },
-        { 1079, 2000, 6, 4 },
-        { 8926, 3000, 4, 13 },
-        { 1822, 3000, 3, 20 },
-        { 5195, 3000, 6, 12 },
-        { 8927, 3000, 4, 19 },
-        { 9492, 2000, 6, 5 },
-        { 24974, 2000, 6, 15 },
-        { 1823, 3000, 3, 26 },
-        { 8928, 3000, 4, 23 },
-        { 1328616, 3000, 5, 6 },
-        { 9005, 3000, 6, 19 },
-        { 9493, 2000, 6, 8 },
-        { 5196, 3000, 7, 16 },
-        { 8929, 3000, 4, 31 },
-        { 16914, 1000, 10, 68 },
-        { 24975, 2000, 6, 20 },
-        { 414644, 3000, 5, 10 },
-        { 1824, 3000, 3, 32 },
-        { 9752, 2000, 6, 10 },
-        { 9823, 3000, 6, 25 },
-        { 9833, 3000, 4, 39 },
-        { 9852, 3000, 8, 21 },
-        { 17401, 1000, 10, 98 },
-        { 24976, 2000, 6, 25 },
-        { 1235826, 3000, 5, 12 },
-        { 9834, 3000, 4, 49 },
-        { 9894, 2000, 6, 14 },
-        { 9904, 3000, 3, 42 },
-        { 9827, 3000, 6, 31 },
-        { 9835, 3000, 4, 60 },
-        { 9853, 3000, 9, 26 },
-        { 1235827, 3000, 5, 15 },
-        { 9896, 2000, 6, 19 },
-        { 17402, 1000, 10, 132 },
-        { 24977, 2000, 6, 31 },
-    },
-    HUNTER = {
-        { 1978, 3000, 5, 3 },
-        { 13549, 3000, 5, 7 },
-        { 13550, 3000, 5, 14 },
-        { 13551, 3000, 5, 26 },
-        { 13552, 3000, 5, 40 },
-        { 13813, 2000, 10, 15 },
-        { 1510, 1000, 6, 70 },
-        { 13553, 3000, 5, 58 },
-        { 14316, 2000, 10, 24 },
-        { 13554, 3000, 5, 75 },
-        { 14294, 1000, 6, 91 },
-        { 14317, 2000, 10, 33 },
-        { 13555, 3000, 5, 100 },
-        { 14295, 1000, 6, 112 },
-        { 25295, 3000, 5, 135 },
-    },
-    MAGE = {
-        { 143, 2000, 3, 1 },
-        { 5143, 1000, 3, 27 },
-        { 145, 2000, 3, 2 },
-        { 2120, 2000, 4, 11 },
-        { 5144, 1000, 4, 38 },
-        { 3140, 2000, 4, 3 },
-        { 10, 1000, 8, 24 },
-        { 2121, 2000, 4, 21 },
-        { 5145, 1000, 5, 53 },
-        { 8400, 2000, 4, 4 },
-        { 12505, 3000, 4, 14 },
-        { 6141, 1000, 8, 42 },
-        { 8401, 2000, 4, 6 },
-        { 12522, 3000, 4, 19 },
-        { 8416, 1000, 5, 75 },
-        { 8422, 2000, 4, 33 },
-        { 8402, 2000, 4, 6 },
-        { 8427, 1000, 8, 62 },
-        { 12523, 3000, 4, 25 },
-        { 8417, 1000, 5, 107 },
-        { 8423, 2000, 4, 47 },
-        { 401502, 3000, 3, 9 },
-        { 10148, 2000, 4, 8 },
-        { 12524, 3000, 4, 31 },
-        { 10185, 1000, 8, 87 },
-        { 10149, 2000, 4, 10 },
-        { 10211, 1000, 5, 147 },
-        { 10215, 2000, 4, 64 },
-        { 12525, 3000, 4, 38 },
-        { 1237312, 3000, 3, 13 },
-        { 10186, 1000, 8, 114 },
-        { 10150, 2000, 4, 12 },
-        { 12526, 3000, 4, 46 },
-        { 10212, 1000, 5, 193 },
-        { 10216, 2000, 4, 83 },
-        { 25345, 1000, 5, 236 },
-        { 10151, 2000, 4, 14 },
-        { 10187, 1000, 8, 146 },
-        { 18809, 3000, 4, 53 },
-        { 25306, 2000, 4, 15 },
-        { 1237313, 3000, 3, 19 },
-    },
-    PALADIN = {
-        { 26573, 1000, 8, 2 },
-        { 20116, 1000, 8, 3 },
-        { 20922, 1000, 8, 6 },
-        { 20923, 1000, 8, 8 },
-        { 20924, 1000, 8, 12 },
-    },
-    PRIEST = {
-        { 589, 3000, 6, 5 },
-        { 594, 3000, 6, 10 },
-        { 10797, 1000, 6, 27 },
-        { 970, 3000, 6, 18 },
-        { 19296, 1000, 6, 50 },
-        { 2944, 3000, 8, 16 },
-        { 14914, 2000, 5, 4 },
-        { 15262, 2000, 5, 5 },
-        { 992, 3000, 6, 30 },
-        { 19299, 1000, 6, 88 },
-        { 17311, 1000, 3, 34 },
-        { 19276, 3000, 8, 29 },
-        { 15263, 2000, 5, 6 },
-        { 2767, 3000, 6, 48 },
-        { 19302, 1000, 6, 127 },
-        { 15264, 2000, 5, 7 },
-        { 17312, 1000, 3, 51 },
-        { 19277, 3000, 8, 43 },
-        { 10892, 3000, 6, 71 },
-        { 15265, 2000, 5, 9 },
-        { 19303, 1000, 6, 178 },
-        { 17313, 1000, 3, 75 },
-        { 19278, 3000, 8, 61 },
-        { 15266, 2000, 5, 10 },
-        { 10893, 3000, 6, 97 },
-        { 19304, 1000, 6, 240 },
-        { 17314, 1000, 3, 98 },
-        { 19279, 3000, 8, 82 },
-        { 15267, 2000, 5, 13 },
-        { 10894, 3000, 6, 127 },
-        { 19305, 1000, 6, 300 },
-        { 15261, 2000, 5, 15 },
-        { 18807, 1000, 3, 130 },
-        { 19280, 3000, 8, 106 },
-    },
-    ROGUE = {
-        { 11290, 3000, 6, 109 },
-        { 11275, 2000, 3, 41 },
-    },
-    SHAMAN = {
-        { 8050, 3000, 4, 7 },
-        { 8052, 3000, 4, 12 },
-        { 8053, 3000, 4, 24 },
-        { 10447, 3000, 4, 42 },
-        { 10448, 3000, 4, 64 },
-        { 29228, 3000, 4, 80 },
-    },
-    WARLOCK = {
-        { 348, 3000, 5, 3 },
-        { 172, 3000, 4, 10 },
-        { 707, 3000, 5, 6 },
-        { 1120, 3000, 5, 17 },
-        { 689, 1000, 5, 12 },
-        { 6222, 3000, 5, 13 },
-        { 1094, 3000, 5, 12 },
-        { 5740, 2000, 4, 40 },
-        { 699, 1000, 5, 17 },
-        { 6223, 3000, 6, 22 },
-        { 8288, 3000, 5, 34 },
-        { 709, 1000, 5, 26 },
-        { 1949, 1000, 15, 82 },
-        { 2941, 3000, 5, 19 },
-        { 6219, 2000, 4, 91 },
-        { 7648, 3000, 6, 28 },
-        { 7651, 1000, 5, 34 },
-        { 8289, 3000, 5, 54 },
-        { 18879, 3000, 10, 19 },
-        { 11665, 3000, 5, 25 },
-        { 11683, 1000, 15, 137 },
-        { 11671, 3000, 6, 40 },
-        { 11677, 2000, 4, 149 },
-        { 11699, 1000, 5, 43 },
-        { 18880, 3000, 10, 29 },
-        { 11667, 3000, 5, 38 },
-        { 11675, 3000, 5, 84 },
-        { 11672, 3000, 6, 57 },
-        { 11684, 1000, 15, 206 },
-        { 11700, 1000, 5, 51 },
-        { 11678, 2000, 4, 220 },
-        { 18881, 3000, 10, 41 },
-        { 11668, 3000, 5, 52 },
-        { 25309, 3000, 5, 55 },
-        { 25311, 3000, 6, 73 },
-    },
-    WARRIOR = {
-        { 772, 3000, 3, 5 },
-        { 6546, 3000, 4, 7 },
-        { 6547, 3000, 5, 9 },
-        { 6548, 3000, 6, 11 },
-        { 11572, 3000, 7, 14 },
-        { 11573, 3000, 7, 18 },
-    },
+    { 172, 3 }, { 348, 3 }, { 980, 2, group = "bane" }, { 603, 60, group = "bane" }, { 18265, 3 }, { 689, 1 }, { 1120, 3 }, { 1316697, 1 },
+    { 589, 3 }, { 2944, 3 }, { 14914, 2 }, { 15407, 1 }, { 10797, 1 },
+    { 772, 3, bleed = true }, { 1943, 2, bleed = true }, { 703, 3, bleed = true },
+    { 1079, 2, bleed = true }, { 1822, 3, bleed = true }, { 9005, 3, bleed = true }, { 414644, 3, bleed = true },
+    { 8921, 3 }, { 5570, 2 }, { 339, 3 }, { 8050, 3 }, { 1978, 3 }, { 3674, 3 },
+    { 133, 2 }, { 11366, 3 }, { 401502, 3 }, { 5143, 1 },
 }
 
 -- A class name is a fallback for the filename token (UnitClass' first answer).
@@ -264,6 +59,14 @@ local function plain(v)
     if issecretvalue and issecretvalue(v) then return nil end
     return v
 end
+-- a game function's first two answers, nil when it is missing, raises or answers a secret
+local function ask(fn, ...)
+    if type(fn) ~= "function" then return nil end
+    local ok, a, b = pcall(fn, ...)
+    if not ok then return nil end
+    return plain(a), plain(b)
+end
+local function now() return GetTime() end
 
 local function db()
     local d = UF.DB()
@@ -272,304 +75,439 @@ local function db()
     return d.plates
 end
 PK.db = db
-
 function PK.enabled() return db().kill == true end
 function PK.toggle()
     local d = db()
     d.kill = not PK.enabled()
-    local N = UF.Nameplates
-    if N and N.applyAll then N.applyAll() end
+    PK.refresh()
 end
 
 -- The player's class token, or nil when the game cannot give a plain answer.
 function PK.classToken()
-    if not UnitClass then return nil end
-    local ok, className, classFilename = pcall(UnitClass, "player")
-    if not ok then return nil end
-    className = plain(className)
-    classFilename = plain(classFilename)
-    if type(classFilename) == "string" then return classFilename end
+    local className, token = ask(UnitClass, "player")
+    if type(token) == "string" then return token end
     if type(className) == "string" then return CLASS_BY_NAME[className] end
     return nil
 end
-
 function PK.finisher(token)
-    token = plain(token)
-    if type(token) ~= "string" then return nil end
+    if type(plain(token)) ~= "string" then return nil end
     return PK.FINISHERS[token]
 end
 
--- The first one or two numbers in front of the word "damage": the game's own
--- text already carries spell damage, so "288 Shadow damage" is 288 and
--- "36 to 41 Shadow damage" is the average of the two. nil when no number is there.
-function PK.parseDamage(text)
+---------------------------------------------------------------- what a tooltip says
+local function seconds(n, word)
+    n = tonumber(n)
+    if not n then return nil end
+    return (word or ""):find("^min") and n * 60 or n
+end
+-- "Fire", "additional Fire" or nothing between a number and "damage"; anything else is another sentence ("3 sec ... damage")
+local function schoolWords(w)
+    local count = 0
+    for one in w:gmatch("%a+") do
+        count = count + 1
+        if one:find("^sec") or one:find("^min") or one:find("^yard") then return false end
+    end
+    return count <= 2
+end
+
+-- { direct = , dot = total, dur = seconds, points = { [combo points] = { low, seconds or nil } }, extra = per point of rage or energy }
+-- from the English spell text; a part that is not there is nil. nil when it says nothing about damage.
+function PK.parse(text)
     if type(text) ~= "string" or text == "" then return nil end
-    local i = text:lower():find("damage", 1, true)
-    if not i then return nil end
-    local head = text:sub(1, i)
-    local a, b
-    for num in head:gmatch("%d+") do
-        if not a then a = tonumber(num) else b = tonumber(num); break end
+    local s = text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|cn[^:]*:", ""):gsub("|r", ""):gsub("|4[^:;]*:([^;]*);", "%1"):gsub("\194\160", " ")
+    local cut
+    repeat s, cut = s:gsub("(%d),(%d%d%d)", "%1%2") until cut == 0
+    s = s:lower()
+    local out = { extra = tonumber(s:match("into (%d[%d%.]*) additional damage")) }
+    local from = 1
+    while true do
+        local _, b, n, low = s:find("(%d) points?%s*:%s*(%d+)", from)
+        if not b then break end
+        local rest = s:sub(b + 1, (s:find("%d points?%s*:", b + 1) or #s + 1) - 1)      -- up to the next number of points
+        local d, word = rest:match("over (%d+) (%a+)")
+        out.points = out.points or {}
+        out.points[tonumber(n)] = { tonumber(low), seconds(d, word) }
+        from = b + 1
     end
-    if type(a) ~= "number" then return nil end
-    if type(b) == "number" and b > a then return (a + b) / 2 end
-    return a
-end
-
--- one spell's damage, read from its own tooltip once and kept
-local spellCache = {}
-local function spellDamage(id)
-    local cached = spellCache[id]
-    if cached == nil then
-        cached = false
-        if C_Spell and C_Spell.GetSpellDescription then
-            local ok, text = pcall(C_Spell.GetSpellDescription, id)
-            if ok then cached = PK.parseDamage(text) or false end
+    if out.points then return out end
+    local at = 1
+    while true do
+        local a, b, num, words = s:find("(%d[%d%.]*) ([%a ]-)damage", at)
+        if not a then break end
+        at = b + 1
+        local value = tonumber(num)
+        if value and schoolWords(words) and not s:sub(1, a - 1):find("into $") and not s:sub(1, a - 1):find("absorb[%a ]*$") then
+            local low = s:sub(1, a - 1):match("(%d+) to $") or s:sub(1, a - 1):match("(%d+)%s*%-%s*$")
+            value = tonumber(low) or value
+            local tail = s:sub(b + 1)
+            local d, word = tail:match("^ over (%d+) (%a+)")
+            if not d then d, word = tail:match("^ after (%d+) (%a+)") end
+            local each, len, lenWord = tail:match("^ every (%d[%d%.]*) sec for (%d+) (%a+)")
+            if not each then
+                each, len, lenWord = tail:match("^ (e%a+) second for (%d+) (%a+)")      -- each second, every second
+                each = each and 1
+            end
+            if d then
+                if not out.dot then out.dot, out.dur = value, seconds(d, word) end
+            elseif each then
+                if not out.dot then out.dur = seconds(len, lenWord); out.dot = value * out.dur / tonumber(each) end
+            elseif not out.direct and not tail:find("^ e[av]%a+ ") then
+                out.direct = value
+            end
         end
-        spellCache[id] = cached
     end
-    return cached or nil
+    -- "Transfers 15 health from the target to the caster every 3 sec. Lasts 30 sec."
+    local health = tonumber(s:match("transfers (%d+) health"))
+    if health and not out.dot then
+        local each = tonumber(s:match("every (%d[%d%.]*) sec")) or (s:find("every second") and 1)
+        local len = tonumber(s:match("lasts (%d+) sec")) or tonumber(s:match("for (%d+) sec"))
+        if each and each > 0 and len then out.dot, out.dur = health * len / each, len end
+    end
+    if out.direct or out.dot then return out end
+    return nil
 end
 
--- The class's spells this marker knows: spellID -> what to count. Kept per class,
--- so a change of class (a relog on another character) rebuilds the list.
-local function classSpells()
-    local token = PK.classToken()
-    if PK.KNOWN and PK.KNOWN.token == token then return PK.KNOWN.spells end
-    local spells = {}
-    local f = PK.finisher(token)
-    if f then
-        for _, id in ipairs(f.ids) do spells[id] = { kind = "finisher" } end
-    end
-    local dots = PK.DOTS[token]
-    if dots then
-        for _, e in ipairs(dots) do
-            spells[e[1]] = { kind = "dot", period = e[2] / 1000, ticks = e[3], base = e[4] }
-        end
-    end
-    PK.KNOWN = { token = token, spells = spells }
-    return spells
+-- a spell's parsed text. Gear and buffs change it, so it is read again after a second.
+local texts = {}
+local function said(id)
+    local t = texts[id]
+    if t and now() - t.at < 1 and now() >= t.at then return t.p end
+    local text = ask(C_Spell and C_Spell.GetSpellDescription, id)
+    if (text == nil or text == "") and C_Spell and C_Spell.RequestLoadSpellData then pcall(C_Spell.RequestLoadSpellData, id) end
+    local p = PK.parse(text)
+    texts[id] = { at = now(), p = p }
+    return p
 end
-PK.classSpells = classSpells
 
--- What is being counted right now: casts in the air and DoTs still running.
--- Plain numbers of ours, so they can be added and compared freely.
-local tracked = { casts = {}, dots = {} }
-PK.tracked = tracked
+local byName = {}
+-- the entry of PK.DOTS a spell belongs to, whatever its rank, and the name it goes by
+function PK.dotOf(id)
+    if type(id) ~= "number" then return nil end
+    for _, e in ipairs(PK.DOTS) do
+        if e[1] == id then return e end
+        if not byName[e] then byName[e] = ask(C_Spell and C_Spell.GetSpellName, e[1]) end
+    end
+    local name = ask(C_Spell and C_Spell.GetSpellName, id)
+    if type(name) ~= "string" then return nil end
+    for _, e in ipairs(PK.DOTS) do if byName[e] == name then return e end end
+    return nil
+end
+
+---------------------------------------------------------------- which enemy
+local function plateOf(unit)
+    local plate = ask(C_NamePlate and C_NamePlate.GetNamePlateForUnit, unit)
+    if type(plate) == "table" then return plate end
+end
+local function tokenOf(plate)
+    local unit = plate and plain(plate.namePlateUnitToken)
+    if type(unit) ~= "string" then unit = plate and type(plate.UnitFrame) == "table" and plain(plate.UnitFrame.unit) end
+    return type(unit) == "string" and unit or nil
+end
+-- what an enemy is known by here: its GUID, or its plate's token when the GUID is secret
+function PK.keyOf(unit)
+    local guid = ask(UnitGUID, unit)
+    if type(guid) == "string" then return guid end
+    if type(unit) == "string" and unit:find("^nameplate") then return unit end
+    return tokenOf(plateOf(unit))
+end
+
+---------------------------------------------------------------- the DoTs of each enemy
+local marks = {}      -- key -> { [entry or group] = { total, n, period, start, prev } }
+PK.marks = marks
+
+function PK.addDot(key, entry, total, dur)
+    if not (key and total and dur and dur > 0) then return end
+    local period = math.min(entry[2], dur)
+    local slot = entry.group or entry
+    marks[key] = marks[key] or {}
+    local old = marks[key][slot]
+    if old then old.prev = nil end
+    marks[key][slot] = { total = total, n = math.max(1, math.floor(dur / period + 0.5)), period = period, start = now(), bleed = entry.bleed, prev = old }
+end
+local function left(dot)
+    local done = math.floor((now() - dot.start) / dot.period + 0.001)
+    return dot.total * math.max(0, dot.n - done) / dot.n
+end
+-- the damage still to tick on an enemy, without one slot (the one a new cast replaces); what has run out is forgotten
+function PK.dotsLeft(key, without)
+    local list, sum = key and marks[key], 0
+    if not list then return 0 end
+    for slot, dot in pairs(list) do
+        local v = left(dot)
+        if v <= 0 then list[slot] = nil elseif slot ~= without then sum = sum + v end
+    end
+    if next(list) == nil then marks[key] = nil end
+    return sum
+end
+
+---------------------------------------------------------------- the player's casts
+local sent, cast, last, flying, channel, usedAt = {}, nil, nil, nil, nil, nil
 
 function PK.reset()
-    tracked.casts, tracked.dots = {}, {}
+    for k in pairs(marks) do marks[k] = nil end
+    sent, cast, last, flying, channel, usedAt = {}, nil, nil, nil, nil, nil
 end
 
--- What one tracked entry is worth right now: the spell's own number when it can
--- be read, its base number otherwise; a DoT counts per tick.
-local function worth(entry)
-    local n = spellDamage(entry.id)
-    if not n then n = entry.base end
-    if type(n) ~= "number" then return 0 end
-    return entry.kind == "dot" and (n / entry.ticks) or n
+local function points()
+    local cp = ask(GetComboPoints, "player", "target")
+    return type(cp) == "number" and cp > 0 and math.min(cp, 5) or nil
 end
-
--- A cast that has started: it counts from now on.
-function PK.onCastStart(spellID)
-    local entry = classSpells()[spellID]
-    if not entry then return end
-    tracked.casts[#tracked.casts + 1] = { id = spellID, kind = entry.kind, base = entry.base, ticks = entry.ticks,
-                                          endsAt = GetTime() + PK.CAST_WINDOW }
+-- where a spell goes: noted when it is sent, because the target and the combo points can be gone when it lands
+function PK.onSent(id)
+    if type(id) == "number" then sent[id] = { key = PK.keyOf("target"), cp = points(), at = now() } end
 end
-
--- A cast that landed: a DoT starts its tick clock, anything else keeps counting
--- for a moment while it is still in the air.
-function PK.onCastSucceeded(spellID)
-    local entry = classSpells()[spellID]
-    if not entry then return end
-    for i = #tracked.casts, 1, -1 do if tracked.casts[i].id == spellID then table.remove(tracked.casts, i) end end
-    if entry.kind ~= "dot" then
-        tracked.casts[#tracked.casts + 1] = { id = spellID, kind = entry.kind, base = entry.base, ticks = entry.ticks,
-                                              endsAt = GetTime() + PK.CAST_WINDOW }
-        return
+local function sentFor(id)
+    local s = sent[id]
+    if s and now() - s.at < 12 then return s end
+    return { key = PK.keyOf("target"), cp = points() }
+end
+-- the damage over time a spell leaves: total, seconds
+local function overTime(p, cp)
+    if not p then return nil end
+    if p.points then
+        local row = cp and p.points[cp]
+        if row and row[2] then return row[1], row[2] end
+        return nil
     end
-    local perTick = worth({ id = spellID, kind = "dot", base = entry.base, ticks = entry.ticks })
-    if not (perTick > 0) then return end
-    local period = entry.period
-    tracked.dots[#tracked.dots + 1] = { perTick = perTick, period = period, endsAt = GetTime() + period * entry.ticks }
+    return p.dot, p.dur
 end
 
--- A cast that stopped, failed or was interrupted: it no longer counts.
-function PK.onCastStopped(spellID)
-    for i = #tracked.casts, 1, -1 do if tracked.casts[i].id == spellID then table.remove(tracked.casts, i) end end
+function PK.onStart(id)
+    if type(id) ~= "number" then return end
+    cast = { id = id, key = sentFor(id).key }
+    last = nil
 end
-
--- The damage still to come as one plain number: casts in the air, DoTs left
--- (tick by tick, until each runs out) and the class's finisher.
-function PK.damage()
-    local now = GetTime()
-    local total = 0
-    for _, c in ipairs(tracked.casts) do
-        if c.endsAt > now then total = total + worth(c) end
-    end
-    for _, t in ipairs(tracked.dots) do
-        if t.endsAt > now then total = total + t.perTick * math.ceil((t.endsAt - now) / t.period) end
-    end
+function PK.onStop(id)
+    if cast and cast.id == id then last, cast = { id = id, at = now() }, nil end
+end
+function PK.onInterrupted(id)
+    if cast and cast.id == id then cast = nil end
+    last = nil
+end
+function PK.onSucceeded(id)
+    if type(id) ~= "number" then return end
+    local to = sentFor(id)
+    local hard = (cast and cast.id == id) or (last and last.id == id and now() - last.at < 0.5)
+    if cast and cast.id == id then cast = nil end
+    last = nil
     local f = PK.finisher(PK.classToken())
-    if f then
-        for _, id in ipairs(f.ids) do
-            local n = spellDamage(id)
-            if type(n) == "number" then total = total + n; break end
+    if f then for _, one in ipairs(f.ids) do if one == id then usedAt = now() end end end
+    local p, entry = said(id), PK.dotOf(id)
+    if channel and channel.id == id then return end        -- the channel's own start has set it
+    if entry then PK.addDot(to.key, entry, overTime(p, to.cp)) end
+    if hard and p and p.direct and to.key then flying = { key = to.key, amount = p.direct, till = now() + PK.FLIGHT } end
+    sent[id] = nil
+end
+-- a channel counts while it lasts
+function PK.onChannel(id)
+    local entry = PK.dotOf(id)
+    if not entry then return end
+    local to = sentFor(id)
+    channel = { id = id, key = to.key, slot = entry.group or entry }
+    PK.addDot(to.key, entry, overTime(said(id), to.cp))
+end
+function PK.onChannelStop()
+    local c = channel
+    channel = nil
+    if c and c.key and marks[c.key] then marks[c.key][c.slot] = nil end
+end
+
+local MISSED = { MISS = true, RESIST = true, IMMUNE = true, EVADE = true, DODGE = true, PARRY = true, REFLECT = true, DEFLECT = true }
+-- something happened to the target: a spell in the air has arrived, or the DoT just cast did not stick
+function PK.onCombat(what, school)
+    what, school = plain(what), plain(school)
+    local key = PK.keyOf("target")
+    if not key or type(what) ~= "string" then return end
+    local swing = school == 1
+    if flying and flying.key == key and not swing then flying = nil end
+    if not MISSED[what] then return end
+    local list, newest = marks[key], nil
+    for slot, dot in pairs(list or {}) do
+        if now() - dot.start < PK.MISS and (dot.bleed or not swing) and (not newest or dot.start > list[newest].start) then newest = slot end
+    end
+    if newest then list[newest] = list[newest].prev end
+end
+
+---------------------------------------------------------------- the finisher
+-- the highest rank the player knows
+function PK.finisherRank(f)
+    for i = #f.ids, 1, -1 do
+        if ask(C_SpellBook and C_SpellBook.IsSpellKnown, f.ids[i]) == true then return f.ids[i] end
+    end
+    return nil
+end
+-- what the finisher would do if pressed now; nil when it cannot be pressed (not learned, wrong form, target not low enough,
+-- on cooldown, no combo points). Only too little rage or energy does not hide it: that comes back by itself.
+function PK.finisherDamage()
+    local f = PK.finisher(PK.classToken())
+    local id = f and PK.finisherRank(f)
+    if not id then return nil end
+    local usable, poor = ask(C_Spell and C_Spell.IsSpellUsable, id)
+    if usable == false and poor ~= true then return nil end
+    if usedAt then
+        local ms = ask(_G.GetSpellBaseCooldown, id)
+        if type(ms) == "number" and now() - usedAt < ms / 1000 then return nil end
+    end
+    local p = said(id)
+    if not p then return nil end
+    local n = p.direct
+    if p.points then
+        local cp = points()
+        n = cp and p.points[cp] and p.points[cp][1]
+    end
+    if not n then return nil end
+    if f.power and p.extra then
+        local have, cost = ask(UnitPower, "player", f.power), nil
+        for _, c in ipairs(ask(C_Spell.GetSpellPowerCost, id) or {}) do
+            if plain(c.type) == f.power then cost = plain(c.cost) end
+        end
+        if type(have) == "number" and type(cost) == "number" and have > cost then n = n + p.extra * (have - cost) end
+    end
+    return n
+end
+
+-- the most the next thing to land on the target does, with the DoTs still to tick: the cast, the spell in the air, the finisher
+function PK.pressDamage(key)
+    if not key then return 0 end
+    local best = 0
+    if cast and cast.key == key then
+        local p, entry = said(cast.id), PK.dotOf(cast.id)
+        if p and not p.points then
+            local own = (p.direct or 0) + (entry and p.dot or 0)
+            if own > 0 then best = own + PK.dotsLeft(key, entry and (entry.group or entry)) end
         end
     end
-    return total
+    if flying and now() > flying.till then flying = nil end
+    if flying and flying.key == key then best = math.max(best, flying.amount + PK.dotsLeft(key)) end
+    local f = PK.finisherDamage()
+    if f then best = math.max(best, f + PK.dotsLeft(key)) end
+    return best
 end
 
+---------------------------------------------------------------- the words on the options page
 function PK.descriptionFor(token)
     local f = PK.finisher(token)
-    if f then
-        return "A skull on the target's nameplate when your DoTs, casts in the air or " .. f.name .. " will kill it."
+    local name = f and (ask(C_Spell and C_Spell.GetSpellName, f.ids[1]) or f.name)
+    if type(name) ~= "string" then name = f and f.name end
+    local how = name and ("the spell you are casting, or " .. name .. ",") or "the spell you are casting"
+    local text
+    if PK.NO_DOTS[token] then
+        text = "A red skull shows above your target's name when " .. how .. " will kill it."
+    else
+        text = "A skull shows above an enemy's name when your DoTs will kill it. On your target it is red when " .. how .. " will kill it."
     end
-    return "A skull on the target's nameplate when your DoTs or casts in the air will kill it."
+    local locale = ask(GetLocale)
+    if type(locale) == "string" and locale:sub(1, 2) ~= "en" then text = text .. " It reads the spell texts, so for now it only works with the game in English." end
+    return text
 end
-
 function PK.description() return PK.descriptionFor(PK.classToken()) end
 
--- ---------------------------------------------------------------- the marker
-local objs = setmetatable({}, { __mode = "k" })   -- plate unit frame -> our pieces
+---------------------------------------------------------------- the marker
+local objs = setmetatable({}, { __mode = "k" })   -- plate unit frame -> { dots = piece, press = piece }
 
-function PK.make(uf)
-    if not (uf and CreateFrame) then return nil end
-    local okh, holder = pcall(CreateFrame, "Frame", nil, uf)
-    local okc, clip = pcall(CreateFrame, "Frame", nil, uf)
-    local oks, bar = pcall(CreateFrame, "StatusBar", nil, uf)
-    if not (okh and okc and oks) then return nil end
-    local o = { holder = holder, clip = clip, bar = bar }
-    pcall(bar.SetStatusBarTexture, bar, "Interface\\Buttons\\WHITE8x8")
-    o.tex = bar:GetStatusBarTexture()
-    if type(o.tex) ~= "table" then return nil end
-    pcall(o.tex.SetVertexColor, o.tex, 1, 1, 1, 0)      -- the fill is invisible: only its edge is used
+local function piece(uf, level, red)
+    local bar, clip = CreateFrame("StatusBar", nil, uf), CreateFrame("Frame", nil, uf)
+    bar:SetSize(26, 26)
+    if uf.name then bar:SetPoint("BOTTOM", uf.name, "TOP", 0, 2) else bar:SetPoint("BOTTOM", uf, "TOP", 0, 2) end
+    bar:SetStatusBarTexture("Interface\\Buttons\\WHITE8x8")
+    local fill = bar:GetStatusBarTexture()
+    fill:SetVertexColor(1, 1, 1, 0)                 -- never seen: only its right edge is used
     clip:SetClipsChildren(true)
-    o.skull = clip:CreateTexture(nil, "OVERLAY")
-    o.skull:SetSize(24, 24)
-    if not pcall(o.skull.SetAtlas, o.skull, PK.SKULL_ATLAS) then pcall(o.skull.SetTexture, o.skull, PK.SKULL_TEXTURE) end
-    pcall(o.skull.SetPoint, o.skull, "LEFT", clip, "LEFT", 0, 0)
-    pcall(bar.SetPoint, bar, "TOPLEFT", uf, "TOPLEFT", 0, 0)
-    pcall(bar.SetPoint, bar, "BOTTOMRIGHT", uf, "BOTTOMRIGHT", 0, 0)
-    pcall(clip.SetPoint, clip, "TOPLEFT", o.tex, "TOPRIGHT", 0, 0)
-    pcall(clip.SetPoint, clip, "BOTTOMRIGHT", bar, "BOTTOMRIGHT", 0, 0)
+    clip:SetFrameLevel(uf:GetFrameLevel() + level)
+    clip:SetPoint("TOPLEFT", fill, "TOPRIGHT", 0, 0)
+    clip:SetPoint("BOTTOMRIGHT", bar, "BOTTOMRIGHT", 0, 0)
+    local skull = clip:CreateTexture(nil, "OVERLAY")
+    skull:SetAtlas(PK.SKULL_ATLAS)
+    skull:SetAllPoints(bar)
+    if red then skull:SetDesaturated(true); skull:SetVertexColor(1, 0.15, 0.1) end
     bar:Hide(); clip:Hide()
-    return o
+    return { bar = bar, clip = clip, skull = skull }
+end
+function PK.make(uf)
+    return { press = piece(uf, 5, true), dots = piece(uf, 6, false) }     -- the plain skull covers the red one
 end
 
+local function setPiece(o, unit, damage)
+    damage = math.floor(damage or 0)
+    local ok = damage > 0 and pcall(function()
+        o.bar:SetMinMaxValues(damage, damage + 1)
+        o.bar:SetValue(UnitHealth(unit))               -- secret: only handed on
+    end)
+    if ok then
+        if not o.on then o.on = true; o.bar:Show(); o.clip:Show() end
+    elseif o.on then
+        o.on = false; o.bar:Hide(); o.clip:Hide()
+    end
+end
 function PK.clear(uf)
     local o = uf and objs[uf]
-    if not o then return end
-    o.shown = false
-    o.unit = nil
-    pcall(o.bar.Hide, o.bar)
-    pcall(o.clip.Hide, o.clip)
-    if o.ev then pcall(o.ev.UnregisterAllEvents, o.ev) end
+    if o then setPiece(o.dots, nil, 0); setPiece(o.press, nil, 0) end
 end
-
-function PK.show(uf, unit)
-    if not uf then return end
-    if not PK.enabled() then PK.clear(uf); return end
-    local total = PK.damage()
-    if not (type(total) == "number" and total > 0) then PK.clear(uf); return end
+function PK.show(uf, unit, dots, press)
+    if not (dots >= 1 or press >= 1) then PK.clear(uf); return end
     local o = objs[uf]
     if o == nil then
-        o = PK.make(uf) or false
+        local ok, made = pcall(PK.make, uf)
+        o = ok and made or false
         objs[uf] = o
     end
     if not o then return end
-    if not pcall(o.bar.SetMinMaxValues, o.bar, total, total + 1) then PK.clear(uf); return end
-    if not pcall(o.bar.SetValue, o.bar, UnitHealth(unit)) then PK.clear(uf); return end
-    o.shown, o.unit = true, unit
-    if not o.ev then
-        local okE, ev = pcall(CreateFrame, "Frame")
-        if okE and ev then
-            o.ev = ev
-            ev:SetScript("OnEvent", function() pcall(PK.show, uf, unit) end)
-        end
-    end
-    if o.ev then
-        pcall(o.ev.UnregisterAllEvents, o.ev)
-        pcall(o.ev.RegisterUnitEvent, o.ev, "UNIT_HEALTH", unit)
-        pcall(o.ev.RegisterUnitEvent, o.ev, "UNIT_MAXHEALTH", unit)
-    end
-    pcall(o.bar.Show, o.bar)
-    pcall(o.clip.Show, o.clip)
-    return o
+    setPiece(o.dots, unit, dots)
+    setPiece(o.press, unit, press)
 end
 
--- every plate on screen; one plate failing must not stop the rest
-function PK.applyAll()
-    if not (C_NamePlate and C_NamePlate.GetNamePlates) then return end
-    local ok, plates = pcall(C_NamePlate.GetNamePlates)
-    if not ok or type(plates) ~= "table" then return end
+-- every enemy plate on screen
+function PK.refresh()
+    local plates = ask(C_NamePlate and C_NamePlate.GetNamePlates)
+    if type(plates) ~= "table" then return end
+    local on, target = PK.enabled(), plateOf("target")
     for _, plate in ipairs(plates) do
-        local uf = plate and plate.UnitFrame
+        local uf, unit = plate.UnitFrame, tokenOf(plate)
         if type(uf) == "table" then
-            local unit = plate.namePlateUnitToken
-            if type(unit) ~= "string" then unit = uf.unit end
-            pcall(PK.show, uf, unit)
+            local key = on and unit and (next(marks) or plate == target) and ask(UnitCanAttack, "player", unit) == true
+                and ask(UnitIsDead, unit) ~= true and PK.keyOf(unit)
+            if key then
+                PK.show(uf, unit, PK.dotsLeft(key), plate == target and PK.pressDamage(key) or 0)
+            else
+                PK.clear(uf)
+            end
         end
     end
 end
 
--- a plate the game will not show us: nil
-local function plateOf(unit)
-    if type(unit) ~= "string" or not (C_NamePlate and C_NamePlate.GetNamePlateForUnit) then return nil end
-    local ok, plate = pcall(C_NamePlate.GetNamePlateForUnit, unit)
-    if ok and type(plate) == "table" then return plate end
-end
-
--- Our work is kept out of the event dispatch itself: the game's own
--- nameplate handler runs in the same dispatch, and anything our code calls
--- taints the thread it runs on (CompactUnitFrame.lua:1205, read 2026-12-23).
-local queued = false
-function PK.later()
-    if queued then return end
-    queued = true
-    local function run() queued = false; PK.applyAll() end
-    if C_Timer and C_Timer.After then C_Timer.After(0, run) else run() end
-end
-
--- DoTs running out and casts landing do not raise a health event, so the plates
--- on screen are read again a few times a second while the target is hurt
-local ticker = CreateFrame("Frame")
-PK._ticker = ticker   -- for the offline test
 local since = 0
-ticker:SetScript("OnUpdate", function(_, dt)
+function PK.tick(dt)
     since = since + (dt or 0)
-    if since < PK.REREAD then return end
+    if since < PK.EVERY then return end
     since = 0
-    for uf, o in pairs(objs) do if o.shown then pcall(PK.show, uf, o.unit) end end
-    PK.later()
-end)
+    if PK.enabled() then PK.refresh() end
+end
+local ticker = CreateFrame("Frame")
+ticker:SetScript("OnUpdate", function(_, dt) PK.tick(dt) end)
 
--- the events: the player's casts, the target changing, and the plates
-local CASTS = { UNIT_SPELLCAST_START = "onCastStart", UNIT_SPELLCAST_SUCCEEDED = "onCastSucceeded",
-                UNIT_SPELLCAST_STOP = "onCastStopped", UNIT_SPELLCAST_FAILED = "onCastStopped",
-                UNIT_SPELLCAST_INTERRUPTED = "onCastStopped" }
+---------------------------------------------------------------- events
 local f = CreateFrame("Frame")
 PK._frame = f   -- for the offline test
-f:RegisterEvent("PLAYER_LOGIN")
 f:RegisterEvent("PLAYER_ENTERING_WORLD")
-f:RegisterEvent("UNIT_TARGET")
-f:RegisterEvent("NAME_PLATE_UNIT_ADDED")
 f:RegisterEvent("NAME_PLATE_UNIT_REMOVED")
-for event in pairs(CASTS) do
-    if f.RegisterUnitEvent then pcall(f.RegisterUnitEvent, f, event, "player") else f:RegisterEvent(event) end
-end
-f:SetScript("OnEvent", function(_, event, a, b, c)
-    if event == "PLAYER_LOGIN" or event == "PLAYER_ENTERING_WORLD" or event == "UNIT_TARGET" then
+local CASTS = {     -- the payload after the unit: cast GUID, spell ID (SENT: target name, cast GUID, spell ID)
+    UNIT_SPELLCAST_SENT = PK.onSent, UNIT_SPELLCAST_START = PK.onStart, UNIT_SPELLCAST_STOP = PK.onStop,
+    UNIT_SPELLCAST_INTERRUPTED = PK.onInterrupted, UNIT_SPELLCAST_SUCCEEDED = PK.onSucceeded,
+    UNIT_SPELLCAST_CHANNEL_START = PK.onChannel, UNIT_SPELLCAST_CHANNEL_STOP = PK.onChannelStop,
+}
+for event in pairs(CASTS) do pcall(f.RegisterUnitEvent, f, event, "player") end
+pcall(f.RegisterUnitEvent, f, "UNIT_COMBAT", "target")
+f:SetScript("OnEvent", function(_, event, unit, a, b, c, d)
+    if event == "PLAYER_ENTERING_WORLD" then
         PK.reset()
-        PK.later()
-    elseif event == "NAME_PLATE_UNIT_ADDED" then
-        PK.later()
     elseif event == "NAME_PLATE_UNIT_REMOVED" then
-        local plate = plateOf(a)
+        if type(plain(unit)) ~= "string" then return end
+        marks[unit] = nil                              -- a token is given to another enemy next; a GUID keeps its DoTs
+        local plate = plateOf(unit)
         if plate and type(plate.UnitFrame) == "table" then PK.clear(plate.UnitFrame) end
-    else
-        local which = CASTS[event]
-        if which then PK[which](c) end
+    elseif event == "UNIT_COMBAT" then
+        PK.onCombat(a, d)                              -- unit, event, flags, amount, school
+    elseif CASTS[event] and PK.enabled() then
+        CASTS[event](plain(event == "UNIT_SPELLCAST_SENT" and c or b))
     end
 end)

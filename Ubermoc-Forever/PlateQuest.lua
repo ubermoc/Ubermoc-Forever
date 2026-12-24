@@ -159,13 +159,6 @@ local function plateOf(unit)
     if ok and type(plate) == "table" then return plate end
 end
 
-local function styleFor(unit)
-    local plate = plateOf(unit)
-    local uf = plate and plate.UnitFrame
-    if type(uf) ~= "table" then return end
-    pcall(PQ.show, uf, unit)
-end
-
 function PQ.applyAll()
     if not (C_NamePlate and C_NamePlate.GetNamePlates) then return end
     local ok, plates = pcall(C_NamePlate.GetNamePlates)
@@ -185,7 +178,7 @@ local waiting = false
 function PQ.later()
     if waiting then return end
     waiting = true
-    local function run() waiting = false; if unit then styleFor(unit) else PQ.applyAll() end end
+    local function run() waiting = false; PQ.applyAll() end
     if C_Timer and C_Timer.After then C_Timer.After(0.2, run) else run() end
 end
 
@@ -198,9 +191,7 @@ f:RegisterEvent("UNIT_QUEST_LOG_CHANGED")
 f:RegisterEvent("PLAYER_ENTERING_WORLD")
 f:SetScript("OnEvent", function(_, event, unit)
     if event == "NAME_PLATE_UNIT_ADDED" then
-        -- the game's own plate handlers run in the same dispatch; anything we
-        -- call may hand back secret values, so we keep it out of the dispatch
-        PQ.later(unit)
+        PQ.later()      -- not inside the game's own event dispatch (Nameplates.lua, N.later)
     elseif event == "NAME_PLATE_UNIT_REMOVED" then
         local plate = plateOf(unit)
         local uf = plate and plate.UnitFrame

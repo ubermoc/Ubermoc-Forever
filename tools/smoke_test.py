@@ -2481,12 +2481,13 @@ src = open(ADDON + "/PlateQuest.lua", encoding="utf-8").read()
 for bad in ["hooksecurefunc", "OnUpdate", "SetAlpha", "UnitHealth", "UnitName", "GetText", "GetStringWidth"]:
     assert bad not in src, "PlateQuest.lua contains " + bad
 print("PlateQuest: no hook, no update loop, nothing read back, nothing written on a game frame: OK")
-# PlateKill step 1: the option and its class-specific description. The fake UnitClass
+# PlateKill: the option and its class-specific description. The fake UnitClass
 # returns the same className/classFilename shape as UnitDocumentation.lua:911-927.
 r = L("""function()
     local UF = UbermocForever
     local PK = UF.PlateKill
-    local savedClass, savedSecret, savedDB = UnitClass, issecretvalue, UbermocForeverDB
+    local savedClass, savedSecret, savedDB, savedSpell = UnitClass, issecretvalue, UbermocForeverDB, C_Spell
+    C_Spell = nil                       -- no localized name to be had: the English one stands in
     UbermocForeverDB = { seedChecked = true }
     issecretvalue = function() return false end
     local finishers = {
@@ -2497,12 +2498,12 @@ r = L("""function()
         UnitClass = function() return token, token, 1 end
         local text = PK.description()
         assert(text:find(name, 1, true), token .. " description does not name " .. name)
-        assert(text:find("DoTs", 1, true) and text:find("casts", 1, true), token)
+        assert((text:find("DoTs", 1, true) ~= nil) == (token ~= "PALADIN") and text:find("casting", 1, true), token)
     end
     for _, token in ipairs({ "HUNTER", "MAGE", "SHAMAN" }) do
         UnitClass = function() return token, token, 1 end
         local text = PK.description()
-        assert(text:find("DoTs", 1, true) and text:find("casts", 1, true), token)
+        assert(text:find("DoTs", 1, true) and text:find("casting", 1, true), token)
         for name in pairs(finishers) do assert(not text:find(name, 1, true), token .. " mentions a finisher") end
     end
     -- A readable class name is a fallback when the filename is secret.
@@ -2532,102 +2533,178 @@ r = L("""function()
     assert(PK.enabled() ~= before, "Kill marker did not toggle")
     PK.toggle()
     assert(PK.enabled() == before, "Kill marker did not toggle back")
-    UnitClass, issecretvalue, UbermocForeverDB = savedClass, savedSecret, savedDB
+    UnitClass, issecretvalue, UbermocForeverDB, C_Spell = savedClass, savedSecret, savedDB, savedSpell
     return "ok"
 end""")()
 assert str(r) == "ok", r
-print("PlateKill step 1: class-specific descriptions, secret fallback, page row and on/off switch: OK")
+print("PlateKill: class-specific descriptions, secret fallback, page row and on/off switch: OK")
 
-# PlateKill, the whole marker: the finisher, the DoTs still running and a cast in the air are all plain numbers of ours.
-# The game's own damage text is read from the spell's tooltip when it can be; base numbers from the research tables
-# stand in when it cannot. The window is the same trick NameHealth uses: a hidden bar of ours with
-# SetMinMaxValues(damage, damage + 1) and SetValue(UnitHealth) — never compared, only passed through.
+# PlateKill, the tooltip texts. FAKE: the texts follow the client's classic wording; Forever's own wording of each spell is only
+# known from the samples in ForeverPlusPlus' tests (Fireball, Shadow Word: Pain, Rip).
+r = L("""function()
+    local P = UbermocForever.PlateKill.parse
+    local function s(t)
+        local p = P(t)
+        if not p then return "nil" end
+        local pts = p.points and p.points[5]
+        return tostring(p.direct) .. "/" .. tostring(p.dot) .. "/" .. tostring(p.dur) .. "/" .. tostring(p.extra)
+            .. (pts and ("/" .. pts[1] .. "@" .. tostring(pts[2])) or "")
+    end
+    return table.concat({
+        s("Hurls a fiery ball that causes 14 to 22 Fire damage and an additional 2 Fire damage over 4 sec."),
+        s("Sends a shadowy bolt at the enemy, causing |cffffffff1,013|r to 1,100 Shadow damage."),
+        s("A word of darkness that causes 30 Shadow damage over 18 sec."),
+        s("Curses the target with doom, causing 3200 Shadow damage after 1 min."),
+        s("Launches Arcane Missiles, causing 27 Arcane damage each second for 3 sec."),
+        s("Transfers 15 health from the target to the caster every 3 sec.  Lasts 30 sec."),
+        s("Attempt to finish off a wounded foe, causing 125 damage and converting each extra point of rage into 3 additional damage."),
+        s("Finishing move that causes damage per combo point:\\n 1 point  : 6-10 damage\\n 2 points: 11-15 damage\\n 5 points: 26-30 damage"),
+        s("Damage increases per combo point:\\n 1 point: 57 damage over 12 sec.\\n 5 points: 189 damage over 12 sec."),
+        s("converts each extra point of energy into 0.7 additional damage. 1 point: 50-66 damage 5 points: 170-186 damage"),
+        s("Causing 150% weapon damage. Stuns for 3 sec and increases damage taken."),
+        s("Shields you, absorbing 300 damage."), s("Heals a friendly target for 100 to 120."), s(nil),
+    }, "|")
+end""")()
+assert str(r) == ("14/2/4/nil|1013/nil/nil/nil|nil/30/18/nil|nil/3200/60/nil|nil/81.0/3/nil|nil/150.0/30/nil|125/nil/nil/3|"
+    "nil/nil/nil/nil/26@nil|nil/nil/nil/nil/189@12|nil/nil/nil/0.7/170@nil|nil|nil|nil|nil"), r
+print("PlateKill: the damage in a tooltip (low end of a range, over time, per combo point, per extra rage), other numbers left alone: OK")
+
+# PlateKill, the marker, driven through its own event frame. FAKE: NPC GUIDs are secret in the first half (the plate token stands
+# in), the health is only seen by the bars, and the spells' numbers are made up.
 r = L("""function()
     local UF = UbermocForever
     local PK = UF.PlateKill
-    local saved = { UbermocForeverDB, issecretvalue, C_Spell, UnitHealth, UnitClass, C_NamePlate, GetTime, CreateFrame }
+    local names = { "UbermocForeverDB", "issecretvalue", "C_Spell", "C_SpellBook", "UnitHealth", "UnitClass", "C_NamePlate", "GetTime",
+        "CreateFrame", "UnitGUID", "UnitCanAttack", "UnitIsDead", "GetComboPoints", "UnitPower", "GetSpellBaseCooldown" }
+    local saved = {}
+    for _, n in ipairs(names) do saved[n] = _G[n] end
+    local out, t, class, target, cp, rage = {}, 100, "WARLOCK", 1, 0, 40
+    local function add(v) out[#out + 1] = tostring(v) end
     UbermocForeverDB = { seedChecked = true, plates = { kill = true } }
-    issecretvalue = function() return false end
-    UnitClass = function() return "Warrior", "WARRIOR", 1 end
-    local texts = { [5308] = "500 Physical damage", [6547] = "30 Physical damage" }
-    C_Spell = { GetSpellDescription = function(id) return texts[id] end }
-    local out = {}
-    local realTime = GetTime
-    out[#out + 1] = PK.damage()                        -- the finisher alone: 500
-    PK.onCastStart(5308)
-    out[#out + 1] = PK.damage()                        -- still counted from the moment it began: 500
-    PK.onCastSucceeded(5308)
-    out[#out + 1] = PK.damage()                        -- landed, keeps counting for a moment: 500
-    PK.onCastStopped(5308)
-    out[#out + 1] = PK.damage()                        -- stopped: back to the finisher only: 500
-    PK.onCastSucceeded(6547)                           -- a DoT lands: its tick clock starts
-    out[#out + 1] = PK.damage()                        -- 500 + 30: 530
-    GetTime = function() return 12 end                 -- three ticks have run by now
-    out[#out + 1] = PK.damage()                        -- three ticks left: 500 + 18 = 518
-    GetTime = realTime
-    PK.onCastStart(99999)                              -- a spell the class does not have is not counted
-    PK.onCastSucceeded(99999)
-    out[#out + 1] = PK.damage()
-    PK.reset()
-    out[#out + 1] = PK.damage()                        -- a new target starts clean: the finisher only
-    -- a class without a finisher leans on DoTs and casts alone
-    UnitClass = function() return "Mage", "MAGE", 1 end
-    PK.reset()
-    out[#out + 1] = PK.damage()                        -- no finisher for a mage: 0
-    PK.onCastSucceeded(3140)                           -- Frostbolt's DoT rank: 30 damage, 4 ticks
-    out[#out + 1] = PK.damage()                        -- 30, ticking
-    -- the marker itself: our own hidden bar and the skull inside a clipping frame
-    UnitClass = function() return "Warrior", "WARRIOR", 1 end
-    PK.reset()
-    local function obj(kind)
-        local t = { kind = kind, events = {}, shows = 0, hides = 0 }
-        t.SetScript = function(_, ev, fn) t.scripts = t.scripts or {}; t.scripts[ev] = fn end
-        t.Show = function() t.shows = t.shows + 1 end
-        t.Hide = function() t.hides = t.hides + 1 end
-        t.SetPoint = function() end
-        t.SetClipsChildren = function(_, v) t.clips = v and true or false end
-        t.SetVertexColor = function() end
-        t.SetSize = function() end
-        t.SetMinMaxValues = function(_, lo, hi) t.minmax = lo .. "-" .. hi end
-        t.SetValue = function(_, v) t.value = v end
-        t.SetAtlas = function(_, a) t.art = a end
-        t.SetTexture = function(_, p) t.art = p end
-        t.CreateTexture = function() return obj("texture") end
-        t.SetStatusBarTexture = function(_, path) t.texture = path; t.tex = obj("texture") end
-        t.GetStatusBarTexture = function() return t.tex end
-        t.RegisterUnitEvent = function(_, ev, u) t.events[ev] = u end
-        t.UnregisterAllEvents = function() t.events = {} end
-        return t
+    issecretvalue = function(v) return v == "secret" end
+    GetTime = function() return t end
+    UnitClass = function() return class, class, 1 end
+    local spell = { [172] = "Corruption", [6222] = "Corruption", [348] = "Immolate", [686] = "Shadow Bolt", [980] = "Bane of Agony",
+        [603] = "Bane of Doom", [689] = "Drain Life", [17877] = "Shadowburn", [18867] = "Shadowburn", [2098] = "Eviscerate", [6760] = "Eviscerate", [1943] = "Rupture",
+        [5308] = "Execute", [20658] = "Execute" }
+    local text = { [172] = "causing 40 Shadow damage over 12 sec.", [6222] = "causing 60 Shadow damage over 15 sec.",
+        [348] = "for 8 Fire damage and an additional 15 Fire damage over 15 sec.", [686] = "causing 20 to 26 Shadow damage.",
+        [980] = "causing 84 Shadow damage over 24 sec.", [603] = "causing 3200 Shadow damage after 1 min.",
+        [689] = "Transfers 10 health every second from the target to the caster.  Lasts 5 sec.",
+        [17877] = "for 66 to 70 Shadow damage.", [18867] = "for 90 to 95 Shadow damage.",
+        [2098] = "1 point: 6-10 damage\\n 3 points: 16-20 damage", [6760] = "1 point: 14-20 damage\\n 3 points: 36-44 damage",
+        [1943] = "1 point: 40 damage over 8 sec\\n 3 points: 72 damage over 12 sec",
+        [5308] = "causing 125 damage and converting each extra point of rage into 3 additional damage.",
+        [20658] = "causing 200 damage and converting each extra point of rage into 6 additional damage." }
+    local known, usable, poor = {}, true, false
+    C_Spell = { GetSpellDescription = function(id) return text[id] end, GetSpellName = function(id) return spell[id] end,
+        IsSpellUsable = function() return usable, poor end, GetSpellPowerCost = function() return { { type = 1, cost = 15 } } end }
+    C_SpellBook = { IsSpellKnown = function(id) return known[id] == true end }
+    GetSpellBaseCooldown = function() return 15000 end
+    GetComboPoints = function() return cp end
+    UnitPower = function(_, k) return k == 1 and rage or 0 end
+    UnitCanAttack = function(_, u) return u ~= "nameplate3" end
+    UnitIsDead = function() return false end
+    UnitGUID = function() return "secret" end
+    UnitHealth = function() return "secret" end
+    local function obj()
+        local o = { shown = true }
+        return setmetatable(o, { __index = function(_, k)
+            if k == "Show" then return function() o.shown = true end elseif k == "Hide" then return function() o.shown = false end
+            elseif k == "SetMinMaxValues" then return function(_, lo, hi) o.lo, o.hi = lo, hi end
+            elseif k == "SetValue" then return function(_, v) o.value = v end
+            elseif k == "SetVertexColor" then return function(_, r) o.red = r end
+            elseif k == "GetFrameLevel" then return function() return 1 end
+            elseif k == "CreateTexture" or k == "GetStatusBarTexture" then return function() return obj() end end
+            return function() end
+        end })
     end
-    local uf = { unit = "target" }
-    C_NamePlate = {
-        GetNamePlates = function() return { { namePlateUnitToken = "target", UnitFrame = uf } } end,
-        GetNamePlateForUnit = function() return { UnitFrame = uf } end,
-    }
-    CreateFrame = function(kind) return obj(kind) end
-    UnitHealth = function() return 400 end
-    local o = PK.show(uf, "target")
-    out[#out + 1] = o.bar.minmax .. "/" .. o.bar.value .. "/" .. o.bar.shows .. "/" .. o.ev.events["UNIT_HEALTH"]
-    UnitHealth = function() return 20 end
-    PK.show(uf, "target")
-    out[#out + 1] = o.bar.value                       -- a lower health in the same window: 20
-    -- the plate appears: the event itself only marks the work dirty, one deferred pass does it
-    __calls.timers = {}
-    for _, fr in ipairs(__frames) do local ev = rawget(fr, "__events"); local sc = rawget(fr, "__scripts")
-        if ev and ev["NAME_PLATE_UNIT_ADDED"] and sc and sc.OnEvent then sc.OnEvent(fr, "NAME_PLATE_UNIT_ADDED") end end
-    out[#out + 1] = #__calls.timers
-    for _, fn in ipairs(__calls.timers) do fn() end
-    out[#out + 1] = o.bar.shows
-    -- a class without anything left to count hides the skull again
-    UnitClass = function() return "Hunter", "HUNTER", 1 end
-    PK.show(uf, "target")
-    out[#out + 1] = o.bar.hides
-    UnitClass, issecretvalue, C_Spell, UnitHealth, C_NamePlate, GetTime, CreateFrame = saved[5], saved[2], saved[3], saved[4], saved[6], saved[7], saved[8]
+    CreateFrame = function() return obj() end
+    local plates = {}
+    for i = 1, 3 do plates[i] = { namePlateUnitToken = "nameplate" .. i, UnitFrame = { name = obj(), GetFrameLevel = function() return 1 end } } end
+    C_NamePlate = { GetNamePlates = function() return plates end, GetNamePlateForUnit = function(u)
+        if u == "target" then return plates[target] end
+        return plates[tonumber(u:match("%d"))] end }
+    local made, realMake = {}, PK.make
+    PK.make = function(uf) local o = realMake(uf); made[uf] = o; return o end
+    -- "plain skull's damage/red skull's damage" on a plate, - for a skull that is off
+    local function on(i)
+        local o = made[plates[i].UnitFrame]
+        local function one(p) return p and p.on and p.bar.shown and p.clip.shown and p.bar.value == "secret" and p.bar.hi == p.bar.lo + 1 and tostring(p.bar.lo) or "-" end
+        return one(o and o.dots) .. "/" .. one(o and o.press)
+    end
+    local ev = PK._frame.__scripts.OnEvent
+    local function go(e, ...) ev(PK._frame, e, ...) end
+    local function sentIt(id) go("UNIT_SPELLCAST_SENT", "player", "x", "g", id) end
+    local function done(id) go("UNIT_SPELLCAST_SUCCEEDED", "player", "g", id) end
+    local function look() PK.refresh(); return on(1) .. " " .. on(2) .. " " .. on(3) end
+    PK.reset()
+    add(look())                                          -- nothing cast, nothing known: no skull anywhere
+    sentIt(172); done(172); add(look())                  -- Corruption on 1: 40 there, nothing on 2 and 3
+    t = 106.1; add(look())                               -- two of four ticks gone: 20
+    go("UNIT_TARGET", "nameplate2"); add(look())         -- somebody else changing target loses nothing
+    sentIt(6222); done(6222); add(look())                -- the next rank replaces it: 60, not 80
+    target = 2; add(look())                              -- another target: the DoT stays with enemy 1
+    sentIt(686); go("UNIT_SPELLCAST_START", "player", "g", 686); add(look())      -- Shadow Bolt at 2: red, 20
+    target = 1; add(look())                              -- turning away in mid cast: the bolt still goes to 2
+    target = 2; go("UNIT_SPELLCAST_STOP", "player", "g", 686); done(686); add(look())    -- in the air: still red
+    go("UNIT_COMBAT", "target", "WOUND", "", 22, 32); add(look())                 -- arrived: off
+    sentIt(348); go("UNIT_SPELLCAST_START", "player", "g", 348); add(look())      -- Immolate: 8 + 15
+    go("UNIT_SPELLCAST_INTERRUPTED", "player", "g", 348); add(look())
+    sentIt(980); done(980); sentIt(603); done(603); add(look())                    -- one bane at a time: 3200, not 3284
+    go("UNIT_COMBAT", "target", "RESIST", "", 0, 32); add(look())                  -- resisted: the old bane is still there
+    go("UNIT_COMBAT", "target", "MISS", "", 0, 1); add(look())                     -- a missed swing says nothing about a bane
+    go("UNIT_SPELLCAST_CHANNEL_START", "player", "g", 689); add(look())            -- Drain Life: 50 more while it lasts
+    go("UNIT_SPELLCAST_CHANNEL_STOP", "player", "g", 689); add(look())
+    known[17877], known[18867] = true, true; add(look())                           -- Shadowburn, the best known rank: 84 + 90
+    usable = false; add(look()); poor = true; add(look()); usable, poor = true, false    -- cannot be used: off; only too little power: on
+    done(18867); add(look()); t = t + 15.1; add(look())                            -- on cooldown, then back
+    go("NAME_PLATE_UNIT_REMOVED", "nameplate2"); add(look())                       -- the token goes to another enemy: its DoTs are forgotten
+    out[#out + 1] = "R"
+    PK.reset(); class = "ROGUE"; target = 1; known[2098], known[6760] = true, true
+    add(look()); cp = 3; add(look())                     -- no combo points: off; three: rank 2's 36
+    sentIt(1943); cp = 0; done(1943); add(look())        -- Rupture with the three points it was sent with
+    t = t + 13; add(look())                              -- run out
+    out[#out + 1] = "W"
+    PK.reset(); class = "WARRIOR"; known[5308], known[20658] = true, true; add(look())     -- 200 + 6 x (40 - 15)
+    rage = "secret"; t = t + 2; add(look())              -- rage unreadable: the plain 200
+    target = 3; add(look())                              -- a friendly target: never
+    target = 1
+    out[#out + 1] = "G"                                  -- readable GUIDs: the DoT comes back with the enemy's plate
+    PK.reset(); class = "HUNTER"; UnitGUID = function(u) if u == "target" then u = "nameplate" .. target end return "guid-" .. u end
+    sentIt(172); done(172); go("NAME_PLATE_UNIT_REMOVED", "nameplate1"); add(look())
+    PK.toggle(); add(look()); PK.toggle(); add(look())   -- the switch
+    add(rawget(made[plates[1].UnitFrame].press.skull, "red") == 1 and rawget(made[plates[1].UnitFrame].dots.skull, "red") == nil)
+    PK.reset(); PK.make = realMake
+    for _, n in ipairs(names) do _G[n] = saved[n] end
     return table.concat(out, "|")
 end""")()
-assert str(r) == ("500|1000|1000|500|530.0|506.0|530.0|500|0|3.0|500-501/400/1/target|20|3|3|2"), r
-print("PlateKill: the finisher, the DoTs still ticking and a cast in the air are counted, secrets and unknown spells are survived, "
-      "the window is SetMinMaxValues(damage, damage + 1) with SetValue(UnitHealth), the event only marks the work dirty: OK")
+want = """-/- -/- -/-|40/- -/- -/-|20/- -/- -/-|20/- -/- -/-|60/- -/- -/-|60/- -/- -/-|60/- -/20 -/-|60/- -/- -/-|60/- -/20 -/-|60/- -/- -/-
+60/- -/23 -/-|60/- -/- -/-|60/- 3200/- -/-|60/- 84/- -/-|60/- 84/- -/-|60/- 134/- -/-|60/- 84/- -/-|60/- 84/174 -/-|60/- 84/- -/-|60/- 84/174 -/-
+60/- 84/- -/-|-/- 35/125 -/-|-/- -/90 -/-|R|-/- -/- -/-|-/36 -/- -/-|72/- -/- -/-|-/- -/- -/-|W|-/350 -/- -/-|-/200 -/- -/-|-/- -/- -/-
+G|40/- -/- -/-|-/- -/- -/-|40/- -/- -/-|true""".replace("\n", "|")
+assert str(r) == want, "\n" + str(r) + "\n" + want
+src = open(ADDON + "/PlateKill.lua", encoding="utf-8").read()
+for bad in ["hooksecurefunc", "GetText", "GetStringWidth", "GetWidth", "UnitHealthMax"]:
+    assert bad not in src, "PlateKill.lua contains " + bad
+print("PlateKill: DoTs stay with their own enemy and tick down, a recast replaces, casts, flights, misses, channels, the known finisher rank, combo points, rage, both kinds of enemy key: OK")
+# Nameplates.later: every plate that appears in one frame is styled, not only the first
+r = L("""function()
+    local N = UbermocForever.Nameplates
+    local savedC, savedT, savedS = C_NamePlate, C_Timer, N.style
+    local got, run = {}, {}
+    C_NamePlate = { GetNamePlateForUnit = function(u) return { u = u } end }
+    C_Timer = { After = function(_, fn) run[#run + 1] = fn end }
+    N.style = function(p) got[#got + 1] = p.u end
+    for i = 1, 3 do N._frame.__scripts.OnEvent(N._frame, "NAME_PLATE_UNIT_ADDED", "nameplate" .. i) end
+    local before = #got
+    for _, fn in ipairs(run) do fn() end
+    table.sort(got)
+    C_NamePlate, C_Timer, N.style = savedC, savedT, savedS
+    return before .. ":" .. #run .. ":" .. table.concat(got, ",")
+end""")()
+assert str(r) == "0:1:nameplate1,nameplate2,nameplate3", r
+print("Nameplates: plates that appear together are all styled, after the game's event: OK")
 # TargetCancel (TargetCancel.lua): while the game waits for a target (SpellIsTargeting), B goes to a secure button that runs
 # /stopspelltarget; it is given back as soon as the wait ends, never taken in combat, retaken when a window took it, and the
 # game's cursor clicks (R1, R2) are left alone. FAKE(C48): the stub SpellIsTargeting stands for the game's call of that name

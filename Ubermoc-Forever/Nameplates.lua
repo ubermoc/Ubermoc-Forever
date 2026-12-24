@@ -186,14 +186,19 @@ function N.toggle(kind)
     N.applyAll()
 end
 
--- our work is kept out of the event dispatch itself: the game's own nameplate
--- handlers run in the same dispatch, and anything they hand back can be a
--- secret value (CompactUnitFrame.lua:1205, read 2026-12-23). Each plate that
--- appears only marks the frame dirty; one deferred pass styles everything.
+-- Our work is kept out of the game's event dispatch: its own nameplate handlers run in the same one (a flood of errors at
+-- CompactUnitFrame.lua:1205 after login, 2026-12-23). The units are gathered and styled together right after it.
+local waiting = {}
 function N.later(unit)
-    if N.waiting then return end
-    N.waiting = true
-    local function run() N.waiting = false; styleFor(unit) end
+    if type(unit) ~= "string" then return end
+    local first = next(waiting) == nil
+    waiting[unit] = true
+    if not first then return end
+    local function run()
+        local list = waiting
+        waiting = {}
+        for u in pairs(list) do styleFor(u) end
+    end
     if C_Timer and C_Timer.After then C_Timer.After(0, run) else run() end
 end
 

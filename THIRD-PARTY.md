@@ -8,11 +8,10 @@ GNU General Public License version 3, and so is this addon from the version that
 QuestieDB's authors: Logonz (code); Muehe, TheCrux (BreakBB), Drejjmit, Dyaxler, Cheeq, TechnoHunter, Yttrium and everyone else (data).
 Nothing of Questie's or QuestieDB's code runs in this addon: only the generated data file is included; the guide's code is our own.
 
-## Kill marker damage tables (Ubermoc-Forever/PlateKill.lua)
+## Kill marker (Ubermoc-Forever/PlateKill.lua)
 
-The DoT tick counts, tick periods and base per-tick damage in `PK.DOTS` were extracted from the generated damage tables
-of ForeverPlusPlus (`Lib/Generated/DamageEstimates.lua`, `Lib/Generated/ClassSpells.lua`, `tools/datagen/damage-ticks.csv`,
-see its `docs/damage-estimates.md`). ForeverPlusPlus is MIT licensed (Copyright (c) 2026 Cameron Weaver). The finisher
-spell ID lists in `PK.FINISHERS` come from the same generated spell lists. Nothing of their code runs in this addon: only
-the numbers in our own tables.
+The tick periods in `PK.DOTS` and the spell IDs in `PK.FINISHERS` were looked up in the generated tables of ForeverPlusPlus
+(`tools/datagen/damage-ticks.csv`, `Lib/Generated/ClassSpells.lua`), MIT licensed, Copyright (c) 2026 Cameron Weaver.
+None of its code is in this addon.
+
 World of Warcraft, its quests and names belong to Blizzard Entertainment.
