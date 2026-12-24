@@ -1,3 +1,8 @@
+Ubermoc-Forever 1.4.4
+- Fixed: errors from the game's raid frames after opening Edit Mode with Move the bars, or with Yes in the gamepad layout question. The addon no longer opens Edit Mode itself: the press runs the game's own /editmode.
+- Changed: B in Edit Mode is the game's own Esc, so closing it is the game's work too. It still asks about unsaved changes.
+- Tests: a case for opening and closing Edit Mode.
+
 Ubermoc-Forever 1.4.3
 - Fixed: X on a piece you wear did nothing. It uses the item now, like the game's right click (a trinket). The legend shows Use when the item has a use.
 - Fixed: X at a vendor did nothing on a bag slot whose button has no name. It sells the item now. An item the vendor would still take back for what you paid is not sold this way; chat says so. The Y menu's Sell does the same.

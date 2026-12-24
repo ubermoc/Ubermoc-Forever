@@ -68,6 +68,8 @@ function P.build.bars(parent, area)
     local B = UF.GamepadBar
     local C = chooser({ { key = "gbar", short = "Gamepad bar" }, { key = "xpall", short = "Experience bar" }, { key = "micro", short = "Micro menu" }, { key = "bags", short = "Bags", word = "bag bar" } })
     local on = function() return B.cfg().on and true or false end
+    local editModeLine = act("Move the bars", "Edit Mode", B.openEditMode, "Opens the game's Edit Mode, where you can move the experience bar, the micro menu and the bags. This window closes.")
+    editModeLine.secure, editModeLine.watch = B.EDIT_BUTTON, B.watchEditMode
     local items = {
         { head = "Gamepad bar" },
         onOff("Gamepad bar", on, B.toggle, "One row of action buttons at the bottom of the screen. It shows action bar 1, and bars 2, 3 and 4 while you hold the modifier buttons. Each button shows the controller button it is bound to. Off puts the game's own bars back."),
@@ -77,7 +79,7 @@ function P.build.bars(parent, area)
         onOff("Hide empty buttons", function() return B.cfg().hideEmpty end, B.toggleEmpty, "Buttons with nothing on them are left out and the rest are spaced evenly in the middle. In a fight the change waits until the fight is over.", on),
         onOff("Colored face buttons", function() return B.cfg().faceColor end, B.toggleColor, "On uses the game's colored A, B, X and Y pictures. Off draws them in black and white, to match the rest of the screen.", on),
         onOff("Other binds", function() return B.cfg().extras end, B.toggleExtras, "Shows the other things your controller buttons do for the modifiers you hold (jump, interact, map and so on) at the end of the row.", on),
-        act("Move the bars", "Edit Mode", B.openEditMode, "Opens the game's Edit Mode, where you can move the experience bar, the micro menu and the bags. This window closes."),
+        editModeLine,
         { head = "How visible" },
         C.line,
     }

@@ -89,6 +89,8 @@ local function proxy(name)
         if k == "GetVerticalScroll" or k == "GetVerticalScrollRange" or k == "GetTop" or k == "GetBottom" then return function() return 0 end end
         if k == "SetScript" then return function(s, ev, fn) rawset(s, "__scripts", rawget(s, "__scripts") or {}); s.__scripts[ev] = fn end end
         if k == "HookScript" then return function() end end
+        if k == "SetAttribute" then return function(s, n, v) rawset(s, "__attr", rawget(s, "__attr") or {}); s.__attr[n] = v end end
+        if k == "GetAttribute" then return function(s, n) local at = rawget(s, "__attr"); if at and at[n] ~= nil then return at[n] end return proxy("ret") end end
         if k == "RegisterEvent" then return function(s, e) rawset(s, "__events", rawget(s, "__events") or {}); s.__events[e] = true end end
         if k == "CreateFontString" or k == "CreateTexture" then return function(owner) local sub = proxy("sub"); rawset(sub, "__owner", owner); return sub end end
         if k == "SetFontString" then return function() end end
@@ -4750,6 +4752,69 @@ gn, fp, ch = (open(ADDON + "/" + f, encoding="utf-8").read() for f in ("GameNav.
 assert 'CreateFrame("Button", nil, canvas)' in fp and '"OnClick", onClick' in fp and "RegisterForClicks" in fp, "the map pins must be buttons"
 assert "f ~= _G.ChatFrame2" in ch, "the combat log must not count as a message"
 print("Waypoint first when no quest is focused, parts let go, a closed vendor says nothing, late names, map pins are buttons: OK")
+
+# Edit Mode is never opened or closed by our own code (1.4.4: the game's raid frames then compare a secret color in tainted execution, CompactUnitFrame.lua:698).
+r = L("""function()
+    local UF = UbermocForever
+    local Nav, B, G = UF.Nav, UF.GamepadBar, UF.GameNav
+    local out, bound, shown = {}, {}, 0
+    local saved = { SetOverrideBindingClick, SetOverrideBinding, ShowUIPanel, EditModeManagerFrame, InCombatLockdown, StaticPopup_Hide }
+    SetOverrideBindingClick = function(_, _, key, name) bound[key] = name end
+    SetOverrideBinding = function(_, _, key, command) bound[key] = "cmd " .. command end
+    ShowUIPanel = function() shown = shown + 1 end
+    StaticPopup_Hide = function() end
+    InCombatLockdown = function() return false end
+    local eb = _G[B.EDIT_BUTTON]
+    out[#out + 1] = eb:GetAttribute("type") .. eb:GetAttribute("macrotext")
+    -- A goes to the secure button only while its line has the highlight, in a window that asks for it, and not while a question is on top
+    local function line(sec) local b = CreateFrame("Button", nil, UIParent); b.navSecure = sec; return b end
+    local plain, edit = line(nil), line(B.EDIT_BUTTON)
+    local e = Nav.Push({ PAD1 = function() end })
+    e.focusPress = true
+    Nav.SetFocus(plain); out[#out + 1] = bound.PAD1
+    Nav.SetFocus(edit); out[#out + 1] = bound.PAD1
+    local q = Nav.Push({ PAD1 = function() end }); out[#out + 1] = bound.PAD1
+    Nav.Pop(q); out[#out + 1] = bound.PAD1
+    Nav.SetFocus(plain); out[#out + 1] = bound.PAD1
+    Nav.ClearFocus(); Nav.Pop(e)
+    -- the question at the first login: Yes is the same button
+    local dialog = {}
+    StaticPopupDialogs.UBERMOCFOREVER_MOVEPARTS.OnShow(dialog); out[#out + 1] = bound.PAD1
+    StaticPopupDialogs.UBERMOCFOREVER_MOVEPARTS.OnHide(dialog)
+    out[#out + 1] = tostring(B.openEditMode()) .. shown
+    -- the press closes our own window first, but only when the game would open Edit Mode
+    local win, can, closed = UbermocForeverOptions, false, 0
+    UbermocForeverOptions = { Hide = function() closed = closed + 1 end }
+    EditModeManagerFrame = { CanEnterEditMode = function() return can end }
+    eb.__scripts.PreClick(eb); can = true; eb.__scripts.PreClick(eb)
+    UbermocForeverOptions = win
+    out[#out + 1] = "closed" .. closed
+    -- the mouse: the button lies over the line while the mouse is on it, and goes when the line moves or combat starts
+    local at, placed, y = true, false, 10
+    local row = { IsVisible = function() return true end, IsMouseMotionFocus = function() return at end, GetRect = function() return 5, y, 100, 20 end,
+        GetEffectiveScale = function() return 1 end, GetFrameStrata = function() return "DIALOG" end, GetFrameLevel = function() return 3 end }
+    local keep = { eb.SetPoint, eb.ClearAllPoints, eb.IsMouseOver, eb.GetEffectiveScale }
+    eb.SetPoint = function() placed = true end; eb.ClearAllPoints = function() placed = false end
+    eb.IsMouseOver = function() return at end; eb.GetEffectiveScale = function() return 1 end
+    for f in pairs(B._watched) do B.watchEditMode(f, false) end      -- lines of the options window built by earlier cases
+    B.watchEditMode(row, true)
+    B._watchTick(); local a = placed
+    y = 40; B._watchTick(); local b = placed
+    B._watchTick(); at = false; B._watchTick()
+    out[#out + 1] = tostring(a) .. tostring(b) .. tostring(placed)
+    B.watchEditMode(row, false)
+    eb.SetPoint, eb.ClearAllPoints, eb.IsMouseOver, eb.GetEffectiveScale = keep[1], keep[2], keep[3], keep[4]
+    -- B in Edit Mode is the game's Esc
+    G.escB = true; local _, s = G.entryMaps(); out[#out + 1] = tostring(s.PAD2.command)
+    G.escB = false; _, s = G.entryMaps(); out[#out + 1] = tostring(s.PAD2.command) .. s.PAD2[1]
+    SetOverrideBindingClick, SetOverrideBinding, ShowUIPanel, EditModeManagerFrame, InCombatLockdown, StaticPopup_Hide = table.unpack(saved, 1, 6)
+    return table.concat(out, ",")
+end""")()
+C, E = "UbermocForeverNav_PAD1", "UbermocForeverEditMode"
+assert str(r) == f"macro/editmode,{C},{E},{C},{E},{C},{E},false0,closed1,truefalsefalse,TOGGLEGAMEMENU,nilUbermocForeverGameBack", r
+src = "".join(open(ADDON + "/" + f, encoding="utf-8").read() for f in ("GamepadBar.lua", "Pages.lua", "Prompt.lua", "Options.lua"))
+assert "ShowUIPanel" not in src, "our code must not open Edit Mode"
+print("Edit Mode: opened by a secure button (A, the mouse, the question) and closed with the game's Esc: OK")
 
 print("VERSION", L("UbermocForever").getVersion())
 print("ALL TESTS PASSED")

@@ -117,6 +117,13 @@ function R.line(parent, width, spec, after)
         b:SetScript("OnClick", function() if val(spec.enabled) ~= false then spec.run(); done() end end)
     end
 
+    if spec.secure then      -- pressed through a secure button of ours (its name), with A and with the mouse
+        b.navSecure = spec.secure
+        b:SetScript("OnShow", function() spec.watch(b, true) end)
+        b:SetScript("OnHide", function() spec.watch(b, false) end)
+        if b:IsVisible() then spec.watch(b, true) end
+    end
+
     UF.Describe.fn(b, function() return val(spec.title) or val(spec.label), val(spec.desc) end)
 
     function b:Refresh()

@@ -128,8 +128,22 @@ local function rebind()
         for key, spec in pairs(e.secure or {}) do keys[key] = spec end
     end
     for key, spec in pairs(keys) do
-        pcall(SetOverrideBindingClick, o, true, key, spec[1], spec[2])
+        if spec.command then UF.try("Nav: bind a command", SetOverrideBinding, o, true, key, spec.command)      -- one of the game's own binding commands
+        else UF.try("Nav: bind a button", SetOverrideBindingClick, o, true, key, spec[1], spec[2]) end
     end
+    Nav.pressKey()
+end
+
+-- A on a line that must be pressed through a secure button (b.navSecure, its name): while that line has the highlight, A clicks that button itself.
+-- Only for a window on top that asks for it (entry.focusPress), and only A is bound again: clearing the rest would drop a D-pad button being held.
+local pressed
+function Nav.pressKey()
+    if InCombatLockdown() then return end
+    local top, f = stack[#stack], Nav.focus
+    local want = top and top.focusPress and f and f.navSecure or nil
+    if want then UF.try("Nav: A on a secure line", SetOverrideBindingClick, getOwner(), true, "PAD1", want, "LeftButton")
+    elseif pressed and top and top.focusPress then UF.try("Nav: A back to the window", SetOverrideBindingClick, getOwner(), true, "PAD1", carrier("PAD1"):GetName(), "LeftButton") end
+    pressed = want
 end
 
 -- map: { PADDUP = function() ... end, PAD1 = function() ... end, ... }. Returns a token for Pop.
@@ -203,7 +217,8 @@ end)
 ----------------------------------------------------------------------
 -- Our question windows: A is the first button (Yes), B the second (No)
 ----------------------------------------------------------------------
-function Nav.TakePopup(dialog)
+-- secure: keys pressed through a secure button instead (see Push)
+function Nav.TakePopup(dialog, secure)
     local b1 = dialog.GetButton1 and dialog:GetButton1()
     local b2 = dialog.GetButton2 and dialog:GetButton2()
     local b3 = dialog.GetButton3 and dialog:GetButton3()
@@ -227,7 +242,7 @@ function Nav.TakePopup(dialog)
         PAD1 = function() if b1 and b1:IsEnabled() then b1:Click() end end,
         PAD2 = function() if b2 and b2:IsShown() then b2:Click() end end,
         PAD3 = function() if b3 and b3:IsShown() then b3:Click() end end,
-    })
+    }, secure)
 end
 
 function Nav.ReleasePopup(dialog)
@@ -260,6 +275,7 @@ end
 function Nav.ClearFocus()
     lock(Nav.focus, false)
     Nav.focus = nil
+    Nav.pressKey()
     if Nav.onFocus then pcall(Nav.onFocus) end
 end
 
@@ -289,6 +305,7 @@ function Nav.SetFocus(b)
     Nav.focus = b
     lock(b, true)
     reveal(b)
+    Nav.pressKey()
     if Nav.onFocus then pcall(Nav.onFocus) end   -- Describe.lua: the description panel follows the highlight
 end
 

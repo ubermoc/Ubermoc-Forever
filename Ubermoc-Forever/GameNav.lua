@@ -765,6 +765,11 @@ local function setTargets()
     end
     G.closer = closer
     b:SetAttribute("clickbutton", closer)
+    -- Leaving Edit Mode redraws the raid frames like entering it does (see B.EDIT_BUTTON, GamepadBar.lua), and a click on a frame our code stored
+    -- carries our taint: there B is the game's own Esc, which closes Edit Mode first (EditModeManagerFrame_EscapePressed) and asks about unsaved changes.
+    local em = _G.EditModeManagerFrame
+    G.escB = closer ~= nil and em ~= nil and closer == em.CloseButton
+    if G.escB ~= G.escBound then G.applyMap() end
 end
 
 function G.fallbackClose()
@@ -1708,10 +1713,11 @@ local function entryMaps()
         map.PADLTRIGGER = function() if not stepTab(-1, true) then scrollBy(-1) end end
         map.PADRTRIGGER = function() if not stepTab(1, true) then scrollBy(1) end end
     end
+    G.escBound = G.escB
     return map, {
         PAD1 = { c:GetName(), "LeftButton" },
         PAD3 = { rc:GetName(), "RightButton" },
-        PAD2 = { b:GetName(), "LeftButton" },
+        PAD2 = G.escB and { command = "TOGGLEGAMEMENU" } or { b:GetName(), "LeftButton" },
     }
 end
 G.entryMaps = entryMaps   -- for the offline test

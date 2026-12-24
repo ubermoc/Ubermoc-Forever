@@ -95,8 +95,17 @@ StaticPopupDialogs["UBERMOCFOREVER_MOVEPARTS"] = {
     button1 = YES,
     button2 = NO,
     OnAccept = function() if UF.GamepadBar and UF.GamepadBar.openEditMode then UF.GamepadBar.openEditMode() end end,
-    OnShow = function(self) UF.Nav.TakePopup(self) end,
-    OnHide = function(self) UF.Nav.ReleasePopup(self) end,
+    -- Yes goes through the secure button (GamepadBar.lua): with A, and with the mouse
+    OnShow = function(self)
+        local B = UF.GamepadBar
+        UF.Nav.TakePopup(self, { PAD1 = { B.EDIT_BUTTON, "LeftButton" } })
+        self.ubfYes = self.GetButton1 and self:GetButton1()
+        if self.ubfYes then B.watchEditMode(self.ubfYes, true) end
+    end,
+    OnHide = function(self)
+        UF.Nav.ReleasePopup(self)
+        if self.ubfYes then UF.GamepadBar.watchEditMode(self.ubfYes, false); self.ubfYes = nil end
+    end,
     timeout = 0,
     whileDead = 1,
     hideOnEscape = 1,

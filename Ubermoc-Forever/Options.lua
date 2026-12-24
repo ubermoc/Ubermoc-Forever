@@ -737,6 +737,7 @@ local function build()
         if legend then legend:Refresh() end   -- measured again now that the text exists, so it fits
         if CanAutoSetGamePadCursorControl and CanAutoSetGamePadCursorControl(true) then SetGamePadCursorControl(true) end
         navToken = Nav.Push(navMap)
+        navToken.focusPress = true      -- A on a line with a secure button of its own (Nav.pressKey)
         showPage(pageNo)      -- the page it was closed on, with its first line highlighted
     end)
     win:SetScript("OnHide", function()
