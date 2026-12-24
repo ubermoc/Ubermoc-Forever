@@ -102,7 +102,7 @@ In words: **commit** = save your work in git on your own branch; **merge + push*
 4. Ship (the user, or Ubermoc when the user says "ship it"/"merge it"): in the main folder `bash tools/ship.sh <branch>`
    merges with the tests as a gate, and pushes `main`. If a merge ever conflicts outside the version, changelog and
    hand-off notes, nothing is changed: ask Ubermoc to resolve it.
-5. Release (only when the user says to; it publishes): `bash tools/release.sh vX.Y.Z` (GitHub). CurseForge is a manual step below.
+5. Release (only when the user says to; it publishes; since 2026-12-23 the user's "push" means release too, GitHub and CurseForge): `bash tools/release.sh vX.Y.Z` (GitHub). CurseForge is a manual step below.
 6. Version numbers belong to `main`: the next free number is whatever `main` has plus one. Two branches open at the same time
    both get renumbered by `tools/sync-main.sh` when the second one finishes, so a clash never reaches `main`.
 7. Never leave a finished branch unmerged: if the user does not say what to do with it, say in your final message that it
