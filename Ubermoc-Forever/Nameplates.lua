@@ -186,6 +186,17 @@ function N.toggle(kind)
     N.applyAll()
 end
 
+-- our work is kept out of the event dispatch itself: the game's own nameplate
+-- handlers run in the same dispatch, and anything they hand back can be a
+-- secret value (CompactUnitFrame.lua:1205, read 2026-12-23). Each plate that
+-- appears only marks the frame dirty; one deferred pass styles everything.
+function N.later(unit)
+    if N.waiting then return end
+    N.waiting = true
+    local function run() N.waiting = false; styleFor(unit) end
+    if C_Timer and C_Timer.After then C_Timer.After(0, run) else run() end
+end
+
 local f = CreateFrame("Frame")
 N._frame = f   -- for the offline test
 f:RegisterEvent("NAME_PLATE_UNIT_ADDED")
@@ -219,5 +230,5 @@ f:SetScript("OnEvent", function(_, event, unit)
         return
     end
     if event == "UNIT_NAME_UPDATE" and not (type(unit) == "string" and unit:find("^nameplate")) then return end      -- party, target ...: not a plate
-    styleFor(unit)
+    N.later(unit)
 end)

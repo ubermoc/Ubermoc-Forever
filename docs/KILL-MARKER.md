@@ -1,6 +1,8 @@
-# Task: kill marker on nameplates (step 1 done; marker not built)
+-- Task: kill marker on nameplates (built; step 1 and the full marker, branch `local-model/kill-marker`, not merged, pushed or released)
 
 Branch `local-model/kill-marker`. Read `docs/LOCAL-MODEL-NOTES.md` and `AGENTS.md` first. Finish with `bash tools/finish.sh`. Do not merge, push or release.
+
+**Done (1.4.6, on the branch):** the option and its class descriptions (step 1), the marker itself — the class's finisher, the DoTs still running on the target (tracked from the player's own casts, since auras are secret) and a spell counted from the moment its cast starts (UNIT_SPELLCAST_START, then SUCCEEDED or STOP/FAILED/INTERRUPTED). The damage number comes from `C_Spell.GetSpellDescription` when it can be read, else from the research tables' base numbers. Health is secret: never compared, only passed to `SetValue` on a hidden bar of ours (`SetMinMaxValues(damage, damage + 1)`), the way `NameHealth.lua` does it. DoTs are tracked on the current target only (NPC GUIDs are secret); which plate got a DoT cannot be told. The finisher number does not include armor or resistances, so on physical attacks the skull can come early. Errors after login (`CompactUnitFrame.lua:1205`, ~2500 times in General.log): our nameplate work now runs in one deferred pass instead of inside the game's own event dispatch — `Nameplates.lua` `N.later`, `PlateQuest.lua` `PQ.later`, `PlateKill.lua` `PK.later`, all through `C_Timer.After`. Not checked in the game yet.
 
 ## What the user wants (their words, by voice)
 - "if I have dots, and if my dots are on the target on the nameplate, it's gonna have an indicator. It could be like a skull and crossbones ... already a Blizzard asset ... in the options, on or off."

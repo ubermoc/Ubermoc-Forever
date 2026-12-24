@@ -2463,6 +2463,8 @@ r = L("""function()
     C_NamePlate = { GetNamePlateForUnit = function(u) if u == "nameplate1" then return plate end end, GetNamePlates = function() return { plate } end }
     local ev = PQ._frame.__scripts.OnEvent
     ev(PQ._frame, "NAME_PLATE_UNIT_ADDED", "nameplate1")
+    local q = __calls.timers or {}; __calls.timers = {}
+    for _, fn in ipairs(q) do fn() end   -- the plate that appeared is styled in one deferred pass
     local o2 = made[2]
     out[#out + 1] = tostring(o2 and o2.icon.shown) .. "/" .. tostring(o2 and o2.text.text)
     ev(PQ._frame, "NAME_PLATE_UNIT_REMOVED", "nameplate1")
@@ -2535,6 +2537,97 @@ r = L("""function()
 end""")()
 assert str(r) == "ok", r
 print("PlateKill step 1: class-specific descriptions, secret fallback, page row and on/off switch: OK")
+
+# PlateKill, the whole marker: the finisher, the DoTs still running and a cast in the air are all plain numbers of ours.
+# The game's own damage text is read from the spell's tooltip when it can be; base numbers from the research tables
+# stand in when it cannot. The window is the same trick NameHealth uses: a hidden bar of ours with
+# SetMinMaxValues(damage, damage + 1) and SetValue(UnitHealth) — never compared, only passed through.
+r = L("""function()
+    local UF = UbermocForever
+    local PK = UF.PlateKill
+    local saved = { UbermocForeverDB, issecretvalue, C_Spell, UnitHealth, UnitClass, C_NamePlate, GetTime, CreateFrame }
+    UbermocForeverDB = { seedChecked = true, plates = { kill = true } }
+    issecretvalue = function() return false end
+    UnitClass = function() return "Warrior", "WARRIOR", 1 end
+    local texts = { [5308] = "500 Physical damage", [6547] = "30 Physical damage" }
+    C_Spell = { GetSpellDescription = function(id) return texts[id] end }
+    local out = {}
+    local realTime = GetTime
+    out[#out + 1] = PK.damage()                        -- the finisher alone: 500
+    PK.onCastStart(5308)
+    out[#out + 1] = PK.damage()                        -- still counted from the moment it began: 500
+    PK.onCastSucceeded(5308)
+    out[#out + 1] = PK.damage()                        -- landed, keeps counting for a moment: 500
+    PK.onCastStopped(5308)
+    out[#out + 1] = PK.damage()                        -- stopped: back to the finisher only: 500
+    PK.onCastSucceeded(6547)                           -- a DoT lands: its tick clock starts
+    out[#out + 1] = PK.damage()                        -- 500 + 30: 530
+    GetTime = function() return 12 end                 -- three ticks have run by now
+    out[#out + 1] = PK.damage()                        -- three ticks left: 500 + 18 = 518
+    GetTime = realTime
+    PK.onCastStart(99999)                              -- a spell the class does not have is not counted
+    PK.onCastSucceeded(99999)
+    out[#out + 1] = PK.damage()
+    PK.reset()
+    out[#out + 1] = PK.damage()                        -- a new target starts clean: the finisher only
+    -- a class without a finisher leans on DoTs and casts alone
+    UnitClass = function() return "Mage", "MAGE", 1 end
+    PK.reset()
+    out[#out + 1] = PK.damage()                        -- no finisher for a mage: 0
+    PK.onCastSucceeded(3140)                           -- Frostbolt's DoT rank: 30 damage, 4 ticks
+    out[#out + 1] = PK.damage()                        -- 30, ticking
+    -- the marker itself: our own hidden bar and the skull inside a clipping frame
+    UnitClass = function() return "Warrior", "WARRIOR", 1 end
+    PK.reset()
+    local function obj(kind)
+        local t = { kind = kind, events = {}, shows = 0, hides = 0 }
+        t.SetScript = function(_, ev, fn) t.scripts = t.scripts or {}; t.scripts[ev] = fn end
+        t.Show = function() t.shows = t.shows + 1 end
+        t.Hide = function() t.hides = t.hides + 1 end
+        t.SetPoint = function() end
+        t.SetClipsChildren = function(_, v) t.clips = v and true or false end
+        t.SetVertexColor = function() end
+        t.SetSize = function() end
+        t.SetMinMaxValues = function(_, lo, hi) t.minmax = lo .. "-" .. hi end
+        t.SetValue = function(_, v) t.value = v end
+        t.SetAtlas = function(_, a) t.art = a end
+        t.SetTexture = function(_, p) t.art = p end
+        t.CreateTexture = function() return obj("texture") end
+        t.SetStatusBarTexture = function(_, path) t.texture = path; t.tex = obj("texture") end
+        t.GetStatusBarTexture = function() return t.tex end
+        t.RegisterUnitEvent = function(_, ev, u) t.events[ev] = u end
+        t.UnregisterAllEvents = function() t.events = {} end
+        return t
+    end
+    local uf = { unit = "target" }
+    C_NamePlate = {
+        GetNamePlates = function() return { { namePlateUnitToken = "target", UnitFrame = uf } } end,
+        GetNamePlateForUnit = function() return { UnitFrame = uf } end,
+    }
+    CreateFrame = function(kind) return obj(kind) end
+    UnitHealth = function() return 400 end
+    local o = PK.show(uf, "target")
+    out[#out + 1] = o.bar.minmax .. "/" .. o.bar.value .. "/" .. o.bar.shows .. "/" .. o.ev.events["UNIT_HEALTH"]
+    UnitHealth = function() return 20 end
+    PK.show(uf, "target")
+    out[#out + 1] = o.bar.value                       -- a lower health in the same window: 20
+    -- the plate appears: the event itself only marks the work dirty, one deferred pass does it
+    __calls.timers = {}
+    for _, fr in ipairs(__frames) do local ev = rawget(fr, "__events"); local sc = rawget(fr, "__scripts")
+        if ev and ev["NAME_PLATE_UNIT_ADDED"] and sc and sc.OnEvent then sc.OnEvent(fr, "NAME_PLATE_UNIT_ADDED") end end
+    out[#out + 1] = #__calls.timers
+    for _, fn in ipairs(__calls.timers) do fn() end
+    out[#out + 1] = o.bar.shows
+    -- a class without anything left to count hides the skull again
+    UnitClass = function() return "Hunter", "HUNTER", 1 end
+    PK.show(uf, "target")
+    out[#out + 1] = o.bar.hides
+    UnitClass, issecretvalue, C_Spell, UnitHealth, C_NamePlate, GetTime, CreateFrame = saved[5], saved[2], saved[3], saved[4], saved[6], saved[7], saved[8]
+    return table.concat(out, "|")
+end""")()
+assert str(r) == ("500|1000|1000|500|530.0|506.0|530.0|500|0|3.0|500-501/400/1/target|20|3|3|2"), r
+print("PlateKill: the finisher, the DoTs still ticking and a cast in the air are counted, secrets and unknown spells are survived, "
+      "the window is SetMinMaxValues(damage, damage + 1) with SetValue(UnitHealth), the event only marks the work dirty: OK")
 # TargetCancel (TargetCancel.lua): while the game waits for a target (SpellIsTargeting), B goes to a secure button that runs
 # /stopspelltarget; it is given back as soon as the wait ends, never taken in combat, retaken when a window took it, and the
 # game's cursor clicks (R1, R2) are left alone. FAKE(C48): the stub SpellIsTargeting stands for the game's call of that name
@@ -3058,6 +3151,8 @@ r = L("""function()
     UbermocForeverDB.plates.enemy = true
     attack = false
     sc.OnEvent(f, "NAME_PLATE_UNIT_ADDED", "target")
+    local q = __calls.timers or {}; __calls.timers = {}
+    for _, fn in ipairs(q) do fn() end   -- the plate is styled in one deferred pass
     out[#out + 1] = alphas(pe, HIDDEN)
     -- flipping the option through the page re-styles the plates already on screen
     UbermocForeverDB.plates.enemy = false

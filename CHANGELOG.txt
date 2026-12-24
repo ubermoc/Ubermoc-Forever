@@ -1,6 +1,7 @@
 Ubermoc-Forever 1.4.6
-- New: the Nameplates page has a Kill marker switch. Its description names the logged-in class's finisher; classes without one mention only DoTs and casts. The marker itself is not built yet.
-- Tests: a case for the class descriptions, secret class answers, the page row and the switch.
+- New: a skull on the target's nameplate when the damage still to come will kill it: the class's finisher (Execute, Hammer of Wrath, Shadow Word: Death, Shadowburn, Eviscerate, Ferocious Bite), the DoTs still running on the target, tick by tick, and any spell the player has started casting, counted from the moment the cast begins. The Nameplates page has the Kill marker switch; its description names the logged-in class's finisher, and classes without one mention only DoTs and casts.
+- Fixed: a flood of `CompactUnitFrame.lua:1205` errors after login. Our nameplate work now runs in a deferred pass instead of inside the game's own event dispatch; the same holds for the quest marks and the level badges.
+- Tests: cases for the class descriptions, secret class answers, the page row, the switch, the three counts, the hidden-bar window and the deferred event work.
 
 Ubermoc-Forever 1.4.5
 - New: the Y menu on a bag item has Use / equip at a vendor too, under Sell, so you can use an item without closing the vendor. X still sells. If you carry several of the same item, the game picks which one is used.
