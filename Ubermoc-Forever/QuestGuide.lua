@@ -432,9 +432,10 @@ end
 -- The search over every spawn runs at most twice a second (G.RESEARCH); in between only the distance and bearing to the chosen stop are
 -- measured again, so the arrow still turns smoothly every frame.
 G.RESEARCH = 0.5
-local lastAim, lastAt = nil, -1
+local lastAim, lastAt, lastWhy = nil, -1, nil
 function G.aim()
     local now = GetTime and GetTime() or 0
+    if not lastAim and lastWhy and cacheValid and now > lastAt and now - lastAt < G.RESEARCH then return nil, lastWhy end      -- nothing to point at: not searched every time either
     if lastAim and cacheValid and now - lastAt < G.RESEARCH then
         local here = G.here()
         if not here then return nil, "the game does not give your position here" end
@@ -442,7 +443,7 @@ function G.aim()
         if y then lastAim.yards, lastAim.bearing = y, b; return lastAim end
     end
     local a, why = G.search()
-    lastAim, lastAt = a, now
+    lastAim, lastAt, lastWhy = a, now, why
     return a, why
 end
 

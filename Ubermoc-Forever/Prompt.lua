@@ -50,6 +50,7 @@ StaticPopupDialogs["UBERMOCFOREVER_STEAMFIX"] = {
 local fixShown = false
 local function checkModifiers()
     if InCombatLockdown() then return end
+    UF.watchSteamModifiers()
     local state = UF.steamModifierState()       -- also for a character that said No to the defaults: this is another question
     if state == "lost" then UF.restoreSteamModifiers(); return end
     local g, d = UF.guid(), UF.DB()
@@ -84,7 +85,16 @@ end)
 
 local ev = CreateFrame("Frame")
 ev:RegisterEvent("PLAYER_REGEN_ENABLED")
-ev:SetScript("OnEvent", function() tryPrompt() end)
+UF.try("Prompt registers CVAR_UPDATE", ev.RegisterEvent, ev, "CVAR_UPDATE")      -- Shift or Ctrl put on another button while playing
+ev:SetScript("OnEvent", function(_, event, name)
+    if event == "CVAR_UPDATE" then
+        name = type(name) == "string" and name:lower() or ""
+        if name == "gamepademulateshift" or name == "gamepademulatectrl" then UF.watchSteamModifiers(true) end
+        return
+    end
+    tryPrompt()
+end)
+UF._promptFrame = ev      -- for the offline test
 
 ----------------------------------------------------------------------
 -- Gamepad layout: once for each character, when the layout is on, ask whether to move the micro menu, bags and XP bar now (they are

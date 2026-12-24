@@ -1,6 +1,6 @@
 # Ubermoc Forever
 
-Current version: 1.4.6. Made for World of Warcraft: Forever only.
+Current version: 1.4.7. Made for World of Warcraft: Forever only.
 
 A default look for World of Warcraft: Forever that works 100% with a controller. It is designed for the Steam Deck and the Steam Controller and also works with PlayStation 5, Xbox and Nintendo Switch controllers.
 

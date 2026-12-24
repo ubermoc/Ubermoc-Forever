@@ -313,11 +313,27 @@ local function talking()
 end
 
 local heldHas, NOTHING = {}, {}     -- reused: the held layer's buttons
+local function heldLayer() return B.layerFor(IsShiftKeyDown and IsShiftKeyDown(), IsControlKeyDown and IsControlKeyDown(), IsAltKeyDown and IsAltKeyDown()) end
+-- What the last pass over the buttons was made for. The look ten times a second goes over all of them again only when the held layer, the fading,
+-- the fight or the row itself changed, and twice a second anyway, in case the game changed one of its buttons.
+B.AGAIN = 0.5
+local function rootFade()
+    local ok, a = pcall(root.GetAlpha, root)
+    return ok and type(a) == "number" and a or 1
+end
+local drawn = {}
+function B.refreshChanged()
+    if not root then return end
+    local now = GetTime and GetTime() or 0
+    if drawn.layers == layers and drawn.held == heldLayer() and drawn.fade == rootFade() and drawn.combat == (InCombatLockdown() and true or false)
+        and now >= drawn.at and now - drawn.at < B.AGAIN then return end
+    B.refresh()
+end
 function B.refresh()
     local c = cfg()
     if not c.on or not root or #layers == 0 then return end
-    if talking() then return end   -- the cinematic camera hides everything that ignores the fade, these buttons included
-    local held = B.layerFor(IsShiftKeyDown and IsShiftKeyDown(), IsControlKeyDown and IsControlKeyDown(), IsAltKeyDown and IsAltKeyDown())
+    if talking() then drawn.layers = nil; return end   -- the cinematic camera hides everything that ignores the fade, these buttons included
+    local held = heldLayer()
     -- the bar's own fading (Bars page, element "gbar") is the opacity of our root frame; the game's buttons ignore their parent's opacity, so
     -- it is multiplied in here (the labels are children of the root frame and follow it by themselves)
     -- the highest frame level among our root and the game's bar frames: the buttons go above all of them
@@ -327,8 +343,8 @@ function B.refresh()
         local ok, l = pcall(function() return f and f:GetFrameLevel() end)
         if ok and type(l) == "number" and l > barTop then barTop = l end
     end
-    local okF, fade = pcall(root.GetAlpha, root)
-    if not okF or type(fade) ~= "number" then fade = 1 end
+    local fade = rootFade()
+    drawn.layers, drawn.held, drawn.fade, drawn.combat, drawn.at = layers, held, fade, InCombatLockdown() and true or false, GetTime and GetTime() or 0
     -- a game button can be bound on two layers: the held layer decides for it (each layer used to set it in turn, so the last one won and the
     -- button was invisible on the others). Out of combat it also moves to its place in the held layer's row; in combat nothing may move.
     for b in pairs(heldHas) do heldHas[b] = nil end
@@ -404,6 +420,9 @@ local function labelFor(k)
         function l:SetAlpha(a) self.tex:SetAlpha(a); self.fs:SetAlpha(a) end
         function l:Hide() self.tex:Hide(); self.fs:Hide() end
         function l:SetRed(on)
+            on = on and true or false
+            if self.red == on then return end
+            self.red = on
             local g = on and 0.45 or 1
             pcall(function() if self.tex.SetVertexColor then self.tex:SetVertexColor(1, g, g) end end)
             pcall(function() if self.fs.SetTextColor then self.fs:SetTextColor(1, g, g) end end)
@@ -479,11 +498,8 @@ function B.layout()
         for b in pairs(taken) do release(b) end
         layers = {}
         if root then root:Hide() end
-        B.setParts(false)
-        B.releaseCaps()
         return
     end
-    B.setParts(true)
     ensureRoot()
     local s, g = c.size, c.gap
     local carrying = false
@@ -524,7 +540,6 @@ function B.layout()
         end
         local ex = extrasOf[i]
         local xs = B.rowX(#shownList + #ex, s, g, W)
-        if #shownList + #ex > 0 then L.x0, L.x1 = xs[1], xs[#shownList + #ex] + s end   -- where the shown buttons start and end (for the end caps)
         for k, btn in ipairs(shownList) do
             L.shown[btn] = true
             if isEmpty(btn) then
@@ -605,186 +620,6 @@ function B.setRange(slot, inRange, checksRange)
     B.rangeDirty = true      -- drawn once on the next frame: a target walking off sends one of these for every ability
 end
 function B.isOutOfRange(slot) return outOfRange[slot] == true end
-
-----------------------------------------------------------------------
--- Where the stance bar sits (the micro menu, bags and XP bar are NOT moved: the user places them in Edit Mode, Bars page button)
-----------------------------------------------------------------------
--- Only while the game still has them at their default position (a part the user moved in Edit Mode stays where Edit Mode put it). The
--- game's own parts are Edit Mode systems: their SetPoint is the system's override (it tells Edit Mode a position changed), so the base
--- functions the system keeps (SetPointBase / ClearAllPointsBase, Blizzard_EditMode/Shared/EditModeSystemTemplates.lua) are used, and a hook
--- puts the place back whenever the game moves the part again.
-local PART_FRAMES = {
-}
-local function resolvePath(path)
-    local o = _G
-    for k in string.gmatch(path, "[^.]+") do
-        if type(o) ~= "table" then return nil end
-        o = o[k]
-    end
-    return o
-end
-local partScale = setmetatable({}, { __mode = "k" })
-local partSaved = setmetatable({}, { __mode = "k" })
-local partHooked = setmetatable({}, { __mode = "k" })
-local partBusy = setmetatable({}, { __mode = "k" })
-local partsOn = false
-
-local function inDefaultPosition(f)
-    if not f.IsInDefaultPosition then return true end
-    local ok, v = pcall(f.IsInDefaultPosition, f)
-    if not ok or (issecretvalue and issecretvalue(v)) then return true end
-    return v ~= false
-end
-
-local function placePart(def)
-    local f = _G[def.name]
-    if not f or partBusy[f] then return end
-    if InCombatLockdown() then pending = true; return end
-    if not partsOn or not inDefaultPosition(f) then return end
-    local rel = def.relPath and resolvePath(def.relPath) or _G[def.rel]
-    if not rel then return end
-    partBusy[f] = true
-    pcall(function()
-        if not partSaved[f] then
-            local pts = {}
-            for i = 1, f:GetNumPoints() do pts[i] = { f:GetPoint(i) } end
-            partSaved[f] = pts
-        end
-        local clear = f.ClearAllPointsBase or f.ClearAllPoints
-        local set = f.SetPointBase or f.SetPoint
-        clear(f)
-        local y = def.y
-        if def.above then
-            local a = _G[def.above]
-            local h = a and a.GetHeight and a:GetHeight()
-            if type(h) ~= "number" or (issecretvalue and issecretvalue(h)) or h <= 0 then h = 40 end
-            y = y + h
-        end
-        set(f, def.point, rel, def.relPoint, def.x, y)
-        if def.scale and f.SetScale then
-            if not partScale[f] then partScale[f] = f:GetScale() or 1 end
-            f:SetScale(def.scale)
-        end
-    end)
-    partBusy[f] = false
-    if not partHooked[f] then
-        partHooked[f] = true
-        hooksecurefunc(f, "SetPoint", function(self) if partsOn and not partBusy[self] then B.placeParts() end end)
-    end
-end
-
-local function restorePart(def)
-    local f = _G[def.name]
-    local pts = f and partSaved[f]
-    if not pts then return end
-    partSaved[f] = nil
-    if InCombatLockdown() then return end
-    partBusy[f] = true
-    pcall(function()
-        local clear = f.ClearAllPointsBase or f.ClearAllPoints
-        local set = f.SetPointBase or f.SetPoint
-        clear(f)
-        for _, p in ipairs(pts) do set(f, p[1], p[2], p[3], p[4], p[5]) end
-        if partScale[f] then f:SetScale(partScale[f]); partScale[f] = nil end
-    end)
-    partBusy[f] = false
-end
-
-function B.placeParts()
-    if not partsOn then return end
-    for _, def in ipairs(PART_FRAMES) do placePart(def) end
-end
-function B.setParts(on)
-    partsOn = on and true or false
-    if partsOn then B.placeParts() else for _, def in ipairs(PART_FRAMES) do restorePart(def) end end
-end
-
-----------------------------------------------------------------------
--- The end caps (the dragons left and right of the main bar), an option
-----------------------------------------------------------------------
--- They are Edit Mode systems of the main bar (MainActionBar.EndCaps.LeftEndCap / RightEndCap, Blizzard_ActionBar/Camelot/MainMenuBarEndCaps.xml)
--- anchored to the ends of the game's own main bar, which no longer is where the row is. With Keep the end caps on, they hug the ends of the
--- buttons shown on the held layer (left cap to the left of the first button, right cap to the right of the last), only while the game still has
--- them at their default position (a cap moved in Edit Mode stays where Edit Mode put it). Placing waits for the end of a fight.
-local CAPS = {
-    { path = "LeftEndCap", point = "BOTTOMRIGHT", relPoint = "BOTTOMLEFT", edge = "x0", dir = -1 },
-    { path = "RightEndCap", point = "BOTTOMLEFT", relPoint = "BOTTOMRIGHT", edge = "x1", dir = 1 },
-}
-local CAP_GAP = 2
-local capTaken = setmetatable({}, { __mode = "k" })
-local capSaved = setmetatable({}, { __mode = "k" })
-local capHooked = setmetatable({}, { __mode = "k" })
-local capBusy = setmetatable({}, { __mode = "k" })
-local lastLayer, lastFade
-
-local function capFrame(def)
-    local bar = _G.MainActionBar
-    local caps = bar and bar.EndCaps
-    return caps and caps[def.path]
-end
-
-local function releaseCap(f)
-    if not capTaken[f] then return end
-    capTaken[f] = nil
-    pcall(f.SetIgnoreParentAlpha, f, false)
-    pcall(f.SetAlpha, f, 1)
-    local pts = capSaved[f]
-    capSaved[f] = nil
-    if pts and not InCombatLockdown() then
-        capBusy[f] = true
-        pcall(function()
-            local clear = f.ClearAllPointsBase or f.ClearAllPoints
-            local set = f.SetPointBase or f.SetPoint
-            clear(f)
-            for _, p in ipairs(pts) do set(f, p[1], p[2], p[3], p[4], p[5]) end
-        end)
-        capBusy[f] = false
-    end
-end
-
-function B.updateCaps(L, fade)
-    local c = cfg()
-    lastLayer, lastFade = L, fade
-    for _, def in ipairs(CAPS) do
-        local f = capFrame(def)
-        if f then
-            if c.on and c.keepCaps and root and not (UF.Fade and UF.Fade.editing and UF.Fade.editing()) and inDefaultPosition(f) then
-                if not capTaken[f] then
-                    capTaken[f] = true
-                    pcall(f.SetIgnoreParentAlpha, f, true)   -- the bar's alpha is 0 (its art is hidden for good); the caps are shown on their own
-                end
-                pcall(f.SetAlpha, f, (L and L.x0) and fade or 0)
-                if L and L.x0 and not InCombatLockdown() and not capBusy[f] then
-                    capBusy[f] = true
-                    pcall(function()
-                        if not capSaved[f] then
-                            local pts = {}
-                            for i = 1, f:GetNumPoints() do pts[i] = { f:GetPoint(i) } end
-                            capSaved[f] = pts
-                        end
-                        local ratio = 1
-                        local ce, re = f:GetEffectiveScale(), root:GetEffectiveScale()
-                        if type(ce) == "number" and type(re) == "number" and ce > 0 and re > 0 then ratio = ce / re end
-                        local clear = f.ClearAllPointsBase or f.ClearAllPoints
-                        local set = f.SetPointBase or f.SetPoint
-                        clear(f)
-                        set(f, def.point, root, "BOTTOMLEFT", (L[def.edge] + def.dir * CAP_GAP) / ratio, 0)
-                    end)
-                    capBusy[f] = false
-                    if not capHooked[f] then
-                        capHooked[f] = true
-                        hooksecurefunc(f, "SetPoint", function(self) if not capBusy[self] and lastLayer then B.updateCaps(lastLayer, lastFade or 1) end end)
-                    end
-                end
-            else
-                releaseCap(f)
-            end
-        end
-    end
-end
-function B.releaseCaps()
-    for _, def in ipairs(CAPS) do local f = capFrame(def); if f then releaseCap(f) end end
-end
 
 -- The Move bars button: the game's own Edit Mode. It must not be opened by our code, not even through securecallfunction (that keeps an error away
 -- from the caller, it does not take our taint off): entering Edit Mode redraws the raid frames, whose health color is a secret value, and the game
@@ -945,7 +780,7 @@ UF.OnLogin(function()
         -- the game's Edit Mode opening or closing: the buttons go back to the game while it is open, then the layout comes back
         local editing = UF.Fade and UF.Fade.editing and UF.Fade.editing() or false
         if editing ~= wasEditing then wasEditing = editing; if cfg().on then B.layoutSoon() end end
-        if cfg().on and not editing then B.refresh() end
+        if cfg().on and not editing then B.refreshChanged() end
     end)
     B.layoutSoon()
 end)

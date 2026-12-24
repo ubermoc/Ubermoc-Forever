@@ -1,6 +1,6 @@
 # Ubermoc-Forever
 
-Current version: 1.4.6. Made for World of Warcraft: Forever only.
+Current version: 1.4.7. Made for World of Warcraft: Forever only.
 
 A default look for World of Warcraft: Forever that works 100% with a controller. It is designed for the **Steam Deck** and the **Steam Controller** and also works with PlayStation 5, Xbox and Nintendo Switch controllers. It uses only Blizzard's own art, frames and button pictures, so it looks like it has always been part of the game.
 
@@ -140,7 +140,7 @@ It finds your Forever addon folder (Steam, an SD card, Lutris) and copies both f
 
 ## Research and tools
 
-- `bash tools/setup-research.sh` builds a folder of reference material (Blizzard's Forever UI code, API dump, sample addons) in Downloads.
+- `bash tools/setup-research.sh` builds a folder of reference material (Blizzard's Forever UI code, API dump, sample addons) in a `Project Support` folder.
 - `docs/RESEARCH.md` is what we know about the Forever client, where each fact came from, and what is still unverified.
 - `python3 tools/smoke_test.py` (needs `pip install lupa`) checks the addon offline against a stub of the game.
 

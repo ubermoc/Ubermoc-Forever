@@ -219,6 +219,7 @@ function PK.addDot(key, entry, total, dur)
     if not (key and total and dur and dur > 0) then return end
     local period = math.min(entry[2], dur)
     local slot = entry.group or entry
+    for k in pairs(marks) do if k ~= key then PK.dotsLeft(k) end end       -- enemies that died or were left behind: what has run out goes
     marks[key] = marks[key] or {}
     local old = marks[key][slot]
     if old then old.prev = nil end

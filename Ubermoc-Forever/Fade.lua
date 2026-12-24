@@ -646,6 +646,12 @@ F.PRESETS = {
 }
 local BIG = { "gbar", "mainbar", "bar2", "bar3", "bar4", "bar5", "bar6", "bar7", "bar8", "stance", "petbar", "possess", "totembar", "player", "target", "focus", "pet", "party", "raid",
               "raidmgr", "boss", "arena", "castbar", "petcast", "totems", "buffs", "debuffs", "minimap", "tracker" }
+-- the parts a preset leaves alone (they have pages of their own), so what is set on them stays whichever preset is on
+local function presetKeeps(key)
+    for _, e in ipairs(F.CHAT) do if e.key == key then return true end end
+    for _, e in ipairs(F.GBAR) do if e.key == key then return key ~= "gbar" end end
+    return false
+end
 function F.preset() return UF.DB().fadePreset or "own" end
 function F.applyPreset(key)
     local p
@@ -656,7 +662,10 @@ function F.applyPreset(key)
     local s = store()
     if F.preset() == "own" then d.fadeOwn = copyAll(s) end
     if key == "own" then
-        d.fade, d.fadeOwn, d.fadePreset = d.fadeOwn or {}, nil, nil
+        local own = d.fadeOwn or {}
+        for k in pairs(own) do if presetKeeps(k) then own[k] = nil end end       -- as they are now, not as they were when the preset was chosen
+        for k, v in pairs(s) do if presetKeeps(k) then own[k] = v end end
+        d.fade, d.fadeOwn, d.fadePreset = own, nil, nil
         F.evaluate()
         return
     end
@@ -675,8 +684,18 @@ function F.countSet(t)
 end
 
 function F.resetAll()   -- the Fading page's elements; the chat parts have their own page and are kept
+    -- on a preset only the preset goes: your own settings stay put aside for My own (they were lost with the next preset until 1.4.7)
+    if F.preset() ~= "own" then
+        if F.preset() == "all" then        -- what was changed on top of it goes too
+            mark()
+            local st = store()
+            for _, c in ipairs(F.CATEGORIES) do for _, e in ipairs(c.elements) do if not presetKeeps(e.key) then st[e.key] = nil end end end
+            st.gbar = nil
+            F.evaluate()
+        else F.applyPreset("all") end
+        return
+    end
     mark()
-    UF.DB().fadePreset = nil
     local s = store()
     for key in pairs(s) do
         local chat = false

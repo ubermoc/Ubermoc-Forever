@@ -71,7 +71,7 @@ starter:SetAttribute("useOnKeyDown", false)
 starter:SetAttribute("type", "macro")
 starter:SetAttribute("macrotext", "/stopcasting\n/cleartarget")
 starter:SetScript("PreClick", function()
-    local ok, action = pcall(startPressed)
+    local ok, action = UF.try("Start button", startPressed)
     if ok and not InCombatLockdown() then starter:SetAttribute("type", action == "clear" and "macro" or nil) end
 end)
 starter:SetScript("PostClick", function()

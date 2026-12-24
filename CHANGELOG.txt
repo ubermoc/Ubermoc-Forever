@@ -1,3 +1,17 @@
+Ubermoc-Forever 1.4.7
+- Fixed: Reset all on the Fading page, while a preset was on, also threw away your own settings behind My own. It clears the page now and My own is kept.
+- Fixed: going back to My own took back what you had changed on the Chat and Bars pages (chat, micro menu, bags, XP bar) while a preset was on.
+- Fixed: after Undo defaults the question about the default binds came back at the next login.
+- Fixed: the Y menu and the "Replace what is on it?" question stayed on the screen when a fight started. They close now, which counts as no.
+- Fixed: clicking a tab with the mouse while the list of actions was open left the list lying over the new page.
+- Fixed: Shift or Ctrl moved to another button while playing went back to R4 or R5. They stay where you put them until you press Set defaults. When they are wrong from the start they are still repaired.
+- New: R4 and R5 have a line on the Binds page when they are not your Shift and Ctrl.
+- Fixed: quest marks on nameplates could come up to 0.2 seconds late.
+- Fixed: errors from controller presses, the Start button and the vendor were dropped without a word; /ubf errors lists them now.
+- Faster: with nothing to point at, the quest arrow searched your quest log 20 times a second, now twice. The gamepad layout goes over its buttons only when something changed, instead of 10 times a second.
+- Removed: old code of the quest arrow and the gamepad layout that nothing used any more.
+- Tests: a case for each fix.
+
 Ubermoc-Forever 1.4.6
 - New: Kill marker, on the Nameplates page (on by default). A skull shows above an enemy's name when the DoTs you have running on it will kill it. On your target the skull is red when the spell you are casting, or your class's finisher, will finish it, with your DoTs counted in. Finishers: Execute, Hammer of Wrath, Shadow Word: Death, Shadowburn, Eviscerate (with your combo points) and Ferocious Bite; hunters, mages and shamans have DoTs and casts. The option names the finisher of the class you play.
 - Good to know: the numbers are the spells' own tooltips, at the low end. Armor, resistance and critical hits are not in them, so a red skull for a physical finisher can come a little early on armored enemies. Weapon poisons and ground effects are not counted. English game only for now.

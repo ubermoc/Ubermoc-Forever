@@ -69,6 +69,9 @@ local function build()
     noBtn:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -70, 22)
     bigFont(noBtn)
     noBtn:SetScript("OnClick", close)
+    -- Yes is a secure button, so the game does not let the window be closed in combat: it goes the moment a fight starts, which counts as no
+    frame:RegisterEvent("PLAYER_REGEN_DISABLED")
+    frame:SetScript("OnEvent", close)
     frame:SetScript("OnHide", function() if entry and UF.Nav then UF.Nav.Pop(entry); entry = nil end end)
     if UISpecialFrames then table.insert(UISpecialFrames, "UbermocForeverApplyConfirm") end   -- Escape says no
     frame:Hide()

@@ -266,7 +266,7 @@ function P.build(parent, inset)
     add({ label = "Mouse over (all)", kind = "step", text = function() return F.mouse() == nil and "Off" or F.percentText(F.mouse()) end, share = function() return F.mouse() end, step = F.turnMouse,
         desc = "How visible a faded part gets while the mouse is over it, never less than its own value. Off: the mouse changes nothing. A part hidden for good stays hidden." })
     add({ label = "Reset all fading", kind = "action", text = "Reset", run = F.resetAll,
-        desc = "Removes the settings of every part on this page. The Bars and Chat pages keep theirs. Undo brings everything back." })
+        desc = "Removes the settings of every part on this page, so nothing here fades. The Bars and Chat pages keep theirs. While a preset is on, My own keeps your own settings. Undo brings everything back." })
     lines = {}
     for i, s in ipairs(spec) do
         local b = R.line(page, 316, s, P.refresh)

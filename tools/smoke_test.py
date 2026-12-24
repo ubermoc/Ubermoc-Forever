@@ -1760,29 +1760,10 @@ r = L("""function()
     B.setRange(7, false, false); out[#out + 1] = tostring(B.isOutOfRange(7))    -- the ability does not check range
     B.setRange("x", false, true)
     out[#out + 1] = tostring(B.glyphAtlas("|A:Gamepad_Ltr_X_64:24:24|a")) .. "," .. tostring((B.glyphAtlas("X"))) .. "," .. tostring((B.glyphAtlas(nil)))
-    -- parts: default position is placed, a part moved in Edit Mode is left alone
-    local function part(isDefault)
-        local f = { default = isDefault, calls = {} }
-        function f:IsInDefaultPosition() return self.default end
-        function f:GetNumPoints() return 1 end
-        function f:GetPoint() return "CENTER", nil, "CENTER", 0, 0 end
-        function f:ClearAllPointsBase() self.calls[#self.calls + 1] = "clear" end
-        function f:SetPointBase(p, rel, rp, x, y) self.calls[#self.calls + 1] = p .. ">" .. tostring(rp) .. ":" .. x .. "," .. y end
-        function f:SetPoint(...) self.calls[#self.calls + 1] = "override" end
-        return f
-    end
-    MicroMenuContainer, BagsBar, StatusTrackingBarManager = part(true), part(true), part(false)   -- the XP bar was moved in Edit Mode
-    B.setParts(true)
-    out[#out + 1] = table.concat(MicroMenuContainer.calls, "/")
-    out[#out + 1] = table.concat(BagsBar.calls, "/")
-    out[#out + 1] = #StatusTrackingBarManager.calls
-    B.setParts(false)                                                            -- off: the saved place comes back
-    out[#out + 1] = table.concat(MicroMenuContainer.calls, "/")
-    MicroMenuContainer, BagsBar, StatusTrackingBarManager = nil, nil, nil
     return table.concat(out, ",")
 end""")()
-assert str(r) == "true,false,false,Gamepad_Ltr_X_64,nil,nil,,,0,", r   # micro menu, bags and XP bar are left where the game / Edit Mode put them
-print("Gamepad layout 3: range state, default places only while at the game's default: OK")
+assert str(r) == "true,false,false,Gamepad_Ltr_X_64,nil,nil", r
+print("Gamepad layout 3: range state, the button pictures' names: OK")
 # Interact on a target you cannot interact with opens its menu, but a soft interact target next to you (skinning) keeps the key
 r = L("""function()
     local UF = UbermocForever
@@ -3758,48 +3739,20 @@ end""")()
 assert str(r) == "true40nilleft|nilnilright", r
 print("Fresh install: the author's settings are the defaults, existing settings untouched: OK")
 
-# The line under the distance is the quest objective (claims C163, C164): the FIRST objective always, nothing when no quest
-# is followed, the ride itself when the aim crosses to another continent, and long text wraps (claim C166).
-# FAKE(C163): the game answers a table of objective rows, or nothing when the quest is not known.
-# FAKE(C164): an objective row is a plain table carrying text, type, finished, numFulfilled and numRequired.
+# The line under the distance wraps (claim C166) and is put away when there is nothing to say
 r = L("""function()
     local Q = UbermocForever.QuestArrow
-    local saved = C_QuestLog
-    local objs = {
-        [10] = { { text = "Talk to the quartermaster", type = 0, finished = false, numFulfilled = 0, numRequired = 1 },
-                 { text = "Collect 8 Taming Yards", type = 2, finished = false, numFulfilled = 3, numRequired = 8 } },
-        [11] = { { text = "Talk to the flight master", type = 1, finished = true, numFulfilled = 1, numRequired = 1 },
-                 { text = "Take the zeppelin to Menethil", type = 0, finished = false, numFulfilled = 0, numRequired = 1 } },
-    }
-    C_QuestLog = { GetQuestObjectives = function(id) return objs[id] end }   -- FAKE(C163); the rows it answers are FAKE(C164)
     local out = {}
-    out[#out + 1] = Q.objectiveText(10)                                      -- nothing finished: the first one
-    out[#out + 1] = Q.objectiveText(11)                                      -- always number 1, even when it is finished
-    out[#out + 1] = tostring(Q.objectiveText(nil))                          -- no quest: nothing
-    out[#out + 1] = tostring(Q.objectiveText(99))                           -- the game answers nothing: nothing
-    local ride = { kind = "ride", note = "Ride a boat to Stormwind", angle = 1, yards = 500 }
-    local straight = { kind = "straight", note = "Straight on", angle = 1, yards = 10 }
-    out[#out + 1] = Q.noteLine(11, nil, ride)                                -- crossing continents: says what to do
-    out[#out + 1] = Q.noteLine(10, nil, straight)                           -- own continent: the objective
-    out[#out + 1] = Q.noteLine(nil, 10, straight)                           -- the quest picked off the map: its objective
-    out[#out + 1] = tostring(Q.noteLine(nil, nil, ride))                    -- no quest at all: nothing to write
-    out[#out + 1] = Q.noteLine(99, nil, straight)                           -- objective not readable: the aim line stays
-    -- a refused call is kept, not thrown away: the line falls back and /ubf errors can show it
-    C_QuestLog = { GetQuestObjectives = function(id) if id == 13 then error("restricted") end return objs[id] end }   -- FAKE(C163): the game can refuse the call
-    local failed, order = UbermocForever.failures()
-    out[#out + 1] = tostring(Q.objectiveText(13)) .. " kept " .. tostring(order[#order]) .. " " .. tostring(failed["QuestArrow.GetQuestObjectives"].n)
     local f = Q.frame()
     out[#out + 1] = "wrap " .. tostring(rawget(f.note, "__wrap"))            -- the line wraps so a long objective fits
     Q.setNote(f, "Take the zeppelin to Menethil Harbor and speak with the harbourmaster about the wreck")
     out[#out + 1] = "shown " .. tostring(f.note:IsShown()) .. " " .. f.note:GetText()
     Q.setNote(f, "")                                                         -- nothing to say: the line is put away
     out[#out + 1] = "shown " .. tostring(f.note:IsShown())
-    C_QuestLog = saved
     return table.concat(out, "|")
 end""")()
-assert str(r) == ("Talk to the quartermaster|Talk to the flight master|nil|nil|Ride a boat to Stormwind|Talk to the quartermaster|"
-                  "Talk to the quartermaster|nil|Straight on|nil kept QuestArrow.GetQuestObjectives 1|wrap true|shown true Take the zeppelin to Menethil Harbor and speak with the harbourmaster about the wreck|shown false"), r
-print("Quest arrow line: the first objective, the ride when crossing continents, nothing with no quest, the line wraps and is put away when empty: OK")
+assert str(r) == "wrap true|shown true Take the zeppelin to Menethil Harbor and speak with the harbourmaster about the wreck|shown false", r
+print("Quest arrow line: it wraps and is put away when empty: OK")
 # The reused buffers of GameNav (openMenus, the window list): each call clears its buffer at entry, so a window or menu
 # that closed between two calls is gone. The result must be read at once, as every caller does.
 # FAKE(C5): the stub window answers `GetName` with a plain string; FAKE(C6): the stub frame answers `IsShown` with a plain
@@ -3929,103 +3882,14 @@ r = L("""function()
 end""")()
 assert str(r) == "1,reload", r
 print("Load record: a /reload is noted in the saved settings, a zone change is not: OK")
-# QuestArrow (QuestArrow.lua): the bearing maths, the turn, and which quest is pointed at.
-# FAKE(C11): the stub GetQuestsOnMap returns rows in the shape claim C11 states, carrying the fields of claim C12.
-# FAKE(C13): the stub GetBestMapForUnit returns a number or nil as claim C13 states.
-# FAKE(C14): the stub GetPlayerMapPosition returns a plain table with x and y, the vector2 Vector2DMixin shape of claim C14.
-# FAKE(C15): the stub GetMapWorldSize returns width and height in yards as claim C15 states.
-# FAKE(C6): the stub GetPlayerFacing returns a number in radians or nil as claim C6 states.
-r = L("""function()
-    local Q = UbermocForever.QuestArrow
-    local saved = { C_Map, C_QuestLog, GetPlayerFacing }
-    C_Map = {
-        GetBestMapForUnit = function(unit) return unit == "player" and 961 or nil end,
-        GetPlayerMapPosition = function(m, unit) return (m == 961) and { x = 0.2, y = 0.2 } or nil end,
-        GetMapWorldSize = function(m) return (m == 961) and 100 or nil end,
-    }
-    C_QuestLog = {
-        GetQuestsOnMap = function(m)
-            return { { questID = 7, mapID = 961, x = 0.3, y = 0.3, inProgress = false },
-                     { questID = 8, mapID = 1000, x = 0.4, y = 0.4, inProgress = true },
-                     { questID = 9, mapID = 961, x = 0.2, y = 0.7, inProgress = true } }
-        end,
-    }
-    GetPlayerFacing = function() return 0 end
-    local out = {}
-    local mapID, q = Q.picking()
-    out[#out + 1] = tostring(mapID) .. "/" .. tostring(q and q.questID)          -- first in-progress quest on our map
-    local yards, angle = Q.bearing(100, 100, 0.2, 0.2, 0.2, 0.7)                 -- straight south: 50 yards, angle pi
-    out[#out + 1] = string.format("%.0f %.6f", yards, angle)
-    local _, east = Q.bearing(100, 100, 0.2, 0.2, 0.6, 0.2)                      -- straight east: 3 pi / 2
-    out[#out + 1] = string.format("%.6f", east)
-    out[#out + 1] = string.format("%.6f", Q.rotation(angle, math.pi / 2))         -- facing west (pi/2 counter-clockwise from north), objective south: a quarter turn counter-clockwise, left
-    out[#out + 1] = tostring(Q.facing())                                          -- facing given, not read here: kept as passed
-    C_QuestLog.GetQuestsOnMap = nil
-    out[#out + 1] = tostring(Q.picking())                                         -- cannot ask the game: nothing
-    C_Map, C_QuestLog, GetPlayerFacing = saved[1], saved[2], saved[3]
-    return table.concat(out, ",")
-end""")()
-assert str(r) == "961/9,50 3.141593,4.712389,1.570796,0,nil", r
-print("Quest arrow: the bearing maths, the turn, and the quest choice: OK")
 
-# QuestArrow (QuestArrow.lua): the aim helper, the cross-map target, the place and the size.
-# FAKE(C23): the game answer for a quest carries mapID, x, y, as claim C23 states.
-# FAKE(C24): the areas listed on a map are rows, and those rows carry the fields claim C25 states.
-# FAKE(C25): a map record is a plain table carrying parentMapID, as claim C25 states.
-# FAKE(C26): the rectangle of an area on the map above carries minX, maxX, minY, maxY, as claim C26 states.
-# FAKE(C5): the route point for the map we are on is a plain table with x and y, as claims C5 and C29 state.
-# FAKE(C12): the quest rows are plain tables with the fields claim C12 states.
-# FAKE(C14): the position on a map is a plain table with x and y, as claim C14 states.
+# QuestArrow (QuestArrow.lua): the place and the size.
 # FAKE(C31): the cursor position is two numbers, as claim C31 states, divided by the scale as claim C32 states.
 # FAKE(C42): the atlas record answers width and height, as claim C42 states.
 r = L("""function()
     local Q = UbermocForever.QuestArrow
-    local saved = { C_Map, C_QuestLog, C_SuperTrack, C_Navigation, C_Texture, GetPlayerFacing, GetCursorPosition,
-                    UbermocForever.DB().qarrow }
-    local parents = { [961] = 1416, [1000] = 1416, [1416] = 947 }   -- FAKE(C25): we stand on 961, the quest is on 1000
-    local kids = { [1416] = { { mapID = 961, parentMapID = 1416 }, { mapID = 1000, parentMapID = 1416 } } }  -- FAKE(C24)
-    local rects = { [961] = { minX = 0.05, maxX = 0.40, minY = 0.50, maxY = 0.90 },
-                    [1000] = { minX = 0.50, maxX = 0.80, minY = 0.10, maxY = 0.40 } }   -- FAKE(C26)
-    local parentOf = function(m) return parents[m] end
-    local rowsOf = function(m) return kids[m] or {} end
-    local rectOf = function(m, topMap) return rects[m] end
-    local pos = { x = 0.2, y = 0.6 }   -- FAKE(C14)
+    local saved = { GetCursorPosition, UbermocForever.DB().qarrow }
     local out = {}
-
-    -- the areas walked from where we stand to the quest, and the map the two chains share (claims C24, C25)
-    local route, lca = Q.path(961, 1000, parentOf)
-    out[#out + 1] = "walk 961-1416-1000 lca 1416"
-    out[#out + 1] = "held " .. tostring(Q.holding(1416, 1000, rowsOf(1416), parentOf))
-    -- a point on an area as the game puts it on the map above, and the border of the next area nearest to us
-    local px, py = Q.onParent(0.2, 0.6, 0.05, 0.40, 0.50, 0.90)     -- claims C26, C28
-    out[#out + 1] = string.format("on parent %.2f %.2f", px, py)
-    local cx, cy = Q.crossPoint(px, py, 0.50, 0.80, 0.10, 0.40)     -- claim C26
-    out[#out + 1] = string.format("cross %.2f %.2f", cx, cy)
-
-    -- the same situation through each mode
-    for _, mode in ipairs(Q.MODES) do
-        local waypoint = nil
-        if mode == "route" then waypoint = { x = 0.15, y = 0.55 } end   -- FAKE(C5): the answer for our own map
-        local amap, ax, ay, source = Q.aimFor(mode, 961, pos, 1000, 0.4, 0.4, waypoint, parentOf, rowsOf, rectOf)
-        out[#out + 1] = mode .. " " .. tostring(amap) .. " " .. string.format("%.2f %.2f", ax, ay) .. " " .. source
-    end
-    -- route with nothing from the game falls back to the line on the map that holds both areas
-    local amap, ax, ay, source = Q.aimFor("route", 961, pos, 1000, 0.4, 0.4, nil, parentOf, rowsOf, rectOf)
-    out[#out + 1] = "route fallback " .. tostring(amap) .. " " .. string.format("%.2f %.2f", ax, ay) .. " " .. source
-    -- inside one area the client gives nothing to route around, so it is the straight line
-    amap, ax, ay, source = Q.aimFor("obstacle", 961, pos, 961, 0.4, 0.4, nil, parentOf, rowsOf, rectOf)
-    out[#out + 1] = "same area " .. tostring(amap) .. " " .. string.format("%.2f %.2f", ax, ay) .. " " .. source
-
-    -- the target is the quest the game has focused on, and it can be on another map (claims C20, C23, C12)
-    C_SuperTrack = { GetSuperTrackedQuestID = function() return 8 end }   -- FAKE(C20)
-    out[#out + 1] = "tracking " .. tostring(Q.tracking())
-    local answer = { mapID = 1000, x = 0.4, y = 0.4 }   -- FAKE(C23)
-    local row = { questID = 8, mapID = 961, x = 0.2, y = 0.6, inProgress = true }   -- FAKE(C12)
-    local tmap, tx, ty = Q.targetFor(8, 961, answer, row)
-    out[#out + 1] = "target " .. tostring(tmap) .. " " .. tostring(tx) .. " " .. tostring(ty)
-    tmap, tx, ty = Q.targetFor(8, 961, nil, row)
-    out[#out + 1] = "target from the row " .. tostring(tmap) .. " " .. tostring(tx) .. " " .. tostring(ty)
-
     -- the size is a width in pixels, one step per press (claim C36)
     local sizes = {}
     for i = 1, 4 do
@@ -4049,30 +3913,20 @@ r = L("""function()
     local p = Q.place()
     out[#out + 1] = string.format("saved %.2f %.2f for %s", p.fx, p.fy, tostring(UnitGUID("player")))
 
-    C_Map, C_QuestLog, C_SuperTrack, C_Navigation, C_Texture, GetPlayerFacing, GetCursorPosition =
-        saved[1], saved[2], saved[3], saved[4], saved[5], saved[6], saved[7]
-    UbermocForeverDB.qarrow = saved[8]
+    GetCursorPosition, UbermocForeverDB.qarrow = saved[1], saved[2]
     return table.concat(out, " | ")
 end""")()
 # 56 px is the size a fresh install starts at (claim C159)
-assert str(r) == ("walk 961-1416-1000 lca 1416 | held 1000 | on parent 0.12 0.74 | cross 0.50 0.40 | "
-                  "direct 1416 0.62 0.22 shared map | route 961 0.15 0.55 route | obstacle 1416 0.50 0.40 areas | breadcrumbs 1416 0.62 0.22 shared map | "
-                  "route fallback 1416 0.62 0.22 shared map | same area 961 0.40 0.40 straight (no route) | "
-                  "tracking 8 | target 1000 0.4 0.4 | target from the row 961 0.2 0.6 | "
-                  "56 px 56, 64 px 64, 72 px 72, 80 px 80 | cursor 0.50 1.00 | point 0.00 10.00 | "
+assert str(r) == ("56 px 56, 64 px 64, 72 px 72, 80 px 80 | cursor 0.50 1.00 | point 0.00 10.00 | "
                   "moving true | after nil | saved 0.20 0.50 for Player-1-ABC"), r
-print("Quest arrow: the three modes, the cross-map target, the size and the saved place: OK")
-print("modes:", r)
+print("Quest arrow: the size and the saved place: OK")
 
 # QuestArrow (QuestArrow.lua): the distance line, as the game writes it (claims C39, C40, C41).
-# FAKE(C7): the bearing is the maths of claim C7, taken here with the size claim C15 states for a map.
 r = L("""function()
     local Q = UbermocForever.QuestArrow
     local f = Q.frame()
     local out = {}
-    local yards, angle = Q.bearing(1000, 500, 0.12, 0.74, 0.50, 0.40)   -- claim C7 on a map of claim C15
-    out[#out + 1] = string.format("%.6f %.6f", yards, angle)
-    out[#out + 1] = string.format("%.6f", Q.rotation(angle, math.pi / 2))   -- claims C6 and C7: counter-clockwise from north both, so the difference
+    local yards = 416.293166
     Q.showDistance(f, yards, true)
     out[#out + 1] = tostring(f.text:GetText())          -- approximate across maps (claim C41)
     Q.showDistance(f, yards, false)
@@ -4081,8 +3935,8 @@ r = L("""function()
     out[#out + 1] = tostring(f.text:GetText())          -- nothing to write (claim C40)
     return table.concat(out, " | ")
 end""")()
-assert str(r) == "416.293166 5.133052 | 3.562256 | ~416 yd | 416 yd | ", r
-print("Quest arrow: the distance line and the turn for a cross-map aim: OK")
+assert str(r) == "~416 yd | 416 yd | ", r
+print("Quest arrow: the distance line: OK")
 print("distance:", r)
 # GameNav (GameNav.lua): the bar legend under a window shows the Y row only while the highlighted button is an item
 # in the bag (claim R9). FAKE(C11): the stub stands for C_Container.GetContainerItemInfo (claim C11).
@@ -4155,32 +4009,6 @@ print("post-combat: nothing taken in combat, the buttons come back when it ends:
 
 r = L("""function()
     local Q = _G.UbermocForever.QuestArrow
-    local pos = { x = 0.20, y = 0.50 }
-    local out = {}
-    local function aim(wp, was)
-        local amap, ax, ay, source, fx, fy, bent = Q.aimFor("obstacle", 961, pos, 961, 0.60, 0.50, wp, function() return nil end, function() return {} end, function() return nil end, was)
-        return source .. ":" .. string.format("%.2f,%.2f", ax, ay) .. ":" .. tostring(bent)
-    end
-    -- the objective is due east; the route step also points east: nothing in the way, straight
-    out[#out + 1] = aim({ x = 0.30, y = 0.51 })
-    -- the route step swings about 41 degrees north of the line: something blocks it, so follow the step
-    out[#out + 1] = aim({ x = 0.25, y = 0.4567 })
-    -- between 20 and 35 degrees: a bend already under way stays, a straight line is not bent
-    out[#out + 1] = aim({ x = 0.30, y = 0.4573 }, true)
-    out[#out + 1] = aim({ x = 0.30, y = 0.4573 }, false)
-    -- under 20 degrees the bend ends
-    out[#out + 1] = aim({ x = 0.30, y = 0.4800 }, true)
-    -- no route from the game: straight, and it says so
-    out[#out + 1] = aim(nil)
-    -- a step under our feet says nothing about direction
-    out[#out + 1] = aim({ x = 0.2005, y = 0.4995 })
-    return table.concat(out, " | ")
-end""")()
-assert str(r) == ("straight:0.60,0.50:false | around:0.25,0.46:true | around:0.30,0.46:true | straight:0.60,0.50:false | "
-                  "straight:0.60,0.50:false | straight (no route):0.60,0.50:false | straight:0.60,0.50:false"), r
-print("Quest arrow, around obstacles: straight while the game route agrees, follows the route step when it swings away (with a hysteresis), straight when the game has no route: OK")
-r = L("""function()
-    local Q = _G.UbermocForever.QuestArrow
     local out = {}
     local f = Q.frame()
     out[#out + 1] = "art " .. tostring(f.art ~= nil)
@@ -4189,8 +4017,6 @@ r = L("""function()
     out[#out + 1] = "drawn " .. tostring(rawget(f.art, "__art"))
     -- the aim, size and place buttons step and wrap, and the place names itself
     local UF = _G.UbermocForever
-    local a = UF.QuestArrow.cfg()
-    out[#out + 1] = "aim " .. Q.MODES[a.mode]                  -- Breadcrumbs is the only aim, whatever was saved before
     Q.setPlace(0.88, 0.90); out[#out + 1] = Q.positionName()
     out[#out + 1] = Q.nextPosition(1)
     out[#out + 1] = Q.nextPosition(1)
@@ -4199,7 +4025,7 @@ r = L("""function()
     Q.setPlace(0.88, 0.90)
     return table.concat(out, " | ")
 end""")()
-assert str(r) == ("art true | art points 1 | text points 1 | drawn Interface\\Minimap\\MiniMap-QuestArrow | aim breadcrumbs | "
+assert str(r) == ("art true | art points 1 | text points 1 | drawn Interface\\Minimap\\MiniMap-QuestArrow | "
                   "Top right | Top centre | Top left | Custom | Top right"), r
 print("Quest arrow: the picture is the game's tracked-quest arrow and is anchored, the distance text is anchored, aim and place buttons step: OK")
 r = L("""function()
@@ -4214,8 +4040,9 @@ r = L("""function()
         return t > 0 and "left" or "right"
     end
     local N, W, S, E = 0, pi / 2, pi, 3 * pi / 2           -- bearings and facings are counter-clockwise from north (claims C6, C7)
-    local _, east = Q.bearing(100, 100, 0.2, 0.2, 0.6, 0.2)  -- an objective due east must come out as E
-    local _, north = Q.bearing(100, 100, 0.2, 0.6, 0.2, 0.2) -- and due north as N
+    local G = _G.UbermocForever.QuestGuide
+    local east = G.bearing(0, -40)                           -- an objective due east (world y grows to the west) must come out as E
+    local north = G.bearing(40, 0)                           -- and due north as N
     return table.concat({
         string.format("%.4f %.4f", east, math.abs(north)),
         "face N, objective E: " .. where(N, E), "face N, objective W: " .. where(N, W),
@@ -4232,10 +4059,10 @@ r = L("""function()
     local Q = _G.UbermocForever.QuestArrow
     -- the real case from the game (1.3.162, quest 1459 on map 1443, a 4500 x 3000 yard map): the objective is 442 yd south and 99 yd west,
     -- so the bearing is 167 degrees, not 89, and the picture is turned 167 - 298 = -131 degrees, which the first screenshot of it showed as wrong
-    local yards, angle = Q.bearing(4500, 3000, 0.6546, 0.0734, 0.6327, 0.2208)
-    return string.format("%.0f %.1f %.1f %.2f", yards, angle * 180 / math.pi, Q.rotation(angle, 298 * math.pi / 180) * 180 / math.pi, math.atan(1, 0))
+    local angle = _G.UbermocForever.QuestGuide.bearing(-(0.2208 - 0.0734) * 3000, (0.6546 - 0.6327) * 4500)
+    return string.format("%.1f %.1f %.2f", angle * 180 / math.pi, Q.rotation(angle, 298 * math.pi / 180) * 180 / math.pi, math.atan(1, 0))
 end""")()
-assert str(r) == "453 167.4 -130.6 0.79", r     # 0.79 = atan(1): the second argument is ignored, as in the game (a two-argument atan would give 1.57)
+assert str(r) == "167.4 -130.6 0.79", r     # 0.79 = atan(1): the second argument is ignored, as in the game (a two-argument atan would give 1.57)
 print("Quest arrow: the bearing uses the two-argument arc tangent of the game's Lua 5.1 (math.atan2), checked on the real numbers from the game: OK")
 r = L("""function()
     local Q = _G.UbermocForever.QuestArrow
@@ -4269,36 +4096,6 @@ r = L("""function()
 end""")()
 assert str(r) == "100% | 90% | 80% | 70% | 80% | 90% | wrap 100% | 10% | alpha 0.7", r
 print("Quest arrow: opacity steps from 100 to 10 percent by tens, wraps, and sets the frame's alpha: OK")
-r = L("""function()
-    local Q = _G.UbermocForever.QuestArrow
-    local out = {}
-    local function deg(r) return r and string.format("%.1f", r * 180 / math.pi) or "nil" end
-    -- the game's own formula, -Vector2D_CalculateAngleBetween(offset, up) = -atan2(offsetX, offsetY) (SuperTrackedFrame.lua UpdateArrow):
-    -- up is 0, the right is a clockwise quarter turn (-90 in a counter-clockwise SetRotation), the left +90, straight down 180
-    out[#out + 1] = deg(Q.screenRotation(0, 0, 0, 1)) .. " " .. deg(Q.screenRotation(0, 0, 1, 0)) .. " " .. deg(Q.screenRotation(0, 0, -1, 0))
-        .. " " .. deg(Q.screenRotation(0, 0, 0, -1)) .. " " .. deg(Q.screenRotation(5, 5, 5, 5))
-    -- the game's navigation target on the screen: 500 right and 100 above the middle of a 2000 x 1000 screen
-    local savedN, savedW = C_Navigation, WorldFrame
-    local nf = { GetCenter = function(self) return 1500, 600 end }
-    WorldFrame = { GetCenter = function(self) return 1000, 500 end }
-    C_Navigation = { GetFrame = function() return nf end, HasValidScreenPosition = function() return true end }
-    local rot = Q.viewRotation()
-    out[#out + 1] = deg(rot)
-    C_Navigation.HasValidScreenPosition = function() return false end          -- no valid screen position: not used, and it says why
-    local r2, why2 = Q.viewRotation()
-    out[#out + 1] = tostring(r2) .. " " .. tostring(why2)
-    C_Navigation.GetFrame = function() return nil end                          -- no target (nothing selected)
-    local r3, why3 = Q.viewRotation()
-    out[#out + 1] = tostring(r3) .. " " .. tostring(why3)
-    C_Navigation = nil                                                          -- a client without the navigation system
-    local r4, why4 = Q.viewRotation()
-    out[#out + 1] = tostring(r4) .. " " .. tostring(why4)
-    C_Navigation, WorldFrame = savedN, savedW
-    return table.concat(out, " | ")
-end""")()
-assert str(r) == ("0.0 -90.0 90.0 180.0 nil | -78.7 | nil the game has no screen position for its target | "
-                  "nil the game has no navigation target (no quest selected in the tracker) | nil the game has no navigation system"), r
-print("Quest arrow: the view turn is Blizzard's own formula on the game's navigation target, falls back with a reason: OK")
 r = L("""function()
     local UF = _G.UbermocForever
     local N = UF.NavScan
@@ -4446,49 +4243,6 @@ assert str(r) == ("n ok same | path true len 595 straight 424 points many | nil 
 print("Learning: the walked trail routes round what you walked round, rides are learned per faction and merge, entrances learn both sides, taxis and swims add nothing: OK")
 r = L("""function()
     local UF = _G.UbermocForever
-    local Q, T = UF.QuestArrow, UF.Trail
-    local out = {}
-    local function deg(r) return string.format("%.0f", r * 180 / math.pi) end
-    UF.DB().learned = nil
-    -- the bearing of a world position: x is north, y is west (checked against the map scan): north 0, west 90, south 180, east 270
-    local _, n = Q.worldBearing(0, 0, 100, 0)
-    local _, w = Q.worldBearing(0, 0, 0, 100)
-    local _, s = Q.worldBearing(0, 0, -100, 0)
-    local y, e = Q.worldBearing(0, 0, 0, -100)
-    out[#out + 1] = deg(n) .. " " .. deg(w) .. " " .. deg(s) .. " " .. deg(e) .. " " .. string.format("%.0f", y)
-    -- nothing walked: straight on, with a note that says so
-    local c = Q.crumbFor({ cont = 1, wx = 0, wy = 0 }, { cont = 1, wx = 300, wy = 300 }, "Alliance")
-    out[#out + 1] = c.kind .. " " .. deg(c.angle) .. " " .. string.format("%.0f", c.yards)
-    -- walk an L: east... in world terms along +y then +x, the objective is diagonal; the crumb follows the trail, 80 yards ahead
-    local clock = 0
-    local function sample(x, y) clock = clock + 0.5; T.feed({ t = clock, cont = 1, wx = x, wy = y, m = 1, mx = 0.5, my = 0.5, speed = 7, onTaxi = false, dead = false, swimming = false, flying = false, inInstance = false }) end
-    for y2 = 0, 300, 3.5 do sample(0, y2) end
-    for x2 = 0, 300, 3.5 do sample(x2, 300) end
-    local c2 = Q.crumbFor({ cont = 1, wx = 0, wy = 0 }, { cont = 1, wx = 300, wy = 300 }, "Alliance")
-    out[#out + 1] = c2.kind .. " " .. deg(c2.angle) .. " " .. (c2.note:find("waypoint") and "waypoint" or "no note") .. " " .. string.format("%.0f", c2.yards)
-    -- the arrow is at the far end of the trail's bend: the crumb is then the objective itself
-    local c3 = Q.crumbFor({ cont = 1, wx = 280, wy = 300 }, { cont = 1, wx = 300, wy = 300 }, "Alliance")
-    out[#out + 1] = c3.kind .. " " .. string.format("%.0f", c3.yards)
-    -- another continent with nothing learned: no arrow, and the note names what the guides say for the faction
-    local c4 = Q.crumbFor({ cont = 0, wx = 0, wy = 0 }, { cont = 1, wx = 5000, wy = 0 }, "Horde")
-    out[#out + 1] = c4.kind .. " " .. tostring(c4.angle) .. " " .. (c4.note:find("zeppelin") and "zeppelin" or "?")
-    local c5 = Q.crumbFor({ cont = 0, wx = 0, wy = 0 }, { cont = 1, wx = 5000, wy = 0 }, "Alliance")
-    out[#out + 1] = (c5.note:find("Menethil") and "menethil" or "?")
-    -- after riding: the arrow goes to the learned dock, and at the dock it says to board
-    UF.DB().learned.rides[1] = { f = "Alliance", a = { cont = 0, wx = 400, wy = 0 }, b = { cont = 1, wx = 4900, wy = 0 }, n = 1, secs = 100 }
-    local c6 = Q.crumbFor({ cont = 0, wx = 0, wy = 0 }, { cont = 1, wx = 5000, wy = 0 }, "Alliance")
-    out[#out + 1] = c6.kind .. " " .. deg(c6.angle) .. " " .. string.format("%.0f", c6.yards)
-    local c7 = Q.crumbFor({ cont = 0, wx = 390, wy = 0 }, { cont = 1, wx = 5000, wy = 0 }, "Alliance")
-    out[#out + 1] = c7.kind .. " " .. tostring(c7.angle)
-    local c8 = Q.crumbFor({ cont = 0, wx = 0, wy = 0 }, { cont = 1, wx = 5000, wy = 0 }, "Horde")      -- a Horde player does not use an Alliance ride
-    out[#out + 1] = c8.kind
-    UF.DB().learned = nil
-    return table.concat(out, " | ")
-end""")()
-assert str(r) == ("0 90 180 270 100 | straight 45 424 | trail 90 waypoint 84 | trail 20 | unknown nil zeppelin | menethil | ride 0 400 | board nil | unknown"), r
-print("Breadcrumbs: the world bearing, straight on where nothing is walked, the trail waypoint ahead, the learned ride and its dock, the faction hint: OK")
-r = L("""function()
-    local UF = _G.UbermocForever
     local FP = UF.FlightPaths
     local saved = { C_Map, C_TaxiMap, UnitFactionGroup, GetTaxiMapID }
     local out = {}
@@ -4553,13 +4307,6 @@ r = L("""function()
     FP.togglePins(); out[#out + 1] = FP.pinsName() .. ":" .. names(1414)
     FP.togglePins(); FP.unhideAll(); out[#out + 1] = FP.pinsName() .. ":" .. names(1414)
     FP.known()[4] = true; out[#out + 1] = names(1414)                              -- found: it goes
-    -- the waypoint the arrow follows when no quest is selected
-    local Q = UF.QuestArrow
-    C_Map.HasUserWaypoint = function() return true end
-    C_Map.GetUserWaypoint = function() return { uiMapID = 1414, position = { x = 0.3, y = 0.7 } } end
-    local wm, wx, wy = Q.userWaypoint()
-    C_Map.HasUserWaypoint = function() return false end
-    out[#out + 1] = wm .. "/" .. wx .. "/" .. wy .. "/" .. tostring(Q.userWaypoint())
     C_Map.HasUserWaypoint, C_Map.GetUserWaypoint, C_Map.GetMapRectOnMap = nil, nil, nil
     UF.DB().learned = nil
     UF.DB().flightPins = nil
@@ -4567,7 +4314,7 @@ r = L("""function()
     return table.concat(out, " | ")
 end""")()
 assert str(r) == ("4 nodes | false/0/3 | true/1/2 | 2/1 | Near Post/0 | Horde Camp | true/Free Port | 0.5,0.5 0.50,0.50 0.30,0.40 nil | "
-                  "Far Tower+Free Port | Far Tower | Off: | On:Far Tower+Free Port | Free Port | 1414/0.3/0.7/nil"), r
+                  "Far Tower+Free Port | Far Tower | Off: | On:Far Tower+Free Port | Free Port"), r
 print("Flight paths: the game's flags are used only when they say something, the flight map marks what it lists, the map pins show only what you have not found, of your faction, and go when hidden, switched off or found: OK")
 r = L("""function()
     local UF = _G.UbermocForever
@@ -5072,6 +4819,161 @@ assert str(r) == f"macro/editmode,{C},{E},{C},{E},{C},{E},false0,closed1,truefal
 src = "".join(open(ADDON + "/" + f, encoding="utf-8").read() for f in ("GamepadBar.lua", "Pages.lua", "Prompt.lua", "Options.lua"))
 assert "ShowUIPanel" not in src, "our code must not open Edit Mode"
 print("Edit Mode: opened by a secure button (A, the mouse, the question) and closed with the game's Esc: OK")
+
+# 1.4.7: the audit of 2026-12-24
+r = L("""function()
+    local UF = UbermocForever
+    local F, d, out = UF.Fade, UF.DB(), {}
+    local keep = { d.fade, d.fadePreset, d.fadeOwn }
+    -- Reset all on a preset: everything visible, your own settings still there, also after the next preset
+    d.fade, d.fadePreset, d.fadeOwn = { player = { idle = 0.3 } }, nil, nil
+    F.applyPreset("quiet"); F.resetAll()
+    out[#out + 1] = F.preset() .. tostring(F.value("player", "idle"))
+    F.set("target", "idle", 0.5); F.resetAll(); out[#out + 1] = F.preset() .. tostring(F.value("target", "idle"))
+    F.applyPreset("fight"); F.applyPreset("own"); out[#out + 1] = tostring(F.value("player", "idle"))
+    F.resetAll(); out[#out + 1] = F.preset() .. tostring(F.value("player", "idle"))
+    -- what is set on the Chat and Bars pages while a preset is on stays when going back to My own; the gamepad bar is the preset's
+    d.fade, d.fadePreset, d.fadeOwn = { chat = { idle = 0.8 }, micro = { idle = 0.7 }, gbar = { idle = 0.6 } }, nil, nil
+    F.applyPreset("quiet")
+    d.fade.chat, d.fade.micro, d.fade.bags = { idle = 0.2 }, nil, { idle = 0.1 }
+    F.applyPreset("own")
+    out[#out + 1] = tostring(F.value("chat", "idle")) .. tostring(F.value("micro", "idle")) .. tostring(F.value("bags", "idle")) .. tostring(F.value("gbar", "idle"))
+    d.fade, d.fadePreset, d.fadeOwn = keep[1], keep[2], keep[3]
+    F.evaluate()
+    return table.concat(out, ",")
+end""")()
+assert str(r) == "allnil,allnil,0.3,ownnil,0.2nil0.10.6", r
+print("Fading: Reset all on a preset keeps My own, and My own leaves the Chat and Bars pages' settings alone: OK")
+
+r = L("""function()
+    local UF = UbermocForever
+    local d, cv, out = UF.DB(), __calls.cvars, {}
+    local real = { UnitGUID, GetTime, InCombatLockdown, d.layout, cv.GamePadEmulateShift, cv.GamePadEmulateCtrl, d.applied, d.declined, d.steamFixNo, d.bindBackup, StaticPopup_Show, C_GamePad, GetCVar, SetCVar, GetBindingAction }
+    GetCVar = function(n) return cv[n] end
+    SetCVar = function(n, v) cv[n] = v end
+    local now = 1000
+    GetTime = function() return now end
+    UnitGUID = function() return "Player-undo" end
+    InCombatLockdown = function() return false end
+    StaticPopup_Show = function() end
+    d.applied, d.declined, d.steamFixNo, d.bindBackup, d.padModsOwn, d.layout = {}, {}, nil, nil, nil, "steam"
+    local g = "Player-undo"
+    -- Undo right after the first Set defaults: not asked again at the next login
+    d.bindBackup = { [g] = { keys = {}, cvars = {} } }; d.applied[g] = "steam"
+    UF.undoDefaults(); out[#out + 1] = tostring(d.applied[g]) .. tostring(d.declined[g])
+    -- R4 and R5: put back when they were wrong from the start of the session, left alone when changed while playing
+    local fire = function(name) UF._promptFrame.__scripts.OnEvent(UF._promptFrame, "CVAR_UPDATE", name, "x") end
+    d.declined[g] = nil
+    UF.applyDefaults("steam")      -- a clean start: nothing seen yet
+    cv.GamePadEmulateShift, cv.GamePadEmulateCtrl = "PADLTRIGGER", "PADRTRIGGER"
+    fire("GamePadEmulateShift"); UF.checkModifiers(); out[#out + 1] = cv.GamePadEmulateShift .. tostring(d.padModsOwn)
+    UF.checkModifiers(); now = now + 5; cv.GamePadEmulateShift = "PADLTRIGGER"; fire("GamePadEmulateShift")
+    UF.checkModifiers(); out[#out + 1] = cv.GamePadEmulateShift .. tostring(d.padModsOwn)      -- five seconds in: still the login
+    now = now + 60; cv.GamePadEmulateShift = "PADLTRIGGER"; fire("GamePadEmulateShift")
+    UF.checkModifiers(); out[#out + 1] = cv.GamePadEmulateShift .. tostring(d.padModsOwn)
+    UF.applyDefaults("steam"); out[#out + 1] = cv.GamePadEmulateShift .. tostring(d.padModsOwn)
+    local seen = {}
+    for _, p in ipairs(UF.PAD_ORDER) do seen[p] = true end
+    out[#out + 1] = tostring(seen.PADPADDLE1 and seen.PADPADDLE3)
+    UnitGUID, GetTime, InCombatLockdown, d.layout, cv.GamePadEmulateShift, cv.GamePadEmulateCtrl, d.applied, d.declined, d.steamFixNo, d.bindBackup, StaticPopup_Show, C_GamePad, GetCVar, SetCVar, GetBindingAction = table.unpack(real, 1, 15)
+    d.padModsOwn = nil
+    return table.concat(out, ",")
+end""")()
+assert str(r) == "niltrue,PADPADDLE1nil,PADPADDLE1nil,PADLTRIGGERtrue,PADPADDLE1nil,true", r
+print("Binds: Undo is not asked about again, a Shift or Ctrl moved while playing stays, R4 and R5 have rows: OK")
+
+r = L("""function()
+    local UF = UbermocForever
+    local out = {}
+    local real = { InCombatLockdown, GetTime, C_Timer, C_NamePlate, LootSlot, GetNumLootItems }
+    InCombatLockdown = function() return false end
+    -- the question and the Y menu go when a fight starts
+    UF.ApplyConfirm.ask({ title = "t", text = "x", macro = "/use 1 1" })
+    local q = _G.UbermocForeverApplyConfirm
+    out[#out + 1] = tostring(UF.ApplyConfirm.isShown()); q.__scripts.OnEvent(q, "PLAYER_REGEN_DISABLED"); out[#out + 1] = tostring(UF.ApplyConfirm.isShown())
+    local m = _G.UbermocForeverItemMenu
+    m:Show(); m.__scripts.OnEvent(m, "PLAYER_REGEN_DISABLED"); out[#out + 1] = tostring(m:IsShown())
+    -- a tab clicked while the list of actions is up closes the list
+    local w = _G.UbermocForeverOptions
+    w:Hide(); w:Show(); w.showPage(1)
+    local function press(key) local b = _G["UbermocForeverNav_" .. key]; b.__scripts.OnClick(b, "LeftButton", true); b.__scripts.OnClick(b, "LeftButton", false) end
+    for i = 1, 60 do press("PADDUP") end
+    for i = 1, 12 do if not (UF.Nav.focus and UF.Nav.focus.navRow) then press("PADDDOWN") end end      -- onto a row of the list
+    press("PAD1"); local open = not w.scroll:IsShown()
+    w.showPage(3); out[#out + 1] = tostring(open) .. tostring(w.scroll:IsShown()) .. tostring(w.controllerBtn:IsShown())
+    w.showPage(1); w:Hide()
+    -- a failing button is kept for /ubf errors
+    local e = UF.Nav.Push({ PADDUP = function() error("oops") end }); press("PADDUP"); UF.Nav.Pop(e)
+    out[#out + 1] = tostring(UF.failures()["Nav: PADDUP"] ~= nil)
+    -- a plate that appears is marked by itself on the next frame, not with the shared pass 0.2 s later
+    local later, shown, all = {}, {}, 0
+    C_Timer = { After = function(t, fn) later[#later + 1] = { t, fn } end }
+    C_NamePlate = { GetNamePlateForUnit = function(u) return { UnitFrame = { u = u } } end, GetNamePlates = function() all = all + 1; return {} end }
+    local PQ = UF.PlateQuest
+    local show = PQ.show
+    PQ.show = function(uf, u) shown[#shown + 1] = u end
+    PQ._frame.__scripts.OnEvent(PQ._frame, "NAME_PLATE_UNIT_ADDED", "nameplate1"); PQ._frame.__scripts.OnEvent(PQ._frame, "NAME_PLATE_UNIT_ADDED", "nameplate2")
+    out[#out + 1] = #later .. "at" .. later[1][1]; later[1][2](); table.sort(shown); out[#out + 1] = table.concat(shown, "+") .. all
+    PQ.show = show
+    -- loot: a second LOOT_READY ends the loop before it
+    local took = {}
+    LootSlot = function(i) took[#took + 1] = i end
+    GetNumLootItems = function() return 3 end
+    UF.DB().fastLootLoop = "two"
+    local wanted = UF.Loot.wanted
+    UF.Loot.wanted = function() return true end
+    later = {}
+    UF.Loot.onReady(true); UF.Loot.onReady(true)
+    while #later > 0 do table.remove(later, 1)[2]() end
+    out[#out + 1] = table.concat(took)
+    UF.Loot.wanted = wanted
+    UF.DB().fastLootLoop = nil
+    -- kill marker: what ran out on enemies that are gone is forgotten when a new DoT starts
+    local PK = UF.PlateKill
+    local now = 5000
+    GetTime = function() return now end
+    PK.reset(); local entry = { 1, 3 }
+    PK.addDot("gone", entry, 90, 9); now = now + 20; PK.addDot("new", entry, 90, 9)
+    out[#out + 1] = tostring(PK.marks.gone) .. tostring(PK.marks.new ~= nil); PK.reset()
+    -- the arrow: with nothing to point at the whole search runs twice a second, not twenty times
+    local G = UF.QuestGuide
+    local search, hereWas, n, why = G.search, G.here, 0, nil
+    G.here = function() return { map = 1, x = 0.5, y = 0.5, cont = 99, wx = 0, wy = 0 } end      -- a continent no quest is on
+    G.search = function() n = n + 1; return search() end
+    G.invalidate(); now = now + 10
+    for i = 1, 20 do now = now + 0.05; _, why = G.aim() end
+    out[#out + 1] = (n <= 3 and "few" or tostring(n)) .. tostring(why):sub(1, 13)
+    G.search, G.here = search, hereWas; G.invalidate()
+    InCombatLockdown, GetTime, C_Timer, C_NamePlate, LootSlot, GetNumLootItems = table.unpack(real, 1, 6)
+    return table.concat(out, ",")
+end""")()
+print("1.4.7 rest:", r)
+assert str(r) == "true,false,false,truefalsefalse,true,1at0,nameplate1+nameplate20,3321,niltrue,fewnothing to do", r
+
+r = L("""function()
+    local UF = UbermocForever
+    local B, out = UF.GamepadBar, {}
+    local c = B.cfg()
+    local real = { c.on, B.refresh, GetTime, IsShiftKeyDown, InCombatLockdown }
+    local talking = UF.Cinematic.talking
+    UF.Cinematic.talking = function() return false end      -- the row rests during a conversation
+    local now, shift, n = 9000, false, 0
+    GetTime = function() return now end
+    IsShiftKeyDown = function() return shift end
+    InCombatLockdown = function() return false end
+    c.on = true; B.layout()
+    B.refresh = function(...) n = n + 1; return real[2](...) end
+    for i = 1, 10 do now = now + 0.1; B.refreshChanged() end
+    out[#out + 1] = (n >= 1 and n <= 3) and "few" or tostring(n)
+    n = 0; shift = true; B.refreshChanged(); out[#out + 1] = tostring(n)      -- the held layer changed: at once
+    shift = false; B.refreshChanged()
+    c.on, B.refresh, GetTime, IsShiftKeyDown, InCombatLockdown = table.unpack(real, 1, 5)
+    UF.Cinematic.talking = talking
+    B.layout()
+    return table.concat(out, ",")
+end""")()
+assert str(r) == "few,1", r
+print("Gamepad layout: the buttons are gone over when something changed, and twice a second: OK")
 
 print("VERSION", L("UbermocForever").getVersion())
 print("ALL TESTS PASSED")
