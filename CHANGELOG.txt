@@ -1,3 +1,7 @@
+Ubermoc-Forever 1.4.5
+- New: the Y menu on a bag item has Use / equip at a vendor too, under Sell, so you can use an item without closing the vendor. X still sells. If you carry several of the same item, the game picks which one is used.
+- Tests: a case for the two entries at a vendor.
+
 Ubermoc-Forever 1.4.4
 - Fixed: errors from the game's raid frames after opening Edit Mode with Move the bars, or with Yes in the gamepad layout question. The addon no longer opens Edit Mode itself: the press runs the game's own /editmode.
 - Changed: B in Edit Mode is the game's own Esc, so closing it is the game's work too. It still asks about unsaved changes.
