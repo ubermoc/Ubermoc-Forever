@@ -1954,7 +1954,7 @@ r = L("""function()
     UbermocForeverDB = saved
     return table.concat(out, ",")
 end""")()
-assert str(r) == "bars15/2,chat14/2,quests8/2,nameplates8/3,comfort11/3,tools8/2", r
+assert str(r) == "bars15/2,chat14/2,quests8/2,nameplates9/4,comfort11/3,tools8/2", r
 print("Pages: every line has a name and a value, switches and steps, and steps back to where it was: OK (%s)" % r)
 # Descriptions (Describe.lua): a title and text per button; the bottom panel follows the controller highlight, with a default
 # when nothing is highlighted or the highlighted button has none; the mouse tooltip uses the same words.
@@ -2479,6 +2479,62 @@ src = open(ADDON + "/PlateQuest.lua", encoding="utf-8").read()
 for bad in ["hooksecurefunc", "OnUpdate", "SetAlpha", "UnitHealth", "UnitName", "GetText", "GetStringWidth"]:
     assert bad not in src, "PlateQuest.lua contains " + bad
 print("PlateQuest: no hook, no update loop, nothing read back, nothing written on a game frame: OK")
+# PlateKill step 1: the option and its class-specific description. The fake UnitClass
+# returns the same className/classFilename shape as UnitDocumentation.lua:911-927.
+r = L("""function()
+    local UF = UbermocForever
+    local PK = UF.PlateKill
+    local savedClass, savedSecret, savedDB = UnitClass, issecretvalue, UbermocForeverDB
+    UbermocForeverDB = { seedChecked = true }
+    issecretvalue = function() return false end
+    local finishers = {
+        WARRIOR = "Execute", PALADIN = "Hammer of Wrath", PRIEST = "Shadow Word: Death",
+        WARLOCK = "Shadowburn", ROGUE = "Eviscerate", DRUID = "Ferocious Bite",
+    }
+    for token, name in pairs(finishers) do
+        UnitClass = function() return token, token, 1 end
+        local text = PK.description()
+        assert(text:find(name, 1, true), token .. " description does not name " .. name)
+        assert(text:find("DoTs", 1, true) and text:find("casts", 1, true), token)
+    end
+    for _, token in ipairs({ "HUNTER", "MAGE", "SHAMAN" }) do
+        UnitClass = function() return token, token, 1 end
+        local text = PK.description()
+        assert(text:find("DoTs", 1, true) and text:find("casts", 1, true), token)
+        for name in pairs(finishers) do assert(not text:find(name, 1, true), token .. " mentions a finisher") end
+    end
+    -- A readable class name is a fallback when the filename is secret.
+    issecretvalue = function(v) return v == "secret" end
+    UnitClass = function() return "Warrior", "secret", 1 end
+    assert(PK.description():find("Execute", 1, true), "class-name fallback")
+    -- A secret class answer never reaches the class table as a key.
+    UnitClass = function() return "secret", "secret", 1 end
+    assert(PK.description():find("DoTs", 1, true), "secret class")
+    UnitClass = function() error("restricted") end
+    assert(PK.description():find("DoTs", 1, true), "raising UnitClass")
+    -- The actual page row uses the dynamic description and the setting toggles both ways.
+    issecretvalue = function() return false end
+    UnitClass = function() return "Warrior", "WARRIOR", 1 end
+    local page = UF.Pages.build.nameplates(UIParent, UIParent)
+    local found = false
+    for _, b in ipairs(page.lines) do
+        if b.spec.label == "Kill marker" then
+            found = true
+            local _, text = UF.Describe.of(b)
+            assert(text and text:find("Execute", 1, true), "page description")
+        end
+    end
+    assert(found, "Kill marker row is missing")
+    local before = PK.enabled()
+    PK.toggle()
+    assert(PK.enabled() ~= before, "Kill marker did not toggle")
+    PK.toggle()
+    assert(PK.enabled() == before, "Kill marker did not toggle back")
+    UnitClass, issecretvalue, UbermocForeverDB = savedClass, savedSecret, savedDB
+    return "ok"
+end""")()
+assert str(r) == "ok", r
+print("PlateKill step 1: class-specific descriptions, secret fallback, page row and on/off switch: OK")
 # TargetCancel (TargetCancel.lua): while the game waits for a target (SpellIsTargeting), B goes to a secure button that runs
 # /stopspelltarget; it is given back as soon as the wait ends, never taken in combat, retaken when a window took it, and the
 # game's cursor clicks (R1, R2) are left alone. FAKE(C48): the stub SpellIsTargeting stands for the game's call of that name

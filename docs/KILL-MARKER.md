@@ -1,4 +1,4 @@
-# Task: kill marker on nameplates (not started, no code yet)
+# Task: kill marker on nameplates (step 1 done; marker not built)
 
 Branch `local-model/kill-marker`. Read `docs/LOCAL-MODEL-NOTES.md` and `AGENTS.md` first. Finish with `bash tools/finish.sh`. Do not merge, push or release.
 

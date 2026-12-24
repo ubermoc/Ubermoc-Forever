@@ -1,6 +1,8 @@
 # WHERE THINGS STAND (read this first), written 2026-11-21, released as 1.3.178 (GitHub and CurseForge: file uploaded, waiting for approval)
 
-**Next task (branch `local-model/kill-marker`): the kill marker on nameplates, `docs/KILL-MARKER.md`. Not started.**
+**Next task (branch `local-model/kill-marker`): the kill marker on nameplates, `docs/KILL-MARKER.md`. Step 1 (the option and class descriptions) is done on this branch; the marker itself is not built yet.**
+
+**Kill marker step 1 (1.4.6, on branch `local-model/kill-marker`, not merged, pushed or released):** the Nameplates page has the Kill marker switch and class-specific descriptions. The marker itself is not built yet; the next step is the finisher-driven marker.**
 
 **2026-12-23 (1.4.5, on main, released 2026-12-23 on GitHub and uploaded to CurseForge, confirmed in the game by the user: Use / equip works at a vendor):** the Y menu at a vendor has Use / equip under Sell (the user asked for it). It is `/use item:<id>`, never `/use <bag> <slot>`: by slot the game sells while a vendor is open (`UseContainerItem`). `/use item:<id>` uses the item while a vendor is open (seen in the game). The profession entries (Pick Lock, Disenchant ...) still end in `/use <bag> <slot>` and are offered at a vendor too: not checked whether they work there.
 
