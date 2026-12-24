@@ -10,8 +10,8 @@ Rule zero: **never invent an API, frame name or field**. Look it up (section 1),
    (UbermocUI, Polestar*, BugSack and others). `grep -rn "SomeApi" .` there first. Example: the stick API
    (`C_GamePad.GetDeviceMappedState().sticks[i]`, `StickIndexToConfigName`, `EnableGamePadStick`) was copied from UbermocUI.
 2. **Blizzard's Forever UI source** (`Gethe/wow-ui-source`, branch `forever`) and the API dump `forever_api.json` from
-   `Thunderz96/forever-addon-kit`: run `bash tools/setup-research.sh` to download them into `~/Downloads/WoW Forever Tools and
-   Research` (that folder was empty on 2026-11-16: run the script). `grep -rn` the source for the template or function name.
+   `Thunderz96/forever-addon-kit`: run `bash tools/setup-research.sh` to download them into
+   `Project Support/Ubermoc-Forever - WoW Research and Tools` in the main folder. `grep -rn` the source for the template or function name.
 3. **Our own notes**: `docs/RESEARCH.md`, `docs/RESEARCH-NAVIGATION.md`, `docs/ITEM-USE-SCAN.md`.
 4. **The game itself** through the addon's reports (section 7). The user runs the game; you cannot.
 Web sources (warcraft.wiki.gg API pages) describe retail and can differ from Forever. Treat them as hints, confirm in 1 to 4.

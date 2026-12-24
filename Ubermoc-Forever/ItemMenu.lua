@@ -492,6 +492,9 @@ local function build()
         end)
         entries[i] = b
     end
+    -- its entries are secure buttons, so the game does not let it be closed in combat: it goes the moment a fight starts
+    menu:RegisterEvent("PLAYER_REGEN_DISABLED")
+    menu:SetScript("OnEvent", function() M.reopen = nil; if menu:IsShown() then menu:Hide() end end)
     menu:SetScript("OnHide", function()
         local back = M.from
         M.from = nil

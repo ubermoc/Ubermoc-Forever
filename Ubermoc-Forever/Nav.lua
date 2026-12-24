@@ -54,12 +54,12 @@ local function carrier(key)
         if down then
             pressed = true
             local fn = handlerFor(key)
-            if fn then pcall(fn) end
+            if fn then UF.try("Nav: " .. key, fn) end
             if REPEAT_KEYS[key] then held, heldT = key, -0.35 end
         else
             if not pressed then   -- only the release arrived: act on it
                 local fn = handlerFor(key)
-                if fn then pcall(fn) end
+                if fn then UF.try("Nav: " .. key, fn) end
             end
             pressed = false
             if held == key then held = nil end
@@ -210,7 +210,7 @@ repeater:SetScript("OnUpdate", function(_, dt)
     if heldT >= 0.1 then
         heldT = 0
         local fn = handlerFor(held)
-        if fn then pcall(fn) end
+        if fn then UF.try("Nav: " .. held, fn) end
     end
 end)
 

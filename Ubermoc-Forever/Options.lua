@@ -596,6 +596,7 @@ local function build()
     local function showPage(n)
         local onTab
         for _, b in ipairs(tabs) do if Nav.focus == b then onTab = true end end
+        if pickerOpen() then picker:Hide() end      -- a tab clicked with the mouse while the list of actions was up: it lay over the new page
         frameOf(n)
         pageNo = n
         for _, f in ipairs(one) do f:SetShown(n == 1) end

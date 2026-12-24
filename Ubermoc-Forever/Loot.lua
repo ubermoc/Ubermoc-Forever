@@ -67,9 +67,12 @@ local function revealSoon()
 end
 
 -- quick loop two: one slot a tick, newest first (SpeedyAutoLoot's way)
+local run = 0      -- a second LOOT_READY for the same corpse, or the window closing, ends the loop before it
 local function takeStaggered(n)
-    local i = n
+    run = run + 1
+    local i, mine = n, run
     local function step()
+        if mine ~= run then return end
         if i >= 1 then
             pcall(LootSlot, i)
             i = i - 1
@@ -102,7 +105,7 @@ f:RegisterEvent("LOOT_READY")
 f:RegisterEvent("LOOT_CLOSED")
 f:RegisterEvent("PLAYER_LOGIN")
 f:SetScript("OnEvent", function(_, event, autoLoot)
-    if event == "LOOT_CLOSED" then reveal(); return end
+    if event == "LOOT_CLOSED" then run = run + 1; reveal(); return end
     if event == "LOOT_READY" then L.onReady(autoLoot); return end
     -- PLAYER_LOGIN: the game's Auto Loot on, once for each character (a new character starts with it off)
     local d = UF.DB()

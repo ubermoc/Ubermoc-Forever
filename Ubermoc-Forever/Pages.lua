@@ -176,7 +176,7 @@ function P.build.quests(parent, area)
 end
 
 function P.build.nameplates(parent, area)
-    local N, H, PQ = UF.Nameplates, UF.NameHealth, UF.PlateQuest
+    local N, H, PQ, PK = UF.Nameplates, UF.NameHealth, UF.PlateQuest, UF.PlateKill
     local any = function() return N.enabled("enemy") or N.enabled("friendly") end
     return UF.Rows.page(parent, area, {
         { head = "Name only" },
@@ -188,6 +188,8 @@ function P.build.nameplates(parent, area)
         { head = "Quests" },
         onOff("Mark quest mobs", PQ.enabled, function() PQ.toggle("quest") end, "A small quest mark beside the name of everything one of your quests still needs."),
         onOff("Quest progress", PQ.textEnabled, function() PQ.toggle("text") end, "Writes how far you are beside the mark, for example 3/8.", PQ.enabled),
+        { head = "Kills" },
+        onOff("Kill marker", PK.enabled, PK.toggle, PK.description),
         { head = "Distance" },
         onOff("See players from further away", UF.PlateRange.enabled, UF.PlateRange.toggle, "The game shows nameplates of NPCs from 45 yards and of players from 40. This sets both to 45, the furthest the game allows. Off gives your old values back."),
     })

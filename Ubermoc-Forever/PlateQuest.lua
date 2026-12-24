@@ -159,13 +159,6 @@ local function plateOf(unit)
     if ok and type(plate) == "table" then return plate end
 end
 
-local function styleFor(unit)
-    local plate = plateOf(unit)
-    local uf = plate and plate.UnitFrame
-    if type(uf) ~= "table" then return end
-    pcall(PQ.show, uf, unit)
-end
-
 function PQ.applyAll()
     if not (C_NamePlate and C_NamePlate.GetNamePlates) then return end
     local ok, plates = pcall(C_NamePlate.GetNamePlates)
@@ -189,6 +182,24 @@ function PQ.later()
     if C_Timer and C_Timer.After then C_Timer.After(0.2, run) else run() end
 end
 
+-- a plate that appears is marked on the next frame, by itself (waiting for the shared pass above left the mark of the plate's last unit on it)
+local fresh = {}
+function PQ.soon(unit)
+    if type(unit) ~= "string" then return end
+    local first = next(fresh) == nil
+    fresh[unit] = true
+    if not first then return end
+    local function run()
+        local list = fresh
+        fresh = {}
+        for u in pairs(list) do
+            local plate = plateOf(u)
+            if plate and type(plate.UnitFrame) == "table" then UF.try("PlateQuest.show", PQ.show, plate.UnitFrame, u) end
+        end
+    end
+    if C_Timer and C_Timer.After then C_Timer.After(0, run) else run() end
+end
+
 local f = CreateFrame("Frame")
 PQ._frame = f   -- for the offline test
 f:RegisterEvent("NAME_PLATE_UNIT_ADDED")
@@ -198,7 +209,7 @@ f:RegisterEvent("UNIT_QUEST_LOG_CHANGED")
 f:RegisterEvent("PLAYER_ENTERING_WORLD")
 f:SetScript("OnEvent", function(_, event, unit)
     if event == "NAME_PLATE_UNIT_ADDED" then
-        styleFor(unit)
+        PQ.soon(unit)      -- not inside the game's own event dispatch (Nameplates.lua, N.later)
     elseif event == "NAME_PLATE_UNIT_REMOVED" then
         local plate = plateOf(unit)
         local uf = plate and plate.UnitFrame

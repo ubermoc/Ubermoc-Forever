@@ -1,6 +1,6 @@
 # Ubermoc-Forever
 
-Current version: 1.4.5. Made for World of Warcraft: Forever only.
+Current version: 1.4.7. Made for World of Warcraft: Forever only.
 
 A default look for World of Warcraft: Forever that works 100% with a controller. It is designed for the **Steam Deck** and the **Steam Controller** and also works with PlayStation 5, Xbox and Nintendo Switch controllers. It uses only Blizzard's own art, frames and button pictures, so it looks like it has always been part of the game.
 
@@ -94,6 +94,7 @@ A default look for World of Warcraft: Forever that works 100% with a controller.
 - Fast loot: with the game's Auto Loot on, everything is taken the moment the loot opens; the loot window only shows if something is left. Not while you are the master looter. On the Comfort page, where Loot speed chooses how the loot is taken: "All at once" takes everything at once, "One by one" (the default) takes it one slot at a time, 0.033 seconds apart, newest first — a short note under the row says what the two do.
 - At a vendor: grey items are sold and your gear is repaired, paid from the guild bank first when your guild allows it, otherwise from your own money. Each can be switched off on the Comfort page of the options window.
 - Name-only nameplates on the Nameplates page: "Enemies: name only" and "Friendly: name only" (both on by default). A plate shows the unit's name with no health bar: the game's bar, level and highlight pieces on that plate are made invisible (alpha 0), and each one gets back the alpha it had when the option goes off. Friendly players use the game's own name-only setting, whose previous value is kept so it can be given back. Two more buttons on the same page, both on by default: "Name is the health bar" — the name keeps its colour (class colour for a player, reaction colour otherwise) and the part standing for the missing health is a white copy of the same letters, clipped by a bar of ours — and "Health percent", the percent written to the right of the name in the reaction colour. They only matter while one of the name-only buttons is on; both off gives the plain name look.
+- Kill marker on the Nameplates page: a skull above an enemy's name when the DoTs you have running on it will kill it. On your target the skull is red when the spell you are casting, or your class's finisher (Execute, Hammer of Wrath, Shadow Word: Death, Shadowburn, Eviscerate, Ferocious Bite), will finish it, with your DoTs counted in. The option names the finisher of the class you play. The numbers come from the spells' own tooltips, at the low end of their range; armor, resistance and critical hits are not in them, and weapon poisons and ground effects are not counted. It needs the game in English for now.
 - "See players from further away", on the same page. The game shows nameplates only up to a distance from the camera (its own values: 45 yards for units, 40 for players) and has no settings row for it. On writes 45 into both of the game's distance settings (so players' plates reach as far as units'); Off gives back the values you had before. Nothing is written during combat, and what waits is applied when the fight ends.
 - The options window has a tab for each page: Binds, Bars, Fading, Chat, Quests, Nameplates, Comfort and Tools. One setting per line: up and down go from line to line, left and right change the value, and a panel on the right says what the setting does. The triggers change page and the bumpers go from heading to heading. Everything a player needs is on a page; nothing has to be typed.
 - A Fading page in the options window: set how see-through each part of the game's interface is (about 110 parts: the main bar's end caps and border, every action bar, unit frames in parts, the minimap in parts, the objective tracker, chat, menus, alerts, widgets, nameplates) in combat, on a flight path and out of combat, from 0 to 100 % or hidden for good. A single mouse-over opacity can bring any faded part back while you point at it. Parts you do not set are never touched. Four presets set the whole screen at once (All visible, Quiet, Fight only, and My own, which keeps what you set yourself), a small picture of the screen shows and picks the big parts, and Undo takes back the last 20 changes.
@@ -139,7 +140,7 @@ It finds your Forever addon folder (Steam, an SD card, Lutris) and copies both f
 
 ## Research and tools
 
-- `bash tools/setup-research.sh` builds a folder of reference material (Blizzard's Forever UI code, API dump, sample addons) in Downloads.
+- `bash tools/setup-research.sh` builds a folder of reference material (Blizzard's Forever UI code, API dump, sample addons) in a `Project Support` folder.
 - `docs/RESEARCH.md` is what we know about the Forever client, where each fact came from, and what is still unverified.
 - `python3 tools/smoke_test.py` (needs `pip install lupa`) checks the addon offline against a stub of the game.
 

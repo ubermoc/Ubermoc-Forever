@@ -65,7 +65,7 @@ The window follows the game's own layout rules. **[source]** (`Blizzard_SharedXM
 
 ## Reference material
 
-Fetch it all into Downloads with `bash tools/setup-research.sh`.
+Fetch it all into the research folder (`Project Support/Ubermoc-Forever - WoW Research and Tools`) with `bash tools/setup-research.sh`.
 
 | Folder | What it is |
 | --- | --- |

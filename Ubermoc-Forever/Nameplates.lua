@@ -186,6 +186,22 @@ function N.toggle(kind)
     N.applyAll()
 end
 
+-- Our work is kept out of the game's event dispatch: its own nameplate handlers run in the same one (a flood of errors at
+-- CompactUnitFrame.lua:1205 after login, 2026-12-23). The units are gathered and styled together right after it.
+local waiting = {}
+function N.later(unit)
+    if type(unit) ~= "string" then return end
+    local first = next(waiting) == nil
+    waiting[unit] = true
+    if not first then return end
+    local function run()
+        local list = waiting
+        waiting = {}
+        for u in pairs(list) do styleFor(u) end
+    end
+    if C_Timer and C_Timer.After then C_Timer.After(0, run) else run() end
+end
+
 local f = CreateFrame("Frame")
 N._frame = f   -- for the offline test
 f:RegisterEvent("NAME_PLATE_UNIT_ADDED")
@@ -219,5 +235,5 @@ f:SetScript("OnEvent", function(_, event, unit)
         return
     end
     if event == "UNIT_NAME_UPDATE" and not (type(unit) == "string" and unit:find("^nameplate")) then return end      -- party, target ...: not a plate
-    styleFor(unit)
+    N.later(unit)
 end)

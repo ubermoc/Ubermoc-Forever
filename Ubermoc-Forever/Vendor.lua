@@ -111,7 +111,7 @@ end
 
 function V.onMerchantShow()
     local v = cfg()
-    if v.repair then pcall(V.repair) end
+    if v.repair then UF.try("Vendor: repair", V.repair) end
     if v.sell then
         local buys = true
         if C_MerchantFrame and C_MerchantFrame.IsSellAllJunkEnabled then
@@ -119,7 +119,7 @@ function V.onMerchantShow()
             if ok and enabled == false then buys = false end
         end
         -- wait a moment: the vendor window is not open yet when the vendor event arrives
-        if buys and C_Timer then C_Timer.After(0.3, function() pcall(V.sell) end) end
+        if buys and C_Timer then C_Timer.After(0.3, function() UF.try("Vendor: sell junk", V.sell) end) end
     end
 end
 
