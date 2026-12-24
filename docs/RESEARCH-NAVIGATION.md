@@ -559,3 +559,8 @@ Sourced this session (claims C1-C4 in the harness):
   on a bag item asks first when the item can still be refunded (`ContainerFrame.lua`:1418-1433, `refundSeconds` with a money, item or currency
   price from `C_Container.GetContainerItemPurchaseInfo`), so the pick-up-and-hand-over route stops there. Drop-down buttons open on mouse
   down whatever the button (`Blizzard_Menu/DropdownButton.lua`:100-106), so X leaves them to A.
+
+- **1.4.5, using an item while a vendor is open:** `C_Container.UseContainerItem` sells the item when the merchant window is open
+  (https://warcraft.wiki.gg/wiki/API:UseContainerItem), and `/use <bag> <slot>` ends there. `/use item:<id>` has no slot, so `SecureCmdUseItem`
+  calls `C_Item.UseItemByName` instead (`ChatFrameUtil.lua`:1212-1236, `SlashCommands.lua`:378-388). The wiki page of that call says only that
+  it uses the item, nothing about vendors: to be confirmed in the game.

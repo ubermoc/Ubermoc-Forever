@@ -752,13 +752,17 @@ local function openBag(btn)
     reset()
     local vendor = MerchantFrame and MerchantFrame:IsShown()
     if vendor then
-        -- Using an item at a vendor equips or uses it; selling is the right-click on the item button itself.
+        -- Selling is the right-click on the item button itself.
         local name = btn.GetName and btn:GetName()
         if name and name ~= "" then
             add("Sell", { type = "macro", macrotext = "/click " .. name .. " RightButton" })
         else
             add("Sell", nil, function() UF.try("Sell from the Y menu", M.sellSlot, bag, slot) end)
         end
+        -- "/use <bag> <slot>" ends in C_Container.UseContainerItem, which sells while a vendor is open. By item instead of by slot the same command
+        -- ends in C_Item.UseItemByName (ChatFrameUtil.lua, SecureCmdItemParse and SecureCmdUseItem), which knows no slot to sell from. With several
+        -- of the same item the game picks which one. Not yet seen in the game (1.4.5).
+        add("Use / equip", { type = "macro", macrotext = "/use item:" .. itemID })
     else
         -- At the auction house the right-click on the bag item button puts the item in the sell slot (ContainerFrame.lua: AuctionHouseFrame:SetPostItem)
         local auction = AuctionHouseFrame and AuctionHouseFrame:IsShown()

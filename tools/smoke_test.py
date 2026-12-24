@@ -903,6 +903,35 @@ r = L("""function()
 end""")()
 assert str(r) == "true,false,true,false,truefalse,falsetrue,true,Use / equip|Use on Main hand: Big Sword|Pick up / move|Delete|Sort bags", r
 print("Item menu: use-on-weapon entries and profession rules: OK")
+# At a vendor: Sell first, then Use / equip. The use names the item, never its bag slot: by slot the game sells while a vendor is open (1.4.5).
+r = L("""function()
+    local M = UbermocForever.ItemMenu
+    local out = {}
+    local function slot(name)
+        local b = CreateFrame("Button", name, UIParent)
+        b.GetName = function() return name end
+        b.GetBagID = function() return 0 end
+        b.GetID = function() return 2 end
+        return b
+    end
+    MerchantFrame = { IsShown = function() return true end, selectedTab = 1 }
+    for _, name in ipairs({ "FakeVendorSlot", "" }) do
+        M.open(slot(name ~= "" and name or nil))
+        for i = 1, 8 do
+            local e = _G["UbermocForeverItemMenuEntry" .. i]
+            if i <= 2 or (e:IsShown() and e:GetText() == "Use / equip") then
+                local at = e.__attr or {}
+                out[#out + 1] = e:GetText() .. "=" .. tostring(at.macrotext)
+            end
+        end
+        UbermocForeverItemMenu:Hide()
+    end
+    out[#out + 1] = tostring(M.rightClickAction(slot("FakeVendorSlot")).macrotext)
+    MerchantFrame = nil
+    return table.concat(out, ",")
+end""")()
+assert str(r) == "Sell=/click FakeVendorSlot RightButton,Use / equip=/use item:1,Sell=nil,Use / equip=/use item:1,/click FakeVendorSlot RightButton", r
+print("Item menu at a vendor: Sell, then Use / equip by item and not by slot; X still sells: OK")
 # Applied (Applied.lua): what a worn piece already carries, for the item menu's use-on entries and the wait for a target.
 # FAKE(C47): the stub GetTemporaryEnchantmentInfo returns the TemporaryItemEnchantInfo fields of the game's documentation
 # (enchantID, remainingTimeMs, chargesRemaining, hasExpirationTime; PaperDollInfoDocumentation.lua:491-500) or nothing.
