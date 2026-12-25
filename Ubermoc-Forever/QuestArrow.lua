@@ -164,10 +164,11 @@ end
 -- picture bent only by moving its four corners, and in small pieces that is as good as perspective. Four layers: the shadow, which stays on the
 -- ground, two darker ones under the picture for its thickness, and the picture.
 Q.CELLS = 4
-Q.EYE = math.rad(42)          -- how far above the ground you look from: 90 would be straight down, the old flat arrow
-Q.FAR = 3.2                   -- the distance of the eye, in halves of the arrow; less is more perspective
+Q.EYE = math.rad(32)          -- how far above the ground you look from: 90 would be straight down, the old flat arrow; at 42 (1.4.18) "ahead" still
+                              -- looked much like "up"
+Q.FAR = 2.6                   -- the distance of the eye, in halves of the arrow; less is more perspective
 Q.BIGGER = 1.15               -- lying down makes it smaller, this makes up for some of it
-Q.UP, Q.DOWN = math.rad(40), math.rad(-28)      -- the steepest it is drawn; further down it would be seen from its edge
+Q.UP, Q.DOWN = math.rad(45), math.rad(-20)      -- the steepest it is drawn; further down it would be seen from its edge
 Q.LAYERS = {
     { h = 0, ground = true, r = 0, g = 0, b = 0, a = 0.35 },
     { h = -0.12, r = 0.45, g = 0.32, b = 0.05, under = true },

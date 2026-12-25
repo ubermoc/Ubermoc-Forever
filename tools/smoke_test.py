@@ -4633,13 +4633,16 @@ r = L("""function()
     -- on the screen: where the tip is, straight ahead and to the left, for level, up and down
     local function tip(turn, pitch) local x, y = Q.project(0, 1, 0, turn, pitch); return ("%d/%d"):format(math.floor(x * 100 + 0.5), math.floor(y * 100 + 0.5)) end
     for _, turn in ipairs({ 0, math.pi / 2 }) do out[#out + 1] = tip(turn, 0) .. " " .. tip(turn, Q.UP) .. " " .. tip(turn, Q.DOWN) end
+    -- level and up cannot be mistaken for each other straight ahead: up is at least half as tall again
+    local function tall(pitch) local _, y1 = Q.project(0, 1, 0, 0, pitch); local _, y2 = Q.project(0, -1, 0, 0, pitch); return y1 - y2 end
+    out[#out + 1] = tostring(tall(Q.UP) > 1.5 * tall(0) and tall(Q.DOWN) < 0.7 * tall(0))
     -- never seen from its edge or from below: the corners of the picture keep their order round, whatever the turn, when it goes ahead
     local least = 9
     for _, pitch in ipairs({ Q.UP, 0, Q.DOWN }) do
         local x1, y1 = Q.project(-1, -1, 0, 0, pitch); local x2, y2 = Q.project(1, -1, 0, 0, pitch); local x3, y3 = Q.project(0, 1, 0, 0, pitch)
         least = math.min(least, (x2 - x1) * (y3 - y1) - (x3 - x1) * (y2 - y1))
     end
-    out[#out + 1] = tostring(least > 0.5)
+    out[#out + 1] = tostring(least > 0.3)
     -- drawn: every piece's four corners are set, only when something changed; off gives the flat picture back
     local f, sets = Q.frame(), 0
     f.solid, f.pitch, f.atPx = nil, nil, 80
@@ -4654,7 +4657,7 @@ r = L("""function()
     UF.DB().qarrow = saved
     return table.concat(out, " | ")
 end""")()
-assert str(r) == ("0,26,40,0,-44,0 | nil | 0/54 0/95 0/19 | -100/0 -88/55 -80/-32 | true | 64 34 truefalse | 0 256 | falsefalse | falsetrue"), r
+assert str(r) == ("0,26,40,0,-44,0 | nil | 0/40 0/90 0/15 | -100/0 -83/70 -88/-27 | true | true | 64 34 truefalse | 0 256 | falsefalse | falsetrue"), r
 print("Quest arrow in 3D: flat on level ground, up where the way climbs and down where it drops, redrawn only when it changes, and off is the flat arrow: OK")
 
 # Quest guide: the addon's own data (QuestData.lua, built from QuestieDB's Forever data) is loaded and readable

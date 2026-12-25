@@ -74,7 +74,7 @@ function walk(stop, reach, step, most)
         local gx, gy = (stop.x - 0.5) * 100000, (stop.y - 0.5) * 100000
         local flat = math.sqrt((gx - ME.x) ^ 2 + (gy - ME.y) ^ 2)
         if r and r.level then said[#said + 1] = r.level end
-        if r and r.bearing and r.slope then TILT[#TILT + 1] = math.deg(math.max(-math.rad(28), math.min(math.rad(40), r.slope))) end
+        if r and r.bearing and r.slope then TILT[#TILT + 1] = math.deg(math.max(-math.rad(20), math.min(math.rad(45), r.slope))) end
         if flat < reach and not (r and r.level) then return "there", moved, said end
         if r and r.bearing then
             local c = T.current()
@@ -110,7 +110,7 @@ s = go("Goldshire to Stormwind", (-9459, 43), (-8840.56, 489.7), 1350)
 s = go("Northshire to Goldshire", (-8914, -135), (-9459, 43), 800)
 # Undercity: from the Magic Quarter down to the canal below its ramp, and back up
 s = go("Undercity, down to the canal", (1773.47, 61.121, -46.321), (1747.3, 107.5), 400)
-assert min(tilt) < -20 and max(tilt) < 10, tilt      # the arrow tilts down the ramp
+assert min(tilt) < -19 and max(tilt) < 10, tilt      # the arrow tilts down the ramp
 s2 = go("Undercity, up again", (1747.3, 107.5, -62), (1773.47, 61.121), 400)
 assert max(tilt) > 30 and min(tilt) > -10, tilt      # and up it
 # Journeys: to the dock on foot, across, and on from the other side. The boat is faked: it takes you straight across at 30 yards a second.

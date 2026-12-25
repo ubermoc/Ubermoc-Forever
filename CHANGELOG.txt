@@ -1,3 +1,7 @@
+Ubermoc-Forever 1.4.19
+- Changed: the 3D quest arrow is seen from lower down, so pointing straight ahead and going up look clearly different.
+- Tests: a case for that.
+
 Ubermoc-Forever 1.4.18
 - New: the quest arrow is in 3D. It lies flat like something on the ground, tilts up where your way climbs (stairs, ramps, hills) and down where it drops, with a shadow under it. "Arrow in 3D" on the Quests page switches back to the flat arrow.
 - Tests: cases for the tilt, and the Undercity ramp on the real maps.
