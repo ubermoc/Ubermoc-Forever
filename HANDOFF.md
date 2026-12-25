@@ -1,5 +1,7 @@
 # WHERE THINGS STAND (read this first), newest entry on top
 
+**2026-12-25 (1.4.60, same branch as 1.4.58; offline tests only):** two more choices in "Arrow goes to": Finish lowest level and Turn in lowest level (`G.lowestFirst`, `G.questLevel`: the quest log's level). Quests on this continent come first, whatever their level.
+
 **2026-12-25 (1.4.59, same branch as 1.4.58; offline tests only):** the two narrow choices ignore the focused quest. Seen in the game: Manhunt was focused, 1125 yards away, and the arrow passed a turn-in close by.
 
 **2026-12-25 (1.4.58, branch `ubermoc/arrow-turnins`, cut from `ubermoc/quest-complete`; offline tests only):** "Arrow goes to" on the Quests page: Everything (as before, the default), Quests to finish, Ready to turn in (`G.only`, `DB.arrowOnly`). The last two leave out the leveling guide and new quests; your own waypoint still comes first while no quest is focused. With none left the arrow's place says so.

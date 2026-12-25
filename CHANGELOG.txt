@@ -1,3 +1,6 @@
+Ubermoc-Forever 1.4.60
+- Added: the quest arrow can also take the lowest level quest first, to finish or to turn in (Quests page, Arrow goes to).
+
 Ubermoc-Forever 1.4.59
 - Fixed: with Quests to finish or Ready to turn in, the quest arrow always takes the closest one, also when another quest is focused.
 

@@ -5717,6 +5717,14 @@ r = L("""function()
         finished[1] = false; objs[1][2].finished = false; out[#out + 1] = look()
         finished[1], finished[2] = true, true; UbermocForever.QuestData.Q[2].f = { { 65 } }; G.nextOnly(-1); out[#out + 1] = look()
         G.nextOnly(-1); out[#out + 1] = G.onlyName()
+        -- the lowest level first, though it is further away; by the quest log's level where it gives one
+        UbermocForever.QuestData.Q[1].l, UbermocForever.QuestData.Q[2].l = 5, 9
+        G.nextOnly(-1); out[#out + 1] = G.onlyName() .. "=" .. look()
+        G.nextOnly(-1); finished[1], finished[2] = nil, nil; UbermocForever.QuestData.N[64].s = at(50, 90); out[#out + 1] = G.onlyName() .. "=" .. look()
+        local info = C_QuestLog.GetInfo
+        C_QuestLog.GetLogIndexForQuestID = function(id) return id end
+        C_QuestLog.GetInfo = function(i) return { questID = log[i], level = i == 1 and 12 or 9 } end
+        out[#out + 1] = look(); C_QuestLog.GetInfo = info
         db.arrowOnly, C_QuestLog.IsComplete = was, complete
     end
     UbermocForever.QuestData, C_Map, CreateVector2D, C_QuestLog, C_SuperTrack, UnitFactionGroup = saved[1], saved[2], saved[3], saved[4], saved[5], saved[6]
@@ -5734,7 +5742,8 @@ assert parts[6] in ("focused:3Errand: Rat,Militia: Trapper,Near: Bat", "focused:
 assert parts[7] == "Treats: Milk from Cow,10" and parts[8] == "Treats: Lever,10", parts       # not the next quest 300 yards away
 assert parts[9] == "Errand: Rat,300", parts
 assert parts[10:] == ["Everything=guide:Errand: Rat2", "Quests to finish=nearest:Errand: Rat1", "Ready to turn in=turnins:Turn in: Treats (Mayor)1", "turnins:Turn in: Treats (Mayor)1",
-    "turnins:Turn in: Treats (Mayor)1", "turnins:Turn in: Errand (Clerk)2", "turnins:Turn in: Treats (Mayor)1", "No quest is ready to turn in", "No quest left to finish", "Everything"], parts[10:]
+    "turnins:Turn in: Treats (Mayor)1", "turnins:Turn in: Errand (Clerk)2", "turnins:Turn in: Treats (Mayor)1", "No quest is ready to turn in", "No quest left to finish", "Everything", "Turn in lowest level=turnins:Turn in: Treats (Mayor)2",
+    "Finish lowest level=nearest:Treats: Lever2", "nearest:Errand: Rat2"], parts[10:]
 print("Quest guide: only what is ready to turn in, or only what is still to finish, when you choose that: OK")
 print("Quest guide: an item or a thing to use stays the stop until you have it: OK")
 print("Quest guide: a finished kill or item is no target, the arrow's words, yards and direction are one stop, a focused quest starts the trail: OK")

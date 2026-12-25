@@ -408,7 +408,10 @@ end
 -- ---------------------------------------------------------------------------------------------- the answer
 -- the trail: from where you stand, the nearest stop of any quest, then the nearest of the remaining quests from there, and so on. `first` (the
 -- focused quest's stop) starts the trail when given, so what follows is what is nearest from there.
-function G.trail(here, perQuest, limit, first)
+-- `rank` (quest id -> number) puts the lowest first and the nearest only among equals.
+function G.trail(here, perQuest, limit, first, rank)
+    local ranks = {}
+    if rank then for qid in pairs(perQuest) do ranks[qid] = rank(qid) end end
     local stops, used, from = {}, {}, here
     if first then
         stops[1] = first
@@ -417,11 +420,12 @@ function G.trail(here, perQuest, limit, first)
         from = { cont = cont, wx = wx, wy = wy }
     end
     for _ = #stops + 1, limit or G.TRAIL do
-        local best, bestY, bestQ
+        local best, bestY, bestQ, bestR
         for qid, pts in pairs(perQuest) do
             if not used[qid] then
                 local pt, y = G.nearest(from, pts)
-                if pt and (not bestY or y < bestY) then best, bestY, bestQ = pt, y, qid end
+                local r = ranks[qid] or 0
+                if pt and (not best or r < bestR or (r == bestR and y < bestY)) then best, bestY, bestQ, bestR = pt, y, qid, r end
             end
         end
         if not best then break end
@@ -467,13 +471,26 @@ function G.again() lastAim, lastWhy, pickupFor = nil, nil, nil end      -- somet
 -- What the arrow goes to: nil for everything as described at the top, "open" for quests you still have to finish, "ready" for those ready to turn in.
 -- With one of these it is always the closest one, then the next closest: the leveling guide and new quests are left out, and the quest focused in the
 -- tracker counts like any other (the game focuses quests by itself, and the arrow then passed a turn-in close by: the author's screen, 1.4.59).
-G.ONLY = { "all", "open", "ready" }
-G.ONLY_NAMES = { all = "Everything", open = "Quests to finish", ready = "Ready to turn in" }
-function G.only() local o = UF.DB().arrowOnly; return (o == "open" or o == "ready") and o or nil end
-function G.onlyName() return G.ONLY_NAMES[G.only() or "all"] end
+-- "openlow" and "readylow" are the same two with the lowest quest level first, and the closest among those of one level (1.4.60).
+G.ONLY = { "all", "open", "ready", "openlow", "readylow" }
+G.ONLY_NAMES = { all = "Everything", open = "Quests to finish", ready = "Ready to turn in", openlow = "Finish lowest level", readylow = "Turn in lowest level" }
+local ONLY = { open = "open", ready = "ready", openlow = "open", readylow = "ready" }
+function G.only() return ONLY[UF.DB().arrowOnly or "all"] end
+function G.lowestFirst() local o = UF.DB().arrowOnly; return o == "openlow" or o == "readylow" end
+function G.onlyName() return G.ONLY_NAMES[G.only() and UF.DB().arrowOnly or "all"] end
+-- the level the quest log shows for a quest, else the data's; one that goes with your own level counts as that
+function G.questLevel(id)
+    local l
+    if C_QuestLog and C_QuestLog.GetLogIndexForQuestID and C_QuestLog.GetInfo then
+        local ok, info = pcall(function() local i = C_QuestLog.GetLogIndexForQuestID(id); return i and C_QuestLog.GetInfo(i) end)
+        l = ok and type(info) == "table" and info.level or nil
+    end
+    if not (type(l) == "number" and l > 0) then local d = D(); l = d and d.Q and d.Q[id] and d.Q[id].l end
+    return type(l) == "number" and l > 0 and l or UnitLevel and UnitLevel("player") or 1
+end
 function G.nextOnly(dir)
     local at = 1
-    for i, v in ipairs(G.ONLY) do if v == G.only() then at = i end end
+    for i, v in ipairs(G.ONLY) do if v == UF.DB().arrowOnly then at = i end end
     local v = G.ONLY[UF.stepIndex(at, #G.ONLY, dir)]
     UF.DB().arrowOnly = v ~= "all" and v or nil
     G.again()
@@ -521,7 +538,7 @@ function G.search()
         local ok, a = UF.try("Leveling.search", UF.Leveling.search, here, per, player())
         if ok and a then return a end
     end
-    local trail = G.trail(here, per)
+    local trail = G.trail(here, per, nil, nil, G.lowestFirst() and G.questLevel or nil)
     if trail[1] then
         local pt = trail[1]
         local _, y, b = G.nearest(here, { pt })
