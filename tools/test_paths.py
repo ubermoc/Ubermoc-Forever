@@ -102,7 +102,7 @@ def go(name, a, b, longest, z=None, reach=5):
     s = [round(v) for v in said.values()]
     straight = ((a[0]-b[0])**2 + (a[1]-b[1])**2) ** .5
     print("%s: %s after %.0f yd (straight %.0f), %.1f s of work; level %s" % (name, how, moved, straight, time.time() - t, (s[0], s[len(s)//2], s[-1], len(s)) if s else "never said"))
-    tilt = list(G.TILT.values()); print("   tilt: " + " ".join("%d" % v for v in tilt[::max(1, len(tilt) // 40)]))
+    global tilt; tilt = list(G.TILT.values()); print("   tilt: " + " ".join("%d" % v for v in tilt[::max(1, len(tilt) // 40)]))
     assert how == "there" and straight * 0.95 - reach <= moved <= longest, (name, how, moved)
     return s
 # Goldshire to Stormwind's flight master goes round by the gate (the places are the ones of Shortest Path Forever's own path_spec.lua)
