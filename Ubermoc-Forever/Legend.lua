@@ -67,29 +67,32 @@ end
 
 -- A button's picture at the size of the legend (the game's string carries a size of its own)
 local ICON = 20             -- the game uses 24 under its windows and 18 in its screen legend
-function UF.legendGlyph(pad)
+function UF.legendGlyph(pad, size)
     local s = UF.glyph(pad)
-    return (s:gsub("(|A:[^:|]+):[%d%.]+:[%d%.]+", "%1:" .. ICON .. ":" .. ICON))
+    size = size or ICON
+    return (s:gsub("(|A:[^:|]+):[%d%.]+:[%d%.]+", "%1:" .. size .. ":" .. size))
 end
 -- Two buttons that do one thing (previous and next): the left one has an empty label and is drawn with the right one, "LB / RB Tab".
 local PARTNER = { PADLSHOULDER = "PADRSHOULDER", PADLTRIGGER = "PADRTRIGGER" }
 local LEFT = { PADRSHOULDER = "PADLSHOULDER", PADRTRIGGER = "PADLTRIGGER" }
-function UF.legendItem(texts, pad)
+function UF.legendItem(texts, pad, size)
     local t = texts[pad]
     if not t then return nil end
     if t == "" and PARTNER[pad] and texts[PARTNER[pad]] then return nil end
     local left = LEFT[pad]
-    if left and texts[left] == "" then return UF.legendGlyph(left) .. " / " .. UF.legendGlyph(pad) .. " " .. t end
-    return UF.legendGlyph(pad) .. " " .. t
+    if left and texts[left] == "" then return UF.legendGlyph(left, size) .. " / " .. UF.legendGlyph(pad, size) .. " " .. t end
+    return UF.legendGlyph(pad, size) .. " " .. t
 end
 
 local GAP, ROW = 15, 26
-function UF.CreateLegend(parent)
+-- small: the size of the prompts inside a window's own button bar
+function UF.CreateLegend(parent, small)
+    local size, GAP = small and 16 or nil, small and 12 or GAP
     local legend = CreateFrame("Frame", nil, parent)
     legend:SetHeight(22)
     legend.items = {}
     for i, pad in ipairs(ROLES) do
-        local fs = legend:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+        local fs = legend:CreateFontString(nil, "OVERLAY", small and "GameFontNormalSmall" or "GameFontNormal")
         fs:SetJustifyH("LEFT"); fs:SetWordWrap(false)
         legend.items[i] = fs
     end
@@ -113,7 +116,7 @@ function UF.CreateLegend(parent)
         -- First the natural width of everything on one row; with a limit it is shrunk to fit, and only wraps when that is not enough.
         local total, n = 0, 0
         for i, pad in ipairs(ROLES) do
-            local t = UF.legendItem(self.texts, pad)
+            local t = UF.legendItem(self.texts, pad, size)
             if t then
                 self.items[i]:SetText(t)
                 total = total + (self.items[i]:GetStringWidth() or 0) + GAP
@@ -127,7 +130,7 @@ function UF.CreateLegend(parent)
         local shown, widths = {}, {}
         for i, pad in ipairs(ROLES) do
             local fs = self.items[i]
-            local t = UF.legendItem(self.texts, pad)
+            local t = UF.legendItem(self.texts, pad, size)
             if t then
                 fs:SetText(t)
                 shown[#shown + 1] = fs

@@ -62,3 +62,10 @@ Its handler is `GameEvent.HandleExperimentalCVarConfirmationNeeded`, which only 
 action of its own (the setting stays on); Disable runs `ResetTestCvars()`. The event goes through the game's own event router, not `UIParent` (UbermocUI unregisters it
 from `UIParent`, which may not reach this router). So 1.3.49 hooks `StaticPopup_Show` and closes that one popup while our settings change and for 3 to 4 seconds after.
 Not yet tested in the game: that the popup no longer shows, and that the camera setting stays on without it.
+
+## What stayed on the screen (1.4.26)
+- `docs/images/cinematic-gossip.jpg` shows it: the player's arrow and an exclamation mark at the minimap's place, with the map itself gone. The marks are drawn by the game's `Minimap` widget and do not follow its opacity, so the widget is hidden (`Minimap:Hide()`, as the game's own `ToggleMinimap` does) and shown again.
+- The quest tracker: a part with its own opacity on the Fading page is set to ignore its parent's (`setIndependent`), and `Fade.lua` sets its opacity again every half second, over the 0 of our sweep. Seen in the user's saved settings (every `tr_` part had its own 40 %).
+- The same picture shows Goodbye without its B: a frame of ours under `UIParent` fades with it. What belongs to the talk window must be its child.
+- Quest window sizes (`Blizzard_UIPanels_Game/Mainline/QuestFrame.xml`): 338 wide; Accept 77, Complete Quest and Continue 120, Decline, Cancel and Goodbye 78, all 22 high, 4 above the bottom and 6 from the side. The page where you choose a reward has no Decline.
+- Rewards to choose: `QuestInfoRewardsFrame.RewardButtons`, `type == "choice"` (`QuestInfo.lua`); price from `C_Item.GetItemInfo` (11th value) times the count of `GetQuestItemInfo`.

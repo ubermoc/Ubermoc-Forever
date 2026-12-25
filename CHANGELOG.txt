@@ -1,3 +1,10 @@
+Ubermoc-Forever 1.4.26
+- Added: when a quest lets you choose a reward, a gold coin marks the one that sells for the most. Switch: Quests page, "Coin on the best seller".
+- Changed: in quest and conversation windows the controller buttons are part of the window. A and B stand on the window's own buttons, the rest on its bottom bar, and nothing hangs below it.
+- Fixed: the quest tracker stayed on the screen while talking to an NPC when its parts had an opacity of their own on the Fading page.
+- Fixed: your arrow and other marks of the minimap stayed on the screen while talking to an NPC.
+- Fixed: the A and B pictures on Accept and Decline could not be seen while the rest of the screen was faded.
+
 Ubermoc-Forever 1.4.25
 - Changed: the button legend under the game's windows has the look of the game's own controller legend: its footer frame, gold labels and larger button pictures, instead of a black box.
 - Changed: two buttons that do one thing stand together, "LB / RB Tab" instead of "Prev tab" and "Next tab", so the legend mostly fits on one row.

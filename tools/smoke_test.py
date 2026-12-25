@@ -1874,6 +1874,95 @@ r = L("""function()
 end""")()
 assert str(r) == "011,1nil", r
 print("Cinematic: nameplates wait for the end of combat: OK")
+# Cinematic: the minimap is hidden for a talk (its marks do not fade), and parts with an opacity of their own go to 0 with the rest
+r = L("""function()
+    local UF, out = UbermocForever, {}
+    local C, F, saved = UF.Cinematic, UF.Fade, Minimap
+    local up = true
+    Minimap = { IsShown = function() return up end, Hide = function() up = false end, Show = function() up = true end }
+    C._mapAway(true); out[#out + 1] = tostring(up)
+    C._mapAway(false); out[#out + 1] = tostring(up)
+    up = false; C._mapAway(true); C._mapAway(false); out[#out + 1] = tostring(up)      -- hidden by the player: stays hidden
+    Minimap = saved
+    local d = UF.DB()
+    local fade, hiding = d.fade, C.hiding
+    d.fade = { tr_quest = { idle = 0.4, combat = 0.4, flight = 0.4 } }
+    C.hiding = function() return false end; out[#out + 1] = tostring(F.target("tr_quest", { idle = true }))
+    C.hiding = function() return true end; out[#out + 1] = tostring(F.target("tr_quest", { idle = true })) .. tostring(F.target("tr_ach", { idle = true }))
+    d.fade, C.hiding = fade, hiding
+    return table.concat(out, ",")
+end""")()
+assert str(r) == "false,true,false,0.4,0nil", r
+print("Cinematic: the minimap and the quest tracker's parts are hidden for a talk: OK")
+# Quest window: the prompts inside it, and the coin on the reward that sells for the most
+r = L("""function()
+    local UF, out = UbermocForever, {}
+    local D, B = UF.DialogButtons, UF.BestReward
+    local function show(t) local k = {}; for p, v in pairs(t) do k[#k + 1] = p .. "=" .. v end; table.sort(k); return table.concat(k, " ") end
+    local t = { PAD1 = "Select", PAD2 = "Decline", PAD3 = "Right-click", PADLTRIGGER = "", PADRTRIGGER = "Scroll", PADDUP = "Move" }
+    out[#out + 1] = show(D.rest(t, { PAD1 = true, PAD2 = true }))
+    local function atMost(n) return function(x) local c = 0; for _ in pairs(x) do c = c + 1 end; return c <= n end end
+    out[#out + 1] = show(D.fitting(D.rest(t, {}), atMost(4))) .. " | " .. show(D.fitting(D.rest(t, {}), atMost(2)))
+    local function best(list) local b = B.best(list); return b and ((b[1] and "1" or "") .. (b[2] and "2" or "") .. (b[3] and "3" or "")) or "none" end
+    out[#out + 1] = best({ { price = 10, count = 1 }, { price = 3, count = 5 }, { price = 12 } })     -- a stack counts whole
+        .. best({ { price = 9 }, { price = 9 } }) .. best({ { price = 9 }, { count = 1 } }) .. best({ { price = 9 } }) .. best({ { price = 9 }, { price = 9 }, { price = 0 } })
+    return table.concat(out, " ; ")
+end""")()
+assert str(r) == ("PADDUP=Move PADLTRIGGER= PADRTRIGGER=Scroll ; PAD1=Select PAD2=Decline PADLTRIGGER= PADRTRIGGER=Scroll | PAD1=Select PAD2=Decline ; "
+                  "2nonenonenone12"), r
+# the whole window, with stand-ins that keep their size: the accept page, a highlighted reward on the choosing page, and cinematic mode off
+r = L("""function()
+    local UF, out = UbermocForever, {}
+    local D, G, make = UF.DialogButtons, UF.GameNav, CreateFrame
+    local function sized(f, w)
+        local sc = 1
+        f.GetWidth = function() return w end; f.SetWidth = function(_, v) w = v end; f.SetSize = function(_, v) w = v end
+        f.GetScale = function() return sc end; f.SetScale = function(_, v) sc = v end
+        return f
+    end
+    CreateFrame = function(...) return sized(make(...), 0) end
+    local names = { "QuestFrame", "QuestFrameAcceptButton", "QuestFrameCompleteQuestButton", "QuestFrameDeclineButton" }
+    local saved, savedDirect, savedCloser, savedFocus = {}, G.direct, G.dialogCloser, G.focusFrame
+    for _, n in ipairs(names) do saved[n] = _G[n] end
+    local function button(name, w)
+        local b = sized(make("Button"), w)
+        b.GetName = function() return name end
+        local fs = { ClearAllPoints = function() end, SetPoint = function() end, GetStringWidth = function() return 50 end }
+        b.GetFontString = function() return fs end
+        return b
+    end
+    QuestFrame = sized(make("Frame"), 338)
+    QuestFrameAcceptButton, QuestFrameDeclineButton = button("QuestFrameAcceptButton", 77), button("QuestFrameDeclineButton", 78)
+    QuestFrameCompleteQuestButton = button("QuestFrameCompleteQuestButton", 120); QuestFrameCompleteQuestButton:Hide()
+    local accept, decline, complete = QuestFrameAcceptButton, QuestFrameDeclineButton, QuestFrameCompleteQuestButton
+    G.direct, G.focusFrame = accept, function() return nil end
+    G.dialogCloser = function() return decline:IsShown() and decline or nil end
+    local function prompts()
+        local lg, k = D._strip(QuestFrame), {}
+        for p, v in pairs(lg.legend.texts) do k[#k + 1] = p .. "=" .. v end
+        table.sort(k)
+        return table.concat(k, " ")
+    end
+    out[#out + 1] = tostring(D.takes(QuestFrame)) .. tostring(D.takes(UIParent)) .. tostring(D.takes(nil))
+    D.hint(QuestFrame, { PAD1 = "Select", PAD2 = "Decline", PADLTRIGGER = "", PADRTRIGGER = "Scroll" })
+    D._update()
+    out[#out + 1] = accept:GetWidth() .. "/" .. decline:GetWidth() .. " " .. prompts()
+    accept:Hide(); decline:Hide(); complete:Show()
+    G.direct, G.focusFrame = nil, function() return UIParent end       -- a reward is highlighted: A picks it, it does not press Complete
+    D.hint(QuestFrame, { PAD1 = "Select", PAD2 = "Close", PADLTRIGGER = "", PADRTRIGGER = "Scroll", PADDUP = "Move" })
+    D._update()
+    out[#out + 1] = accept:GetWidth() .. "/" .. complete:GetWidth() .. " " .. prompts()
+    UF.DB().cinema = false
+    D._update()
+    out[#out + 1] = tostring(D.takes(QuestFrame)) .. decline:GetWidth() .. tostring(D._strip(QuestFrame):IsShown())
+    UF.DB().cinema = nil
+    D.hint(nil)
+    for _, n in ipairs(names) do _G[n] = saved[n] end
+    CreateFrame, G.direct, G.dialogCloser, G.focusFrame = make, savedDirect, savedCloser, savedFocus
+    return table.concat(out, " ; ")
+end""")()
+assert str(r) == ("truefalsefalse ; 94/94 PADLTRIGGER= PADRTRIGGER=Scroll ; 77/120 PAD1=Select PAD2=Close PADDUP=Move PADLTRIGGER= PADRTRIGGER=Scroll ; false78false"), r
+print("Quest window: prompts on its own buttons and bar, a coin on the best seller: OK")
 # Cinematic: frames that ignore the interface fade are hidden for the talk and put back
 r = L("""function()
     local UF = UbermocForever
@@ -1988,7 +2077,7 @@ r = L("""function()
     UbermocForeverDB = saved
     return table.concat(out, ",")
 end""")()
-assert str(r) == "bars15/2,chat14/2,quests19/3,nameplates10/5,comfort17/3,tools11/3", r
+assert str(r) == "bars15/2,chat14/2,quests20/4,nameplates10/5,comfort17/3,tools11/3", r
 print("Pages: every line has a name and a value, switches and steps, and steps back to where it was: OK (%s)" % r)
 # Descriptions (Describe.lua): a title and text per button; the bottom panel follows the controller highlight, with a default
 # when nothing is highlighted or the highlighted button has none; the mouse tooltip uses the same words.

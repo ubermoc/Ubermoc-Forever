@@ -1567,7 +1567,7 @@ local function anchorBar(b)
     end
 end
 
-local lastCalc, lastFocus = 0, nil
+local lastCalc, lastFocus, lastTexts = 0, nil, nil
 local function updateBar()
     local b = getBar()
     local now = GetTime and GetTime() or 0
@@ -1575,6 +1575,7 @@ local function updateBar()
     if focus ~= lastFocus or now - lastCalc > 0.5 or not barSig then
         lastFocus, lastCalc, again = focus, now, true
         local t = legendTexts()
+        lastTexts = t
         local sig = {}
         for k, v in pairs(t) do sig[#sig + 1] = k .. "=" .. v end
         table.sort(sig)
@@ -1586,6 +1587,14 @@ local function updateBar()
     end
     -- as wide as the window it hangs from, or a little more than a narrow one (a bag): past that the items wrap onto more rows
     local w = (not G.placing) and (G.windowOfFocus() or wins[#wins]) or nil
+    -- a talk with an NPC: the prompts stand in the window's own button bar (DialogButtons.lua), nothing hangs below it
+    local D = UF.DialogButtons
+    local talk = not focus and G.direct and not G.placing and not popup and _G.QuestFrame or w
+    if D and D.takes(talk) then
+        D.hint(talk, lastTexts)
+        if b:IsShown() then b:Hide() end
+        return
+    elseif D then D.hint(nil) end
     local maxW = 600
     if w and w.GetWidth and w.GetEffectiveScale and UIParent.GetEffectiveScale then
         local ww = (w:GetWidth() or 0) * ((w:GetEffectiveScale() or 1) / (UIParent:GetEffectiveScale() or 1))
@@ -1610,6 +1619,7 @@ local function release()
     if G.placing then G.endPlace(true) end
     UF.try("GameNav.tooltipHide", tooltipHide)
     if bar then bar:Hide() end
+    if UF.DialogButtons then UF.DialogButtons.hint(nil) end
     barSig, anchoredTo, hung = nil, nil, nil
 end
 

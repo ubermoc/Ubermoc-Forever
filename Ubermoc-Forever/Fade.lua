@@ -540,6 +540,7 @@ function F.target(key, active, isOver)
         goal = F.wanted(key, active, over)
     end
     if goal ~= nil and not F.hidden(key) and revealed(key) then goal = 1 end
+    if goal ~= nil and UF.Cinematic and UF.Cinematic.hiding() then return 0 end      -- a talk with an NPC hides the rest of the screen, whatever is set here
     return goal
 end
 

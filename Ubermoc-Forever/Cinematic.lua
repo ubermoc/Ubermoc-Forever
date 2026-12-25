@@ -193,7 +193,11 @@ local function sweep()
         local frame = f
         f = EnumerateFrames(f)
         pcall(function()
-            if frame == UIParent or frame == WorldFrame or dimmed[frame] ~= nil then return end
+            if frame == UIParent or frame == WorldFrame then return end
+            if dimmed[frame] ~= nil then          -- something set its opacity again during the talk
+                if frame:GetAlpha() > 0 then frame:SetAlpha(0) end
+                return
+            end
             if frame.IsForbidden and frame:IsForbidden() then return end
             if not (frame.IsShown and frame:IsShown()) then return end
             local parent = frame:GetParent()
@@ -214,6 +218,25 @@ local function undim()
     for frame, a in pairs(dimmed) do pcall(frame.SetAlpha, frame, a) end
     wipe(dimmed)
 end
+
+-- The minimap: its marks (your arrow, party members, quest givers, what you track) are drawn by the game itself and stay at full strength on a map
+-- faded to nothing, so the map is hidden for the talk instead, and shown again as the screen comes back.
+local mapHidden
+local function mapAway(on)
+    local m = _G.Minimap
+    if not (m and m.Hide and m.IsShown) then return end
+    if InCombatLockdown() and m.IsProtected and m:IsProtected() then return end      -- put back after the fight
+    if on and not mapHidden and m:IsShown() then
+        if pcall(m.Hide, m) then mapHidden = true end
+    elseif not on and mapHidden then
+        if pcall(m.Show, m) then mapHidden = nil end
+    end
+end
+C._mapAway = mapAway   -- for the offline test
+
+-- Is the rest of the screen hidden for a talk now? Fade.lua asks: parts with an opacity of their own (the quest tracker's) do not follow the
+-- screen's fade, and it kept setting them back.
+function C.hiding() return S.active end
 
 ----------------------------------------------------------------------
 -- Start and stop
@@ -248,6 +271,7 @@ local function stop(snap)
     if snap then
         S.k = 0
         paint(0)
+        mapAway(false)
         UIParent:SetAlpha(1)
         keepVisible(false)
         undim()
@@ -270,6 +294,7 @@ local function tick(self, dt)
     if S.k < goal then S.k = math.min(goal, S.k + dt / FADE_IN)
     elseif S.k > goal then S.k = math.max(goal, S.k - dt / FADE_OUT) end
     paint(S.k)
+    if S.active and S.k > 0.6 then mapAway(true) elseif not S.active and S.k < 0.6 then mapAway(false) end
     if S.active or not (previewing or S.k > 0) then UIParent:SetAlpha(1 - S.k) end   -- a preview shows the bars and edges only
     if not S.active and S.k <= 0 and not previewing then
         UIParent:SetAlpha(1)
@@ -306,7 +331,7 @@ ev:SetScript("OnEvent", function(_, e)
     if e == "PLAYER_REGEN_DISABLED" or e == "PLAYER_LEAVING_WORLD" then
         stop(true)
     elseif e == "PLAYER_REGEN_ENABLED" then
-        if not S.active then C.restoreCVars() end   -- the nameplates, if a fight began in the middle of a talk
+        if not S.active then mapAway(false); C.restoreCVars() end   -- the nameplates, if a fight began in the middle of a talk
     else
         -- the window is shown a moment after the event
         C_Timer.After(0.1, function() if C.talking() then start() end end)
