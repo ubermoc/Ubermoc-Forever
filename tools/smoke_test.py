@@ -1401,8 +1401,8 @@ r = L("""function()
     IsCursorVisible = function() return visible end
     UF.Nav.Count = function() return windows end
     UF.DB().aim, UF.DB().aimBackup = nil, nil
-    local out = { tostring(A.pointerOn()) }
-    A.apply(); out[#out + 1] = cv.enableMouseoverCast
+    local out = { tostring(A.pointerOn()) }       -- on for whoever has never touched it
+    A.togglePointer(); out[#out + 1] = cv.enableMouseoverCast
     A.togglePointer(); out[#out + 1] = A.castName() .. cv.enableMouseoverCast
     units.target = "enemy"; A.applyCast(); out[#out + 1] = "target" .. cv.enableMouseoverCast      -- a target of your own comes first
     A.nextCast(1); out[#out + 1] = A.castName() .. cv.enableMouseoverCast
@@ -1421,7 +1421,7 @@ r = L("""function()
         saved[1], saved[2], saved[3], saved[4], saved[5], saved[6], saved[7], saved[8], saved[9], saved[10], saved[11]
     return table.concat(out, ",")
 end""")()
-assert str(r) == ("false,0,Without a target1,target0,Always1,1,enemy,neutral,friend,dead,soft,none,true,false,false,locked1,10.60,0.500nil"), r
+assert str(r) == ("true,0,Without a target1,target0,Always1,1,enemy,neutral,friend,dead,soft,none,true,false,false,locked1,10.60,0.500nil"), r
 print("Pointer dot: its colour, a target of your own first, the game's setting saved and put back: OK")
 # Chat lines fade by themselves: Ubermoc UI's starting values, the player's own put back when off
 r = L("""function()
@@ -1693,6 +1693,18 @@ r = L("""function()
     -- only the held layer's shown buttons take the mouse, and they sit above the game's main bar frame (level 50)
     out[#out + 1] = tostring(btns[1].mouse) .. tostring(btns[13].mouse) .. tostring(btns[16].mouse) .. "/" .. tostring(btns[13].level > 50) .. tostring(btns[13].level > btns[1].level)
     out[#out + 1] = tostring(btns[1].cooldown.swipe) .. tostring(btns[1].cooldown.edge)     -- no dark swipe, the bright edge on
+    -- bar 2 is off in the game: our own slot with the icon stands in for each filled button, and goes as soon as the game shows the bar
+    local off = { shown = false, GetEffectiveScale = function() return 1 end }
+    function off:IsShown() return self.shown end
+    for n = 13, 24 do btns[n].GetParent = function() return off end end
+    local icons = {}
+    GetActionTexture = function(a) icons[#icons + 1] = a; return "tex" .. a end
+    B.layout()
+    local slots = {}
+    for _, f in pairs(B._layers()[2].standIns) do slots[#slots + 1] = f; f.SetAlpha = function(self, v) self.seen = v end end
+    B.refresh(); out[#out + 1] = #icons .. "/" .. #slots .. "/" .. tostring(slots[1].seen)
+    off.shown = true; B.refresh(); out[#out + 1] = tostring(slots[1].seen)
+    GetActionTexture = nil
     local L, R = MainActionBar.EndCaps.LeftEndCap, MainActionBar.EndCaps.RightEndCap
     out[#out + 1] = #L.calls .. "|" .. #R.calls .. "|" .. tostring(L.ignore) .. L.alpha           -- the end caps are never moved (they are hidden for good while the layout is on)
     UbermocForeverDB.gbar.on = false
@@ -1708,7 +1720,7 @@ r = L("""function()
     UbermocForeverDB.gbar = nil
     return table.concat(out, ",")
 end""")()
-assert str(r) == "1,2,3,4,1,225.0/275.0/325.0,0,225.0,325.0,-5000,0110,true,falsetruefalse/truetrue,falsetrue,0|0|false1,false1,CENTERfalse1,truefalse", r
+assert str(r) == "1,2,3,4,1,225.0/275.0/325.0,0,225.0,325.0,-5000,0110,true,falsetruefalse/truetrue,falsetrue,3/3/1,0,0|0|false1,false1,CENTERfalse1,truefalse", r
 print("Gamepad layout: layers, even centring, empty buttons removed, put back when off: OK  (" + str(r) + ")")
 # Gamepad layout, part two: forced hiding no mouse-over can lift, Edit Mode suspends fading, bound-button lookup, the Bars page
 r = L("""function()
@@ -1976,7 +1988,7 @@ r = L("""function()
     UbermocForeverDB = saved
     return table.concat(out, ",")
 end""")()
-assert str(r) == "bars15/2,chat14/2,quests10/2,nameplates10/5,comfort13/3,tools11/3", r
+assert str(r) == "bars15/2,chat14/2,quests10/2,nameplates10/5,comfort14/3,tools11/3", r
 print("Pages: every line has a name and a value, switches and steps, and steps back to where it was: OK (%s)" % r)
 # Descriptions (Describe.lua): a title and text per button; the bottom panel follows the controller highlight, with a default
 # when nothing is highlighted or the highlighted button has none; the mouse tooltip uses the same words.
@@ -5200,6 +5212,109 @@ r = L("""function()
 end""")()
 assert str(r) == "macro/reload,nil,UbermocForeverReload,nil", r
 print("Options window: Select reloads the UI while it is open, and is given back when it closes: OK")
+
+# Full bags: the cheapest thing in the bags against the best thing left in the loot, and nothing goes without a press on what is shown
+r = L("""function()
+    local UF = UbermocForever
+    local FB = UF.FullBags
+    local G = {}
+    for _, k in ipairs({ "C_Container", "C_Item", "C_Timer", "GetNumLootItems", "GetLootSlotLink", "GetLootSlotInfo", "GetCursorInfo", "CursorHasItem", "ClearCursor", "DeleteCursorItem", "LootSlot", "InCombatLockdown", "ERR_INV_FULL" }) do G[k] = _G[k] end
+    local out, later, said, fight = {}, {}, {}, false
+    local say = UF.say
+    UF.say = function(m) said[#said + 1] = m end
+    ERR_INV_FULL = "Inventory is full."
+    InCombatLockdown = function() return fight end
+    C_Timer = { After = function(_, f) later[#later + 1] = f end }
+    local function run() local l = later; later = {}; for _, f in ipairs(l) do f() end end
+    -- link = price, class
+    local price = { cloth = { 10, 7 }, junk = { 7, 15 }, note = { 1, 12 }, shard = { 0, 15 }, blue = { 2, 4 }, unknown = {}, arrow = { 1, 6 }, sword = { 500, 2 }, ring = { 3, 4 }, rat = { 2, 15 }, tag = { 0, 12 } }
+    C_Item = { GetItemInfo = function(l) local p = price[l]; return l, l, 1, 1, 1, "", "", 1, "", 1, p[1], p[2] end }
+    local function it(id, link, n, q, extra) local i = { itemID = id, hyperlink = link, itemName = link, stackCount = n, quality = q, iconFileID = 1 }; for k, v in pairs(extra or {}) do i[k] = v end; return i end
+    local bags = { [0] = { it(1, "cloth", 5, 1), it(2, "junk", 3, 0), it(3, "note", 1, 1), it(4, "shard", 1, 1, { hasNoValue = true }), it(5, "blue", 1, 3), it(6, "unknown", 1, 0), it(7, "junk", 1, 0, { isLocked = true }) }, [1] = { it(8, "arrow", 1, 1) } }
+    local cursor, deletes, obey = nil, 0, true
+    C_Container = {
+        GetContainerNumSlots = function(b) return bags[b] and #bags[b] or 0 end,
+        GetContainerNumFreeSlots = function(b) return 0, b == 1 and 1 or 0 end,
+        GetContainerItemInfo = function(b, s) return bags[b] and bags[b][s] or nil end,
+        GetContainerItemQuestInfo = function(b, s) return { isQuestItem = false } end,
+        PickupContainerItem = function(b, s) cursor = { b, s } end,
+    }
+    GetCursorInfo = function() if cursor then return "item", bags[cursor[1]][cursor[2]].itemID end end
+    CursorHasItem = function() return cursor ~= nil end
+    ClearCursor = function() cursor = nil end
+    DeleteCursorItem = function() deletes = deletes + 1; if obey then bags[cursor[1]][cursor[2]] = false; cursor = nil end end
+    local corpse, took = { { "rat", 1, 0 }, { "sword", 1, 2 } }, {}
+    GetNumLootItems = function() return #corpse end
+    GetLootSlotLink = function(i) return corpse[i] and corpse[i][1] end
+    GetLootSlotInfo = function(i) local c = corpse[i]; return 1, c[1], c[2], nil, c[3], false, c[4] end
+    LootSlot = function(i) took[#took + 1] = i end
+    local fire = rawget(FB._event, "__scripts").OnEvent
+    rawset(UIParent, "GetWidth", function() return 1000 end); rawset(UIParent, "GetHeight", function() return 600 end)
+    local function full() fire(FB._event, "UI_ERROR_MESSAGE", 1, ERR_INV_FULL); fire(FB._event, "UI_ERROR_MESSAGE", 1, ERR_INV_FULL) end
+    -- only the cloth (50) and the junk (21) may go: not the quest item, the shard, the blue, the unknown, the locked, the quiver
+    local l = {}
+    for _, e in ipairs(FB.cheapest()) do l[#l + 1] = e.link .. e.value end
+    out[#out + 1] = table.concat(l, "/")
+    local stack = #UF.Nav._stack
+    fire(FB._event, "LOOT_OPENED")
+    fire(FB._event, "UI_ERROR_MESSAGE", 1, "Something else"); out[#out + 1] = #later
+    full(); out[#out + 1] = #later; run()
+    local win, items, at, loot = FB._state()
+    out[#out + 1] = tostring(win:IsShown()) .. loot.link .. items[at].link .. (#UF.Nav._stack - stack) .. deletes
+    FB.next(); win, items, at = FB._state(); out[#out + 1] = items[at].link; FB.next()
+    -- A: the junk goes, then the sword is taken
+    FB.destroy(); run()
+    out[#out + 1] = tostring(win:IsShown()) .. deletes .. tostring(bags[0][2]) .. table.concat(took, "/") .. (#UF.Nav._stack - stack)
+    -- the slot holds something else by now: nothing is destroyed
+    full(); run(); bags[0][1] = it(9, "sword", 1, 2); FB.destroy(); run(); out[#out + 1] = deletes .. tostring(cursor)
+    -- the game refuses: the cursor is emptied and nothing is taken
+    bags[0][1] = it(1, "cloth", 5, 1); obey = false; full(); run(); FB.destroy(); run()
+    out[#out + 1] = deletes .. tostring(cursor) .. #took .. tostring(said[#said]:find("did not destroy") ~= nil); obey = true
+    -- B: no second question for this corpse, but for the next one
+    full(); run(); FB.keep(); full(); run(); out[#out + 1] = tostring(win:IsShown())
+    fire(FB._event, "LOOT_OPENED"); full(); run(); out[#out + 1] = tostring(win:IsShown())
+    fire(FB._event, "LOOT_CLOSED"); out[#out + 1] = tostring(win:IsShown())
+    -- loot worth less: nothing; a quest item always; in a fight and switched off: nothing
+    corpse = { { "rat", 1, 0 } }; full(); run(); out[#out + 1] = tostring(win:IsShown())
+    corpse = { { "sword", 1, 2 }, { "tag", 1, 1, true } }; full(); run(); win, items, at, loot = FB._state(); out[#out + 1] = tostring(win:IsShown()) .. loot.link; FB.close()
+    corpse = { { "ring", 1, 2 } }; full(); run(); out[#out + 1] = tostring(win:IsShown()); FB.close()      -- cheaper, but green against white
+    fight = true; full(); run(); out[#out + 1] = tostring(win:IsShown()); fight = false
+    FB.toggle(); full(); out[#out + 1] = #later .. tostring(win:IsShown()); FB.toggle()
+    out[#out + 1] = deletes .. "/" .. (#UF.Nav._stack - stack)
+    for k, v in pairs({ C_Container = 1, C_Item = 1, C_Timer = 1, GetNumLootItems = 1, GetLootSlotLink = 1, GetLootSlotInfo = 1, GetCursorInfo = 1, CursorHasItem = 1, ClearCursor = 1, DeleteCursorItem = 1, LootSlot = 1, InCombatLockdown = 1, ERR_INV_FULL = 1 }) do _G[k] = G[k] end
+    UF.say = say
+    UF.DB().fullBags, UF.DB().fullBagsPlace = nil, nil
+    rawset(UIParent, "GetWidth", nil); rawset(UIParent, "GetHeight", nil)
+    return table.concat(out, ",")
+end""")()
+assert str(r) == "junk21/cloth50,0,1,truesword" + "junk10,cloth,false1false20,1nil,2nil1true,false,true,false,false,truetag,true,false,0false,2/0", r
+print("Full bags: what may go, what is worth it, and nothing without a press on what is shown: OK")
+
+# Gamepad layout: bars that are off in the game are switched on (the others stay as they are), and only those go off again with the layout
+r = L("""function()
+    local UF = UbermocForever
+    local B = UF.GamepadBar
+    local out, sent = {}, 0
+    local bars = { false, true, false, true, false, false, false }
+    local saved = { UbermocForeverDB.gbar, B.hiddenBars, GetActionBarToggles, SetActionBarToggles, UF.guid, InCombatLockdown }
+    UF.guid = function() return "me" end
+    InCombatLockdown = function() return false end
+    GetActionBarToggles = function() return bars[1], bars[2], bars[3], bars[4], bars[5], bars[6], bars[7] end
+    SetActionBarToggles = function(...) sent = sent + 1; bars = { ... } end
+    local function now() local t = {}; for k = 1, 7 do t[k] = bars[k] and 1 or 0 end; return table.concat(t) end
+    B.hiddenBars = function() return { 2, 4 } end
+    UbermocForeverDB.gbar = { on = false }
+    B.barsOn(); out[#out + 1] = now()
+    UbermocForeverDB.gbar.on = true
+    B.barsOn(); out[#out + 1] = now() .. tostring(B.barSetting(2)) .. tostring(B.barSetting(6))
+    B.barsOn(); out[#out + 1] = sent
+    B.barsBack(); out[#out + 1] = now() .. sent
+    B.barsBack(); out[#out + 1] = sent
+    UbermocForeverDB.gbar, B.hiddenBars, GetActionBarToggles, SetActionBarToggles, UF.guid, InCombatLockdown = saved[1], saved[2], saved[3], saved[4], saved[5], saved[6]
+    return table.concat(out, ",")
+end""")()
+assert str(r) == "0101000,1111000truefalse,1,01010002,2", r
+print("Gamepad layout: action bars that are off are switched on and given back: OK")
 
 print("VERSION", L("UbermocForever").getVersion())
 print("ALL TESTS PASSED")

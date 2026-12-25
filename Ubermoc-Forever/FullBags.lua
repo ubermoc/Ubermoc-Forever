@@ -1,0 +1,285 @@
+----------------------------------------------------------------------
+-- Ubermoc Forever: full bags (UF.FullBags), 1.4.11.
+-- When something from a corpse or chest does not fit (UI_ERROR_MESSAGE with the game's ERR_INV_FULL while the loot is open), the best thing left
+-- in the loot is compared with the cheapest stack in the bags. If the loot is worth more, a window shows both, with the game's own tooltips and
+-- what a vendor pays for them. A destroys the bag item and takes the loot, X shows the next cheapest, B keeps everything. The D-pad (or the mouse)
+-- moves the window, and it opens there the next time. Not in combat.
+--   * Never offered: quest items, locked items, items no vendor buys (soul shards, the hearthstone), rare or better ones, items whose price the
+--     game does not know yet, and what is in a bag for one kind of item (a quiver, a soul bag): that room is no use for the loot.
+--   * Destroying is what the game's own question does on Yes (Blizzard_StaticPopup_Game/Mainline/GameDialogDefs.lua, DELETE_ITEM): the item on the
+--     cursor, then DeleteCursorItem. It needs a real press, so it is done straight from the press on A or the button and nowhere else. What is in
+--     the slot is looked at again just before, and on the cursor once more: anything else than what the window shows is put back.
+----------------------------------------------------------------------
+local _, UF = ...
+local FB = {}
+UF.FullBags = FB
+
+local RARE = 3             -- Enum.ItemQuality.Rare: not offered from here on
+local UNCOMMON = 2
+local QUEST_CLASS = 12     -- Enum.ItemClass.Questitem
+local STEP = 40            -- how far one press of the D-pad moves the window
+
+function FB.enabled() return UF.DB().fullBags ~= false end
+function FB.toggle() UF.DB().fullBags = not FB.enabled() end
+
+local function plain(v) return not (issecretvalue and issecretvalue(v)) end
+-- what a vendor pays for one, and the item class; nil while the game does not know the item yet
+local function priceOf(link)
+    if not (link and plain(link) and C_Item and C_Item.GetItemInfo) then return nil end
+    local ok, price, class = pcall(function() local p, c = select(11, C_Item.GetItemInfo(link)); return p, c end)
+    if ok and type(price) == "number" and plain(price) then return price, class end
+    return nil
+end
+
+----------------------------------------------------------------------
+-- What to compare
+----------------------------------------------------------------------
+-- What could go from the bags, cheapest stack first: { bag, slot, link, id, name, icon, count, quality, value }
+function FB.cheapest()
+    local C, out = C_Container, {}
+    for bag = 0, (NUM_BAG_SLOTS or 4) do
+        local _, family = C.GetContainerNumFreeSlots(bag)
+        if not family or family == 0 then
+            for slot = 1, (C.GetContainerNumSlots(bag) or 0) do
+                local i = C.GetContainerItemInfo(bag, slot)
+                if i and i.hyperlink and not i.isLocked and not i.hasNoValue and (i.quality or 0) < RARE then
+                    local price, class = priceOf(i.hyperlink)
+                    local q = C.GetContainerItemQuestInfo and C.GetContainerItemQuestInfo(bag, slot)
+                    if price and price > 0 and class ~= QUEST_CLASS and not (q and (q.isQuestItem or q.questID)) then
+                        local n = i.stackCount or 1
+                        out[#out + 1] = { bag = bag, slot = slot, link = i.hyperlink, id = i.itemID, name = i.itemName, icon = i.iconFileID,
+                                          count = n, quality = i.quality or 0, value = price * n }
+                    end
+                end
+            end
+        end
+    end
+    table.sort(out, function(a, b)
+        if a.value ~= b.value then return a.value < b.value end
+        if a.quality ~= b.quality then return a.quality < b.quality end
+        return a.bag * 100 + a.slot < b.bag * 100 + b.slot
+    end)
+    return out
+end
+
+-- The best thing left in the loot: a quest item first, then by value.
+function FB.bestLoot()
+    local best
+    for i = 1, (GetNumLootItems and GetNumLootItems() or 0) do
+        local link = GetLootSlotLink(i)
+        local icon, name, count, _, quality, locked, quest = GetLootSlotInfo(i)
+        if link and name and not locked and plain(name) then
+            local price = priceOf(link)
+            local e = { index = i, link = link, name = name, icon = icon, count = count or 1, quality = quality or 0, quest = quest and true or false,
+                        value = price and price * (count or 1) or 0 }
+            if not best or (e.quest and not best.quest) or (e.quest == best.quest and (e.value > best.value or (e.value == best.value and e.quality > best.quality))) then best = e end
+        end
+    end
+    return best
+end
+
+-- Is the loot worth a bag item? A quest item always; else a higher price, or green and better while the bag item is grey or white.
+function FB.better(loot, item)
+    return loot.quest or loot.value > item.value or (loot.quality >= UNCOMMON and loot.quality > item.quality)
+end
+
+----------------------------------------------------------------------
+-- The window
+----------------------------------------------------------------------
+local win, entry, items, at, loot
+local declined = false     -- B was pressed for this corpse: no second question for it
+
+local function close()
+    if entry then UF.Nav.Pop(entry); entry = nil end
+    if win and win:IsShown() then win:Hide() end
+end
+FB.close = close
+
+local function place(fx, fy)
+    local d = UF.DB()
+    local p = d.fullBagsPlace or { fx = 0.72, fy = 0.36 }     -- on the right, beside where the bags open
+    if fx then
+        p = { fx = math.max(0.12, math.min(0.88, fx)), fy = math.max(0.1, math.min(0.8, fy)) }
+        d.fullBagsPlace = p
+    end
+    win:ClearAllPoints()
+    win:SetPoint("CENTER", UIParent, "BOTTOMLEFT", p.fx * UIParent:GetWidth(), p.fy * UIParent:GetHeight())
+    return p
+end
+function FB.move(dx, dy)
+    local p = place()
+    place(p.fx + dx / UIParent:GetWidth(), p.fy + dy / UIParent:GetHeight())
+end
+
+local function row(y, head)
+    local r = {}
+    r.head = win:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    r.head:SetPoint("TOPLEFT", win, "TOPLEFT", 24, y)
+    r.head:SetText(head)
+    r.icon = win:CreateTexture(nil, "ARTWORK")
+    r.icon:SetSize(36, 36)
+    r.icon:SetPoint("TOPLEFT", win, "TOPLEFT", 24, y - 16)
+    r.name = win:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    r.name:SetPoint("TOPLEFT", r.icon, "TOPRIGHT", 8, -2)
+    r.name:SetWidth(330)
+    r.name:SetJustifyH("LEFT")
+    r.name:SetWordWrap(false)
+    r.value = win:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    r.value:SetPoint("TOPLEFT", r.name, "BOTTOMLEFT", 0, -4)
+    return r
+end
+
+local function button(point, x, run)
+    local b = CreateFrame("Button", nil, win, "UIPanelButtonTemplate")
+    b:SetSize(126, 28)
+    b:SetPoint(point, win, point, x, 20)
+    b:SetScript("OnClick", run)
+    return b
+end
+
+local function build()
+    if win then return end
+    win = CreateFrame("Frame", "UbermocForeverFullBags", UIParent, "BackdropTemplate")
+    win:SetFrameStrata("FULLSCREEN_DIALOG")
+    win:SetSize(430, 208)
+    win:SetBackdrop({ bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background", edgeFile = "Interface\\DialogFrame\\UI-DialogBox-Border",
+                      tile = true, tileSize = 32, edgeSize = 32, insets = { left = 11, right = 12, top = 12, bottom = 11 } })
+    win:EnableMouse(true)
+    win:SetMovable(true)
+    win:RegisterForDrag("LeftButton")
+    win:SetScript("OnDragStart", win.StartMoving)
+    win:SetScript("OnDragStop", function()
+        win:StopMovingOrSizing()
+        local x, y = win:GetCenter()
+        if x then place(x / UIParent:GetWidth(), y / UIParent:GetHeight()) end
+    end)
+    win.title = win:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    win.title:SetPoint("TOP", win, "TOP", 0, -18)
+    win.title:SetText("Your bags are full")
+    win.mine = row(-42, "Destroy this from your bags")
+    win.theirs = row(-100, "to take this")
+    win.yes = button("BOTTOMLEFT", 20, function() FB.destroy() end)
+    win.next = button("BOTTOM", 0, function() FB.next() end)
+    win.no = button("BOTTOMRIGHT", -20, function() FB.keep() end)
+    -- the game's tooltips side by side on top of the window, the bag item left and the loot right
+    win.tipMine = CreateFrame("GameTooltip", "UbermocForeverFullBagsMine", win, "GameTooltipTemplate")
+    win.tipTheirs = CreateFrame("GameTooltip", "UbermocForeverFullBagsLoot", win, "GameTooltipTemplate")
+    win:SetScript("OnHide", function() if entry then UF.Nav.Pop(entry); entry = nil end end)
+    if UISpecialFrames then table.insert(UISpecialFrames, "UbermocForeverFullBags") end     -- Escape keeps everything
+    win:Hide()
+end
+
+local function paint(r, e)
+    r.icon:SetTexture(e.icon)
+    r.name:SetText(e.link .. (e.count > 1 and (" x" .. e.count) or ""))
+    r.value:SetText(e.value > 0 and ("Worth " .. UF.Vendor.coinText(e.value)) or (e.quest and "Quest item" or "No vendor price"))
+end
+
+local function tip(t, point, x, how, ...)
+    t:SetOwner(win, "ANCHOR_NONE")
+    t:ClearAllPoints()
+    t:SetPoint(point, win, "TOP", x, 2)
+    UF.try("Full bags tooltip", t[how], t, ...)
+    t:Show()
+end
+
+local function show()
+    local e = items[at]
+    paint(win.mine, e)
+    paint(win.theirs, loot)
+    win.yes:SetText(UF.glyph("PAD1") .. " Destroy")
+    win.next:SetText(UF.glyph("PAD3") .. " Another")
+    win.no:SetText(UF.glyph("PAD2") .. " Keep")
+    win.next:SetEnabled(#items > 1)
+    tip(win.tipMine, "BOTTOMRIGHT", -2, "SetBagItem", e.bag, e.slot)
+    tip(win.tipTheirs, "BOTTOMLEFT", 2, "SetLootItem", loot.index)
+end
+
+function FB.next()
+    at = UF.stepIndex(at, #items, 1)
+    show()
+end
+function FB.keep()
+    declined = true
+    close()
+end
+
+-- Is it still what the window shows?
+local function same(e)
+    local i = C_Container.GetContainerItemInfo(e.bag, e.slot)
+    return i ~= nil and i.itemID == e.id and i.hyperlink == e.link and (i.stackCount or 1) == e.count and not i.isLocked
+end
+local function sameLoot(l) return GetLootSlotLink(l.index) == l.link end
+
+-- Only ever from a press on A or on the button.
+function FB.destroy()
+    local e, l = items[at], loot
+    close()
+    if InCombatLockdown() then UF.say("Not in combat: nothing was destroyed."); return false end
+    if not same(e) or not sameLoot(l) then UF.say("Your bags or the loot changed: nothing was destroyed."); return false end
+    ClearCursor()
+    C_Container.PickupContainerItem(e.bag, e.slot)
+    local kind, id = GetCursorInfo()
+    if kind ~= "item" or id ~= e.id then
+        ClearCursor()
+        UF.say("The item could not be picked up: nothing was destroyed.")
+        return false
+    end
+    UF.try("Full bags destroy", DeleteCursorItem)
+    C_Timer.After(0.4, function()
+        if C_Container.GetContainerItemInfo(e.bag, e.slot) then
+            if CursorHasItem() then ClearCursor() end
+            UF.say("The game did not destroy " .. e.link .. ". You can do it by hand from your bags.")
+            return
+        end
+        UF.say("Destroyed " .. e.link .. (e.count > 1 and (" x" .. e.count) or "") .. ".")
+        if sameLoot(l) then UF.try("Full bags loot", LootSlot, l.index) end
+    end)
+    return true
+end
+
+function FB.ask()
+    if not FB.enabled() or declined or InCombatLockdown() or (win and win:IsShown()) then return false end
+    if CursorHasItem and CursorHasItem() then return false end
+    loot = FB.bestLoot()
+    if not loot then return false end
+    local list = FB.cheapest()
+    items = {}
+    for _, e in ipairs(list) do if FB.better(loot, e) then items[#items + 1] = e end end
+    if #items == 0 then return false end
+    at = 1
+    build()
+    place()
+    win:Show()
+    show()
+    local map = { PAD1 = FB.destroy, PAD2 = FB.keep, PAD3 = function() if #items > 1 then FB.next() end end,
+                  PADDUP = function() FB.move(0, STEP) end, PADDDOWN = function() FB.move(0, -STEP) end,
+                  PADDLEFT = function() FB.move(-STEP, 0) end, PADDRIGHT = function() FB.move(STEP, 0) end }
+    for _, k in ipairs({ "PAD4", "PADLSHOULDER", "PADRSHOULDER", "PADLTRIGGER", "PADRTRIGGER" }) do map[k] = function() end end
+    entry = UF.Nav.Push(map)
+    return true
+end
+function FB._state() return win, items, at, loot end     -- for the offline test
+
+----------------------------------------------------------------------
+-- When
+----------------------------------------------------------------------
+local waiting = false
+local ev = CreateFrame("Frame")
+ev:RegisterEvent("UI_ERROR_MESSAGE")
+ev:RegisterEvent("LOOT_OPENED")
+ev:RegisterEvent("LOOT_CLOSED")
+ev:RegisterEvent("PLAYER_REGEN_DISABLED")
+ev:SetScript("OnEvent", function(_, event, _, message)
+    if event == "UI_ERROR_MESSAGE" then
+        -- once for a whole corpse: every slot that does not fit says it, and what does fit is taken meanwhile
+        if waiting or message == nil or not plain(message) or message ~= _G.ERR_INV_FULL or not FB.enabled() then return end
+        waiting = true
+        C_Timer.After(0.4, function() waiting = false; UF.try("Full bags", FB.ask) end)
+    elseif event == "LOOT_OPENED" then
+        declined = false
+    else      -- the loot is gone, or a fight starts: nothing to decide any more
+        close()
+    end
+end)
+FB._event = ev

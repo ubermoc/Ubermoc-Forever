@@ -4,7 +4,7 @@
 -- pressed) a white dot shows where the spell will land. It is only there while that is happening. "Aim distance" moves
 -- where the game's centred pointer rests (higher on the screen = further from the character); an addon cannot set an
 -- exact number of yards. The game settings changed are saved first and put back. Notes: docs/RESEARCH-GROUND-SPELLS.md.
--- The pointer dot (1.4.10, off by default) is the same dot, there all the time while you play with the controller. The game's hidden pointer
+-- The pointer dot (1.4.10, on by default since 1.4.11) is the same dot, there all the time while you play with the controller. The game's hidden pointer
 -- rests at that spot, so what lies under the dot is the game's own "mouseover": the dot takes its colour, macros with [@mouseover] reach it,
 -- and with the game's own mouseover casting (enableMouseoverCast) so do the spells on the bars. Notes: docs/RESEARCH-POINTER-DOT.md.
 ----------------------------------------------------------------------
@@ -24,6 +24,7 @@ local function cfg()
     d.aim = d.aim or {}
     local a = d.aim
     if a.on == nil then a.on = true end
+    if a.pointer == nil then a.pointer = true end
     if not a.v2 then   -- 1.3.26: new starting values, Middle distance and a Small dot
         a.v2 = true
         a.dist, a.size = 3, 1

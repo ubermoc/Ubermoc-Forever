@@ -1,3 +1,9 @@
+Ubermoc-Forever 1.4.11
+- New: Full bags, on the Comfort page ("Full bags: make room", on by default). When loot does not fit and is worth more than something in your bags, a window shows both items with their tooltips and what a vendor pays for them, and offers to destroy the cheapest and take the loot. A destroys, X shows the next cheapest, B keeps everything. The D-pad or the mouse moves the window. Quest items, rare items and things without a vendor price are never offered.
+- Fixed: gamepad layout, the buttons you hold Shift or Ctrl for showed no icon when their action bar was switched off in the game's settings. The layout switches those bars on (and off again when you switch the layout off), and shows the icons itself until the game shows the bars.
+- Changed: Pointer dot is on by default.
+- Tests: cases for the full bags window, the missing icons and the switched-off bars.
+
 Ubermoc-Forever 1.4.10
 - New: Pointer dot, on the Comfort page (off by default). The aim dot stays in the middle while you play with the controller and takes the color of what is under it: red an enemy, yellow a neutral one, green a friend, grey a dead one, orange the enemy the game picks when nothing is under the dot. Macros with @mouseover reach what is under it.
 - New: "Spells go to the dot": Without a target (a target of your own comes first), Always or Off. It uses the game's own mouseover casting, and the game's setting is put back when you switch the dot off.

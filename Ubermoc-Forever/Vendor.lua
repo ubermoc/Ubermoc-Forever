@@ -39,6 +39,7 @@ local function coinText(copper)
     local g, sv, c = math.floor(copper / 10000), math.floor(copper / 100) % 100, copper % 100
     return g .. "g " .. sv .. "s " .. c .. "c"
 end
+V.coinText = coinText
 
 -- Who pays for a repair of this cost: "guild", "self" or nil (not enough money). Pure, for the test.
 function V.payer(cost, useGuild, inGuild, canGuild, allowance, bank, money)

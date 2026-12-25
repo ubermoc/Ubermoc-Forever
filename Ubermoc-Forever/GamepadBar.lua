@@ -137,7 +137,7 @@ end
 function B.nextSize(dir) local c = cfg(); c.size = UF.stepRange(c.size, B.SIZE_RANGE[1], B.SIZE_RANGE[2], dir); B.layoutSoon() end
 function B.nextGap(dir) local c = cfg(); c.gap = UF.stepRange(c.gap, B.GAP_RANGE[1], B.GAP_RANGE[2], dir); B.layoutSoon() end
 function B.nextRaise(dir) local c = cfg(); c.raise = UF.stepRange(c.raise, B.RAISE_RANGE[1], B.RAISE_RANGE[2], dir); B.layoutSoon() end
-function B.toggle() local c = cfg(); c.on = not c.on; B.layoutSoon(); if c.on and C_Timer then C_Timer.After(2, function() B.layoutSoon(); if UF.Fade then UF.Fade.evaluate() end end) end; if UF.Fade then UF.Fade.evaluate() end; if c.on and UF.tryPartsPrompt then C_Timer.After(0.5, UF.tryPartsPrompt) end; if c.on and UF.tryBarsPrompt then C_Timer.After(1.5, UF.tryBarsPrompt) end end
+function B.toggle() local c = cfg(); c.on = not c.on; B.layoutSoon(); if c.on then B.barsOn() end; if c.on and C_Timer then C_Timer.After(2, function() B.layoutSoon(); if UF.Fade then UF.Fade.evaluate() end end) end; if UF.Fade then UF.Fade.evaluate() end; if c.on and UF.tryPartsPrompt then C_Timer.After(0.5, UF.tryPartsPrompt) end; if c.on and UF.tryBarsPrompt then C_Timer.After(1.5, UF.tryBarsPrompt) end end
 function B.toggleExtras() local c = cfg(); c.extras = not c.extras; B.layoutSoon() end
 function B.toggleColor() local c = cfg(); c.faceColor = not c.faceColor; B.layoutSoon() end
 function B.toggleEmpty() local c = cfg(); c.hideEmpty = not c.hideEmpty; B.layoutSoon() end
@@ -157,6 +157,8 @@ local layerOf = setmetatable({}, { __mode = "k" })
 local root, top
 local pending = false
 local layers = {}   -- [i] = { buttons = { btn... }, shown = { btn... } }
+
+function B._layers() return layers end      -- for the offline test
 
 local function layerButtons(i)
     local out = {}
@@ -211,18 +213,75 @@ end
 -- The game's button of an action button command (ACTIONBUTTON3, MULTIACTIONBAR2BUTTON9...).
 local ALL_BARS = { [0] = "ActionButton", [1] = "MultiBarBottomLeftButton", [2] = "MultiBarBottomRightButton", [3] = "MultiBarRightButton",
                    [4] = "MultiBarLeftButton", [5] = "MultiBar5Button", [6] = "MultiBar6Button", [7] = "MultiBar7Button" }
+local function textureOf(btn)
+    local act = actionOf(btn)
+    if not act or not GetActionTexture then return nil end
+    local ok, tex = pcall(GetActionTexture, act)
+    if ok and tex and not (issecretvalue and issecretvalue(tex)) then return tex end
+    return nil
+end
 local function iconOf(cmd)
     local n = cmd:match("^ACTIONBUTTON(%d+)$")
     local bar = 0
     if not n then bar, n = cmd:match("^MULTIACTIONBAR(%d+)BUTTON(%d+)$"); bar = bar and tonumber(bar) end
     local frame = n and ALL_BARS[bar]
     local btn = frame and _G[frame .. n]
-    if not btn then return nil end
-    local act = actionOf and actionOf(btn)
-    if type(act) ~= "number" or not GetActionTexture then return nil end
-    local ok, tex = pcall(GetActionTexture, act)
-    if ok and tex and not (issecretvalue and issecretvalue(tex)) then return tex end
-    return nil
+    return btn and textureOf(btn) or nil
+end
+
+-- Is the game's button really there? Not when its action bar is switched off in Gameplay > Action Bars: the bar frame is hidden, and its
+-- buttons with it, although their binds still work.
+local function gameShows(btn)
+    local function shown(f)
+        if not (f and f.IsShown) then return true end
+        local ok, v = pcall(f.IsShown, f)
+        if not ok or (issecretvalue and issecretvalue(v)) then return true end
+        return v and true or false
+    end
+    return shown(btn) and shown(btn.GetParent and btn:GetParent())
+end
+
+-- The bars of the layers are switched on in the game's settings while the layout is on, and the ones we switched on go off again with the
+-- layout. SetActionBarToggles is the game function behind those checkboxes. It is called directly and not through Settings.SetValue, which would run
+-- the game's bar code from ours and taint its bars. The game shows the bars at its next own update (a loading screen or a reload at the latest);
+-- until then the layout draws the icons itself (standIn).
+B.TOGGLES = 7      -- action bars 2 to 8
+function B.setBars(bars, on)
+    if #bars == 0 or InCombatLockdown() or not (GetActionBarToggles and SetActionBarToggles) then return false end
+    local now = { GetActionBarToggles() }
+    local changed = {}
+    for k = 1, B.TOGGLES do now[k] = now[k] and true or false end
+    for _, bar in ipairs(bars) do
+        if now[bar - 1] ~= on then now[bar - 1] = on; changed[#changed + 1] = bar end
+    end
+    if #changed == 0 then return false end
+    return UF.try("Action bars", SetActionBarToggles, now[1], now[2], now[3], now[4], now[5], now[6], now[7]) and changed or false
+end
+-- Asked for once after a login (not at once: the game has the settings from the server only a little later, and asking before that would switch
+-- the other bars off) and when the layout is switched on. A bar switched off by hand after that stays off until the next login.
+function B.barsOn()
+    if not cfg().on then return end
+    if InCombatLockdown() then C_Timer.After(10, B.barsOn); return end
+    local g = UF.guid()
+    local changed = g and B.setBars(B.hiddenBars(), true)
+    if not changed then return end
+    local c = cfg()
+    c.barsOn = c.barsOn or {}
+    local mine = c.barsOn[g] or {}
+    for _, bar in ipairs(changed) do mine[#mine + 1] = bar end
+    c.barsOn[g] = mine
+end
+-- is this action bar on in the game's settings, whether the game shows it yet or not?
+function B.barSetting(bar)
+    return GetActionBarToggles ~= nil and (select(bar - 1, GetActionBarToggles())) and true or false
+end
+function B.barsBack()
+    local g = UF.guid()
+    local c = cfg()
+    local mine = g and c.barsOn and c.barsOn[g]
+    if not mine or InCombatLockdown() then return end
+    B.setBars(mine, false)
+    c.barsOn[g] = nil
 end
 local function realExtras(i)
     if not GetBindingAction then return {} end
@@ -362,6 +421,7 @@ function B.refresh()
             e.frame:SetAlpha(active and 1 or 0)
             e.label:SetAlpha(active and 1 or 0)
         end
+        for btn, f in pairs(L.standIns or NOTHING) do f:SetAlpha((active and not gameShows(btn)) and 1 or 0) end
         for _, btn in ipairs(L.buttons) do
             local shown = (active and L.shown[btn]) and 1 or 0
             local a = shown * fade
@@ -472,6 +532,17 @@ local function extraFor(k)
     return f
 end
 
+-- one slot of ours in the row: the icon, or the name when there is none
+local function iconSlot(k, x, s, icon, name)
+    local f = extraFor(k)
+    f:ClearAllPoints(); f:SetPoint("BOTTOMLEFT", root, "BOTTOMLEFT", x, 0); f:SetSize(s, s)
+    f.bg:SetAtlas(SLOT_ART)
+    f.fs:SetWidth(s - 4); f.fs:SetText(name)
+    if icon then f.icon:SetTexture(icon); f.icon:Show(); f.fs:Hide() else f.icon:Hide(); f.fs:Show() end
+    f:Show()
+    return f
+end
+
 local function paintLabel(l, pad, x, s, colored)
     local markup = UF.glyph(pad)
     local atlas = B.glyphAtlas(markup)
@@ -493,6 +564,7 @@ function B.layout()
     if InCombatLockdown() then pending = true; return end
     pending = false
     local c = cfg()
+    if not c.on then B.barsBack() end
     if not c.on or (UF.Fade and UF.Fade.editing and UF.Fade.editing()) then
         -- off, or the game's Edit Mode is open (it moves the game's own bars and parts: they must be where the game keeps them)
         for b in pairs(taken) do release(b) end
@@ -527,7 +599,7 @@ function B.layout()
                 if mb then all[#all + 1] = mb; padOver[mb] = m.pad end
             end
         end
-        local L = { buttons = all, shown = {}, labels = {}, extras = {}, slotbg = {}, pos = {} }
+        local L = { buttons = all, shown = {}, labels = {}, extras = {}, slotbg = {}, pos = {}, standIns = {} }
         local shownList, hiddenList = {}, {}
         local slotOf = {}
         for n = 1, PER_BAR do
@@ -548,6 +620,9 @@ function B.layout()
                 t.back:ClearAllPoints(); t.back:SetPoint("BOTTOMLEFT", root, "BOTTOMLEFT", xs[k], 0); t.back:SetSize(s, s)
                 t:Show()
                 L.slotbg[#L.slotbg + 1] = t
+            elseif not gameShows(btn) then     -- its action bar is off: our own slot with the ability's icon stands in for it
+                extraN = extraN + 1
+                L.standIns[btn] = iconSlot(extraN, xs[k], s, textureOf(btn), "")
             end
             btnPos[btn] = { x = xs[k], s = s }
             L.pos[btn] = btnPos[btn]
@@ -563,12 +638,7 @@ function B.layout()
         for k, e in ipairs(ex) do
             local x = xs[#shownList + k]
             extraN = extraN + 1
-            local f = extraFor(extraN)
-            f:ClearAllPoints(); f:SetPoint("BOTTOMLEFT", root, "BOTTOMLEFT", x, 0); f:SetSize(s, s)
-            f.bg:SetAtlas("ui-hud-actionbar-iconframe-slot")
-            f.fs:SetWidth(s - 4); f.fs:SetText(e.name)
-            if e.icon then f.icon:SetTexture(e.icon); f.icon:Show(); f.fs:Hide() else f.icon:Hide(); f.fs:Show() end
-            f:Show()
+            local f = iconSlot(extraN, x, s, e.icon, e.name)
             labelN = labelN + 1
             local l = labelFor(labelN)
             paintLabel(l, e.pad, x, s, c.faceColor)
@@ -783,4 +853,5 @@ UF.OnLogin(function()
         if cfg().on and not editing then B.refreshChanged() end
     end)
     B.layoutSoon()
+    C_Timer.After(12, B.barsOn)
 end)
