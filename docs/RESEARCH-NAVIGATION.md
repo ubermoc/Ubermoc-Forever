@@ -564,3 +564,9 @@ Sourced this session (claims C1-C4 in the harness):
   (https://warcraft.wiki.gg/wiki/API:UseContainerItem), and `/use <bag> <slot>` ends there. `/use item:<id>` has no slot, so `SecureCmdUseItem`
   calls `C_Item.UseItemByName` instead (`ChatFrameUtil.lua`:1212-1236, `SlashCommands.lua`:378-388). The wiki page of that call says only that
   it uses the item, nothing about vendors: to be confirmed in the game.
+
+## The game's own legend for controllers (2026-12-24, branch `forever` of the UI source)
+- `Blizzard_GamepadSharedUtility/PromptedBindings/PromptedBindingFooter.lua`: the footer hangs from its window, `TOPLEFT` to `BOTTOMLEFT` without a gap; it grows past the window unless told to wrap.
+- `InputPrompts/InputLegendPromptGroup.lua`: atlases `gamepad-footer-slot-bg` (back) and `gamepad-footer-slot-frameneutral` (edge), both `SetAllPoints`; padding 10, pictures 24, 15 between prompts, 11 between rows.
+- `InputPrompts/InputPrompts.xml`: labels in `GameFontNormal`, 4 right of the picture; pairs are joined by a slash. The screen legend (`Blizzard_Gamepad/UI/PersistentInputLegend`) uses `DialogBorderTemplate` and pictures of 18.
+- Ours: the same art, font, padding and gap, pictures of 20 because our legends hold up to nine prompts. We draw it ourselves: the game's footer brings its own bindings with it.

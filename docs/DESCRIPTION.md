@@ -1,6 +1,6 @@
 # Ubermoc Forever
 
-Current version: 1.4.24. Made for World of Warcraft: Forever only.
+Current version: 1.4.25. Made for World of Warcraft: Forever only.
 
 A default look for World of Warcraft: Forever that works 100% with a controller. It is designed for the Steam Deck and the Steam Controller and also works with PlayStation 5, Xbox and Nintendo Switch controllers.
 
@@ -49,7 +49,7 @@ It uses only Blizzard's own art, frames and button pictures, so it looks like it
   - D-pad moves a glowing highlight, A clicks, X right-clicks, and B closes the window you are in, then jumps to the next open one. On a bag item X does the item's own right click, which uses it: a recipe is learned, a hearthstone, a poison, an armor kit, an oil or a stone is used, a bag is equipped, and at a vendor the item is sold. On a piece you wear, X uses it (a trinket). The legend shows X ("Use" over an item, "Right-click" at a vendor) whenever X has something to do. The Y menu keeps its own entries for poisons, oils, sharpening stones, armor kits and enchants, and lists the pieces you wear that they fit. If something does nothing, Errors on the Tools page lists any error the addon caught.
   - The bumpers change tabs and pages, and the triggers step the side tabs down the right of a window (or scroll a list) — but only when the window has a stack of side tabs or a list under the highlight. With nothing to page or scroll the triggers stay your own bind, so a spell put on the right trigger still fires. Lists scroll by themselves to follow the highlight, and the right stick scrolls a quest's text or a long list.
   - Drop-down menus open and the highlight jumps into them; new windows, like an opened letter in the mail, take the highlight.
-  - A legend under each window lists what every button does there, and the item's tooltip shows beside the highlight on whichever side has room.
+  - A legend under each window lists what every button does there, in the frame the game itself hangs under its windows for a controller, and the item's tooltip shows beside the highlight on whichever side has room.
   - Quest and gossip windows start on their first option (or the Accept, Continue or Complete button). A accepts, B declines.
   - Trainers: A selects a skill, X trains it.
   - Mailbox: X on a mail with an item or money takes everything in it.

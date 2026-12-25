@@ -1483,7 +1483,7 @@ local function move(dir)
 end
 
 ----------------------------------------------------------------------
--- The legend bar: what each button does right now, shown at the bottom of the screen while this is active. A button is
+-- The legend bar: what each button does right now, in the footer the game hangs under its own windows for a controller. A button is
 -- listed only when it is bound to something where the highlight is (Y only on a bag item, tabs only on a window with tabs).
 ----------------------------------------------------------------------
 local bar, barLegend, barSig
@@ -1493,19 +1493,11 @@ local function getBar()
     bar:SetFrameStrata("TOOLTIP")
     bar:SetSize(10, 30)
     bar:SetPoint("BOTTOM", UIParent, "BOTTOM", 0, 28)
-    local bg = bar:CreateTexture(nil, "BACKGROUND")
-    bg:SetColorTexture(0, 0, 0, 0.7)
-    bg:SetPoint("TOPLEFT", bar, "TOPLEFT", -14, 6)
-    bg:SetPoint("BOTTOMRIGHT", bar, "BOTTOMRIGHT", 14, -6)
-    -- a thin gold line along the top edge, like the game's own window trim
-    local edge = bar:CreateTexture(nil, "BORDER")
-    edge:SetColorTexture(0.85, 0.7, 0.3, 0.55)
-    edge:SetHeight(1)
-    edge:SetPoint("TOPLEFT", bg, "TOPLEFT", 0, 0)
-    edge:SetPoint("TOPRIGHT", bg, "TOPRIGHT", 0, 0)
+    if bar.SetClampedToScreen then bar:SetClampedToScreen(true) end      -- it may be wider than a narrow window at the edge of the screen
+    UF.footerArt(bar)
     barLegend = UF.CreateLegend(bar)
     G.barLegend = barLegend   -- for the offline test
-    barLegend:SetPoint("TOPLEFT", bar, "TOPLEFT", 0, 0)
+    barLegend:SetPoint("CENTER", bar, "CENTER", 0, 0)
     bar:Hide()
     return bar
 end
@@ -1533,26 +1525,41 @@ local function legendTexts()
         if dc then t.PAD2 = "Decline" end
         local kind = UF.ItemMenu and UF.ItemMenu.kind(focus)
         if kind then t.PAD4 = (kind == "spell") and "Bind" or "Options" end
-        if scrollerOf(focus) then t.PADLTRIGGER, t.PADRTRIGGER = "Scroll up", "Scroll down" end
+        if scrollerOf(focus) then t.PADLTRIGGER, t.PADRTRIGGER = "", "Scroll" end
     end
-    if pickGroup(true) then t.PADLTRIGGER, t.PADRTRIGGER = "Prev page", "Next page" end
-    if pickGroup() then t.PADLSHOULDER, t.PADRSHOULDER = "Prev tab", "Next tab" end
+    if pickGroup(true) then t.PADLTRIGGER, t.PADRTRIGGER = "", "Page" end
+    if pickGroup() then t.PADLSHOULDER, t.PADRSHOULDER = "", "Tab" end
     return t
 end
 G.legendTexts = legendTexts   -- for the offline test
 
--- The legend sits just under the window the highlight is in (inside its bottom edge when the window reaches the bottom of
+-- How far the tabs of a window hang below its bottom edge, in UIParent's units, so the legend goes under them and not over them.
+function G.tabsBelow(w, groups)
+    local wr = w and rectOf(w)
+    if not wr then return 0 end
+    local low
+    for _, g in ipairs(groups or allTabs()) do
+        for _, b in ipairs(g.buttons) do
+            local r = rectOf(b)
+            if r and r.cx > wr.l and r.cx < wr.r and r.b < wr.b and r.b > wr.b - 80 and r.t > wr.b - 20 then low = math.min(low or r.b, r.b) end
+        end
+    end
+    return low and (wr.b - low) / (UIParent:GetEffectiveScale() or 1) or 0
+end
+
+-- The legend hangs from the window the highlight is in, under its tabs (inside its bottom edge when there is no room left on
 -- the screen, and above the action bars while a spell is being placed).
-local anchoredTo
+local anchoredTo, hung, hangs
 local function anchorBar(b)
     local w = (not G.placing) and (G.windowOfFocus() or wins[#wins]) or nil
-    local key = w or "screen"
-    if key == anchoredTo then return end
-    anchoredTo = key
+    local wr = w and rectOf(w)
+    local drop = w and math.floor(G.tabsBelow(w) + 0.5) or 0
+    local room = wr and wr.b / (UIParent:GetEffectiveScale() or 1) - drop >= (b:GetHeight() or 46)
+    if w == anchoredTo and drop == hung and room == hangs then return end
+    anchoredTo, hung, hangs = w, drop, room
     b:ClearAllPoints()
-    local bottom = w and w.GetBottom and w:GetBottom()
-    if w and bottom and bottom > 50 then
-        b:SetPoint("TOP", w, "BOTTOM", 0, -12)
+    if w and room then
+        b:SetPoint("TOP", w, "BOTTOM", 0, -drop)
     elseif w then
         b:SetPoint("BOTTOM", w, "BOTTOM", 0, 14)
     else
@@ -1564,8 +1571,9 @@ local lastCalc, lastFocus = 0, nil
 local function updateBar()
     local b = getBar()
     local now = GetTime and GetTime() or 0
+    local again = false
     if focus ~= lastFocus or now - lastCalc > 0.5 or not barSig then
-        lastFocus, lastCalc = focus, now
+        lastFocus, lastCalc, again = focus, now, true
         local t = legendTexts()
         local sig = {}
         for k, v in pairs(t) do sig[#sig + 1] = k .. "=" .. v end
@@ -1576,17 +1584,17 @@ local function updateBar()
             barLegend:Set(t)
         end
     end
-    anchorBar(b)
-    -- never wider than the window it sits under: the items wrap onto more rows
+    -- as wide as the window it hangs from, or a little more than a narrow one (a bag): past that the items wrap onto more rows
     local w = (not G.placing) and (G.windowOfFocus() or wins[#wins]) or nil
     local maxW = 600
     if w and w.GetWidth and w.GetEffectiveScale and UIParent.GetEffectiveScale then
         local ww = (w:GetWidth() or 0) * ((w:GetEffectiveScale() or 1) / (UIParent:GetEffectiveScale() or 1))
-        if ww > 0 then maxW = math.max(220, ww - 20) end
+        if ww > 0 then maxW = math.max(360, ww - 2 * UF.FOOTER_PAD) end
     end
     barLegend:SetMaxWidth(maxW)
     local sc = barLegend:GetScale() or 1   -- the legend may have shrunk to fit
-    b:SetSize(barLegend:GetWidth() * sc, barLegend:GetHeight() * sc)
+    b:SetSize(barLegend:GetWidth() * sc + 2 * UF.FOOTER_PAD, barLegend:GetHeight() * sc + 2 * UF.FOOTER_PAD)
+    if again or w ~= anchoredTo then anchorBar(b) end      -- after the size: whether it fits under the window depends on it
     if not b:IsShown() then b:Show() end
 end
 
@@ -1602,7 +1610,7 @@ local function release()
     if G.placing then G.endPlace(true) end
     UF.try("GameNav.tooltipHide", tooltipHide)
     if bar then bar:Hide() end
-    barSig, anchoredTo = nil, nil
+    barSig, anchoredTo, hung = nil, nil, nil
 end
 
 -- Placing a spell: no highlight. The next button you press, with whatever paddles you hold (the game turns a held paddle

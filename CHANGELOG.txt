@@ -1,3 +1,9 @@
+Ubermoc-Forever 1.4.25
+- Changed: the button legend under the game's windows has the look of the game's own controller legend: its footer frame, gold labels and larger button pictures, instead of a black box.
+- Changed: two buttons that do one thing stand together, "LB / RB Tab" instead of "Prev tab" and "Next tab", so the legend mostly fits on one row.
+- Fixed: the legend covered the tabs at the bottom of a window (Send Mail in the mailbox); it now hangs under them.
+- Changed: the legends in the options window and the grinding window have the same labels and pictures.
+
 Ubermoc-Forever 1.4.24
 - New: a window for the grinding spots ("Grinding spots for my level" on the Quests page). The list on the left; on the right the zone's map with the spot on it, the area and every mob worth killing there with its own level.
 - New: A puts your waypoint on a spot, the bumpers show the spots of other levels.

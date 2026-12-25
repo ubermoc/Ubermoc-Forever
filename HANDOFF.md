@@ -1,6 +1,8 @@
 # WHERE THINGS STAND (read this first), newest entry on top
 
-**2026-12-24 (1.4.24, same branch; offline tests only, not confirmed in the game):** the grinding spots have a window of their own (`Grind.lua`, opened from the Quests page): cards, the zone's map drawn from the game's map art, every mob with its level, the players' remarks. The list was redone with an area name for every spot and more sources (`docs/RESEARCH-GRINDING.md`). To see in the game: whether the map picture and the texts fit, and whether the area names in our own words are clear.
+**2026-12-24 (1.4.25, branch `ubermoc/legend-look`; offline tests only, not confirmed in the game):** the legend under the game's windows wears the game's own controller footer (`UF.footerArt`, `UF.legendItem` in `Legend.lua`; `G.tabsBelow` in `GameNav.lua` keeps it off the window's bottom tabs). To see in the game: whether the footer art shows (`/ubf check` lists both pictures), and windows with tabs at the bottom.
+
+**2026-12-24 (1.4.24, branch `ubermoc/map-dots`; offline tests only, not confirmed in the game):** the grinding spots have a window of their own (`Grind.lua`, opened from the Quests page): cards, the zone's map drawn from the game's map art, every mob with its level, the players' remarks. The list was redone with an area name for every spot and more sources (`docs/RESEARCH-GRINDING.md`). To see in the game: whether the map picture and the texts fit, and whether the area names in our own words are clear.
 
 **2026-12-24 (1.4.23, same branch; offline tests only, not confirmed in the game):** grinding spots, `Grind.lua` (`UF.Grind`) with the generated `GrindSpots.lua` (`tools/build_grindspots.py` from `tools/grindspots.txt` and an installed QuestieDB; sources and what is not known: `docs/RESEARCH-GRINDING.md`). To see in the game: whether the camps are as full as the data says, and whether the list fits its panel.
 

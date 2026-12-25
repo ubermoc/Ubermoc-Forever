@@ -2221,6 +2221,34 @@ r = L("""function()
 end""")()
 assert str(r) == "1.00,0.80,1.00,0.75", r
 print("Legends: shrink to fit, no further than 75 %: OK")
+# Legends in the game's own look: pictures at one size, two buttons of one thing joined, the footer art, and the bar hangs under the window's tabs
+r = L("""function()
+    local UF = UbermocForever
+    local G, out = UF.GameNav, {}
+    local savedG, savedT, savedC = UF.glyph, C_Texture, CreateFrame
+    UF.glyph = function(pad) return "|A:" .. pad .. "_64:24:24|a" end
+    local t = { PAD1 = "Select", PADLSHOULDER = "", PADRSHOULDER = "Tab", PADLTRIGGER = "", PAD2 = "" }
+    out[#out + 1] = UF.legendItem(t, "PAD1")
+    out[#out + 1] = tostring(UF.legendItem(t, "PADLSHOULDER")) .. UF.legendItem(t, "PADRSHOULDER")
+    out[#out + 1] = tostring(UF.legendItem(t, "PADLTRIGGER") ~= nil) .. tostring(UF.legendItem(t, "PAD3"))      -- a left one with no partner is not lost
+    UF.glyph = savedG
+    local function art()
+        local set = {}
+        local f = { CreateTexture = function() return { SetAllPoints = function() end, SetAtlas = function(_, a) set[#set + 1] = a end } end }
+        return UF.footerArt(f) .. #set
+    end
+    C_Texture = { GetAtlasInfo = function() return {} end }; out[#out + 1] = art()
+    C_Texture = { GetAtlasInfo = function() return nil end }; out[#out + 1] = art()
+    C_Texture = savedT
+    local function box(l, b, w, h) return { GetCenter = function() return l + w / 2, b + h / 2 end, GetWidth = function() return w end, GetHeight = function() return h end, GetEffectiveScale = function() return 1 end } end
+    local w = box(20, 300, 340, 400)
+    out[#out + 1] = G.tabsBelow(w, { { buttons = { box(30, 270, 70, 32), box(100, 272, 70, 30) } } })      -- tabs hanging under the window
+        .. "," .. G.tabsBelow(w, { { buttons = { box(30, 660, 70, 32), box(100, 660, 70, 32) } } })        -- tabs along its top
+        .. "," .. G.tabsBelow(w, { { buttons = { box(600, 270, 70, 32) } } }) .. "," .. G.tabsBelow(w, {})  -- another window's, none
+    return table.concat(out, " ; ")
+end""")()
+assert str(r) == ("|A:PAD1_64:20:20|a Select ; nil|A:PADLSHOULDER_64:20:20|a / |A:PADRSHOULDER_64:20:20|a Tab ; truenil ; footer2 ; dialog0 ; 30.0,0,0,0"), r
+print("Legends: the game's footer art, paired buttons joined, under the window's tabs: OK")
 # Legends: one row when it fits, else a grid of equal cells filled evenly (3 + 3, never 4 + 2), left edges lined up
 r = L("""function()
     local g = UbermocForever.legendGrid
