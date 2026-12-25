@@ -2640,12 +2640,16 @@ r = L("""function()
         fs.Show = function() fs.shown = true end; fs.Hide = function() fs.shown = false end
         fs.SetText = function(_, t) fs.text = t end; fs.SetTextColor = function() end
         fs.IsShown = function() return fs.shown end
+        fs.GetFont = function() return "Fonts/X.TTF", 9, "OUTLINE" end; fs.SetFont = function(_, f, h, fl) fs.font = f .. h .. fl end
         local o = { fs = fs }; made[#made + 1] = o; return o
     end
     local uf = {}
     PL.show(uf, "x", true)
     local fs = made[1].fs
-    out[#out + 1] = tostring(fs.shown) .. ":" .. tostring(fs.text)
+    out[#out + 1] = tostring(fs.shown) .. ":" .. tostring(fs.text) .. ":" .. fs.font
+    local setup = rawget(_G, "NamePlateSetupOptions")                       -- bigger nameplates: the level grows with the name
+    rawset(_G, "NamePlateSetupOptions", { healthBarFontHeight = 20 }); PL.show(uf, "x", true); out[#out] = out[#out] .. ":" .. fs.font
+    rawset(_G, "NamePlateSetupOptions", setup)
     PL.show(uf, "x", false); out[#out + 1] = tostring(fs.shown)             -- not a plate that needs it: cleared
     PL.show(uf, "x", true); PL.toggle(); PL.show(uf, "x", true)              -- option Off: cleared
     out[#out + 1] = tostring(fs.shown) .. ":" .. tostring(PL.enabled()) .. ":" .. #made
@@ -2668,7 +2672,7 @@ r = L("""function()
     UbermocForeverDB.plates = saved[5]
     return table.concat(out, "|")
 end""")()
-assert str(r) == "37/nil|??|??|nil|nil|true:60|false|false:false:1|true|false|false|false", r
+assert str(r) == "37/nil|??|??|nil|nil|true:60:Fonts/X.TTF18THICKOUTLINE:Fonts/X.TTF23THICKOUTLINE|false|false:false:1|true|false|false|false", r
 src = open(ADDON + "/PlateLevel.lua", encoding="utf-8").read()
 for bad in ["hooksecurefunc", "OnUpdate", "SetAlpha", "UnitHealth", "UnitName", "GetText", "GetStringWidth"]:
     assert bad not in src, "PlateLevel.lua contains " + bad

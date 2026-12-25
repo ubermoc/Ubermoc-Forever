@@ -53,6 +53,28 @@ local function color()
     return 0.75, 0.75, 0.75
 end
 
+-- The size and the outline. The font as it comes is 9 high, while the game makes the name 16 or so high, by the player's nameplate size
+-- (Blizzard_NamePlateUnitFrame.lua:226, NamePlateSetupOptions.healthBarFontHeight): ours is a little higher than the name, with the thick outline.
+PL.BIGGER = 1.15
+function PL.height()
+    local s = _G.NamePlateSetupOptions
+    local h = type(s) == "table" and plain(s.healthBarFontHeight)
+    if type(h) ~= "number" or h < 6 or h > 60 then h = 16 end
+    return math.floor(h * PL.BIGGER + 0.5)
+end
+function PL.fit(o)
+    local h = PL.height()
+    if o.height == h then return end
+    o.height = h
+    local ok, font = pcall(o.fs.GetFont, o.fs)
+    local took = false
+    if ok and type(font) == "string" then
+        local ran, set = pcall(o.fs.SetFont, o.fs, font, h, "THICKOUTLINE")
+        took = ran and set ~= false
+    end
+    if not took then UF.try("PlateLevel.fit", o.fs.SetTextHeight, o.fs, h) end      -- its own outline, only bigger
+end
+
 -- our text on one plate, made once (a factory so the offline test can swap it)
 function PL.make(uf)
     if not (uf and CreateFrame) then return nil end
@@ -92,6 +114,7 @@ function PL.show(uf, unit, wanted)
         objs[uf] = o
     end
     if not o then return end
+    PL.fit(o)
     pcall(o.fs.SetTextColor, o.fs, color())
     pcall(o.fs.SetText, o.fs, text)
     pcall(o.fs.Show, o.fs)
