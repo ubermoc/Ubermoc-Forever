@@ -1,3 +1,6 @@
+Ubermoc-Forever 1.4.58
+- Added: choose what the quest arrow goes to: everything, only quests you still have to finish, or only quests ready to turn in (Quests page, Arrow goes to).
+
 Ubermoc-Forever 1.4.57
 - Changed: with several quest rewards, the window starts on the first one. A picks a reward, then the A moves to Complete Quest and pressing it again turns the quest in.
 

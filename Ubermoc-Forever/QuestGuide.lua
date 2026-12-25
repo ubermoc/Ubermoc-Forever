@@ -6,6 +6,7 @@
 --   * nothing focused, and the leveling guide on: its next step (Leveling.lua)
 --   * nothing focused: the nearest unfinished objective or turn-in over every quest in your log
 --   * an empty log (or nothing on this continent): the nearest quest you can pick up that suits your level
+--   * "Arrow goes to" on the Quests page narrows all that to the quests you still have to finish, or to those ready to turn in (G.only)
 --   * the trail: the next few stops in closest-first order
 --   * where to level: zones ranked by how many quests suit your level there
 -- How "nearest" is measured: world yards on the same continent (C_Map.GetWorldPosFromMapPos), as Questie's DistanceUtils does with
@@ -463,6 +464,22 @@ end
 G.across = across
 function G.again() lastAim, lastWhy, pickupFor = nil, nil, nil end      -- something about the choice was changed: search now
 
+-- What the arrow goes to: nil for everything as described at the top, "open" for quests you still have to finish, "ready" for those ready to turn in.
+-- With one of these the leveling guide and new quests are left out, and so is a focused quest of the other kind.
+G.ONLY = { "all", "open", "ready" }
+G.ONLY_NAMES = { all = "Everything", open = "Quests to finish", ready = "Ready to turn in" }
+function G.only() local o = UF.DB().arrowOnly; return (o == "open" or o == "ready") and o or nil end
+function G.onlyName() return G.ONLY_NAMES[G.only() or "all"] end
+function G.nextOnly(dir)
+    local at = 1
+    for i, v in ipairs(G.ONLY) do if v == G.only() then at = i end end
+    local v = G.ONLY[UF.stepIndex(at, #G.ONLY, dir)]
+    UF.DB().arrowOnly = v ~= "all" and v or nil
+    G.again()
+end
+-- said in the arrow's place when there is no such quest, so an empty screen does not look like a fault
+function G.nothingLeft() local o = G.only(); return o == "ready" and "No quest is ready to turn in" or o == "open" and "No quest left to finish" or nil end
+
 function G.search()
     local d = D()
     local focus = G.focused()
@@ -484,6 +501,12 @@ function G.search()
         for id, pts in pairs(per) do if id == focus or not skip[id] then rest[id] = pts end end
         per = rest
     end
+    local only = G.only()
+    if only then
+        local kept = {}
+        for id, pts in pairs(per) do if pts[1] and (pts[1].kind == "turnin") == (only == "ready") then kept[id] = pts end end
+        per = kept
+    end
     if focus and per[focus] and #per[focus] > 0 then
         local pt, y, b = G.nearest(here, per[focus])
         if pt then
@@ -493,7 +516,7 @@ function G.search()
         local over = across(here, per[focus], "focused")
         if over then return over end
     end
-    if UF.Leveling and not focus then
+    if UF.Leveling and not focus and not only then
         local ok, a = UF.try("Leveling.search", UF.Leveling.search, here, per, player())
         if ok and a then return a end
     end
@@ -501,12 +524,13 @@ function G.search()
     if trail[1] then
         local pt = trail[1]
         local _, y, b = G.nearest(here, { pt })
-        return { point = pt, yards = y, bearing = b, mode = "nearest", trail = trail }
+        return { point = pt, yards = y, bearing = b, mode = only == "ready" and "turnins" or "nearest", trail = trail }
     end
     local all = {}
     for _, pts in pairs(per) do for _, p in ipairs(pts) do all[#all + 1] = p end end
     local over = across(here, all, "nearest")                  -- your quests across the water come before new ones here
     if over then return over end
+    if only then return nil, G.nothingLeft() end
     local me = player()
     local ids = G.available(me)
     if pickupFor ~= ids then
@@ -538,8 +562,8 @@ end
 -- G.ARRIVE to any other stop, the next one of the trail is taken,
 -- measured from where you stand (kept at the first one when the game cannot measure the next).
 function G.showing(a)
-    -- the leveling guide sends you to people: they are not done with until you spoke to them
-    if a.mode == "guide" and (a.point.kind == "pickup" or a.point.kind == "turnin") then return a.point, a.yards, a.bearing end
+    -- the leveling guide and "Ready to turn in" send you to people: they are not done with until you spoke to them
+    if (a.mode == "guide" or a.mode == "turnins") and (a.point.kind == "pickup" or a.point.kind == "turnin") then return a.point, a.yards, a.bearing end
     if G.inArea(a.point, a.yards) then return a.point, a.yards, a.bearing, true end
     if G.STAY[a.point.kind] then return a.point, a.yards, a.bearing end
     if a.yards and a.yards < G.ARRIVE and a.trail and a.trail[2] then

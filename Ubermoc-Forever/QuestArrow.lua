@@ -348,7 +348,7 @@ local function onlyWords(f, label, stop)
     Q.showPicture(f, nil)
     Q.showDistance(f, nil)
     Q.showFinding(f, nil)
-    Q.setNote(f, label .. "\nThen: " .. (stop.label or "?"))
+    Q.setNote(f, label .. (stop and "\nThen: " .. (stop.label or "?") or ""))
     if UF.QuestTrail then UF.try("QuestTrail.draw", UF.QuestTrail.draw) end
     if not f:IsShown() then f:Show() end
 end
@@ -416,6 +416,7 @@ local function update()
     -- to that stop minus the way you face (as ThePath and ForeverPlusPlus draw theirs; docs/RESEARCH-QUEST-ARROW.md).
     local g, gwhy
     if UF.QuestGuide then g, gwhy = UF.QuestGuide.aim() end
+    if not g and gwhy and gwhy == UF.QuestGuide.nothingLeft() then onlyWords(f, gwhy); Q.why = gwhy; return end
     if not g then Q.why = gwhy or "the quest guide is not loaded"; hide(); return end
     local face = Q.facing()  -- claim C6
     if not face then Q.why = "the game does not give the direction you face"; hide(); return end

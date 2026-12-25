@@ -2168,7 +2168,7 @@ r = L("""function()
     UbermocForeverDB, UnitClass, GetNumMacros = saved, class, macros
     return table.concat(out, ",")
 end""")()
-assert str(r) == "bars15/2,chat14/2,quests24/4,nameplates10/5,comfort20/4,tools13/3,comfort25/5,gear20/2", r
+assert str(r) == "bars15/2,chat14/2,quests25/4,nameplates10/5,comfort20/4,tools13/3,comfort25/5,gear20/2", r
 print("Pages: every line has a name and a value, switches and steps, and steps back to where it was: OK (%s)" % r)
 # Descriptions (Describe.lua): a title and text per button; the bottom panel follows the controller highlight, with a default
 # when nothing is highlighted or the highlighted button has none; the mouse tooltip uses the same words.
@@ -5697,6 +5697,25 @@ r = L("""function()
     out[#out + 1] = shown()
     objs[1][2].finished = true
     out[#out + 1] = shown()
+    -- only what is ready to turn in, or only what is still to finish: also past a focused quest of the other kind, and nothing else when there is none
+    do
+        local db, complete = UbermocForever.DB(), C_QuestLog.IsComplete
+        local was, finished = db.arrowOnly, { [1] = true }
+        db.arrowOnly = nil
+        UbermocForever.QuestData.N[65] = { n = "Mayor", s = at(50, 90) }
+        UbermocForever.QuestData.Q[1].f = { { 65 } }
+        C_QuestLog.IsComplete = function(id) return finished[id] end
+        local function look() G.invalidate(); G.again(); local a, why = G.search(); return a and (a.mode .. ":" .. (G.showing(a)).label .. #a.trail) or why end
+        out[#out + 1] = G.onlyName() .. "=" .. look()
+        G.nextOnly(1); out[#out + 1] = G.onlyName() .. "=" .. look()
+        G.nextOnly(1); out[#out + 1] = G.onlyName() .. "=" .. look()
+        C_SuperTrack = { GetSuperTrackedQuestID = function() return 2 end }; out[#out + 1] = look()
+        C_SuperTrack = { GetSuperTrackedQuestID = function() return 1 end }; out[#out + 1] = look(); C_SuperTrack = nil
+        finished[1] = false; objs[1][2].finished = false; out[#out + 1] = look()
+        finished[1], finished[2] = true, true; UbermocForever.QuestData.Q[2].f = { { 65 } }; G.nextOnly(-1); out[#out + 1] = look()
+        G.nextOnly(-1); out[#out + 1] = G.onlyName()
+        db.arrowOnly, C_QuestLog.IsComplete = was, complete
+    end
     UbermocForever.QuestData, C_Map, CreateVector2D, C_QuestLog, C_SuperTrack, UnitFactionGroup = saved[1], saved[2], saved[3], saved[4], saved[5], saved[6]
     G.invalidate(); G.invalidateAvailable()
     return table.concat(out, "|")
@@ -5711,6 +5730,9 @@ assert parts[5] == "Militia: Trapper,210", parts
 assert parts[6] in ("focused:3Errand: Rat,Militia: Trapper,Near: Bat", "focused:3Errand: Rat,Near: Bat,Militia: Trapper"), parts
 assert parts[7] == "Treats: Milk from Cow,10" and parts[8] == "Treats: Lever,10", parts       # not the next quest 300 yards away
 assert parts[9] == "Errand: Rat,300", parts
+assert parts[10:] == ["Everything=guide:Errand: Rat2", "Quests to finish=nearest:Errand: Rat1", "Ready to turn in=turnins:Turn in: Treats (Mayor)1", "turnins:Turn in: Treats (Mayor)1",
+    "focused:Turn in: Treats (Mayor)1", "No quest is ready to turn in", "No quest left to finish", "Everything"], parts[10:]
+print("Quest guide: only what is ready to turn in, or only what is still to finish, when you choose that: OK")
 print("Quest guide: an item or a thing to use stays the stop until you have it: OK")
 print("Quest guide: a finished kill or item is no target, the arrow's words, yards and direction are one stop, a focused quest starts the trail: OK")
 
@@ -6202,6 +6224,8 @@ r = L("""function()
     kind = "turnin"; out[#out + 1] = area(); kind = "kill"
     T.apart = function() return true end; out[#out + 1] = area(); T.apart = floor
     G.toggleArea(); out[#out + 1] = area(); G.toggleArea(); UF.DB().arrowArea = nil
+    UF.DB().arrowOnly = "ready"; G.again(); look(); Q.update(); assert(f:IsShown() and f.noteText == "No quest is ready to turn in" and f.text.__text == "", tostring(f.noteText))
+    UF.DB().arrowOnly = nil; G.again()
     C_Minimap, T.draw, T.guide, Q.showPicture = mini, draw, guide, pics
     for _, n in ipairs(names) do G[n] = kept[n] end
     UF.DB().leveling = nil

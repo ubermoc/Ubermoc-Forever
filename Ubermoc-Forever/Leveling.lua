@@ -407,7 +407,7 @@ function V.next()
     local G = UF.QuestGuide
     if not V.enabled() or not (UF.QuestData and ready()) then return nil end      -- opening the options does not load the quest data
     local a, arrow = G.aim(), true
-    if a and (a.mode == "focused" or a.mode == "waypoint") then
+    if G.only() or a and (a.mode == "focused" or a.mode == "waypoint") then
         local here = G.here()
         a, arrow = here and V.search(here, G.targets(), V.me()), false
     end
