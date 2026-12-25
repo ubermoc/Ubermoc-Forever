@@ -454,20 +454,19 @@ local function piece(uf, level, red)
     clip:SetFrameLevel(uf:GetFrameLevel() + level)
     clip:SetPoint("TOPLEFT", fill, "TOPRIGHT", 0, 0)
     clip:SetPoint("BOTTOMRIGHT", bar, "BOTTOMRIGHT", 0, 0)
-    -- drawn like the game's own debuff icon (NameplateAuraItemTemplate): a square with the same rounded corners and the same border
-    local back = clip:CreateTexture(nil, "ARTWORK", nil, 0)
-    back:SetColorTexture(0.07, 0.07, 0.07, 1)
-    local skull = clip:CreateTexture(nil, "ARTWORK", nil, 1)
+    -- the size, the rounded corners and the border of the game's own debuff icon (NameplateAuraItemTemplate), with nothing behind the skull (the
+    -- user did not want a dark square there)
+    local skull = clip:CreateTexture(nil, "ARTWORK")
     skull:SetAtlas(PK.SKULL_ATLAS)
     local edge = clip:CreateTexture(nil, "OVERLAY")
     edge:SetAtlas("UI-HUD-CoolDownManager-IconOverlay")
     edge:SetAllPoints(bar)
-    local inner = { back, skull }
+    local inner = { skull }
     local mask = clip.CreateMaskTexture and clip:CreateMaskTexture()
     if mask then
         mask:SetAtlas("UI-HUD-CoolDownManager-Mask")
-        back:AddMaskTexture(mask); skull:AddMaskTexture(mask)
-        inner[3] = mask
+        skull:AddMaskTexture(mask)
+        inner[2] = mask
     end
     if red then skull:SetDesaturated(true); skull:SetVertexColor(1, 0.15, 0.1) end
     bar:Hide(); clip:Hide()
