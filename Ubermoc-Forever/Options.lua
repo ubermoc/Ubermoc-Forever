@@ -27,6 +27,7 @@ local PAGES = {
     { key = "quests", name = "Quests", text = "The quest arrow, and what the map shows." },
     { key = "nameplates", name = "Nameplates", text = "What the nameplates of enemies and friends show." },
     { key = "comfort", name = "Comfort", text = "The cinematic camera, the aim dot, fast loot, and selling and repairing at vendors." },
+    { key = "gear", name = "Gear", text = "Better gear you pick up, and what each stat is worth to you." },
     { key = "tools", name = "Tools", text = "How the controller moves through the game's windows, and what to do when something is wrong." },
 }
 function UF.optionsLayer() return layer end

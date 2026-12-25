@@ -1,3 +1,7 @@
+Ubermoc-Forever 1.4.34
+- Added: a window for better gear. When you pick up something you can wear that is worth more to you than what you have on, it shows both and what changes: A puts it on, B leaves it. In a fight it waits.
+- Added: a Gear page in the options, with a switch for it (on by default), how much better an item has to be, and the weight of every stat for your class and what you do.
+
 Ubermoc-Forever 1.4.33
 - Improved: "Skip this quest" on the Quests page names the quest, and shows the next one as soon as you skip it, so you can go through them. "Skipped" lists what you left out.
 - Fixed: a skipped quest could still be the arrow's next stop when the leveling guide had nothing else.

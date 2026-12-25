@@ -2114,7 +2114,7 @@ r = L("""function()
     local saved = UbermocForeverDB
     local out = {}
     local class, macros = UnitClass, GetNumMacros
-    for n, key in ipairs({ "bars", "chat", "quests", "nameplates", "comfort", "tools", "comfort" }) do
+    for n, key in ipairs({ "bars", "chat", "quests", "nameplates", "comfort", "tools", "comfort", "gear" }) do
         if n == 7 then      -- once more as a warlock, who has the macros on it
             UnitClass, GetNumMacros = function() return "Warlock", "WARLOCK" end, function() return 0, 0 end
         end
@@ -2141,7 +2141,7 @@ r = L("""function()
     UbermocForeverDB, UnitClass, GetNumMacros = saved, class, macros
     return table.concat(out, ",")
 end""")()
-assert str(r) == "bars15/2,chat14/2,quests23/4,nameplates10/5,comfort18/3,tools11/3,comfort22/4", r
+assert str(r) == "bars15/2,chat14/2,quests23/4,nameplates10/5,comfort18/3,tools11/3,comfort22/4,gear20/2", r
 print("Pages: every line has a name and a value, switches and steps, and steps back to where it was: OK (%s)" % r)
 # Descriptions (Describe.lua): a title and text per button; the bottom panel follows the controller highlight, with a default
 # when nothing is highlighted or the highlighted button has none; the mouse tooltip uses the same words.
@@ -2312,7 +2312,7 @@ r = L("""function()
     w.showPage(1)
     return table.concat(out, ",")
 end""")()
-assert str(r) == "1of8,Tools,Binds,Cinematic mode,Aim dot,Fast loot,Cinematic mode,Sell grey items,true,true,true,1", r
+assert str(r) == "1of9,Tools,Binds,Cinematic mode,Aim dot,Fast loot,Cinematic mode,Sell grey items,true,true,true,1", r
 print("Options: tabs, headings, left and right change values, the highlight follows the page: OK")
 # Fading: the lines of a part, B back to the part, X undoes, Y hides; presets keep your own settings
 r = L("""function()
@@ -5905,6 +5905,100 @@ r = L("""function()
 end""")()
 assert str(r) == "junk21/cloth50,0,1,truesword" + "junk10,cloth,false1false20,1nil,2nil1true,false,true,false,false,truetag,true,false,0false,2/0,cloth1truetruefalse,false0cloth+junk,false,May be destroyed again>Never destroy>May be destroyed againtrue,-,0,111111100,1,May be destroyed again20true,1,0", r
 print("Full bags: what may go, what is worth it, and nothing without a press on what is shown: OK")
+
+# Better gear: what counts as an upgrade, the weights, and the window (asked once, waits for a fight, nothing goes on without a press)
+r = L("""function()
+    local UF = UbermocForever
+    local U, S = UF.GearUp, UF.GearScore
+    local out, later, said, fight, now, keep = {}, {}, {}, false, 100, {}
+    local names = { "C_Container", "C_Item", "C_PlayerInfo", "C_PaperDollInfo", "C_Timer", "InCombatLockdown", "GetTime", "CursorHasItem", "ClearCursor", "PickupInventoryItem", "IsInventoryItemLocked",
+        "GetInventoryItemLink", "GetInventoryItemTexture", "UnitClass", "CanDualWield", "UnitIsDeadOrGhost", "LootFrame", "QuestFrame", "GossipFrame", "TradeFrame", "StaticPopup1" }
+    for _, k in ipairs(names) do keep[k] = rawget(_G, k) end
+    local talking = false
+    for i = 12, #names do if names[i]:find("Frame") or names[i] == "StaticPopup1" then rawset(_G, names[i], { IsShown = function() return talking and names[i] == "QuestFrame" end }) end end
+    local others = UF.Nav.CountOthers; UF.Nav.CountOthers = function() return 0 end        -- the options window is open in this test
+    local say, guid, db = UF.say, UF.guid, UbermocForeverDB
+    UbermocForeverDB = { seedChecked = true }
+    UF.say = function(m) said[#said + 1] = m end
+    UF.guid = function() return "geared" end
+    local class, dual, level = "WARLOCK", false, 10
+    UnitClass = function() return class, class, 9 end
+    CanDualWield = function() return dual end
+    UnitIsDeadOrGhost = function() return false end
+    InCombatLockdown = function() return fight end
+    GetTime = function() return now end
+    C_Timer = { After = function(_, f) later[#later + 1] = f end }
+    local function run() now = now + 5; local l = later; later = {}; for _, f in ipairs(l) do f() end end
+    -- id = slot, class, subclass, level needed, stats
+    local STA, INT, SP, DPS, ARM, STR, HIT = "ITEM_MOD_STAMINA_SHORT", "ITEM_MOD_INTELLECT_SHORT", "ITEM_MOD_SPELL_POWER_SHORT", "ITEM_MOD_DAMAGE_PER_SECOND_SHORT", "RESISTANCE0_NAME", "ITEM_MOD_STRENGTH_SHORT", "ITEM_MOD_HIT_RATING_SHORT"
+    local db2 = { [1] = { "INVTYPE_CHEST", 4, 1, 1, { [ARM] = 20, [STA] = 2 } }, [2] = { "INVTYPE_ROBE", 4, 1, 1, { [ARM] = 25, [STA] = 3, [INT] = 2 } }, [3] = { "INVTYPE_ROBE", 4, 1, 1, { [ARM] = 30 } },
+        [4] = { "INVTYPE_FINGER", 4, 0, 1, { [STA] = 1 } }, [5] = { "INVTYPE_FINGER", 4, 0, 1, { [SP] = 4 } }, [6] = { "INVTYPE_FINGER", 4, 0, 1, { [INT] = 6 } },
+        [7] = { "INVTYPE_2HWEAPON", 2, 10, 1, { [DPS] = 10, [SP] = 6 } }, [8] = { "INVTYPE_WEAPON", 2, 15, 1, { [DPS] = 8, [SP] = 4 } }, [9] = { "INVTYPE_HOLDABLE", 4, 0, 1, { [SP] = 3 } },
+        [10] = { "INVTYPE_CHEST", 4, 1, 20, { [SP] = 30 } }, [11] = { "INVTYPE_WEAPON", 2, 20, 1, { [DPS] = 90 } }, [12] = { "INVTYPE_TRINKET", 4, 0, 1, {} }, [13] = { "", 7, 0, 1, {} },
+        [14] = { "INVTYPE_WEAPON", 2, 7, 1, { [DPS] = 12 } }, [15] = { "INVTYPE_FINGER", 4, 0, 1, { ITEM_MOD_SHADOW_DAMAGE_DONE_SHORT = 5, ITEM_MOD_FROST_DAMAGE_DONE_SHORT = 50 } } }
+    local unknown = {}
+    local function L(id, more) return "|Hitem:" .. id .. "::::::" .. (more or "") .. ":10|h[I" .. id .. "]|h" end
+    local function idOf(l) return tonumber(tostring(l):match("item:(%d+)")) end
+    C_Item = { GetItemInfoInstant = function(l) local i = db2[idOf(l)]; return idOf(l), "", "", i[1], 1, i[2], i[3] end,
+        GetItemInfo = function(l) if unknown[idOf(l)] then return nil end return "I", l end, GetItemStats = function(l) return db2[idOf(l)][5] end }
+    C_PlayerInfo = { CanUseItem = function(id) return level >= db2[id][4] end }
+    C_PaperDollInfo = { CursorCanGoInSlot = function() return true end }
+    IsInventoryItemLocked = function() return false end
+    GetInventoryItemTexture = function() return 1 end
+    local worn, bag, cursor, binds = { [5] = L(1), [11] = L(4), [16] = L(8), [17] = L(9) }, {}, nil, false
+    GetInventoryItemLink = function(_, s) return worn[s] end
+    C_Container = { GetContainerNumSlots = function(b) return b == 0 and 8 or 0 end, GetContainerItemInfo = function(b, s) return b == 0 and bag[s] and { hyperlink = bag[s], itemID = idOf(bag[s]), iconFileID = 1, isBound = not binds } or nil end,
+        PickupContainerItem = function(b, s) cursor = s end }
+    CursorHasItem = function() return cursor ~= nil end
+    ClearCursor = function() cursor = nil end
+    PickupInventoryItem = function(s) if binds then return end worn[s], bag[cursor], cursor = bag[cursor], worn[s], nil end
+    local function c(id) local r = U.compare(L(id)); return r and (r.slot .. ":" .. math.floor(r.gain * 10 + 0.5) / 10) or "no" end
+    -- robe better, plain cloth not; rings: the empty slot; the staff loses against both hands together; a wand slot item none; nothing for a trinket without stats but in an empty slot
+    out[#out + 1] = c(2) .. " " .. c(3) .. " " .. c(5) .. " " .. c(7) .. " " .. c(14) .. " " .. c(12) .. " " .. c(13) .. " " .. c(11) .. " " .. c(15)
+    worn[12] = L(5); out[#out + 1] = c(6) .. " " .. c(5)                                     -- the weaker ring goes; not the same ring twice
+    worn[13], worn[14] = L(12), L(12); out[#out + 1] = c(12)
+    worn[16], worn[17] = L(7), nil; out[#out + 1] = c(9) .. " " .. c(8)                      -- with a staff nothing goes in the off hand
+    class, dual = "ROGUE", true; worn[16], worn[17] = L(14), nil; out[#out + 1] = c(8)        -- the empty off hand, at half
+    worn[16] = L(11); worn[17] = nil; out[#out + 1] = c(14); class, dual = "WARLOCK", false      -- a fishing pole in hand
+    worn[16], worn[17], worn[13], worn[14], worn[12] = L(8), L(9), nil, nil, nil
+    -- the weights: ours, changed, back
+    out[#out + 1] = S.weightText("STA") .. "/" .. S.roleCount(); S.nextWeight("STA", 1); out[#out + 1] = S.weightText("STA") .. tostring(S.changed()); S.nextWeight("STA", -1); out[#out + 1] = tostring(S.changed())
+    S.nextWeight("ARMOR", -1); S.nextWeight("ARMOR", -1); out[#out + 1] = S.weight("ARMOR"); S.reset(); out[#out + 1] = S.weightText("ARMOR")
+    class = "PRIEST"; S.nextRole(1); out[#out + 1] = S.roleName() .. S.weight("HEAL"); class = "WARLOCK"; out[#out + 1] = S.roleName()
+    for _, list in pairs(S.ROLES) do for _, role in ipairs(list) do for k, v in pairs(role[2]) do
+        local there = false; for _, x in ipairs(S.VALUES) do if x == v then there = true end end
+        assert(there, "weight " .. k .. " = " .. v .. " cannot be stepped to") end end end
+    -- the bags: at login nothing is asked, what comes later is
+    U._fresh(); later = {}
+    rawset(UIParent, "GetWidth", function() return 1600 end); rawset(UIParent, "GetHeight", function() return 900 end)
+    local function fire(e) rawget(U._event, "__scripts").OnEvent(U._event, e) end
+    local function bags() fire("BAG_UPDATE_DELAYED"); run() end
+    local function shown() local w, i = U._state(); return w and w:IsShown() and idOf(i.link) or 0 end
+    bag[1], bag[2] = L(6), L(10)                                                              -- a better ring, and a robe for level 20
+    fire("PLAYER_ENTERING_WORLD"); run(); out[#out + 1] = "login " .. shown()
+    local stack = #UF.Nav._stack
+    bag[3] = L(2); unknown[2] = true; bags(); out[#out + 1] = shown(); unknown[2] = nil; run(); out[#out + 1] = shown() .. "+" .. (#UF.Nav._stack - stack)
+    local w = U._state(); out[#out + 1] = w.title.__text .. " " .. w.what.__text
+    now = now - 5; local a = U.accept(); out[#out + 1] = tostring(a) .. shown()                  -- pressed the moment it opened: not meant for it
+    now = now + 10; U.accept(); out[#out + 1] = idOf(worn[5]) .. "/" .. idOf(bag[3]) .. "/" .. shown() .. "+" .. (#UF.Nav._stack - stack); run(); bags(); out[#out + 1] = shown()       -- on, and the old robe is no news
+    bag[4] = L(5); fight = true; bags(); out[#out + 1] = shown(); fight = false; fire("PLAYER_REGEN_ENABLED"); run(); out[#out + 1] = shown()
+    fight = true; fire("PLAYER_REGEN_DISABLED"); out[#out + 1] = shown(); fight = false; talking = true; fire("PLAYER_REGEN_ENABLED"); run(); out[#out + 1] = shown(); talking = false; fire("PLAYER_REGEN_ENABLED"); run(); out[#out + 1] = shown()
+    now = now + 5; U.decline(); run(); bags(); out[#out + 1] = "no " .. shown()                   -- B: not asked again
+    bag[5] = L(5); bags(); out[#out + 1] = shown(); bag[5] = nil
+    binds = true; level = 20; fire("PLAYER_LEVEL_UP"); run(); out[#out + 1] = "level " .. shown()             -- now you can wear it
+    now = now + 5; U.accept(); out[#out + 1] = tostring(cursor) .. #said; binds = false; cursor = nil; run()  -- the game asks itself: the item stays on the cursor
+    out[#out + 1] = tostring(U.lookNow()) .. shown(); now = now + 5; U.decline(); run(); out[#out + 1] = shown(); now = now + 5; U.decline(); run()
+    out[#out + 1] = shown(); now = now + 5; U.decline(); run(); out[#out + 1] = shown()
+    U.toggle(); bag[6] = L(7); worn[16], worn[17] = nil, nil; bags(); out[#out + 1] = "off " .. shown(); U.toggle(); run(); out[#out + 1] = shown()
+    out[#out + 1] = #UF.Nav._stack - stack
+    for _, k in ipairs(names) do rawset(_G, k, keep[k]) end
+    UF.say, UF.guid, UbermocForeverDB, UF.Nav.CountOthers = say, guid, db, others
+    rawset(UIParent, "GetWidth", nil); rawset(UIParent, "GetHeight", nil)
+    return table.concat(out, " | ")
+end""")()
+assert str(r) == ("5:1.5 no 12:4.0 no no 13:0.0 no no 12:4.0 | 11:1.8 no | no | no no | 17:20.0 | no | 0.6/1 | 0.7 (was 0.6)true | false | 0 | 0.02 | Healing1 | Damage | login 0 | 0 | 2+1 | "
+    "Upgrade: 94% better |cff40ff40+5 Armor|r, |cff40ff40+1 Stamina|r, |cff40ff40+2 Intellect|r | false2 | 2/1/0+0 | 0 | 0 | 5 | 0 | 0 | 5 | no 0 | 0 | level 10 | 20 | true10 | 5 | 6 | 0 | off 0 | 0 | 0"), r
+print("Better gear: compared by your weights, asked once, not in a fight or a conversation, put on only by a press: OK")
 
 # Professions in the Y menu: disenchanting by the tooltip, locked boxes, and the professions whose recipes use the item
 r = L("""function()

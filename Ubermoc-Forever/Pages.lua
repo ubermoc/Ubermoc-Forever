@@ -284,6 +284,31 @@ function P.build.comfort(parent, area)
     return UF.Rows.page(parent, area, lines)
 end
 
+----------------------------------------------------------------------
+-- Gear: the upgrade window, and what each stat is worth to you
+----------------------------------------------------------------------
+function P.build.gear(parent, area)
+    local U, S = UF.GearUp, UF.GearScore
+    local looked
+    local lines = {
+        { head = "Better gear" },
+        onOff("Suggest upgrades", U.enabled, U.toggle, "When you pick up something you can wear that is worth more to you than what you have on, a window shows both and what changes. A puts it on, B leaves it. In a fight it waits until the fight is over. The D-pad moves the window."),
+        step("How much better", U.minText, U.nextMin, "How much more an item has to be worth before it is suggested. The worth is each stat times its weight below, added up.", { enabled = U.enabled }),
+        act("Look through my bags", "Look now", function() looked = U.lookNow() and "Something was found." or "Nothing in your bags is better than what you wear." end,
+            function() return (looked and looked .. "\n\n" or "") .. "Checks everything in your bags right now, also what you said no to. Handy after changing a weight. Not in a fight." end),
+        { head = "What a stat is worth" },
+    }
+    if S.roleCount() > 1 then
+        lines[#lines + 1] = step("What you do", S.roleName, S.nextRole, "Each has weights of its own. This is kept for each of your characters.")
+    end
+    for _, s in ipairs(S.STATS) do
+        lines[#lines + 1] = step(s.name, function() return S.weightText(s.key) end, function(dir) S.nextWeight(s.key, dir) end,
+            "What one point is worth to you. 1 is a point of your main stat, 0 does not count." .. (s.more and " " .. s.more or "") .. " The weights are kept per class, and we start you with ones for leveling.")
+    end
+    lines[#lines + 1] = act("Back to the suggested weights", function() return S.changed() and "Put back" or "Nothing changed" end, S.reset, "Puts all the weights above back to the ones you started with.", S.changed)
+    return UF.Rows.page(parent, area, lines)
+end
+
 local function confirm(text, run)
     return {
         text = text,
