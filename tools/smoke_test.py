@@ -1988,7 +1988,7 @@ r = L("""function()
     UbermocForeverDB = saved
     return table.concat(out, ",")
 end""")()
-assert str(r) == "bars15/2,chat14/2,quests10/2,nameplates10/5,comfort14/3,tools11/3", r
+assert str(r) == "bars15/2,chat14/2,quests10/2,nameplates10/5,comfort15/3,tools11/3", r
 print("Pages: every line has a name and a value, switches and steps, and steps back to where it was: OK (%s)" % r)
 # Descriptions (Describe.lua): a title and text per button; the bottom panel follows the controller highlight, with a default
 # when nothing is highlighted or the highlighted button has none; the mouse tooltip uses the same words.
@@ -5218,6 +5218,45 @@ r = L("""function()
 end""")()
 assert str(r) == "macro/reload,nil,UbermocForeverReload,nil", r
 print("Options window: Select reloads the UI while it is open, and is given back when it closes: OK")
+
+# The dot catches what is near: the wider area on enemies only, given back, and only when the game allows it
+r = L("""function()
+    local UF = UbermocForever
+    local A = UF.Aim
+    local saved = { C_NamePlate, C_GamePad, UnitCanAttack, UF.DB().aim }
+    local pad, can, enemy = true, true, { nameplate1 = true, nameplate3 = true }
+    local plates = {}
+    local function plate(unit, points)
+        local p = { UnitFrame = { unit = unit }, points = points, sets = 0 }
+        function p:CanChangeHitTestPoints() return can end
+        function p:GetHitTestPoints() return self.points end
+        function p:SetHitTestPoints(t) self.points = t; self.sets = self.sets + 1 end
+        function p:ClearAllHitTestPoints() self.points = {}; self.sets = self.sets + 1 end
+        plates[#plates + 1] = p
+        return p
+    end
+    local game = { { point = "TOPLEFT", offsetX = -14 } }
+    local p1, p2, p3 = plate("nameplate1", game), plate("nameplate2", game), plate("nameplate3", {})
+    C_NamePlate = { GetNamePlates = function() return plates end, GetNamePlateForUnit = function(u) for _, p in ipairs(plates) do if p.UnitFrame.unit == u then return p end end end }
+    C_GamePad = { IsEnabled = function() return pad end }
+    UnitCanAttack = function(_, u) return enemy[u] end
+    UF.DB().aim = { pointer = true, on = true, v2 = true }
+    local function x(p) return p.points[1] and p.points[1].offsetX or "none" end
+    local out = { A.catchName() }
+    local fire = rawget(A._watch, "__scripts").OnEvent
+    fire(A._watch, "NAME_PLATE_UNIT_ADDED", "nameplate1"); out[#out + 1] = x(p1) .. "/" .. x(p3)
+    A.catchAll(); A.catchAll(); out[#out + 1] = x(p1) .. "/" .. x(p2) .. "/" .. x(p3) .. "/" .. p1.sets .. p2.sets .. p3.sets
+    p1.points = game; A.catchAll(); out[#out + 1] = x(p1)                       -- the game set its own again
+    can = false; A.nextCatch(1); out[#out + 1] = A.catchName() .. x(p1)         -- a fight: as it was
+    can = true; A.catchAll(); out[#out + 1] = x(p1)
+    enemy.nameplate1 = nil; A.catch("nameplate1"); out[#out + 1] = x(p1)        -- the plate goes to a friend
+    enemy.nameplate1 = true; A.catchAll(); pad = false; A.catchAll(); out[#out + 1] = x(p1) .. "/" .. x(p3); pad = true
+    A.catchAll(); A.togglePointer(); out[#out + 1] = x(p1) .. "/" .. x(p3)
+    C_NamePlate, C_GamePad, UnitCanAttack, UF.DB().aim = saved[1], saved[2], saved[3], saved[4]
+    return table.concat(out, ",")
+end""")()
+assert str(r) == "Medium,-50/none,-50/-14/-50/101,-50,A lot-50,-90,-14,-14/none,-14/none", r
+print("The dot catches what is near: enemies only, in the game's own area, and it is given back: OK")
 
 # Full bags: the cheapest thing in the bags against the best thing left in the loot, and nothing goes without a press on what is shown
 r = L("""function()

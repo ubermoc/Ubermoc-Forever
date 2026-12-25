@@ -218,6 +218,7 @@ function P.build.comfort(parent, area)
         onOff("Aim dot", aim, A.toggle, "A small white dot shows where a ground spell (Blizzard, Heroic Leap) will land while you aim it."),
         onOff("Pointer dot", A.pointerOn, A.togglePointer, "The dot stays in the middle while you play and takes the color of what is under it: red an enemy, yellow a neutral one, green a friend, grey a dead one, orange the enemy the game picks when nothing is under the dot. Macros with @mouseover reach what is under it."),
         step("Spells go to the dot", A.castName, A.nextCast, "Without a target: spells on your bars go to what is under the dot, unless you have a target of your own. Always: the dot comes before your target. Off: only macros with @mouseover use the dot.", { enabled = A.pointerOn }),
+        step("Catches what is near", A.catchName, A.nextCatch, "How close the dot has to be to an enemy: it catches them from beside the name or the body, not only right on top. A little, Medium or A lot. Off: only what is right under the dot. Enemies need their nameplate on.", { enabled = A.pointerOn }),
         step("Where it starts", A.distanceName, A.nextDistance, "How high on the screen the dot sits, from Closest to Furthest. Ground spells land there.", { enabled = dot }),
         step("Dot size", A.sizeName, A.nextSize, "How big the dot is on the screen.", { enabled = dot }),
         { head = "Loot and vendors" },

@@ -15,4 +15,11 @@ From Blizzard's source for Forever (`blizzard-ui-source-forever`), read, not yet
 - **Soft targeting** (`SoftTargetEnemy`, on for gamepads) picks by the way you face, not by the dot. Without a mouseover and without a target a spell goes to `softenemy`; the dot is orange then.
 - **`/petattack [@mouseover,harm,nodead][]`** works: `SlashCommands.lua` line 661 hands the unit of the condition to `PetAttack`.
 
-To see in the game: does `mouseover` follow the hidden pointer with the classic interface and our layouts, and does the CVar change in a fight.
+The user confirmed in the game (2026-12-24, 1.4.10) that the dot takes what it lies on.
+
+**Catching what is near (1.4.13).** Soft targeting cannot do it: `SoftTargetEnemyArc` only knows the way the character faces. A nameplate under the pointer is `mouseover` too, and its
+area can be changed: `SetHitTestPoints` / `GetHitTestPoints` / `CanChangeHitTestPoints` on the nameplate (`FrameAPINamePlateDocumentation.lua`; "normally blocked for tainted code during
+combat, except on the tick a unit is first assigned"), used by the game in `Blizzard_NamePlateUnitFrame.lua` `UpdateHitTestArea`. `C_NamePlateManager.SetNamePlateHitTestInsets` was not
+used: it stays inside the nameplate ("clamped to the bounds").
+
+To see in the game: does the area reach outside the nameplate (the clamp is only documented for the insets), is Medium the right size, and does the casting CVar change in a fight.
