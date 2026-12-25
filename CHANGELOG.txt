@@ -1,3 +1,6 @@
+Ubermoc-Forever 1.4.66
+- Fixed: in the options window the highlight of a tab stood out above the tab.
+
 Ubermoc-Forever 1.4.65
 - Changed: the quest arrow offers your Hearthstone from 1 minute saved (it was 3), and the Quests page says which inn it knows.
 

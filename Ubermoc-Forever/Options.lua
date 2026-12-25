@@ -395,7 +395,9 @@ local function makeTab(p)
 end
 local function markTabs()
     for i, b in ipairs(tabs) do
-        if b.gameTab then UF.try("Options.tab", i == pageNo and _G.PanelTemplates_SelectTab or _G.PanelTemplates_DeselectTab, b)
+        if b.gameTab then
+            UF.Rows.fitTab(b, i == pageNo)
+            UF.try("Options.tab", i == pageNo and _G.PanelTemplates_SelectTab or _G.PanelTemplates_DeselectTab, b)
         elseif i == pageNo then b:SetButtonState("PUSHED", true) else b:SetButtonState("NORMAL", false) end
     end
 end

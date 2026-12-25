@@ -6198,6 +6198,17 @@ end""")()
 assert str(r) == "macro/reload,nil,UbermocForeverReload,nil", r
 print("Options window: Select reloads the UI while it is open, and is given back when it closes: OK")
 
+# The highlight of a tab is as high as the tab's picture, not as its button
+r = L("""function()
+    local R, out, pts = UbermocForever.Rows, {}, 0
+    local b = { focusFrame = { ClearAllPoints = function() pts = 0 end, SetPoint = function(_, p, _, q) assert(p == q and p:find("^BOTTOM")); pts = pts + 1 end,
+        SetHeight = function(_, h) out[#out + 1] = pts .. ":" .. h end } }
+    R.fitTab(b, true); R.fitTab(b, false)
+    return table.concat(out, ",")
+end""")()
+assert str(r) == "2:24,2:19", r
+print("Options window: the highlight of a tab fits its picture: OK")
+
 # Boats and the like (Crossing.lua): a quest across the water leads to the dock; tools/test_paths.py makes whole journeys with the real lines
 r = L("""function()
     local UF = UbermocForever

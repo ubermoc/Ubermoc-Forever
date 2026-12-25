@@ -46,7 +46,7 @@ function R.focusBox(b)
     local back
     if UF.Look.has("Options_List_Active") then
         back = b:CreateTexture(nil, "BACKGROUND", nil, 2)       -- on the line itself, so it stays behind the words
-        back:SetAllPoints(b)
+        back:SetAllPoints(h)
         back:SetAtlas("Options_List_Active")
         back:Hide()
         R.box(h, { 1, 0.75, 0.2, 0.08 }, { GOLD[1], GOLD[2], GOLD[3], 0.7 }, 1)
@@ -60,6 +60,17 @@ function R.focusBox(b)
     end
     b.focusFrame = h
     return h
+end
+
+-- The game's top tab is 32 high, and its picture stands at the bottom of that: about 24 of it for the open page, 19 for the others (measured on the
+-- author's screen). The highlight is only as high as the picture; it stood out above the tab (1.4.66).
+R.TAB = { open = 24, other = 19 }
+function R.fitTab(b, open)
+    local h = b.focusFrame
+    h:ClearAllPoints()
+    h:SetPoint("BOTTOMLEFT", b, "BOTTOMLEFT", 0, 0)
+    h:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", 0, 0)
+    h:SetHeight(open and R.TAB.open or R.TAB.other)
 end
 
 local function text(parent, font, justify)

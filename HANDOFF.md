@@ -1,5 +1,7 @@
 # WHERE THINGS STAND (read this first), newest entry on top
 
+**2026-12-25 (1.4.66, branch `ubermoc/tab-highlight`, cut from `ubermoc/hearth-sooner`; offline tests only):** seen on the author's screen: the highlight of an options tab was as high as its button (32), the tab's picture is not (`R.fitTab`, `R.TAB`).
+
 **2026-12-25 (1.4.65, branch `ubermoc/hearth-sooner`, cut from `ubermoc/arrow-focus`; offline tests only):** the author's report: in Goldshire with a turn-in in Stormwind's Mage Quarter (1396 yards on foot, 492 from the inn) the stone was not offered, because it had to save 3 minutes. Now 1 (`C.HEARTH_SAVES`). `qarrow.debug` keeps `inn` and `offer`.
 
 **2026-12-25 (1.4.64, branch `ubermoc/arrow-focus`, cut from `ubermoc/arrow-flights`; offline tests only):** with the narrow choices of "Arrow goes to" a quest the player focused comes first (`G.picked`, `DB.arrowPick` per character, hook on `C_SuperTrack.SetSuperTrackedQuestID`); one the game focused by itself on accepting (`QuestUtil.CheckAutoSuperTrackQuest`) does not. A focus from before this version does not count until it is chosen again.
