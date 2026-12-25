@@ -20,8 +20,10 @@ PY="${UBF_PYTHON:-${UBF_RESEARCH:-$root/Project Support/Ubermoc-Forever - WoW Re
 echo "== 2/4 offline test"
 out=$("$PY" tools/smoke_test.py 2>&1 | tail -3); echo "$out" | tail -1
 echo "$out" | grep -q "ALL TESTS PASSED" || { echo "FAILED: the offline test did not pass."; exit 1; }
+out=$("$PY" tools/test_paths.py 2>&1 | tail -3); echo "$out" | tail -1
+echo "$out" | grep -q "PATHS TEST PASSED" || { echo "FAILED: the quest trail's test did not pass (tools/test_paths.py)."; exit 1; }
 echo "== 3/4 Lua 5.1 checker"
-bad=0; for f in Ubermoc-Forever/*.lua; do python3 tools/check_lua.py "$f" 2>&1 | tail -1 | grep -q PASSED || { echo "check_lua FAILED on $f"; bad=1; }; done
+bad=0; for f in Ubermoc-Forever/*.lua Ubermoc-Forever-Paths/*.lua; do python3 tools/check_lua.py "$f" 2>&1 | tail -1 | grep -q PASSED || { echo "check_lua FAILED on $f"; bad=1; }; done
 [ "$bad" = 0 ] || exit 1
 echo "all files PASSED"
 bash tools/test_install.sh >/dev/null 2>&1 || { echo "FAILED: the install script test did not pass (bash tools/test_install.sh)."; exit 1; }

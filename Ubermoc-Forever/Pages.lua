@@ -150,7 +150,7 @@ local function questPreview(f)
 end
 
 function P.build.quests(parent, area)
-    local Q, G, FP = UF.QuestArrow, UF.QuestGuide, UF.FlightPaths
+    local Q, G, FP, T = UF.QuestArrow, UF.QuestGuide, UF.FlightPaths, UF.QuestTrail
     local on = function() return Q.cfg().on end
     local zones
     local function zonesText()
@@ -166,6 +166,8 @@ function P.build.quests(parent, area)
         step("Size", Q.sizeName, Q.nextSize, "How wide the arrow is on the screen.", { enabled = on }),
         step("Place", Q.positionName, Q.nextPosition, "Where the arrow sits on the screen. You can also drag the arrow with a mouse or the trackpad; then it says Custom.", { enabled = on }),
         step("Opacity", Q.opacityName, function(dir) Q.nextOpacity(-dir) end, "How solid the arrow and its text are.", { enabled = on, share = function() return Q.cfg().opacity / 100 end }),
+        onOff("Follow the way on foot", T.enabled, T.toggle, "The arrow leads you along roads, through gates and up stairs instead of straight at the stop, and says when the stop is above or below you. Off: it points straight at it.", on),
+        onOff("Dots on the maps", T.dotsOn, T.toggleDots, "Shows the way as a line of dots on the minimap and the world map.", function() return on() and T.enabled() end),
         onOff("Point at my map waypoint", G.waypointOn, G.toggleWaypoint, "When you put a waypoint on the map and no quest is focused, the arrow points at the waypoint.", on),
         { head = "Map" },
         onOff("Flight paths I have not found", function() return FP.cfg().on end, FP.togglePins, "Shows the flight masters of your faction that you have not found yet as pins on the world map. On a pin, A puts your waypoint there and X hides the pin. A pin goes away once you have found that flight path."),
@@ -188,6 +190,8 @@ function P.build.nameplates(parent, area)
         { head = "Quests" },
         onOff("Mark quest mobs", PQ.enabled, function() PQ.toggle("quest") end, "A small quest mark beside the name of everything one of your quests still needs."),
         onOff("Quest progress", PQ.textEnabled, function() PQ.toggle("text") end, "Writes how far you are beside the mark, for example 3/8.", PQ.enabled),
+        { head = "Rares" },
+        onOff("Rare marker", UF.PlateRare.enabled, UF.PlateRare.toggle, "A silver star beside the name of a rare enemy, and a silver dragon for a rare elite."),
         { head = "Kills" },
         onOff("Kill marker", PK.enabled, PK.toggle, PK.description),
         { head = "Distance" },
@@ -199,6 +203,7 @@ function P.build.comfort(parent, area)
     local C, A, L, V = UF.Cinematic, UF.Aim, UF.Loot, UF.Vendor
     local cine = C.enabled
     local aim = function() return A.cfg().on end
+    local dot = function() return A.cfg().on or A.pointerOn() end
     return UF.Rows.page(parent, area, {
         { head = "Talking to people" },
         onOff("Cinematic mode", C.enabled, function()
@@ -209,18 +214,39 @@ function P.build.comfort(parent, area)
         end, "While you talk to someone, the camera moves in and black bars and dark edges frame the screen. The game's own quest window stays as it is."),
         step("Black bars", C.barsName, C.nextBars, "How thick the black bars are. A short preview shows it.", { enabled = cine }),
         step("Dark edges", C.edgesName, C.nextEdges, "How far the dark edges come in. A short preview shows it.", { enabled = cine }),
-        { head = "Ground spells" },
+        { head = "The dot in the middle" },
         onOff("Aim dot", aim, A.toggle, "A small white dot shows where a ground spell (Blizzard, Heroic Leap) will land while you aim it."),
-        step("Where it starts", A.distanceName, A.nextDistance, "How far from you the dot starts, from Closest to Furthest.", { enabled = aim }),
-        step("Dot size", A.sizeName, A.nextSize, "How big the white dot is while you aim.", { enabled = aim }),
+        onOff("Pointer dot", A.pointerOn, A.togglePointer, "The dot stays in the middle while you play and takes the color of what is under it: red an enemy, yellow a neutral one, green a friend, grey a dead one, orange the enemy the game picks when nothing is under the dot. Macros with @mouseover reach what is under it."),
+        step("Spells go to the dot", A.castName, A.nextCast, "Without a target: spells on your bars go to what is under the dot, unless you have a target of your own. Always: the dot comes before your target. Off: only macros with @mouseover use the dot.", { enabled = A.pointerOn }),
+        step("Where it starts", A.distanceName, A.nextDistance, "How high on the screen the dot sits, from Closest to Furthest. Ground spells land there.", { enabled = dot }),
+        step("Dot size", A.sizeName, A.nextSize, "How big the dot is on the screen.", { enabled = dot }),
         { head = "Loot and vendors" },
         onOff("Fast loot", L.enabled, L.toggle, "Takes everything the moment you open a corpse or chest. The window stays only for what is left. Not used while you are the master looter."),
         step("Loot speed", function() return L.loopShort and L.loopShort() or L.loopName() end, function() L.nextLoop() end, "All at once takes everything right away. One by one takes a slot every 0.033 seconds, newest first.", { enabled = L.enabled }),
         onOff("Sell grey items", function() return V.cfg().sell end, V.toggleSell, "Sells every grey item in your bags when you open a vendor, and says what it made."),
         onOff("Repair", function() return V.cfg().repair end, V.toggleRepair, "Repairs all your gear when you open a vendor that repairs, and says what it cost."),
         onOff("Guild bank pays first", function() return V.cfg().guild end, V.toggleGuild, "Uses the guild bank for repairs when your guild allows it and it covers the whole cost. Otherwise you pay.", function() return V.cfg().repair end),
+        onOff("Full bags: make room", UF.FullBags.enabled, UF.FullBags.toggle, "When loot does not fit and is worth more than something in your bags, a window shows both and offers to destroy the cheapest. Nothing goes without your press. Never quest items or rare ones. The D-pad moves the window."),
     })
 end
+
+local function confirm(text, run)
+    return {
+        text = text,
+        button1 = YES,
+        button2 = NO,
+        OnAccept = function()
+            if InCombatLockdown() then UF.say("Not in combat: wait until the fight is over."); return end
+            run()
+            UF.reload()
+        end,
+        OnShow = function(self) UF.Nav.TakePopup(self) end,
+        OnHide = function(self) UF.Nav.ReleasePopup(self) end,
+        timeout = 0, whileDead = 1, hideOnEscape = 1, preferredIndex = 3,
+    }
+end
+StaticPopupDialogs["UBERMOCFOREVER_RESETALL"] = confirm("Set every setting of Ubermoc Forever back to how a new install has it?\n\nYour controller binds stay. The UI reloads.", UF.resetSettings)
+StaticPopupDialogs["UBERMOCFOREVER_UNDORESET"] = confirm("Bring back the settings you had before the reset?\n\nWhat you changed since then is lost. The UI reloads.", UF.undoReset)
 
 function P.build.tools(parent, area)
     local d = UF.DB
@@ -237,6 +263,10 @@ function P.build.tools(parent, area)
         onOff("Move through game windows", function() return d().gameNav ~= false end, function() d().gameNav = (d().gameNav == false) end, "The D-pad moves a highlight through the game's own windows (bags, vendors, quests, map), A and X are left and right click and B closes. Off leaves the buttons to your binds."),
         onOff("Reverse right stick scrolling", function() return d().stickFlip and true or false end, function() d().stickFlip = not d().stickFlip end, "The right stick scrolls lists and text. On turns the direction round."),
         onOff("Interact opens the target's menu", UF.TargetMenu.enabled, function() UF.TargetMenu.set(not UF.TargetMenu.enabled()) end, "When your target is someone you cannot interact with, the interact button opens their menu (whisper, invite, inspect)."),
+        { head = "Reload and reset" },
+        act("Reload UI", "Reload", UF.reload, "Does what typing /reload does: the game loads its windows and addons again. Use it after an update, or when something looks stuck. The Select button does it too while this window is open. Not in a fight."),
+        act("Reset all settings", "Reset", function() StaticPopup_Show("UBERMOCFOREVER_RESETALL") end, "Puts every setting on these pages back to how a new install has it. Your controller binds and the flight paths you found stay. It asks you first, and you can undo it."),
+        act("Undo the reset", function() return UF.canUndoReset() and "Undo" or "Nothing to undo" end, function() StaticPopup_Show("UBERMOCFOREVER_UNDORESET") end, "Brings back the settings you had before you pressed Reset.", UF.canUndoReset),
         { head = "When something is wrong" },
         act("Checks", "Run", function() shown.checks = (UF.runChecks() == 0) and "Every check passed." or (UF.checksFailed .. " check(s) failed. The list is in your chat window."); UF.reportChecks() end,
             function() return shown.checks or "Tests everything this addon needs from the game and writes a report in your chat window: the version, the controller the game sees and its settings. Copy it into a bug report." end),

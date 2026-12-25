@@ -8,6 +8,13 @@ GNU General Public License version 3, and so is this addon from the version that
 QuestieDB's authors: Logonz (code); Muehe, TheCrux (BreakBB), Drejjmit, Dyaxler, Cheeq, TechnoHunter, Yttrium and everyone else (data).
 Nothing of Questie's or QuestieDB's code runs in this addon: only the generated data file is included; the guide's code is our own.
 
+## Walking maps and route finder (Ubermoc-Forever-Paths)
+
+The files in `Nav`, `Data` and `Routing` are from [Shortest Path Forever](https://github.com/cjber/shortest-path-forever) by cjber and
+contributors, GNU General Public License version 3 or later (`Ubermoc-Forever-Paths/LICENSE`; the commit is in `SOURCE.txt` there). Its spawn
+heights come from CMaNGOS classic-db (GPL-3.0). `tools/build_paths.sh` copies them and changes one thing: the name of their global table.
+`Start.lua`, `Finish.lua` and `Ubermoc-Forever/QuestTrail.lua` are our own.
+
 ## Kill marker (Ubermoc-Forever/PlateKill.lua)
 
 The tick periods in `PK.DOTS` and the spell IDs in `PK.FINISHERS` were looked up in the generated tables of ForeverPlusPlus

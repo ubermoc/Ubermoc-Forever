@@ -328,12 +328,21 @@ end
 ----------------------------------------------------------------------
 -- The window
 ----------------------------------------------------------------------
+-- Select reloads the UI while this window is open (and only then: the button is the window's, see Nav.Push). A secure button of the game's runs its own
+-- /reload, the way Move bars runs /editmode, so the press never goes through our code.
+UF.RELOAD_BUTTON = "UbermocForeverReload"
+local reloadBtn = CreateFrame("Button", UF.RELOAD_BUTTON, UIParent, "SecureActionButtonTemplate")
+reloadBtn:RegisterForClicks("AnyUp")
+reloadBtn:SetAttribute("useOnKeyDown", false)
+reloadBtn:SetAttribute("type", "macro")
+reloadBtn:SetAttribute("macrotext", _G.SLASH_RELOAD1 or "/reload")
+
 local function makeWindow()
     local f
     local ok = pcall(function() f = CreateFrame("Frame", "UbermocForeverOptions", UIParent, "ButtonFrameTemplate") end)
     if ok and f then
         if ButtonFrameTemplate_HidePortrait then pcall(ButtonFrameTemplate_HidePortrait, f) end
-        if f.SetTitle then UF.try("Options.title", f.SetTitle, f, UF.title) end
+        if f.SetTitle then UF.try("Options.title", f.SetTitle, f, UF.windowTitle()) end
     else
         f = CreateFrame("Frame", "UbermocForeverOptions", UIParent, "BackdropTemplate")
         f:SetBackdrop({ bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background",
@@ -341,7 +350,7 @@ local function makeWindow()
             insets = { left = 11, right = 12, top = 12, bottom = 11 } })
         local t = f:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
         t:SetPoint("TOP", 0, -16)
-        t:SetText(UF.title)
+        t:SetText(UF.windowTitle())
         local x = CreateFrame("Button", nil, f, "UIPanelCloseButton")
         x:SetPoint("TOPRIGHT", -4, -4)
     end
@@ -407,7 +416,7 @@ local function build()
     area:SetPoint("TOPLEFT", inset, "TOPLEFT", 0, 0)
     area:SetPoint("BOTTOMRIGHT", inset, "BOTTOMRIGHT", -SIDE_W, 0)
 
-    -- The panel on the right: a picture when the page has one, and what the highlighted setting does (Describe.lua; the mouse tooltip says the same).
+    -- The panel on the right: a picture when the page has one, and what the highlighted setting does (Describe.lua).
     local side = CreateFrame("Frame", nil, win)
     side:SetPoint("TOPLEFT", area, "TOPRIGHT", 0, -8)
     side:SetPoint("BOTTOMRIGHT", inset, "BOTTOMRIGHT", -8, 8)
@@ -548,7 +557,7 @@ local function build()
         if UF.undoDefaults() then UF.say("Your binds from before are back."); UF.RefreshOptions() end
     end)
 
-    -- What each button of this page does, for the tooltip and the description panel (Describe.lua)
+    -- What each button of this page does, for the description panel (Describe.lua)
     local D = UF.Describe
     D.fn(win.controllerBtn, function()
         return "Controller", "The game reports: " .. (UF.deviceName or "no controller") .. ". Auto follows it; A and X go through the kinds by hand. The button pictures and the default binds follow this. Version " .. UF.getVersion() .. "."
@@ -643,7 +652,7 @@ local function build()
         local key = pageNo .. kind .. tostring(onLine) .. part
         if key == legendKey then return end
         legendKey = key
-        local t = { PAD1 = kind == "step" and "Next" or kind == "toggle" and "Switch" or "Select", PAD2 = onLine and "Back to the part" or "Close", PADLTRIGGER = "", PADRTRIGGER = "Page" }
+        local t = { PAD1 = kind == "step" and "Next" or kind == "toggle" and "Switch" or "Select", PAD2 = onLine and "Back to the part" or "Close", PADLTRIGGER = "", PADRTRIGGER = "Page", PADBACK = "Reload UI" }
         if kind == "step" then t.PAD3 = "Previous" end
         if pageNo == 1 then
             t.PADLSHOULDER, t.PADRSHOULDER = "", "Layer"
@@ -737,7 +746,7 @@ local function build()
         UF.try("Options.detect", UF.detect)
         if legend then legend:Refresh() end   -- measured again now that the text exists, so it fits
         if CanAutoSetGamePadCursorControl and CanAutoSetGamePadCursorControl(true) then SetGamePadCursorControl(true) end
-        navToken = Nav.Push(navMap)
+        navToken = Nav.Push(navMap, { PADBACK = { UF.RELOAD_BUTTON, "LeftButton" } })
         navToken.focusPress = true      -- A on a line with a secure button of its own (Nav.pressKey)
         showPage(pageNo)      -- the page it was closed on, with its first line highlighted
     end)

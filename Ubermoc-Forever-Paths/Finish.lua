@@ -1,0 +1,3 @@
+local _, ns = ...
+if ns.broken then return end
+_G.UbermocForever.Paths = ns

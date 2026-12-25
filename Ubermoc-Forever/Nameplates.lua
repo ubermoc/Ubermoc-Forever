@@ -18,7 +18,8 @@
 -- behind the player level badge (PlayerLevelDiffFrame.playerLevelDiffIcon, Blizzard_NamePlateLevelFrame.xml:11, a plain
 -- texture; its number is anchored to it, not a child, so the number stays). The level (LevelFrame, 273: text only, no
 -- border or background in the XML) and the badge number are kept. name (294), CastBarsContainer (173),
--- WidgetContainer (180), RaidTargetFrame (186), ClassificationFrame (196) and AurasFrame (217) are never touched.
+-- WidgetContainer (180), RaidTargetFrame (186) and AurasFrame (217) are never touched; ClassificationFrame (196) only while
+-- our own rare marker stands in for it (PlateRare.lua).
 -- No unit data is read: the health, name and class answers are secret for our code (UnitDocumentation.lua:1526, 2489,
 -- 911). The unit calls are UnitCanAttack (763), as Fade.lua's applyPlates, and UnitIsPlayer (PlateLevel.lua draws the level of
 -- a friendly player, which the game hides under its own name-only setting).
@@ -127,6 +128,7 @@ function N.style(plate)
         end
         pcall(PL.show, uf, unit, isPlayer)
     end
+    if UF.PlateRare then UF.try("PlateRare.show", UF.PlateRare.show, uf, unit) end
     if N.wanted(kind) then
         for _, p in ipairs(list) do N.hide(p) end
         if not NH then return end
@@ -206,6 +208,7 @@ local f = CreateFrame("Frame")
 N._frame = f   -- for the offline test
 f:RegisterEvent("NAME_PLATE_UNIT_ADDED")
 f:RegisterEvent("UNIT_FACTION")
+f:RegisterEvent("UNIT_CLASSIFICATION_CHANGED")   -- PlateRare
 f:RegisterEvent("UNIT_NAME_UPDATE")          -- a name the game did not have yet when the plate appeared (it was left as "Unknown")
 f:RegisterEvent("NAME_PLATE_UNIT_REMOVED")   -- NameHealth: a plate that goes away lets go of its unit's health events
 f:RegisterEvent("PLAYER_LOGIN")
@@ -231,9 +234,12 @@ f:SetScript("OnEvent", function(_, event, unit)
         local NH = UF.NameHealth
         if not NH or type(unit) ~= "string" or not (C_NamePlate and C_NamePlate.GetNamePlateForUnit) then return end
         local ok, plate = pcall(C_NamePlate.GetNamePlateForUnit, unit)
-        if ok and type(plate) == "table" and type(plate.UnitFrame) == "table" then NH.clear(plate.UnitFrame) end
+        if ok and type(plate) == "table" and type(plate.UnitFrame) == "table" then
+            NH.clear(plate.UnitFrame)
+            if UF.PlateRare then UF.PlateRare.clear(plate.UnitFrame) end
+        end
         return
     end
-    if event == "UNIT_NAME_UPDATE" and not (type(unit) == "string" and unit:find("^nameplate")) then return end      -- party, target ...: not a plate
+    if (event == "UNIT_NAME_UPDATE" or event == "UNIT_CLASSIFICATION_CHANGED") and not (type(unit) == "string" and unit:find("^nameplate")) then return end      -- party, target ...: not a plate
     N.later(unit)
 end)

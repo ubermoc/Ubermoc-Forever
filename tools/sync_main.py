@@ -11,12 +11,14 @@ What it does:
   3. any other conflict: the merge is aborted, nothing changes, and the files are listed so a person can look.
 Exit code 0 = up to date (or nothing to do), 1 = stopped, 2 = bad use.
 """
+import os
 import re
 import subprocess
 import sys
 
 GIT = ["git", "-c", "user.name=Ubermoc", "-c", "user.email=ubermoc@users.noreply.github.com"]
-AUTO = {"Ubermoc-Forever/Ubermoc-Forever.toc", "CHANGELOG.txt", "HANDOFF.md"}
+BESIDE = ["Ubermoc-Forever-QuestData/Ubermoc-Forever-QuestData.toc", "Ubermoc-Forever-Paths/Ubermoc-Forever-Paths.toc"]   # they carry the addon's version
+AUTO = {"Ubermoc-Forever/Ubermoc-Forever.toc", *BESIDE, "CHANGELOG.txt", "HANDOFF.md"}
 VER = re.compile(r"\d+\.\d+\.\d+")
 
 
@@ -45,6 +47,14 @@ def split_conflict(text):
     return m.group(1), m.group(2), text[: m.start()], text[m.end():]
 
 
+def set_beside(version):
+    for p in BESIDE:
+        if not os.path.exists(p): continue
+        text = open(p).read()
+        open(p, "w").write(re.sub(r"## Version: \S+", f"## Version: {version}", text, count=1))
+        run("git", "add", p)
+
+
 def main():
     branch = run("git", "branch", "--show-current").stdout.strip()
     if branch in ("", "main"):
@@ -68,6 +78,7 @@ def main():
             text = open(toc_path).read().replace(f"## Version: {mine}", f"## Version: {new}", 1)
             open(toc_path, "w").write(text)
             run("git", "add", toc_path)
+            set_beside(new)
             print(f"The version was {mine}, main is at {main_ver}: set to {new} in the .toc. Fix the top CHANGELOG heading by hand.")
         run(*GIT, "commit", "-q", "-m", f"Merge main into {branch}")
         print("Merged main. No conflicts.")
@@ -97,6 +108,7 @@ def main():
             parts = split_conflict(text)
         open(f, "w").write(text)
         run("git", "add", f)
+    set_beside(new)
     run(*GIT, "commit", "-q", "-m", f"Merge main into {branch}; renumbered this branch to {new}")
     print(f"Merged main. Main is at {main_ver}, so this branch is now {new} (toc, CHANGELOG top heading, HANDOFF note).")
     print("Read the top of CHANGELOG.txt and HANDOFF.md once to check they read well.")

@@ -4,6 +4,9 @@
 -- pressed) a white dot shows where the spell will land. It is only there while that is happening. "Aim distance" moves
 -- where the game's centred pointer rests (higher on the screen = further from the character); an addon cannot set an
 -- exact number of yards. The game settings changed are saved first and put back. Notes: docs/RESEARCH-GROUND-SPELLS.md.
+-- The pointer dot (1.4.10, on by default since 1.4.11) is the same dot, there all the time while you play with the controller. The game's hidden pointer
+-- rests at that spot, so what lies under the dot is the game's own "mouseover": the dot takes its colour, macros with [@mouseover] reach it,
+-- and with the game's own mouseover casting (enableMouseoverCast) so do the spells on the bars. Notes: docs/RESEARCH-POINTER-DOT.md.
 ----------------------------------------------------------------------
 local ADDON, UF = ...
 local A = {}
@@ -21,6 +24,7 @@ local function cfg()
     d.aim = d.aim or {}
     local a = d.aim
     if a.on == nil then a.on = true end
+    if a.pointer == nil then a.pointer = true end
     if not a.v2 then   -- 1.3.26: new starting values, Middle distance and a Small dot
         a.v2 = true
         a.dist, a.size = 3, 1
@@ -44,29 +48,38 @@ local function put(cvar, value)
     if cur ~= value then pcall(setCVar, cvar, value) end
 end
 
-function A.restore()
+local function back(cvar)
     local d = UF.DB()
     local b = d.aimBackup
-    if not b then return end
-    for cvar, v in pairs(b) do
-        if pcall(setCVar, cvar, v) then b[cvar] = nil end
-    end
+    if not b or b[cvar] == nil then return end
+    if UF.try("Aim puts " .. cvar .. " back", setCVar, cvar, b[cvar]) then b[cvar] = nil end
     if next(b) == nil then d.aimBackup = nil end
+end
+
+function A.pointerOn() return cfg().pointer and true or false end
+
+-- Spells on the bars go to what is under the dot: never, only while you have no target of your own, or always
+A.CASTS = { "Off", "Without a target", "Always" }
+local CAST = "enableMouseoverCast"
+function A.wantsCast()
+    local a = cfg()
+    local mode = a.pointer and (a.cast or 2) or 1
+    if mode == 2 then return not (UnitExists and UnitExists("target")) end
+    return mode == 3
+end
+function A.applyCast()
+    local a = cfg()
+    if InCombatLockdown() and C_CVar and C_CVar.GetCVarInfo and select(6, C_CVar.GetCVarInfo(CAST)) then return end   -- a setting the game locks in a fight
+    if not a.pointer or a.cast == 1 then back(CAST) else put(CAST, A.wantsCast() and "1" or "0") end
 end
 
 -- The aim stays at the centred pointer (the dot's place) instead of a stick-moved cursor; the height is the chosen distance.
 function A.apply()
     local a = cfg()
-    if not a.on then A.restore(); return end
-    put("GamePadCursorForTargeting", "0")
+    if a.on then put("GamePadCursorForTargeting", "0") else back("GamePadCursorForTargeting") end
     local step = A.DISTANCES[a.dist]
-    if step then put("CursorCenteredYPos", string.format("%.2f", step.h))
-    else
-        local d = UF.DB()
-        if d.aimBackup and d.aimBackup.CursorCenteredYPos ~= nil then
-            pcall(setCVar, "CursorCenteredYPos", d.aimBackup.CursorCenteredYPos); d.aimBackup.CursorCenteredYPos = nil
-        end
-    end
+    if step and (a.on or a.pointer) then put("CursorCenteredYPos", string.format("%.2f", step.h)) else back("CursorCenteredYPos") end
+    A.applyCast()
 end
 
 ----------------------------------------------------------------------
@@ -108,11 +121,40 @@ end
 -- Is the game waiting for a ground spot right now?
 function A.aiming() return (SpellIsTargeting and SpellIsTargeting()) and true or false end
 
+-- What the dot points at: its unit and a colour. Under the dot first; with nothing there and no target of your own, the enemy the game's own
+-- soft targeting has picked, which is the one a spell would go to.
+A.COLORS = { aim = { 1, 1, 1, 1 }, none = { 1, 1, 1, 0.55 }, enemy = { 1, 0.1, 0.1, 1 }, neutral = { 1, 0.85, 0.1, 1 }, friend = { 0.2, 1, 0.3, 1 }, soft = { 1, 0.5, 0.1, 1 }, dead = { 0.6, 0.6, 0.6, 1 } }
+local function ask(f, ...)                       -- the game may keep an answer to itself (a secret value): then it counts as no answer
+    local ok, v = pcall(f, ...)
+    if not ok or (issecretvalue and issecretvalue(v)) then return nil end
+    return v
+end
+function A.under()
+    if ask(UnitExists, "mouseover") then
+        if ask(UnitIsDeadOrGhost, "mouseover") then return "dead" end
+        if ask(UnitCanAttack, "player", "mouseover") then
+            return (ask(UnitReaction, "mouseover", "player") or 1) >= 4 and "neutral" or "enemy"
+        end
+        return "friend"
+    end
+    if not ask(UnitExists, "target") and ask(UnitExists, "softenemy") then return "soft" end
+    return "none"
+end
+
+-- The pointer dot shows while the controller is in use and the game's own cursor is hidden.
+function A.pointing()
+    if not A.pointerOn() or UF.Nav.Count() > 0 then return false end
+    if not (C_GamePad and C_GamePad.IsEnabled and C_GamePad.IsEnabled()) then return false end
+    if _G.IsCursorVisible then return not _G.IsCursorVisible() end
+    return not pointerVisible()
+end
+
 local lastPx, lastFrac, lastH   -- the last anchor looked at (nil until the first show); compared as numbers, no string built per tick
 local function update()
     local a = cfg()
-    local want = a.on and A.aiming() and not pointerVisible()
-    if want then
+    local aiming = a.on and A.aiming() and not pointerVisible()
+    local pointing = not aiming and A.pointing()
+    if aiming or pointing then
         local m = build()
         local px = (A.SIZES[a.size] or A.SIZES[2]).px
         local h = UIParent:GetHeight() or 768
@@ -123,7 +165,15 @@ local function update()
             m:SetPoint("CENTER", UIParent, "BOTTOM", 0, h * frac)
             m.dot:SetSize(px, px)
         end
-        if not m:IsShown() then m:Show() end
+        local c = pointing and A.COLORS[A.under()] or A.COLORS.aim
+        if m.color ~= c then m.color = c; m.dot:SetVertexColor(c[1], c[2], c[3], c[4]) end
+        if not m:IsShown() then
+            m:Show()
+            -- the game can leave out what is under its hidden pointer; the dot needs it
+            if pointing and C_GamePad.GetAllowHoverEventsWithFreeLook and not C_GamePad.GetAllowHoverEventsWithFreeLook() then
+                UF.try("Aim asks for hover events", C_GamePad.SetAllowHoverEventsWithFreeLook, true)
+            end
+        end
     elseif mark and mark:IsShown() then
         mark:Hide()
     end
@@ -140,6 +190,9 @@ end)
 
 -- Settings buttons (the options window calls these).
 function A.toggle() local a = cfg(); a.on = not a.on; A.apply() end
+function A.togglePointer() local a = cfg(); a.pointer = not a.pointer; A.apply() end
+function A.castName() return A.CASTS[cfg().cast or 2] end
+function A.nextCast(dir) local a = cfg(); a.cast = UF.stepIndex(a.cast or 2, #A.CASTS, dir); A.applyCast() end
 function A.nextDistance(dir)
     local a = cfg()
     a.dist = UF.stepIndex(a.dist, #A.DISTANCES, dir)
@@ -159,3 +212,9 @@ UF.OnLogin(function()
     d.ground = nil
     A.apply()
 end)
+
+-- your target comes and goes: with "Without a target" the dot stands back while you have one
+local watch = CreateFrame("Frame")
+watch:RegisterEvent("PLAYER_TARGET_CHANGED")
+watch:RegisterEvent("PLAYER_REGEN_ENABLED")
+watch:SetScript("OnEvent", function() if A.pointerOn() then A.applyCast() end end)

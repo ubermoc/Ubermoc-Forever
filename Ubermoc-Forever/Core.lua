@@ -54,7 +54,7 @@ UF.SEED = {
     cinemaEdges = 3,
     cinemaBars = 3,
     chat = { auto = { chat = true, chatbtns = true, chatedit = true, chattabs = true, quickjoin = true }, fade = 3, on = true, reveal = true, visible = 5, editTop = false },
-    plates = { enemy = true, friendly = true, health = true, percent = true, quest = true, questText = true, friendlyLevel = true, kill = true },
+    plates = { enemy = true, friendly = true, health = true, percent = true, quest = true, questText = true, friendlyLevel = true, kill = true, rare = true },
     vendor = { repair = true, sell = true, guild = true },
     platerange = { on = true, backup = {} },
     fade = {
@@ -169,10 +169,50 @@ function UF.DB()
     return d
 end
 
+-- Reset all settings (Tools page). Only what is on the options pages goes back to what a new install has. Everything else stays: the binds and what
+-- is known about them, the controller chosen, the questions already answered, what was learned, and the game's own values we keep to give back
+-- (they are the only copy: plates.prevOnlyName and platerange.backup sit inside a setting, so they are carried over).
+UF.SETTINGS = { "menuSide", "fadeMouse", "fadeMouseBy", "fadeMouseOff", "fade", "fadeOwn", "fadePreset", "gbar", "aim", "qarrow", "qarrowWaypoint",
+    "flightPins", "cinema", "cinemaEdges", "cinemaBars", "chat", "plates", "platerange", "vendor", "fastLoot", "fastLootLoop", "fullBags", "fullBagsPlace", "gameNav", "stickFlip",
+    "targetMenu", "diag" }
+local function putSettings(from)
+    local d = UF.DB()
+    local onlyName, range = d.plates and d.plates.prevOnlyName, d.platerange and d.platerange.backup
+    for _, k in ipairs(UF.SETTINGS) do d[k] = copyDeep(from[k]) end
+    if onlyName ~= nil or d.plates then d.plates = d.plates or {}; d.plates.prevOnlyName = onlyName end
+    if range or d.platerange then d.platerange = d.platerange or {}; d.platerange.backup = range or {} end
+end
+function UF.resetSettings()
+    local d, old = UF.DB(), {}
+    for _, k in ipairs(UF.SETTINGS) do old[k] = copyDeep(d[k]) end
+    putSettings(UF.SEED)
+    d.beforeReset = old
+end
+function UF.canUndoReset() return UF.DB().beforeReset ~= nil end
+function UF.undoReset()
+    local d = UF.DB()
+    if not d.beforeReset then return false end
+    putSettings(d.beforeReset)
+    d.beforeReset = nil
+    return true
+end
+-- The game's own /reload, for a button: typing it with a controller is slow.
+function UF.reload()
+    if InCombatLockdown() then UF.say("Not in combat: wait until the fight is over."); return false end
+    local ok = UF.try("Reload", ReloadUI)
+    if not ok then UF.say("The game did not reload. Type /reload in the chat.") end
+    return ok
+end
+
 -- The version in the TOC, so what is installed can be told at a glance.
 function UF.getVersion()
     local ok, v = pcall(function() return C_AddOns and C_AddOns.GetAddOnMetadata and C_AddOns.GetAddOnMetadata("Ubermoc-Forever", "Version") end)
     return (ok and v) or "?"
+end
+-- The title of the options window: the name with the version that is loaded, so it shows on every page.
+function UF.windowTitle()
+    local v = UF.getVersion()
+    return v == "?" and UF.title or (UF.title .. " " .. v)
 end
 
 function UF.guid()

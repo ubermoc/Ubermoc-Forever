@@ -487,7 +487,7 @@ end
 function G.showing(a)
     if a.yards and a.yards < G.ARRIVE and a.trail and a.trail[2] then
         local here = G.here()
-        if here then
+        if here and not (UF.QuestTrail and UF.QuestTrail.apart(a.point, here)) then      -- right above or below it is not there yet
             local _, y, b = G.nearest(here, { a.trail[2] })
             if y then return a.trail[2], y, b end
         end

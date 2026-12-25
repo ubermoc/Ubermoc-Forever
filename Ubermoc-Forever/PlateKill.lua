@@ -1,5 +1,5 @@
 ----------------------------------------------------------------------
--- Ubermoc Forever: the kill marker (UF.PlateKill), 1.4.6. A skull above an enemy's name:
+-- Ubermoc Forever: the kill marker (UF.PlateKill), 1.4.6. A skull above an enemy's name, next to your debuffs (since 1.4.8):
 --   * plain skull: the DoTs you have running on THAT enemy will kill it;
 --   * red skull, on your target only: the spell you are casting, or your class's finisher pressed now, will finish it
 --     (your DoTs still to tick are counted with it).
@@ -395,7 +395,7 @@ function PK.descriptionFor(token)
     if PK.NO_DOTS[token] then
         text = "A red skull shows above your target's name when " .. how .. " will kill it."
     else
-        text = "A skull shows above an enemy's name when your DoTs will kill it. On your target it is red when " .. how .. " will kill it."
+        text = "A skull shows next to your debuffs above an enemy's name when your DoTs will kill it. On your target it is red when " .. how .. " will kill it."
     end
     local locale = ask(GetLocale)
     if type(locale) == "string" and locale:sub(1, 2) ~= "en" then text = text .. " It reads the spell texts, so for now it only works with the game in English." end
@@ -406,10 +406,47 @@ function PK.description() return PK.descriptionFor(PK.classToken()) end
 ---------------------------------------------------------------- the marker
 local objs = setmetatable({}, { __mode = "k" })   -- plate unit frame -> { dots = piece, press = piece }
 
+-- Where the skull goes: the next free place in the plate's row of debuff icons, in their size. The icons fill the row from its bottom left corner to
+-- the right and then a line up (NamePlateAuraListTemplate, NamePlateAurasMixin:RefreshList and UpdateAuraScale), each 25 x the aura scale
+-- (NamePlateConstants.AURA_ITEM_HEIGHT). Only shown icons are counted: what they are is secret. nil when the plate has no such row on screen.
+PK.ICON, PK.STRIDE = 25, 8
+PK.EDGE_X, PK.EDGE_Y = 6, 5      -- how far the border reaches past an icon of 25 (NameplateAuraItemTemplate, Blizzard_NamePlateAuras.xml)
+function PK.slot(uf)
+    local auras = uf.AurasFrame
+    local list = type(auras) == "table" and auras.DebuffListFrame
+    if type(list) ~= "table" or ask(list.IsVisible, list) ~= true then return nil end
+    local kids, n = { pcall(list.GetChildren, list) }, 0
+    if not kids[1] then return nil end
+    for i = 2, #kids do
+        if ask(kids[i].IsShown, kids[i]) == true then n = n + 1 end
+    end
+    local scale, stride = plain(auras.auraItemScale), plain(list.stride)
+    local size = PK.ICON * (type(scale) == "number" and scale > 0 and scale or 1)
+    if type(stride) ~= "number" or stride < 1 then stride = PK.STRIDE end
+    return list, (n % stride) * size, math.floor(n / stride) * size, size
+end
+local function place(o, uf)
+    local list, x, y, size = PK.slot(uf)
+    if o.placed and o.list == list and o.x == x and o.y == y and o.size == size then return end
+    o.placed, o.list, o.x, o.y, o.size = true, list, x, y, size
+    size = size or PK.ICON
+    local mx, my = PK.EDGE_X * size / PK.ICON, PK.EDGE_Y * size / PK.ICON
+    for _, p in ipairs({ o.dots, o.press }) do
+        -- the bar is the icon with its border around it: what sticks out of the bar is cut off
+        p.bar:ClearAllPoints()
+        p.bar:SetSize(size + 2 * mx, size + 2 * my)
+        if list then p.bar:SetPoint("BOTTOMLEFT", list, "BOTTOMLEFT", x - mx, y - my)
+        else p.bar:SetPoint("BOTTOM", uf.name or uf, "TOP", 0, 2 - my) end
+        for _, r in ipairs(p.inner) do
+            r:ClearAllPoints()
+            r:SetPoint("TOPLEFT", p.bar, "TOPLEFT", mx, -my)
+            r:SetPoint("BOTTOMRIGHT", p.bar, "BOTTOMRIGHT", -mx, my)
+        end
+    end
+end
+
 local function piece(uf, level, red)
     local bar, clip = CreateFrame("StatusBar", nil, uf), CreateFrame("Frame", nil, uf)
-    bar:SetSize(26, 26)
-    if uf.name then bar:SetPoint("BOTTOM", uf.name, "TOP", 0, 2) else bar:SetPoint("BOTTOM", uf, "TOP", 0, 2) end
     bar:SetStatusBarTexture("Interface\\Buttons\\WHITE8x8")
     local fill = bar:GetStatusBarTexture()
     fill:SetVertexColor(1, 1, 1, 0)                 -- never seen: only its right edge is used
@@ -417,12 +454,24 @@ local function piece(uf, level, red)
     clip:SetFrameLevel(uf:GetFrameLevel() + level)
     clip:SetPoint("TOPLEFT", fill, "TOPRIGHT", 0, 0)
     clip:SetPoint("BOTTOMRIGHT", bar, "BOTTOMRIGHT", 0, 0)
-    local skull = clip:CreateTexture(nil, "OVERLAY")
+    -- drawn like the game's own debuff icon (NameplateAuraItemTemplate): a square with the same rounded corners and the same border
+    local back = clip:CreateTexture(nil, "ARTWORK", nil, 0)
+    back:SetColorTexture(0.07, 0.07, 0.07, 1)
+    local skull = clip:CreateTexture(nil, "ARTWORK", nil, 1)
     skull:SetAtlas(PK.SKULL_ATLAS)
-    skull:SetAllPoints(bar)
+    local edge = clip:CreateTexture(nil, "OVERLAY")
+    edge:SetAtlas("UI-HUD-CoolDownManager-IconOverlay")
+    edge:SetAllPoints(bar)
+    local inner = { back, skull }
+    local mask = clip.CreateMaskTexture and clip:CreateMaskTexture()
+    if mask then
+        mask:SetAtlas("UI-HUD-CoolDownManager-Mask")
+        back:AddMaskTexture(mask); skull:AddMaskTexture(mask)
+        inner[3] = mask
+    end
     if red then skull:SetDesaturated(true); skull:SetVertexColor(1, 0.15, 0.1) end
     bar:Hide(); clip:Hide()
-    return { bar = bar, clip = clip, skull = skull }
+    return { bar = bar, clip = clip, skull = skull, inner = inner }
 end
 function PK.make(uf)
     return { press = piece(uf, 5, true), dots = piece(uf, 6, false) }     -- the plain skull covers the red one
@@ -453,6 +502,7 @@ function PK.show(uf, unit, dots, press)
         objs[uf] = o
     end
     if not o then return end
+    place(o, uf)
     setPiece(o.dots, unit, dots)
     setPiece(o.press, unit, press)
 end
