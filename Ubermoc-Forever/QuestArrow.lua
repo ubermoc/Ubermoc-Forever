@@ -263,10 +263,6 @@ local function build()
     arrow.art = arrow:CreateTexture(nil, "OVERLAY")
     arrow.art:SetPoint("CENTER", arrow, "CENTER", 0, 0)   -- a texture with no point is never drawn
     arrow.art:SetTexture(Q.ART)
-    arrow.level = arrow:CreateTexture(nil, "OVERLAY")
-    arrow.level:SetSize(20, 21.5)                         -- the picture is 13 by 14
-    arrow.level:SetPoint("LEFT", arrow, "RIGHT", 2, 0)
-    arrow.level:Hide()
     -- the games own distance font (claim C39), under the arrow like Blizzard's
     arrow.text = arrow:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     arrow.text:SetPoint("TOP", arrow, "BOTTOM", 0, 4)
@@ -306,15 +302,6 @@ function Q.showDistance(f, yards, approximate, level)
         return
     end
     f.text:SetText((approximate and "~" or "") .. tostring(math.floor(yards + 0.5)) .. " yd" .. (level and (level > 0 and ", above you" or ", below you") or ""))
-end
-
--- the game's own floor arrow (the one its map puts on a door that leads up or down) beside ours
-function Q.showLevel(f, level)
-    if not f.level then return end
-    local want = level and (level > 0 and "poi-door-arrow-up" or "poi-door-arrow-down") or nil
-    if f.levelArt == want then return end
-    f.levelArt = want
-    if want then f.level:SetAtlas(want); f.level:Show() else f.level:Hide() end
 end
 
 -- While the way on foot is worked out the arrow points straight at the stop, through whatever is there: the game's own loading ring turns beside
@@ -414,7 +401,6 @@ local function update()
         Q.applyOpacity(f)
         Q.showPicture(f, nil)
         Q.showDistance(f, nil)
-        Q.showLevel(f, nil)
         Q.showFinding(f, nil)
         Q.setNote(f, leg.label .. "\nThen: " .. (stop.label or "?"))
         if UF.QuestTrail then UF.try("QuestTrail.draw", UF.QuestTrail.draw) end
@@ -456,7 +442,6 @@ local function update()
     if words then note = "|cffffd100" .. words .. "|r\n" .. note end
     Q.setNote(f, note)
     Q.showDistance(f, yards, false, level)
-    Q.showLevel(f, level)
     if UF.QuestTrail then UF.try("QuestTrail.draw", UF.QuestTrail.draw, goal, spot) end
     if not f:IsShown() then f:Show() end
 end

@@ -1,3 +1,6 @@
+Ubermoc-Forever 1.4.38
+- Removed: the small up or down arrow beside the quest arrow. The quest arrow itself tilts up and down, and the words "above you" and "below you" stay.
+
 Ubermoc-Forever 1.4.37
 - Fixed: Disenchant in the Y menu for Crude Wax Effigies, and for other things that are there to be disenchanted.
 

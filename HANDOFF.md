@@ -1,5 +1,7 @@
 # WHERE THINGS STAND (read this first), newest entry on top
 
+**2026-12-24 (1.4.38, branch `ubermoc/one-arrow` on top of `ubermoc/wax-disenchant`; offline tests only, not confirmed in the game):** the small floor arrow beside the quest arrow (`Q.showLevel`) is gone, on Marcos's word: the 3D arrow tilts. The words by the distance stay.
+
 **2026-12-24 (1.4.37, branch `ubermoc/wax-disenchant` on top of `ubermoc/best-dungeon`; offline tests only, not confirmed in the game):** Marcos had no Disenchant entry on a Crude Wax Effigy. It is item 247883 (uncommon trade goods); a database marks it "Cannot be disenchanted" although its text says Disenchanting works, and our code obeyed that line first. That the game's tooltip shows the line is an inference, not seen. Now known by its id, the line only counts for gear, and whoever has the Enchanting skill line counts as knowing Disenchant.
 
 **2026-12-24 (1.4.36, branch `ubermoc/best-dungeon` on top of `ubermoc/upgrade-popup`; offline tests only, not confirmed in the game):** the best dungeons for a level at the top of the grinding window (`Grind.lua` `V.dungeons`, `Dungeons.lua` made by `tools/build_dungeons.py`; sources in `docs/RESEARCH-GRINDING.md`). 1.4.35 is the branch `ubermoc/dot-outline` (outline on the map dots), finished but not installed: Marcos stopped it. Both start from 1.4.34, so whoever joins them keeps both notes.
