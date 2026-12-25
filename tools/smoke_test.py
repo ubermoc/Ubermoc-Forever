@@ -2141,7 +2141,7 @@ r = L("""function()
     UbermocForeverDB, UnitClass, GetNumMacros = saved, class, macros
     return table.concat(out, ",")
 end""")()
-assert str(r) == "bars15/2,chat14/2,quests23/4,nameplates10/5,comfort18/3,tools11/3,comfort22/4,gear20/2", r
+assert str(r) == "bars15/2,chat14/2,quests23/4,nameplates10/5,comfort19/4,tools11/3,comfort23/5,gear20/2", r
 print("Pages: every line has a name and a value, switches and steps, and steps back to where it was: OK (%s)" % r)
 # Descriptions (Describe.lua): a title and text per button; the bottom panel follows the controller highlight, with a default
 # when nothing is highlighted or the highlighted button has none; the mouse tooltip uses the same words.
@@ -2294,6 +2294,7 @@ r = L("""function()
     press("PADRSHOULDER"); out[#out + 1] = Nav.focus.label.__text                 -- the bumpers go from heading to heading, round
     press("PADRSHOULDER"); out[#out + 1] = Nav.focus.label.__text
     press("PADRSHOULDER"); out[#out + 1] = Nav.focus.label.__text
+    press("PADRSHOULDER"); out[#out + 1] = Nav.focus.label.__text
     press("PADLSHOULDER"); press("PADDDOWN"); press("PADDDOWN")
     out[#out + 1] = Nav.focus.label.__text
     local before = UF.Vendor.cfg().sell
@@ -2312,7 +2313,7 @@ r = L("""function()
     w.showPage(1)
     return table.concat(out, ",")
 end""")()
-assert str(r) == "1of9,Tools,Binds,Cinematic mode,Aim dot,Fast loot,Cinematic mode,Sell grey items,true,true,true,1", r
+assert str(r) == "1of9,Tools,Binds,Cinematic mode,Aim dot,Zoom out,Fast loot,Cinematic mode,Sell grey items,true,true,true,1", r
 print("Options: tabs, headings, left and right change values, the highlight follows the page: OK")
 # Fading: the lines of a part, B back to the part, X undoes, Y hides; presets keep your own settings
 r = L("""function()
@@ -3677,6 +3678,39 @@ want = ("|nameplateMaxDistance=45,nameplatePlayerMaxDistance=45"
 assert str(r) == want, (r, want)
 print("Plate range: On writes 45 to both distance CVars, keeps and gives back the player's values, defers in combat, "
       "survives a nil or raising GetCVar, applies an On setting at login, drops an old saved distance: OK")
+
+# The camera's zoom limit: on from the start at the furthest, the player's own is kept and given back, a game that takes less gets less
+r = L("""function()
+    local Z = UbermocForever.Zoom
+    local savedDB, oldGet, oldSet = UbermocForeverDB, GetCVar, SetCVar
+    local cv, most, wrote, mode = "1", 99, {}, "refuse"
+    GetCVar = function(k) if k == Z.CVAR then return cv end end
+    SetCVar = function(k, v)                         -- FAKE: a game that refuses, or cuts down, what is over its most
+        wrote[#wrote + 1] = v
+        if tonumber(v) <= most then cv = v elseif mode == "cut" then cv = tostring(most) end
+    end
+    local out = {}
+    local function login() rawget(Z._frame, "__scripts").OnEvent(Z._frame, "PLAYER_ENTERING_WORLD") end
+    local function note(s) out[#out + 1] = s .. ":" .. tostring(cv) .. ":" .. table.concat(wrote, ","); wrote = {} end
+    UbermocForeverDB = {}
+    login(); note(Z.name())                          -- the first login
+    login(); note("again")                           -- nothing to write the second time
+    Z.next(1); note(Z.name())                        -- round to the game's own: the 1 is back
+    login(); note("off")                             -- and stays
+    Z.next(1); note(Z.name())
+    Z.next(1); note(Z.name())
+    most, cv, UbermocForeverDB = 2.6, "1.5", {}; login(); note("refuses")
+    Z.next(1); note("own")
+    mode, UbermocForeverDB = "cut", {}; login(); note("cuts")
+    cv, most, UbermocForeverDB = "4", 99, {}         -- the addon's settings were reset: our own 4 is not the player's
+    login(); Z.next(1); note("reset")
+    cv, UbermocForeverDB = nil, {}; login(); note("none")
+    UbermocForeverDB, GetCVar, SetCVar = savedDB, oldGet, oldSet
+    return table.concat(out, "|")
+end""")()
+assert str(r).split("|") == ["As far as it goes:4:4", "again:4:", "The game's own:1:1", "off:1:", "2 times as far:2:2", "3 times as far:3:3",
+    "refuses:2.6:4,3.4,3,2.6", "own:1.5:1.5", "cuts:2.6:4,3.4,3", "reset:1:1", "none:nil:"], r
+print("Zoom: the furthest from the start, the player's own given back, less when the game takes less, nothing written twice: OK")
 
 # 1.3.144: a brand-new install defaults to On (the author's setting, UF.SEED), so login applies it.
 r = L("""function()
