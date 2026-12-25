@@ -1,3 +1,7 @@
+Ubermoc-Forever 1.4.17
+- Fixed: "Catches what is near" did nothing, because the game does not let an addon read a nameplate's area. It is no longer read.
+- Tests: the made-up nameplate refuses that now, as the game does.
+
 Ubermoc-Forever 1.4.16
 - New: the never-destroy list starts with things that are cheap but needed: profession tools (skinning knives, mining picks, hammers, enchanting rods and the like), fishing poles, reagents and keys. Y on one in your bags takes it off.
 - Changed: the full bags window no longer offers items a quest in your log asks for, such as cloth. Quest items were never offered.

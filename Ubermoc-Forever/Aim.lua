@@ -90,41 +90,48 @@ end
 -- get in the way of them. Where two areas overlap the game decides, by which nameplate lies on top.
 ----------------------------------------------------------------------
 A.CATCHES = { { name = "Off", px = 0 }, { name = "A little", px = 25 }, { name = "Medium", px = 50 }, { name = "A lot", px = 90 } }
-local wide = setmetatable({}, { __mode = "k" })     -- nameplate -> { px = ours, was = the game's points }
+local wide = setmetatable({}, { __mode = "k" })     -- nameplate -> the pixels ours has now
 local function catchPx()
     local a = cfg()
     if not a.pointer or not (C_GamePad and C_GamePad.IsEnabled and C_GamePad.IsEnabled()) then return 0 end
     return (A.CATCHES[a.catch or 3] or A.CATCHES[3]).px
 end
-function A.catch(unit)
+-- `new`: the nameplate just got this unit; `again`: set it even if it should be there (the game may have set its own meanwhile)
+function A.catch(unit, new, again)
     local plate = C_NamePlate and C_NamePlate.GetNamePlateForUnit and C_NamePlate.GetNamePlateForUnit(unit)
     local uf = plate and plate.UnitFrame
     if not (uf and plate.SetHitTestPoints and plate.CanChangeHitTestPoints and plate:CanChangeHitTestPoints()) then return end
     local ok, enemy = pcall(UnitCanAttack, "player", unit)
     enemy = ok and not (issecretvalue and issecretvalue(enemy)) and enemy
-    local px, w = enemy and catchPx() or 0, wide[plate]
-    local now = plate:GetHitTestPoints()
-    local ours = w and now[1] and now[1].offsetX == -w.px and now[1].relativeTo == uf      -- the game sets its own again now and then
+    -- What the nameplate has cannot be asked: GetHitTestPoints is refused to addons ("Can't measure restricted regions", 1.4.13 failed on it). It
+    -- need not be: the game sets its own each time a nameplate gets its unit (NamePlateBaseMixin:SetUnit), before we hear of it.
+    if new then wide[plate] = nil end
+    local px = enemy and catchPx() or 0
+    if px == (wide[plate] or 0) and not again then return end
     if px == 0 then
-        if ours then
-            if #w.was > 0 then plate:SetHitTestPoints(w.was) else plate:ClearAllHitTestPoints() end
-        end
+        -- back to the game's own (NamePlateUnitFrameMixin:UpdateHitTestArea): the name and the health bar, and a little round them
         wide[plate] = nil
+        local bar = uf.HealthBarsContainer and uf.HealthBarsContainer.healthBar
+        if not (uf.name and bar) then return end
+        local o = _G.NamePlateSetupOptions
+        plate:SetHitTestPoints({
+            { point = "TOPLEFT", relativeTo = uf.name, relativePoint = "TOPLEFT", offsetX = -14, offsetY = 0 },
+            { point = "BOTTOMRIGHT", relativeTo = bar, relativePoint = "BOTTOMRIGHT", offsetX = 10, offsetY = -(o and o.healthBarHeight or 16) / 2 },
+        })
         return
     end
-    if ours and w.px == px then return end
-    wide[plate] = { px = px, was = ours and w.was or now }
     plate:SetHitTestPoints({
         { point = "TOPLEFT", relativeTo = uf, relativePoint = "TOPLEFT", offsetX = -px, offsetY = px / 2 },
         { point = "BOTTOMRIGHT", relativeTo = uf, relativePoint = "BOTTOMRIGHT", offsetX = px, offsetY = -px * 2 },
     })
+    wide[plate] = px
 end
-function A.catchAll()
+function A.catchAll(again)
     if not (C_NamePlate and C_NamePlate.GetNamePlates) then return end
     local ok, plates = pcall(C_NamePlate.GetNamePlates)
     for _, p in ipairs(ok and plates or {}) do
         local unit = p.namePlateUnitToken or (p.UnitFrame and p.UnitFrame.unit)
-        if unit then UF.try("Dot catches", A.catch, unit) end
+        if unit then UF.try("Dot catches", A.catch, unit, false, again) end
     end
 end
 
@@ -267,8 +274,8 @@ watch:RegisterEvent("PLAYER_TARGET_CHANGED")
 watch:RegisterEvent("PLAYER_REGEN_ENABLED")
 watch:RegisterEvent("NAME_PLATE_UNIT_ADDED")
 watch:SetScript("OnEvent", function(_, event, unit)
-    if event == "NAME_PLATE_UNIT_ADDED" then UF.try("Dot catches", A.catch, unit); return end
+    if event == "NAME_PLATE_UNIT_ADDED" then UF.try("Dot catches", A.catch, unit, true); return end
     if A.pointerOn() then A.applyCast() end
-    if event == "PLAYER_REGEN_ENABLED" then A.catchAll() end
+    if event == "PLAYER_REGEN_ENABLED" then A.catchAll(true) end
 end)
 A._watch = watch      -- for the offline test

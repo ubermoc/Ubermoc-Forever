@@ -5272,37 +5272,42 @@ r = L("""function()
     local saved = { C_NamePlate, C_GamePad, UnitCanAttack, UF.DB().aim }
     local pad, can, enemy = true, true, { nameplate1 = true, nameplate3 = true }
     local plates = {}
-    local function plate(unit, points)
-        local p = { UnitFrame = { unit = unit }, points = points, sets = 0 }
+    local function plate(unit)
+        local p = { UnitFrame = { unit = unit, name = {}, HealthBarsContainer = { healthBar = {} } }, sets = 0 }
+        function p:Game() self.points = { { offsetX = -14 } } end                         -- the game gives a nameplate its own area with every unit
         function p:CanChangeHitTestPoints() return can end
-        function p:GetHitTestPoints() return self.points end
-        function p:SetHitTestPoints(t) self.points = t; self.sets = self.sets + 1 end
-        function p:ClearAllHitTestPoints() self.points = {}; self.sets = self.sets + 1 end
+        function p:GetHitTestPoints() error("Can't measure restricted regions") end       -- as the game answers an addon
+        function p:SetHitTestPoints(t) assert(can and #t == 2 and t[1].relativeTo and t[2].relativeTo); self.points = t; self.sets = self.sets + 1 end
+        p:Game()
         plates[#plates + 1] = p
         return p
     end
-    local game = { { point = "TOPLEFT", offsetX = -14 } }
-    local p1, p2, p3 = plate("nameplate1", game), plate("nameplate2", game), plate("nameplate3", {})
+    local p1, p2, p3 = plate("nameplate1"), plate("nameplate2"), plate("nameplate3")
     C_NamePlate = { GetNamePlates = function() return plates end, GetNamePlateForUnit = function(u) for _, p in ipairs(plates) do if p.UnitFrame.unit == u then return p end end end }
     C_GamePad = { IsEnabled = function() return pad end }
     UnitCanAttack = function(_, u) return enemy[u] end
     UF.DB().aim = { pointer = true, on = true, v2 = true }
-    local function x(p) return p.points[1] and p.points[1].offsetX or "none" end
+    local bad = UF.failures()["Dot catches"]
+    bad = bad and bad.n or 0
+    local function x(p) return p.points[1].offsetX end
     local out = { A.catchName() }
     local fire = rawget(A._watch, "__scripts").OnEvent
     fire(A._watch, "NAME_PLATE_UNIT_ADDED", "nameplate1"); out[#out + 1] = x(p1) .. "/" .. x(p3)
     A.catchAll(); A.catchAll(); out[#out + 1] = x(p1) .. "/" .. x(p2) .. "/" .. x(p3) .. "/" .. p1.sets .. p2.sets .. p3.sets
-    p1.points = game; A.catchAll(); out[#out + 1] = x(p1)                       -- the game set its own again
-    can = false; A.nextCatch(1); out[#out + 1] = A.catchName() .. x(p1)         -- a fight: as it was
+    p1:Game(); fire(A._watch, "NAME_PLATE_UNIT_ADDED", "nameplate1"); out[#out + 1] = x(p1)      -- the same nameplate for the next enemy
+    p1:Game(); fire(A._watch, "PLAYER_REGEN_ENABLED"); out[#out + 1] = x(p1)                    -- the game set its own in the fight
+    can = false; A.nextCatch(1); out[#out + 1] = A.catchName() .. x(p1)                         -- a fight: as it was
     can = true; A.catchAll(); out[#out + 1] = x(p1)
-    enemy.nameplate1 = nil; A.catch("nameplate1"); out[#out + 1] = x(p1)        -- the plate goes to a friend
+    enemy.nameplate1 = nil; p1:Game(); fire(A._watch, "NAME_PLATE_UNIT_ADDED", "nameplate1"); out[#out + 1] = x(p1)      -- the nameplate goes to a friend
     enemy.nameplate1 = true; A.catchAll(); pad = false; A.catchAll(); out[#out + 1] = x(p1) .. "/" .. x(p3); pad = true
     A.catchAll(); A.togglePointer(); out[#out + 1] = x(p1) .. "/" .. x(p3)
+    local f = UF.failures()["Dot catches"]
+    out[#out + 1] = (f and f.n or 0) - bad                                                        -- and nothing was refused
     C_NamePlate, C_GamePad, UnitCanAttack, UF.DB().aim = saved[1], saved[2], saved[3], saved[4]
     return table.concat(out, ",")
 end""")()
-assert str(r) == "Medium,-50/none,-50/-14/-50/101,-50,A lot-50,-90,-14,-14/none,-14/none", r
-print("The dot catches what is near: enemies only, in the game's own area, and it is given back: OK")
+assert str(r) == "Medium,-50/-14,-50/-14/-50/101,-50,-50,A lot-50,-90,-14,-14/-14,-14/-14,0", r
+print("The dot catches what is near: enemies only, without asking what the game refuses, and it is given back: OK")
 
 # Full bags: the cheapest thing in the bags against the best thing left in the loot, and nothing goes without a press on what is shown
 r = L("""function()

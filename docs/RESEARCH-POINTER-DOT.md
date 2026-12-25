@@ -22,4 +22,7 @@ area can be changed: `SetHitTestPoints` / `GetHitTestPoints` / `CanChangeHitTest
 combat, except on the tick a unit is first assigned"), used by the game in `Blizzard_NamePlateUnitFrame.lua` `UpdateHitTestArea`. `C_NamePlateManager.SetNamePlateHitTestInsets` was not
 used: it stays inside the nameplate ("clamped to the bounds").
 
+Seen in the game (2026-12-24, 1.4.13): `GetHitTestPoints` is refused to addons ("Action[FrameMeasurement] failed because[Can't measure restricted regions]"), so it is not called since
+1.4.17. The game sets its own area each time a nameplate gets its unit, before `NAME_PLATE_UNIT_ADDED` reaches us.
+
 To see in the game: does the area reach outside the nameplate (the clamp is only documented for the insets), is Medium the right size, and does the casting CVar change in a fight.

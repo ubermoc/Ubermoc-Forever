@@ -1,5 +1,7 @@
 # WHERE THINGS STAND (read this first), newest entry on top
 
+**2026-12-24 (1.4.17, branch `ubermoc/dot-catch-fix`, which has 1.4.13 to 1.4.16 in it; offline tests only, not confirmed in the game):** the dot's wider area (1.4.13) never worked: `GetHitTestPoints` is refused to addons ("Can't measure restricted regions", seen in the user's `loadLog`). It is not read any more. To see in the game: is `SetHitTestPoints` allowed (`loadLog`, "Dot catches").
+
 **2026-12-24 (1.4.16, branch `ubermoc/keep-tools`, which has 1.4.13 to 1.4.15 in it; offline tests only, not confirmed in the game):** the never-destroy list starts with tools, reagents, poles and keys (`FullBags.lua` `FB.TOOLS` and `useful`; the five ids marked Classic are not seen in Forever yet), and items a quest in the log asks for are not offered (`FB.wanted`, needs the quest data, so the quest arrow on).
 
 **2026-12-24 (1.4.15, branch `ubermoc/keep-list`, which has 1.4.13 and 1.4.14 in it; offline tests only, not confirmed in the game):** the never-destroy list of the full bags window (`FullBags.lua` `FB.never`, saved in `DB.fullBagsNever`, item id -> name, for all characters; a settings reset leaves it alone).
