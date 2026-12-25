@@ -2166,7 +2166,7 @@ r = L("""function()
     UbermocForeverDB, UnitClass, GetNumMacros = saved, class, macros
     return table.concat(out, ",")
 end""")()
-assert str(r) == "bars15/2,chat14/2,quests24/4,nameplates10/5,comfort19/4,tools11/3,comfort23/5,gear20/2", r
+assert str(r) == "bars15/2,chat14/2,quests24/4,nameplates10/5,comfort19/4,tools12/3,comfort23/5,gear20/2", r
 print("Pages: every line has a name and a value, switches and steps, and steps back to where it was: OK (%s)" % r)
 # Descriptions (Describe.lua): a title and text per button; the bottom panel follows the controller highlight, with a default
 # when nothing is highlighted or the highlighted button has none; the mouse tooltip uses the same words.
@@ -4472,6 +4472,52 @@ r = L("""function()
     return table.concat(out, " ")
 end""")()
 assert str(r) == "Key Item Entry Yes Yes Item Item Entry Yes Item Entry Item Yes Item Yes LetterB Key Yes Key nilnil", r
+r2 = L("""function()
+    local UF = UbermocForever
+    local G, out = UF.GameNav, {}
+    local names = { "ContainerFrameCombinedBags", "GameTooltip", "GetTime" }
+    local saved = {}
+    for _, n in ipairs(names) do saved[n] = rawget(_G, n) end
+    for i = 1, 13 do saved["ContainerFrame" .. i] = rawget(_G, "ContainerFrame" .. i); _G["ContainerFrame" .. i] = false end
+    local db = UF.DB().navPointer
+    local function win(l, b, w, h)
+        return { on = true, IsShown = function(s) return s.on end, IsVisible = function(s) return s.on end, GetCenter = function() return l + w / 2, b + h / 2 end, GetWidth = function() return w end,
+            GetHeight = function() return h end, GetEffectiveScale = function() return 1 end, GetParent = function() end, GetName = function() end }
+    end
+    -- the shape: an item, a line of a list, a big square panel
+    out[#out + 1] = tostring(G.isSquare(37, 37)) .. tostring(G.isSquare(300, 24)) .. tostring(G.isSquare(400, 400))
+    rawset(UIParent, "GetWidth", function() return 1600 end); rawset(UIParent, "GetEffectiveScale", function() return 1 end)
+    local at, tip = nil, nil
+    tip = { IsShown = function() return true end, Hide = function() end, ClearAllPoints = function() at = nil end, SetClampedToScreen = function() end,
+        SetPoint = function(_, p, rel, rp, x, y) at = p .. ":" .. (rel == UIParent and "screen" or "item") .. ":" .. math.floor(x) .. ":" .. math.floor(y) end,
+        GetEffectiveScale = function() return 0.5 end, GetWidth = function() return 200 end }
+    GameTooltip = tip
+    local bag = win(1200, 100, 300, 400)
+    ContainerFrameCombinedBags = bag
+    local enters, item = 0, win(1400, 200, 37, 37)
+    item.GetParent = function() return bag end
+    local function game(f) tip:ClearAllPoints(); at = "at the item"; G.bagTooltip(f, tip) end      -- the game places it, then our hook
+    item.GetScript = function(_, s) if s == "OnEnter" then return function() enters = enters + 1; game(item) end end end
+    local wins, retry = G.windows, G.retry
+    G.windows = function() return { bag } end; G.update()
+    G.testFocus(item); out[#out + 1] = at
+    game(item); out[#out + 1] = at                                       -- the bag's own refresh: it stays beside the bags
+    game(win(1300, 200, 37, 37)); out[#out + 1] = at                     -- the mouse on another item: left to the game
+    bag.GetCenter = function() return 200, 300 end; game(item); out[#out + 1] = at      -- bags at the left: to their right
+    local c = UbermocForeverGameCursor
+    out[#out + 1] = tostring(c.ring:IsShown()) .. tostring(c.pointer:IsShown())
+    G.togglePointer(); out[#out + 1] = tostring(c.pointer:IsShown()) .. tostring(G.pointerOn()); G.togglePointer(); out[#out + 1] = tostring(c.pointer:IsShown())
+    local line = win(500, 500, 300, 24); line.GetScript = function() end
+    G.testFocus(line); out[#out + 1] = tostring(c.ring:IsShown()) .. tostring(c.pointer:IsShown())
+    G.windows = function() return {} end; G.update(); G.windows, G.retry, G.lastRect = wins, retry, nil
+    for _, n in ipairs(names) do _G[n] = saved[n] end
+    for i = 1, 13 do _G["ContainerFrame" .. i] = saved["ContainerFrame" .. i] end
+    UF.DB().navPointer = db
+    rawset(UIParent, "GetWidth", nil); rawset(UIParent, "GetEffectiveScale", nil)
+    return table.concat(out, " | ")
+end""")()
+assert str(r2) == ("truefalsefalse | TOPRIGHT:screen:2392:1000 | TOPRIGHT:screen:2392:1000 | at the item | TOPLEFT:screen:708:1000 | truetrue | falsefalse | true | falsetrue"), r2
+print("Highlight: the pointer beside it, a ring round an item, and a bag item's tooltip beside the bags: OK")
 print("Highlight: back on the bag item after the Y menu and the game's question, a new window still takes it: OK")
 
 # Look (Look.lua): the title plate follows its words, long ones are cut; bars and highlights use the game's art, and plain ones without it

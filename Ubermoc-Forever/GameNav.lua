@@ -390,9 +390,49 @@ local function getCursor()
     -- A glow over the button, like the game's own button highlight (its ButtonHilight-Square art, added to what is
     -- underneath) with the warm gold tint it had before 1.3.116 (UF.HIGHLIGHT, Core.lua). No outline, no yellow.
     UF.tintHighlight(cursor)
+    -- Round something square (an item) also the white glow the game's bags give a new item: the pale glow alone got lost between the gold
+    -- borders some items have (the author's bags, 2026-12-25).
+    cursor.ring = cursor:CreateTexture(nil, "OVERLAY", nil, 2)
+    cursor.ring:SetAllPoints(cursor)
+    cursor.ring:SetAtlas("bags-glow-white")
+    cursor.ring:SetBlendMode("ADD")
+    cursor.ring:Hide()
+    UF.try("GameNav.pointer", G.buildPointer, cursor)      -- without it the highlight still works
     cursor:Hide()
     return cursor
 end
+
+-- The pointer of the game's own controller mode, at the left of what is highlighted and moving a little: its picture, place, size and movement
+-- (SmartNavigation.xml: SmartNavigationPointerTemplate, 32 wide with 10 of it over the button). On by default, a line on the Tools page.
+function G.pointerOn() return UF.DB().navPointer ~= false end
+function G.togglePointer() UF.DB().navPointer = not G.pointerOn(); if cursor and cursor.pointer then cursor.pointer:SetShown(G.pointerOn()) end end
+function G.buildPointer(c)
+    local p = CreateFrame("Frame", nil, c)
+    p:SetSize(10, 10)
+    p:SetPoint("LEFT", c, "LEFT", -20, 0)
+    p:EnableMouse(false)
+    p.art = p:CreateTexture(nil, "OVERLAY", nil, 3)
+    p.art:SetAtlas("gamepad-largecursor-white", true)
+    p.art:SetScale(0.8)
+    p.art:SetPoint("LEFT")
+    local color = _G.GAMEPAD_SMARTNAV_CURSOR_COLOR
+    if color and color.GetRGB then p.art:SetVertexColor(color:GetRGB()) else p.art:SetVertexColor(1, 0.82, 0) end
+    local move = p:CreateAnimationGroup()
+    move:SetLooping("REPEAT")
+    for order, x in ipairs({ 4, -4 }) do
+        local t = move:CreateAnimation("Translation")
+        t:SetTarget(p.art)
+        t:SetOffset(x, 0)
+        t:SetDuration(0.5)
+        t:SetOrder(order)
+        t:SetSmoothing("IN_OUT")
+    end
+    p:SetScript("OnShow", function() move:Play() end)
+    p:SetShown(G.pointerOn())
+    c.pointer = p
+end
+-- Pure: an item's square, not a line of a list or a whole window.
+function G.isSquare(w, h) return w and h and h > 0 and w / h > 0.8 and w / h < 1.25 and w <= 80 or false end
 
 local function drawAt(frame)
     local c = getCursor()
@@ -408,6 +448,7 @@ local function drawAt(frame)
         c:SetPoint("TOPLEFT", frame, "TOPLEFT", -2, 2)
         c:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", 2, -2)
     end
+    c.ring:SetShown(G.isSquare(frame:GetWidth(), frame:GetHeight()))
     c:Show()
 end
 
@@ -1258,7 +1299,39 @@ local function tooltipHide()
 end
 G.tooltipHide = tooltipHide
 
+-- An item in the bags: beside the bags and level with their top, never over the other items. The bag puts the tooltip back at the item each time
+-- it refreshes it (five times a second, ContainerFrame.lua:1748), so this comes right after that, and only for the item we highlight; the tooltip of
+-- what you wear is put beside it by the game afterwards.
+local bagTip
+local function bagTooltip(f, tip)
+    if f ~= tipFor or tip ~= GameTooltip then return end
+    local left, right, top
+    for i = 0, 13 do
+        local w = i == 0 and _G.ContainerFrameCombinedBags or _G["ContainerFrame" .. i]
+        local r = shown(w) and rectOf(w)
+        if r then
+            left, right = math.min(left or r.l, r.l), math.max(right or r.r, r.r)
+            if i == 0 or not top or G.inside(f, w) then top = r.t end
+        end
+    end
+    local s = tip:GetEffectiveScale()
+    if not (left and s and s > 0) then return end
+    local screen = (UIParent:GetWidth() or 0) * (UIParent:GetEffectiveScale() or 1)
+    bagTip = f
+    tip:ClearAllPoints()
+    if tip.SetClampedToScreen then tip:SetClampedToScreen(true) end
+    if left >= screen - right then tip:SetPoint("TOPRIGHT", UIParent, "BOTTOMLEFT", left / s - 8, top / s)
+    else tip:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", right / s + 8, top / s) end
+end
+G.bagTooltip = bagTooltip      -- for the offline test
+UF.OnLogin(function()
+    if hooksecurefunc and _G.ContainerFrameItemButton_CalculateItemTooltipAnchors then
+        hooksecurefunc("ContainerFrameItemButton_CalculateItemTooltipAnchors", function(f, tip) UF.try("GameNav.bagTooltip", bagTooltip, f, tip) end)
+    end
+end)
+
 local function tooltipPlace(f)
+    if bagTip == f then return end
     if not (GameTooltip and GameTooltip:IsShown()) then return end
     local ui = UIParent:GetEffectiveScale() or 1
     local sc = (f:GetEffectiveScale() or 1) / ui
@@ -1291,7 +1364,7 @@ local function tooltipShow(f)
     if f.GetElementDescription then return end
     local enter = f.GetScript and f:GetScript("OnEnter")
     if not enter then return end
-    tipFor = f
+    tipFor, bagTip = f, nil
     pcall(enter, f)
     pcall(tooltipPlace, f)
 end

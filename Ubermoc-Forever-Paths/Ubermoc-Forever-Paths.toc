@@ -2,7 +2,7 @@
 ## Title: Ubermoc Forever: paths
 ## Notes: The walking maps behind Ubermoc Forever's quest trail, from Shortest Path Forever by cjber. Leave it switched on: it loads by itself, and only when the trail is on.
 ## Author: Marcos; maps and route finder by cjber and contributors
-## Version: 1.4.48
+## Version: 1.4.49
 ## X-License: GPL-3.0-or-later
 ## LoadOnDemand: 1
 ## Dependencies: Ubermoc-Forever
