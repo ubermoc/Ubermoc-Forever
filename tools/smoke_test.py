@@ -881,7 +881,7 @@ r = L("""function()
     out[#out + 1] = tostring(M.usedOnItems(2))     -- potion: no
     out[#out + 1] = tostring(M.usedOnItems(3))     -- item enhancement class
     out[#out + 1] = tostring(M.usedOnItems(4))     -- armour with no use: no
-    out[#out + 1] = tostring(M.professionFor(13262, 5, 1)) .. tostring(M.professionFor(13262, 4, 1))   -- rare weapon yes, armour of poor quality no
+    out[#out + 1] = tostring((M.professionFor(13262, 5, 1))) .. tostring((M.professionFor(13262, 4, 1)))   -- rare weapon yes, armour of poor quality no
     out[#out + 1] = tostring(M.professionFor(31252, 6, 4)) .. tostring(M.professionFor(31252, 6, 5))   -- ore needs five
     out[#out + 1] = tostring(M.professionFor(51005, 7, 5))
     -- the menu on a sharpening stone in a bag, with a weapon in the main hand
@@ -2141,7 +2141,7 @@ r = L("""function()
     UbermocForeverDB, UnitClass, GetNumMacros = saved, class, macros
     return table.concat(out, ",")
 end""")()
-assert str(r) == "bars15/2,chat14/2,quests23/4,nameplates10/5,comfort17/3,tools11/3,comfort21/4", r
+assert str(r) == "bars15/2,chat14/2,quests23/4,nameplates10/5,comfort18/3,tools11/3,comfort22/4", r
 print("Pages: every line has a name and a value, switches and steps, and steps back to where it was: OK (%s)" % r)
 # Descriptions (Describe.lua): a title and text per button; the bottom panel follows the controller highlight, with a default
 # when nothing is highlighted or the highlighted button has none; the mouse tooltip uses the same words.
@@ -5883,6 +5883,90 @@ r = L("""function()
 end""")()
 assert str(r) == "junk21/cloth50,0,1,truesword" + "junk10,cloth,false1false20,1nil,2nil1true,false,true,false,false,truetag,true,false,0false,2/0,cloth1truetruefalse,false0cloth+junk,false,May be destroyed again>Never destroy>May be destroyed againtrue,-,0,111111100,1,May be destroyed again20true,1,0", r
 print("Full bags: what may go, what is worth it, and nothing without a press on what is shown: OK")
+
+# Professions in the Y menu: disenchanting by the tooltip, locked boxes, and the professions whose recipes use the item
+r = L("""function()
+    local UF = UbermocForever
+    local P, M = UF.Professions, UF.ItemMenu
+    local out, later = {}, {}
+    local saved = {}
+    local names = { "C_Item", "C_Container", "C_SpellBook", "C_Spell", "C_TradeSkillUI", "C_TooltipInfo", "C_Timer", "GetProfessions", "GetProfessionInfo", "MerchantFrame", "Enum",
+        "ITEM_DISENCHANT_NOT_DISENCHANTABLE", "ITEM_DISENCHANT_MIN_SKILL", "IsPlayerSpell", "IsSpellKnown" }
+    for _, k in ipairs(names) do saved[k] = rawget(_G, k) end
+    local guid = UF.guid
+    UF.guid = function() return "crafter" end
+    IsPlayerSpell, IsSpellKnown, MerchantFrame = nil, nil, nil
+    Enum = { SpellBookSpellBank = { Player = 0 } }
+    ITEM_DISENCHANT_NOT_DISENCHANTABLE, ITEM_DISENCHANT_MIN_SKILL = "Cannot be disenchanted", "Disenchanting requires %s (%d)"
+    local red, white = { r = 1, g = 0.125, b = 0.125 }, { r = 1, g = 1, b = 1 }
+    local function tip(...) local t = { { leftText = "Name" } }; for _, v in ipairs({ ... }) do t[#t + 1] = type(v) == "table" and v or { leftText = v, leftColor = white } end; return t end
+    local function de(...) local a, b = P.canDisenchant(...); return (a and "y" or "n") .. (b or "") end
+    out[#out + 1] = de(4, 2, tip("Soulbound")) .. de(4, 1, tip("Soulbound")) .. de(4, 5) .. de(2, 3) .. de(4, 2, tip("Cannot be disenchanted"))
+        .. de(4, 3, tip({ leftText = "Disenchanting requires Enchanting (225)", leftColor = red })) .. de(4, 3, tip({ leftText = "Disenchanting requires Enchanting (25)", leftColor = white }))
+        .. de(15, 1, tip("Can be disenchanted.")) .. de(12, 1, tip("An enchanter could disenchant this.")) .. de(9, 1, tip("Teaches you to disenchant.")) .. de(15, 1, tip("Junk"))
+        .. de(12, 1, { { leftText = "Crude Wax Effigy" } })
+    -- an enchanter and tailor who is a rogue and carries skeleton keys
+    local known = { [13262] = true, [1804] = true }
+    C_SpellBook = { IsSpellKnown = function(id) return known[id] or false end,
+        GetSpellBookItemInfo = function(i) return ({ [11] = { spellID = 7411 }, [21] = { spellID = 99 }, [22] = { spellID = 3908 }, [31] = { spellID = 7620 } })[i] end }
+    C_Spell = { GetSpellName = function(id) return ({ [13262] = "Disenchant", [1804] = "Pick Lock" })[id] end }
+    GetProfessions = function() return 1, 2, nil, 4 end
+    GetProfessionInfo = function(i)
+        if i == 1 then return "Enchanting", 0, 1, 75, 1, 10, 333 elseif i == 2 then return "Tailoring", 0, 1, 75, 2, 20, 197 end
+        return "Fishing", 0, 1, 75, 1, 30, 356
+    end
+    local recipes = { [1] = { true, 2589, 2320 }, [2] = { true, 2589 }, [3] = { false, 2589, 77 } }
+    local open = { professionID = 197, professionName = "Tailoring" }
+    C_TradeSkillUI = {
+        CanTradeSkillShowCraftingUI = function(id) return id == 7411 or id == 3908 end,
+        GetChildProfessionInfo = function() return { professionID = 0 } end, GetBaseProfessionInfo = function() return open end,
+        GetAllRecipeIDs = function() return { 1, 2, 3 } end, GetRecipeInfo = function(id) return { learned = recipes[id][1] } end,
+        GetRecipeSchematic = function(id) local l = {}; for i = 2, #recipes[id] do l[#l + 1] = { reagents = { { itemID = recipes[id][i] }, { itemID = recipes[id][i] } } } end
+            return { reagentSlotSchematics = l } end,
+    }
+    C_Timer = { After = function(_, fn) later[#later + 1] = fn end }
+    local function run() while later[1] do table.remove(later, 1)() end end
+    local function fire() rawget(P._event, "__scripts").OnEvent(P._event, "TRADE_SKILL_LIST_UPDATE") end
+    fire(); fire(); out[#out + 1] = #later; run()
+    local function uses(id) local l = {}; for _, u in ipairs(P.uses(id)) do l[#l + 1] = u.name .. u.n .. ":" .. u.spell end; return table.concat(l, "+") end
+    out[#out + 1] = uses(2589) .. "/" .. uses(2320) .. "/" .. uses(77)
+    -- somebody else's window is not yours
+    C_TradeSkillUI.IsTradeSkillLinked = function() return true end
+    recipes[1][2] = 78; P.read(); run(); out[#out + 1] = uses(78) .. uses(2589); C_TradeSkillUI.IsTradeSkillLinked = nil; recipes[1][2] = 2589
+    -- the menu
+    local items = { { 10, 4, 2, tip("Soulbound") }, { 2589, 7, 1, tip("Junk") }, { 4633, 15, 1, tip("Locked", "Requires Lockpicking (125)") } }
+    local at, bagged = 1, { [15869] = 1, [15870] = 2, [15872] = 1 }
+    C_Item = { GetItemInfoInstant = function(id) for _, i in ipairs(items) do if i[1] == id then return id, "", "", "", 1, i[2], 5 end end return id, "", "", "", 1, 15, 0 end,
+        GetItemInfo = function(id) for _, i in ipairs(items) do if i[1] == id then return "n", "l", i[3] end end end,
+        GetItemCount = function(id) return bagged[id] or 0 end, IsUsableItem = function(id) return id ~= 15872 end }
+    C_Container = { GetContainerItemInfo = function(_, s) return { itemID = items[at][1], hyperlink = "|cff|Hitem:1|h[Thing]|h|r", stackCount = 1 } end,
+        SortBags = function() end, PickupContainerItem = function() end }
+    C_TooltipInfo = { GetBagItem = function() return { lines = items[at][4] } end }
+    local btn = CreateFrame("Button", "FakeCraft", UIParent)
+    btn.GetBagID = function() return 1 end; btn.GetID = function() return 7 end
+    local function attr(e, k) local v = e:GetAttribute(k); if type(v) == "table" then v = nil end; return v end       -- the stub gives a table for one never set
+    local function menu(n)
+        at = n; UF.ItemMenu.open(btn)
+        local l = {}
+        for i = 1, 12 do local e = _G["UbermocForeverItemMenuEntry" .. i]
+            if e:IsShown() and (e:GetAttribute("type") == "spell" or e:GetAttribute("type") == "item") then
+                l[#l + 1] = e:GetText() .. "=" .. tostring(attr(e, "spell") or attr(e, "item")) .. "@" .. tostring(attr(e, "target-bag")) .. "." .. tostring(attr(e, "target-slot"))
+            end end
+        UbermocForeverItemMenu:Hide()
+        return "[" .. table.concat(l, "+") .. "]"
+    end
+    out[#out + 1] = menu(1) .. menu(2) .. menu(3)
+    P.toggle(); out[#out + 1] = menu(1); P.toggle()
+    MerchantFrame = CreateFrame("Frame", nil, UIParent); out[#out + 1] = menu(1)
+    out[#out + 1] = tostring(P.keyFor(150)) .. tostring(P.keyFor(200)) .. tostring(P.keyFor())
+    for _, k in ipairs(names) do rawset(_G, k, saved[k]) end
+    UF.guid = guid
+    UF.DB().professionItems, UF.DB().itemProfessions = nil, nil
+    return table.concat(out, ",")
+end""")()
+assert str(r) == ("ynnyny225yyynny,1,Tailoring2:3908/Tailoring1:3908/,Tailoring2:3908,"
+    "[Disenchant=13262@1.7][Tailoring (2 recipes)=3908@nil.nil][Pick Lock (needs 125)=1804@1.7+Open with a skeleton key=item:15870@1.7],[],[],15870nil15869"), r
+print("Professions in the Y menu: disenchant by the tooltip, locked boxes, and the professions that use the item: OK")
 
 # Gamepad layout: bars that are off in the game are switched on (the others stay as they are), and only those go off again with the layout
 r = L("""function()

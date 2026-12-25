@@ -4,7 +4,7 @@
 -- beside it, which GameNav moves through like any other window: D-pad to choose, A to do it, B to close.
 --
 --   An item in a bag:  Use / equip (Sell at a vendor), "Use on <weapon>" for items that are used on another item (sharpening
---                      stones, poisons, oils ...), Disenchant / Prospect / Mill when your professions allow it, Pick up /
+--                      stones, poisons, oils ...), what your professions can do with it (Professions.lua), Pick up /
 --                      move, Never destroy (FullBags.lua), Delete, Sort bags.
 --   A worn item:       Use, "Use <item from your bags> on this" for each such item you carry (weapons only), Pick up / move.
 --   A spell:           Bind to action bar (picks the spell up; GameNav's place mode drops it on a slot).
@@ -24,7 +24,7 @@ local M = {}
 UF.ItemMenu = M
 
 local menu, entries, title
-local MAX = 8
+local MAX = 12
 
 local function say(m) if UF.say then UF.say(m) end end
 
@@ -394,18 +394,12 @@ end
 ----------------------------------------------------------------------
 -- Profession actions on a bag item
 ----------------------------------------------------------------------
--- Spell ids as used by Ubermoc UI's menu (Extras.lua), checked against the player's own spells at run time.
+-- What each one can do is in Professions.lua.
 local PROFESSION = {
     { id = 13262, label = "Disenchant" },
     { id = 31252, label = "Prospect" },
     { id = 51005, label = "Mill" },
 }
-
-local function knownSpell(id)
-    if IsPlayerSpell and IsPlayerSpell(id) then return true end
-    if IsSpellKnown and IsSpellKnown(id) then return true end
-    return false
-end
 
 local function spellName(id)
     if C_Spell and C_Spell.GetSpellName then
@@ -417,7 +411,6 @@ end
 -- A locked item in the bags (lockboxes, junkboxes): its tooltip has a "Locked" line (the game's LOCKED) and
 -- "Requires Lockpicking (N)" (seen on Wowhead's Classic tooltips: Battered Junkbox 16882, Ornate Bronze Lockbox 4632);
 -- the "Locked" line goes once it is opened. Returns locked, and the skill it needs when the tooltip says.
-local PICK_LOCK = 1804   -- the rogue's Pick Lock ("Allows opening of locked chests and doors.")
 function M.lockInfo(lines)
     local locked, need = false, nil
     local word = LOCKED or "Locked"
@@ -431,18 +424,17 @@ function M.lockInfo(lines)
     end
     return locked, need
 end
-local function bagLock(bag, slot)
-    if not (C_TooltipInfo and C_TooltipInfo.GetBagItem) then return false end
+local function bagLines(bag, slot)
+    if not (C_TooltipInfo and C_TooltipInfo.GetBagItem) then return nil end
     local ok, data = pcall(C_TooltipInfo.GetBagItem, bag, slot)
-    if not ok or not data then return false end
-    return M.lockInfo(data.lines)
+    return ok and data and data.lines or nil
 end
 
-function M.professionFor(spellId, itemID, count)
+-- Whether the profession spell works on the item, and the skill it needs when yours is too low.
+function M.professionFor(spellId, itemID, count, lines)
     local classID, subClassID = instant(itemID)
-    if spellId == 13262 then   -- Disenchant: green to epic weapons and armour
-        local q = quality(itemID)
-        return (classID == CLASS.weapon or classID == CLASS.armor) and q ~= nil and q >= 2 and q <= 4
+    if spellId == 13262 then
+        return UF.Professions.canDisenchant(classID, quality(itemID), lines, spellName(spellId))
     elseif spellId == 31252 then   -- Prospecting: five or more ore (trade goods, metal and stone)
         return classID == CLASS.tradegoods and subClassID == 7 and (count or 1) >= 5
     elseif spellId == 51005 then   -- Milling: five or more herbs (trade goods, herb)
@@ -513,7 +505,7 @@ local function add(label, attrs, pre, keepOpen)
     if count >= MAX then return end
     count = count + 1
     local b = entries[count]
-    for _, k in ipairs({ "type", "item", "clickbutton", "macrotext" }) do b:SetAttribute(k, nil) end
+    for _, k in ipairs({ "type", "item", "spell", "clickbutton", "macrotext", "target-bag", "target-slot" }) do b:SetAttribute(k, nil) end
     for k, v in pairs(attrs or {}) do b:SetAttribute(k, v) end
     b:SetText(label)
     b.keepOpen = keepOpen
@@ -746,6 +738,31 @@ local function openBagBarSlot(btn)
     return true
 end
 
+function M.addProfessions(bag, slot, itemID, stack)
+    local PR = UF.Professions
+    local lines = bagLines(bag, slot)
+    local function on(label, need, attrs)
+        attrs["target-bag"], attrs["target-slot"] = bag, slot
+        add(label .. (need and (" (needs " .. need .. ")") or ""), attrs)
+    end
+    for _, p in ipairs(PROFESSION) do
+        if PR.known(p.id) then
+            local can, need = M.professionFor(p.id, itemID, stack, lines)
+            if can then on(spellName(p.id) or p.label, need, { type = "spell", spell = p.id }) end
+        end
+    end
+    local locked, need = M.lockInfo(lines)
+    if locked then
+        if PR.known(PR.PICK_LOCK) then on(spellName(PR.PICK_LOCK) or "Pick Lock", need, { type = "spell", spell = PR.PICK_LOCK }) end
+        local key = PR.keyFor(need)
+        if key then on("Open with a skeleton key", nil, { type = "item", item = "item:" .. key }) end
+    end
+    for i, u in ipairs(PR.uses(itemID)) do
+        if i > 3 then break end
+        add(u.name .. " (" .. u.n .. (u.n == 1 and " recipe)" or " recipes)"), { type = "spell", spell = u.spell })
+    end
+end
+
 local function openBag(btn)
     local bag, slot = bagSlot(btn)
     local ok, info = pcall(C_Container.GetContainerItemInfo, bag, slot)
@@ -806,22 +823,9 @@ local function openBag(btn)
         end
     end
 
-    -- a locked box and a rogue who can pick it: cast Pick Lock on it
-    if knownSpell(PICK_LOCK) then
-        local locked, need = bagLock(bag, slot)
-        local n = locked and spellName(PICK_LOCK)
-        if n then
-            add(n .. (need and (" (needs " .. need .. ")") or ""), { type = "macro", macrotext = "/cast " .. n .. "\n/use " .. bag .. " " .. slot })
-        end
-    end
-
-    -- profession actions the character can do
-    for _, p in ipairs(PROFESSION) do
-        if knownSpell(p.id) and M.professionFor(p.id, itemID, info.stackCount) then
-            local n = spellName(p.id)
-            if n then add(p.label, { type = "macro", macrotext = "/cast " .. n .. "\n/use " .. bag .. " " .. slot }) end
-        end
-    end
+    -- what your professions can do with it; not at a vendor, where using a bag slot sells it
+    local PR = UF.Professions
+    if not vendor and PR.enabled() then UF.try("Professions in the Y menu", M.addProfessions, bag, slot, itemID, info.stackCount) end
 
     add("Pick up / move", { type = "click", clickbutton = btn })
     -- the list of what the full bags window never offers (FullBags.lua), for things it could offer
