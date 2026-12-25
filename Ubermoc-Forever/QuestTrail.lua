@@ -446,6 +446,26 @@ function T.left(stop)
     return r.left[r.at + 1] + (1 - r.along) * (r.left[r.at] - r.left[r.at + 1])
 end
 
+-- the yards on foot from a place { cont, x, y } to a stop, for the Hearthstone (Crossing.lua). nil when it is not known, and then true while it is
+-- being looked for. It waits until the arrow has its own way, and every pair is looked for once.
+local between = {}
+function T.between(from, stop)
+    local P = T.enabled() and UF.Paths
+    if not (P and P.Path and P.Path.HasData(from.cont)) then return nil end
+    local key = from.cont .. ":" .. from.x .. ":" .. from.y .. ">" .. keyOf(stop)
+    local known = between[key]
+    if known ~= nil then return known or nil end
+    local goal = goalOf(P, stop, keyOf(stop))
+    if not goal or goal.map ~= from.cont then return nil end
+    if job or between.busy then return nil, true end
+    between.busy = true
+    P.Path.Find(from.cont, { x = from.x, y = from.y, z = P.SpawnHeight(from.cont, from.x, from.y, 12) }, goal, function(points)
+        between.busy = nil
+        between[key] = points and #points >= 2 and measure(points)[1] or false
+    end, nil, T.costs({}, {}), true)
+    return nil, true
+end
+
 -- Is this stop on another floor than you? QuestGuide.lua asks before it counts a stop as reached: standing under it is not there yet.
 function T.apart(stop, here)
     local P = T.enabled() and UF.Paths
@@ -499,9 +519,11 @@ end
 
 T.MINI_GAP, T.MINI_SIZE, T.MINI_EDGE = 10, 5, 1.5        -- pixels between two dots on the minimap, their size and the width of their black edge
 local mini, miniDots
+local miniFor = {}          -- what the dots were last placed for: nothing of it changed, nothing is placed again
 local function drawMinimap(r, here)
     if not (r and Minimap and C_Minimap and C_Minimap.GetViewRadius) then
         if miniDots then hideFrom(miniDots, 1) end
+        miniFor.version = nil
         return
     end
     local radius = C_Minimap.GetViewRadius()
@@ -514,6 +536,10 @@ local function drawMinimap(r, here)
     local turn = GetCVar("rotateMinimap") == "1" and UF.QuestArrow.facing() or 0
     local square = _G.GetMinimapShape and _G.GetMinimapShape() == "SQUARE"      -- what addons that make it square answer to
     local half = Minimap:GetWidth() / 2
+    local m = miniFor
+    if m.version == r.version and m.at == r.at and m.along == r.along and m.x == here.wx and m.y == here.wy and m.radius == radius and m.turn == turn
+        and m.square == square and m.half == half then return end
+    m.version, m.at, m.along, m.x, m.y, m.radius, m.turn, m.square, m.half = r.version, r.at, r.along, here.wx, here.wy, radius, turn, square, half
     local gap, n = T.MINI_GAP * radius / half, 0
     local i, t = r.at, r.along
     local total = r.left[1]

@@ -1,7 +1,7 @@
 ----------------------------------------------------------------------
 -- Ubermoc Forever: what a piece of gear is worth to you (UF.GearScore), 1.4.34. For the upgrade window (GearUp.lua).
 -- An item's worth is its stats times your weights, added up. The weights start with ours for your class and what you do (damage, tank, healing)
--- and are yours to change on the Gear page; what you change is kept per class and role.
+-- and are yours to change on the Bags and gear page; what you change is kept per class and role.
 --   * A weight is for one point as the item carries it. Hit, crit and the like are ratings in Forever (about 10 to 14 points are 1%), though the
 --     tooltip writes percent: so a point of them is worth about as much as a point of a main stat.
 --   * Our weights are for leveling, on a scale where the main stat (or spell power, or healing) is 1. They are our own estimates.
@@ -23,8 +23,8 @@ S.STATS = {
     { key = "RDPS", name = "Bow, gun and wand damage", more = "Damage per second of what is in the ranged slot." },
     { key = "ARMOR", name = "Armor", more = "Items have a lot of it, so its weight is small." }, { key = "DEF", name = "Defense", more = "Also dodge, parry and block." },
 }
--- the values a weight steps through
-S.VALUES = { 0, 0.02, 0.05, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.2, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10 }
+-- a weight always goes up and down by this much, from 0 to the most (the author's choice, 1.4.47)
+S.STEP, S.MOST = 0.1, 10
 
 local KEYS = {
     ITEM_MOD_STRENGTH_SHORT = "STR", ITEM_MOD_AGILITY_SHORT = "AGI", ITEM_MOD_STAMINA_SHORT = "STA", ITEM_MOD_INTELLECT_SHORT = "INT", ITEM_MOD_SPIRIT_SHORT = "SPI",
@@ -115,9 +115,8 @@ function S.weightText(stat)
     return tostring(v) .. (v ~= own and (" (was " .. own .. ")") or "")
 end
 function S.nextWeight(stat, dir)
-    local now, at = S.weight(stat), 1
-    for i, v in ipairs(S.VALUES) do if math.abs(v - now) < 0.001 then at = i end end
-    local v = S.VALUES[math.max(1, math.min(#S.VALUES, at + (dir or 1)))]
+    local v = math.max(0, math.min(S.MOST, S.weight(stat) + (dir or 1) * S.STEP))
+    v = math.floor(v * 100 + 0.5) / 100
     changes(true)[stat] = v ~= S.default(stat) and v or nil
 end
 function S.changed() return next((changes())) ~= nil end

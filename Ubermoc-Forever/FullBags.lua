@@ -5,7 +5,7 @@
 -- what a vendor pays for them. A destroys the bag item and takes the loot, X shows the next cheapest, B keeps everything. The D-pad (or the mouse)
 -- moves the window, and it opens there the next time. Not in combat.
 --   * Never offered: what is on your own list (Y in the window, or "Never destroy" in the Y menu of a bag item; 1.4.15), which starts with
---     tools, reagents and keys, quest items and what a quest in your log asks for, locked items, items no vendor buys (soul shards, the hearthstone), rare or better ones, items whose price the
+--     tools, reagents and keys, and with "Keep crafting reagents" on (the default, 1.4.51) cloth, ore, herbs and the like; quest items and what a quest in your log asks for, locked items, items no vendor buys (the hearthstone; a warlock's Soul Shards are, 1.4.52, with how many there are), rare or better ones, items whose price the
 --     game does not know yet, and what is in a bag for one kind of item (a quiver, a soul bag): that room is no use for the loot.
 --   * Destroying is what the game's own question does on Yes (Blizzard_StaticPopup_Game/Mainline/GameDialogDefs.lua, DELETE_ITEM): the item on the
 --     cursor, then DeleteCursorItem. It needs a real press, so it is done straight from the press on A or the button and nowhere else. What is in
@@ -48,10 +48,26 @@ FB.TOOLS = {
 }
 -- and by the kind the game gives an item (Enum.ItemClass and its subclasses, ItemConstantsDocumentation.lua): reagents for spells, keys, profession
 -- gear, fishing poles
+-- What professions make things from: the game's kind for it (Enum.ItemClass.Tradegoods), or its own mark as a crafting reagent, which some food and
+-- drops have too (the 17th thing GetItemInfo gives; nothing while the game does not know the item yet).
+function FB.keepReagents() return UF.DB().fullBagsReagents ~= false end
+function FB.toggleReagents() UF.DB().fullBagsReagents = not FB.keepReagents() end
+local function reagent(id, class)
+    if class == 7 then return true end
+    if not C_Item.GetItemInfo then return false end
+    local ok, mark = pcall(function() return (select(17, C_Item.GetItemInfo(id))) end)
+    return ok and plain(mark) and mark == true
+end
+-- A warlock's Soul Shards: no vendor buys them and they are a reagent, but they fill the bags.
+FB.SHARD = 6265
+function FB.shards() return UF.DB().fullBagsShards ~= false and UF.Healthstone ~= nil and UF.Healthstone.mine() end      -- mine: a warlock
+function FB.toggleShards() UF.DB().fullBagsShards = UF.DB().fullBagsShards == false end
 local function useful(id)
+    if id == FB.SHARD then return not FB.shards() end
     if FB.TOOLS[id] then return true end
     if not (C_Item and C_Item.GetItemInfoInstant) then return false end
     local _, _, _, _, _, class, sub = C_Item.GetItemInfoInstant(id)
+    if FB.keepReagents() and reagent(id, class) then return true end
     return class == 5 or class == 13 or class == 19 or (class == 2 and sub == 20) or (class == 15 and sub == 1)
 end
 
@@ -103,6 +119,9 @@ local function offer(bag, slot)
     if C.GetContainerNumFreeSlots then _, family = C.GetContainerNumFreeSlots(bag) end
     if family and family ~= 0 then return nil end
     local i = C.GetContainerItemInfo(bag, slot)
+    if i and i.hyperlink and i.itemID == FB.SHARD and not i.isLocked and FB.shards() then
+        return { bag = bag, slot = slot, link = i.hyperlink, id = i.itemID, name = i.itemName, icon = i.iconFileID, count = i.stackCount or 1, quality = i.quality or 0, value = 0, shard = true }
+    end
     if not (i and i.hyperlink) or i.isLocked or i.hasNoValue or (i.quality or 0) >= RARE then return nil end
     local price, class = priceOf(i.hyperlink)
     if not price or price <= 0 or class == QUEST_CLASS then return nil end
@@ -114,13 +133,28 @@ end
 -- Then the Y menu of a bag item has the entry for the list.
 function FB.couldGo(bag, slot) return offer(bag, slot) ~= nil end
 
--- What could go from the bags, cheapest stack first.
+-- How many Soul Shards you carry, a soul bag's too.
+function FB.shardCount()
+    local n = 0
+    for bag = 0, (NUM_BAG_SLOTS or 4) do
+        for slot = 1, (C_Container.GetContainerNumSlots(bag) or 0) do
+            local i = C_Container.GetContainerItemInfo(bag, slot)
+            if i and i.itemID == FB.SHARD then n = n + (i.stackCount or 1) end
+        end
+    end
+    return n
+end
+
+-- What could go from the bags, cheapest stack first. Soul Shards once, second: one press of X away, and first when there is nothing else.
 function FB.cheapest()
-    local out = {}
+    local out, shard = {}, nil
     for bag = 0, (NUM_BAG_SLOTS or 4) do
         for slot = 1, (C_Container.GetContainerNumSlots(bag) or 0) do
             local e = offer(bag, slot)
-            if e and not FB.never(e.id) then out[#out + 1] = e end
+            if e and not FB.never(e.id) then
+                if not e.shard then out[#out + 1] = e
+                elseif not shard or e.count < shard.count then shard = e end
+            end
         end
     end
     table.sort(out, function(a, b)
@@ -128,6 +162,7 @@ function FB.cheapest()
         if a.quality ~= b.quality then return a.quality < b.quality end
         return a.bag * 100 + a.slot < b.bag * 100 + b.slot
     end)
+    if shard then table.insert(out, math.min(2, #out + 1), shard) end
     return out
 end
 
@@ -241,6 +276,11 @@ end
 local function paint(r, e)
     r.icon:SetTexture(e.icon)
     r.name:SetText(e.link .. (e.count > 1 and (" x" .. e.count) or ""))
+    if e.shard then
+        local n = FB.shardCount()
+        r.value:SetText("You have " .. n .. (n == 1 and " Soul Shard" or " Soul Shards"))
+        return
+    end
     r.value:SetText(e.value > 0 and ("Worth " .. UF.Vendor.coinText(e.value)) or (e.quest and "Quest item" or "No vendor price"))
 end
 
@@ -314,7 +354,7 @@ function FB.destroy()
             UF.say("The game did not destroy " .. e.link .. ". You can do it by hand from your bags.")
             return
         end
-        UF.say("Destroyed " .. e.link .. (e.count > 1 and (" x" .. e.count) or "") .. ".")
+        UF.say("Destroyed " .. e.link .. (e.count > 1 and (" x" .. e.count) or "") .. "." .. (e.shard and (" Soul Shards left: " .. FB.shardCount() .. ".") or ""))
         if sameLoot(l) then UF.try("Full bags loot", LootSlot, l.index) end
     end)
     return true

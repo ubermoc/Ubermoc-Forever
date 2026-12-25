@@ -252,6 +252,25 @@ function G.holdBagBar(on)
     if UF.Fade and UF.Fade.hold then pcall(UF.Fade.hold, "bags", on) end
 end
 
+-- The game's pop-outs with items to choose from: the one of a gear slot, and the one of the profession windows (Blizzard_ProfessionsRecipeFlyoutInstance.lua:
+-- one frame without a name, a child of the recipe's page while it is open).
+local craftFly
+function G.flyout()
+    local eq = _G.EquipmentFlyoutFrame
+    if shown(eq) then return eq end
+    if not (_G.IsProfessionsItemFlyoutOpen and _G.IsProfessionsItemFlyoutOpen()) then return nil end
+    if not craftFly then
+        local w = _G.ProfessionsFrame
+        for _, page in ipairs({ w and w.CraftingPage or false, w and w.OrdersPage and w.OrdersPage.OrderView and w.OrdersPage.OrderView.OrderDetails or false }) do
+            local form = page and (page.SchematicForm or page.SchematicFormContainer)
+            for _, c in ipairs(form and form.GetChildren and { form:GetChildren() } or {}) do
+                if type(c) == "table" and c.UndoItem and c.HideUnownedCheckbox and c.ScrollBox then craftFly = c end
+            end
+        end
+    end
+    return craftFly and craftFly:IsVisible() and craftFly or nil
+end
+
 -- The two buffers are reused (cleared at entry): every caller reads the result at once, so none keeps it across a second call.
 local winList, winSeen = {}, {}
 function G.windows()
@@ -264,8 +283,9 @@ function G.windows()
     local menu = _G.UbermocForeverItemMenu
     if shown(menu) then return { menu }, nil end   -- the item menu is on top of everything
     -- the game's equipment flyout (the items that fit a gear slot, opened from the character window) takes the highlight like a menu
-    local fly = _G.EquipmentFlyoutFrame
-    if shown(fly) then return { fly }, nil end
+    -- (and the choice of items or reagents in a profession window)
+    local fly = G.flyout()
+    if fly then return { fly }, nil end
     local list, seen = winList, winSeen
     for i = #list, 1, -1 do list[i] = nil end
     for k in pairs(seen) do seen[k] = nil end
@@ -390,9 +410,49 @@ local function getCursor()
     -- A glow over the button, like the game's own button highlight (its ButtonHilight-Square art, added to what is
     -- underneath) with the warm gold tint it had before 1.3.116 (UF.HIGHLIGHT, Core.lua). No outline, no yellow.
     UF.tintHighlight(cursor)
+    -- Round something square (an item) also the white glow the game's bags give a new item: the pale glow alone got lost between the gold
+    -- borders some items have (the author's bags, 2026-12-25).
+    cursor.ring = cursor:CreateTexture(nil, "OVERLAY", nil, 2)
+    cursor.ring:SetAllPoints(cursor)
+    cursor.ring:SetAtlas("bags-glow-white")
+    cursor.ring:SetBlendMode("ADD")
+    cursor.ring:Hide()
+    UF.try("GameNav.pointer", G.buildPointer, cursor)      -- without it the highlight still works
     cursor:Hide()
     return cursor
 end
+
+-- The pointer of the game's own controller mode, at the left of what is highlighted and moving a little: its picture, place, size and movement
+-- (SmartNavigation.xml: SmartNavigationPointerTemplate, 32 wide with 10 of it over the button). On by default, a line on the Game page.
+function G.pointerOn() return UF.DB().navPointer ~= false end
+function G.togglePointer() UF.DB().navPointer = not G.pointerOn(); if cursor and cursor.pointer then cursor.pointer:SetShown(G.pointerOn()) end end
+function G.buildPointer(c)
+    local p = CreateFrame("Frame", nil, c)
+    p:SetSize(10, 10)
+    p:SetPoint("LEFT", c, "LEFT", -20, 0)
+    p:EnableMouse(false)
+    p.art = p:CreateTexture(nil, "OVERLAY", nil, 3)
+    p.art:SetAtlas("gamepad-largecursor-white", true)
+    p.art:SetScale(0.8)
+    p.art:SetPoint("LEFT")
+    local color = _G.GAMEPAD_SMARTNAV_CURSOR_COLOR
+    if color and color.GetRGB then p.art:SetVertexColor(color:GetRGB()) else p.art:SetVertexColor(1, 0.82, 0) end
+    local move = p:CreateAnimationGroup()
+    move:SetLooping("REPEAT")
+    for order, x in ipairs({ 4, -4 }) do
+        local t = move:CreateAnimation("Translation")
+        t:SetTarget(p.art)
+        t:SetOffset(x, 0)
+        t:SetDuration(0.5)
+        t:SetOrder(order)
+        t:SetSmoothing("IN_OUT")
+    end
+    p:SetScript("OnShow", function() move:Play() end)
+    p:SetShown(G.pointerOn())
+    c.pointer = p
+end
+-- Pure: an item's square, not a line of a list or a whole window.
+function G.isSquare(w, h) return w and h and h > 0 and w / h > 0.8 and w / h < 1.25 and w <= 80 or false end
 
 local function drawAt(frame)
     local c = getCursor()
@@ -408,6 +468,7 @@ local function drawAt(frame)
         c:SetPoint("TOPLEFT", frame, "TOPLEFT", -2, 2)
         c:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", 2, -2)
     end
+    c.ring:SetShown(G.isSquare(frame:GetWidth(), frame:GetHeight()))
     c:Show()
 end
 
@@ -488,6 +549,7 @@ end
 local function buttons()
     if not clicker then
         clicker = secureButton("UbermocForeverGameClick")
+        clicker:HookScript("PostClick", function() UF.try("GameNav.syncApply", G.syncApply) end)      -- a point was put in: X applies from now on
         clicker:HookScript("PostClick", function()
             G.clicks = (G.clicks or 0) + 1      -- for /ubf targetmenu
             if G.placing then pcall(G.placeHere); return end
@@ -570,6 +632,12 @@ local function buttons()
         -- X on a mail with an item or money takes everything in it (the game's own call, run by this press)
         rclicker:HookScript("PostClick", function()
             if InCombatLockdown() or not focus then return end
+            if G.applyAt then G.syncApply(); return end      -- X just applied the talents: nothing else for this press
+            if G.enchantAt then
+                if G.enchantAt == "pick" then UF.try("X opens the items to enchant", G.enchantPick) end      -- else X pressed Enchant itself
+                G.syncApply()
+                return
+            end
             local idx = mailIndex(focus)
             if idx then pcall(takeMail, idx); return end
             -- X on a bag item at the auction house: into the sell slot, the way the game's right click does it
@@ -630,6 +698,38 @@ end
 
 G.dialogCloser = dialogCloser
 
+-- A quest item that is only there to be looked at: what the quest asks for, and the rewards while there is nothing to choose. Clicking one does nothing
+-- (QuestInfoItem_OnClick), so A presses the window's Continue, Accept or Complete from there (the author's screen, 1.4.56).
+function G.pressFor(f)
+    local q = _G.QuestFrame
+    if not (f and shown(q) and G.inside(f, q)) then return nil end
+    local n = f.GetName and f:GetName()
+    if G.picked(f) then return G.dialogAccept() end
+    if type(n) ~= "string" then return nil end
+    if n:find("^QuestProgressItem%d+$") or (n:find("QuestInfoItem%d+$") and not (_G.QuestInfoFrame and _G.QuestInfoFrame.chooseItems)) then return G.dialogAccept() end
+end
+-- A reward to choose: the first press on A picks it (the game marks it), and on the picked one A presses Complete Quest. While none is picked the window's
+-- Complete is not offered: the game only answers that you have to choose.
+local function choosing()
+    local i = _G.QuestInfoFrame
+    return shown(_G.QuestFrameRewardPanel) and i and i.chooseItems and i or nil
+end
+function G.picked(f)
+    local i = f and choosing()
+    return i and f.type == "choice" and f.GetID and (i.itemChoice or 0) > 0 and f:GetID() == i.itemChoice and G.inside(f, _G.QuestFrame) or false
+end
+function G.mustChoose()
+    local i = choosing()
+    return i and (i.itemChoice or 0) == 0 and (GetNumQuestChoices and GetNumQuestChoices() or 0) > 1 or false
+end
+-- Which page the quest window shows: they all share the one window.
+function G.questPage()
+    if not shown(_G.QuestFrame) then return nil end
+    for _, n in ipairs({ "QuestFrameGreetingPanel", "QuestFrameDetailPanel", "QuestFrameProgressPanel", "QuestFrameRewardPanel" }) do
+        if shown(_G[n]) then return n end
+    end
+end
+
 local function trainButton(f)
     local t = _G.ClassTrainerFrame
     if f and shown(t) and G.inside(f, t) then
@@ -638,6 +738,86 @@ local function trainButton(f)
     end
 end
 G.trainButton = trainButton
+
+-- The talent window: while there are changes to apply, X presses its Apply Changes, from anywhere in the window, as the game's own controller mode has
+-- it (Blizzard_PlayerSpellsFrame.lua: GAMEPAD_FACE_LEFT). The button is only enabled then; the rest of the time X is the right click (takes a point out).
+function G.applyOn() return UF.DB().navApply ~= false end
+function G.applyButton(f)
+    local w = _G.PlayerSpellsFrame
+    local b = w and w.TalentsFrame and w.TalentsFrame.ApplyButton
+    if not (f and b and G.applyOn()) or G.placing or popup or not shown(w) or not G.inside(f, w) or #openMenus() > 0 then return nil end
+    if b:IsVisible() and b:IsEnabled() then return b end
+end
+
+-- The enchanting window (ProfessionsFrame; Blizzard_ProfessionsRecipeSchematicForm.lua, enchantSlot), the author's wish (1.4.77): X opens the choice of
+-- items for the enchant that is shown, A picks one, and from then on X presses Enchant, as often as you like. From anywhere in the window.
+-- "pick": no item yet. "enchant": it can be made. "wait": an item is there but the button is off (something is missing); X does nothing then,
+-- because its right click would take the item out again.
+function G.enchantOn() return UF.DB().navEnchant ~= false end
+local function enchantParts()
+    local w = _G.ProfessionsFrame
+    local page = w and w.CraftingPage
+    local form = page and page.SchematicForm
+    return w, page, form, form and form.enchantSlot
+end
+function G.enchantMode(f)
+    local w, page, form, slot = enchantParts()
+    if not (f and slot and G.enchantOn()) or G.placing or popup or not shown(w) or not G.inside(f, w) or #openMenus() > 0 then return nil end
+    if not (slot.IsVisible and slot:IsVisible()) or not (page.CreateButton and form.GetTransaction) or G.flyout() then return nil end
+    local t = form:GetTransaction()
+    if not (t and t.GetEnchantAllocation and page.CreateButton:IsVisible()) then return nil end
+    if not t:GetEnchantAllocation() then return "pick" end
+    return page.CreateButton:IsEnabled() and "enchant" or "wait"
+end
+-- Opens the choice of items: the slot has no OnClick, it acts on the mouse going down (as A does on it, see the clicker's PostClick).
+function G.enchantPick()
+    local _, _, _, slot = enchantParts()
+    local b = slot and slot.Button
+    local down = b and b.GetScript and b:GetScript("OnMouseDown")
+    if not down or InCombatLockdown() then return false end
+    down(b, "LeftButton")
+    if G.kick then G.kick() end
+    return true
+end
+function G.toggleEnchant() UF.DB().navEnchant = not G.enchantOn(); G.syncApply() end
+
+-- Y takes a point out of the talent under the highlight, as in the game's controller mode (GAMEPAD_FACE_TOP, "Remove point"): the talent's own right click.
+function G.canTakeOut(f)
+    local w = _G.PlayerSpellsFrame
+    if not (f and w and w.TalentsFrame and G.applyOn()) or G.placing or popup or not (f.CanRefundRank and f.Click) then return false end
+    if not shown(w) or not G.inside(f, w.TalentsFrame) or #openMenus() > 0 then return false end
+    local ok, can = pcall(f.CanRefundRank, f)
+    return ok and can and true or false
+end
+function G.takeOut(f)
+    if InCombatLockdown() or not G.canTakeOut(f) then return false end
+    UF.try("Y takes a talent point out", f.Click, f, "RightButton")
+    G.syncApply()
+    return true
+end
+
+-- Y held for half a second takes back everything placed and not applied yet: the window's own Undo button, which the game shows only then (its
+-- controller mode has the same on a held Y). The first press has already taken one point out by then; the undo puts that right as well.
+G.HOLD = 0.5
+function G.undoButton(f)
+    local w = _G.PlayerSpellsFrame
+    local b = w and w.TalentsFrame and w.TalentsFrame.UndoButton
+    if not (f and b and b.Click and G.applyOn()) or G.placing or popup or not shown(w) or not G.inside(f, w) or #openMenus() > 0 then return nil end
+    return b:IsVisible() and b or nil
+end
+function G.talentY(f)
+    local took = G.takeOut(f)
+    if not (took or G.undoButton(f)) or InCombatLockdown() then return took end
+    local press = UF.Nav.Held("PAD4")
+    if press and C_Timer then
+        C_Timer.After(G.HOLD, function()
+            if UF.Nav.Held("PAD4") ~= press or InCombatLockdown() then return end      -- let go, or another press
+            local b = G.undoButton(focus)
+            if b then UF.try("Y held: undo the talents", b.Click, b); G.syncApply() end
+        end)
+    end
+    return true
+end
 
 -- On a gear slot of the character window, A opens the game's equipment flyout: the items that fit that slot. That is what the game's
 -- own controller code does (PaperDollFrameMixin:OpenEquipmentFlyoutForFocusedButton clicks the slot's popout button), so the popout button
@@ -668,6 +848,11 @@ function G.xAction(f)
     if wins[1] == _G.UbermocForeverItemMenu or #openMenus() > 0 then return nil end
     local tr = trainButton(f)
     if tr then return { type = "click", clickbutton = tr } end
+    local apply = G.applyButton(f)
+    if apply then return { type = "click", clickbutton = apply } end
+    local mode = G.enchantMode(f)
+    if mode == "enchant" then return { type = "click", clickbutton = _G.ProfessionsFrame.CraftingPage.CreateButton } end
+    if mode or (G.flyout() and G.flyout() ~= _G.EquipmentFlyoutFrame) then return nil end       -- "pick" is done in the PostClick hook; in the choice itself A picks
     if mailIndex(f) then return nil end       -- X takes the mail in the PostClick hook, with no target
     local right = UF.ItemMenu and UF.ItemMenu.rightClickAction
     if not right then return { type = "click", clickbutton = f } end
@@ -695,6 +880,9 @@ end
 function G.xLabel(f)
     if not f then return nil end
     if trainButton(f) then return "Train" end
+    if G.applyButton(f) then return "Apply" end
+    local mode = G.enchantMode(f)
+    if mode then return mode == "enchant" and "Enchant" or mode == "pick" and "Choose item" or nil end
     local mi = mailIndex(f)
     if mi and mailTakeable(mi) then return "Take all" end
     if UF.ItemMenu and UF.ItemMenu.auctionSlot and UF.ItemMenu.auctionSlot(f) then return "Auction" end
@@ -735,7 +923,7 @@ end
 local function setTargets()
     if InCombatLockdown() then return end
     local c, b, rc = buttons()
-    local target = (not G.placing) and (flyoutOpener(focus) or focus or G.direct) or nil
+    local target = (not G.placing) and (flyoutOpener(focus) or G.pressFor(focus) or focus or G.direct) or nil
     local mark = G.markerOf(target)
     if mark then
         markBtn:SetAttribute("marker", mark == 0 and 1 or mark)
@@ -753,6 +941,7 @@ local function setTargets()
     -- (type "item" or a macro) and a plain button gets the plain click, never both
     for _, k in ipairs({ "type", "item", "clickbutton", "macrotext" }) do G.setAttrBoth(rc, k, nil) end
     for k, v in pairs(G.xAction(focus) or {}) do G.setAttrBoth(rc, k, v) end
+    G.applyAt, G.pressAt, G.enchantAt = G.applyButton(focus), G.pressFor(focus), G.enchantMode(focus)
     local closer
     if G.placing then
         closer = nil   -- B cancels the placing (fallbackClose)
@@ -772,10 +961,20 @@ local function setTargets()
     if G.escB ~= G.escBound then G.applyMap() end
 end
 
+-- The changes come and go without the highlight moving: X follows.
+function G.syncApply()
+    if not InCombatLockdown() and (G.applyButton(focus) ~= G.applyAt or G.pressFor(focus) ~= G.pressAt or G.enchantMode(focus) ~= G.enchantAt) then setTargets() end
+end
+function G.toggleApply() UF.DB().navApply = not G.applyOn(); G.syncApply() end
+
 function G.fallbackClose()
     if G.placing then G.endPlace(true); return end
     if closeMenus() then return end
     local w = G.windowOfFocus() or wins[#wins]
+    if w and w ~= _G.EquipmentFlyoutFrame and w == G.flyout() then
+        if _G.CloseProfessionsItemFlyout then secureCall(_G.CloseProfessionsItemFlyout) end      -- the highlight goes back by itself (G.flyoutFrom)
+        return
+    end
     if w and w == _G.EquipmentFlyoutFrame then
         -- B closes the flyout (the game's own function), and the highlight goes back to the gear slot
         if w.button then G.restore = w.button end
@@ -1258,7 +1457,48 @@ local function tooltipHide()
 end
 G.tooltipHide = tooltipHide
 
+-- An item in the bags: beside the bags and level with their top, never over the other items. The bag puts the tooltip back at the item each time
+-- it refreshes it (five times a second, ContainerFrame.lua:1748), so this comes right after that, and only for the item we highlight; the tooltip of
+-- what you wear is put beside it by the game afterwards.
+local bagTip
+local function bagTooltip(f, tip)
+    if f ~= tipFor or tip ~= GameTooltip then return end
+    local left, right, top
+    for i = 0, 13 do
+        local w = i == 0 and _G.ContainerFrameCombinedBags or _G["ContainerFrame" .. i]
+        local r = shown(w) and rectOf(w)
+        if r then
+            left, right = math.min(left or r.l, r.l), math.max(right or r.r, r.r)
+            if i == 0 or not top or G.inside(f, w) then top = r.t end
+        end
+    end
+    local s = tip:GetEffectiveScale()
+    if not (left and s and s > 0) then return end
+    local screen = (UIParent:GetWidth() or 0) * (UIParent:GetEffectiveScale() or 1)
+    bagTip = f
+    -- the bag gives it the type ANCHOR_LEFT or ANCHOR_RIGHT, and with one of those the game puts it back at its owner whenever its content is set
+    if tip.SetAnchorType then tip:SetAnchorType("ANCHOR_NONE", 0, 0) end
+    tip:ClearAllPoints()
+    if tip.SetClampedToScreen then tip:SetClampedToScreen(true) end
+    if left >= screen - right then tip:SetPoint("TOPRIGHT", UIParent, "BOTTOMLEFT", left / s - 8, top / s)
+    else tip:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", right / s + 8, top / s) end
+end
+G.bagTooltip = bagTooltip      -- for the offline test
+-- and should anything still move it: back again before it is drawn
+function G.keepBagTooltip(tip)
+    if not bagTip or bagTip ~= tipFor or tip:GetOwner() ~= bagTip then return end
+    local _, to = tip:GetPoint(1)
+    if to ~= UIParent then bagTooltip(bagTip, tip) end
+end
+UF.OnLogin(function()
+    if hooksecurefunc and _G.ContainerFrameItemButton_CalculateItemTooltipAnchors then
+        hooksecurefunc("ContainerFrameItemButton_CalculateItemTooltipAnchors", function(f, tip) UF.try("GameNav.bagTooltip", bagTooltip, f, tip) end)
+        if GameTooltip and GameTooltip.HookScript then GameTooltip:HookScript("OnUpdate", function(tip) if bagTip then UF.try("GameNav.keepBagTooltip", G.keepBagTooltip, tip) end end) end
+    end
+end)
+
 local function tooltipPlace(f)
+    if bagTip == f then return end
     if not (GameTooltip and GameTooltip:IsShown()) then return end
     local ui = UIParent:GetEffectiveScale() or 1
     local sc = (f:GetEffectiveScale() or 1) / ui
@@ -1291,7 +1531,7 @@ local function tooltipShow(f)
     if f.GetElementDescription then return end
     local enter = f.GetScript and f:GetScript("OnEnter")
     if not enter then return end
-    tipFor = f
+    tipFor, bagTip = f, nil
     pcall(enter, f)
     pcall(tooltipPlace, f)
 end
@@ -1313,7 +1553,7 @@ end
 
 -- The quest window's one action (Accept, Complete, Continue), when it has one to press.
 function G.dialogAccept()
-    if shown(_G.QuestFrame) then
+    if shown(_G.QuestFrame) and not G.mustChoose() then
         for _, n in ipairs({ "QuestFrameAcceptButton", "QuestFrameCompleteQuestButton", "QuestFrameCompleteButton" }) do
             local b = visibleButton(n)
             if b and (not b.IsEnabled or b:IsEnabled()) then return b end
@@ -1533,7 +1773,8 @@ local function legendTexts()
         local dc = dialogCloser(w)
         if dc then t.PAD2 = "Decline" end
         local kind = UF.ItemMenu and UF.ItemMenu.kind(focus)
-        if kind then t.PAD4 = (kind == "spell") and "Bind" or "Options" end
+        if kind then t.PAD4 = (kind == "spell") and "Bind" or "Options" elseif G.undoButton(focus) then t.PAD4 = G.canTakeOut(focus) and "Remove (hold: undo all)" or "Hold: undo all"
+        elseif G.canTakeOut(focus) then t.PAD4 = "Remove" end
         if scrollerOf(focus) then t.PADLTRIGGER, t.PADRTRIGGER = "", "Scroll" end
     end
     if pickGroup(true) then t.PADLTRIGGER, t.PADRTRIGGER = "", "Page" end
@@ -1623,7 +1864,7 @@ local function release()
     if entry and UF.diag then UF.diag("ours", "window buttons given back") end
     if entry then UF.Nav.Pop(entry); entry = nil end
     focus = nil
-    G.direct, G.popupFrom, G.under = nil, nil, nil
+    G.direct, G.popupFrom, G.under, G.page = nil, nil, nil, nil
     drawAt(nil)
     if G.placing then G.endPlace(true) end
     UF.try("GameNav.tooltipHide", tooltipHide)
@@ -1726,6 +1967,7 @@ local function entryMaps()
         PADDLEFT = function() move("LEFT") end,
         PADDRIGHT = function() move("RIGHT") end,
         PAD4 = function()
+            if focus and G.talentY(focus) then return end
             if focus and UF.ItemMenu and not (wins[1] and wins[1] == _G.UbermocForeverItemMenu) then
                 if UF.ItemMenu.open(focus) then pcall(tooltipHide) end
             end
@@ -1871,6 +2113,9 @@ function G.update()
         elseif G.popupFrom and wins[1] ~= itemMenu and not (G.popupFrom.IsVisible and G.popupFrom:IsVisible()) then
             G.popupFrom = nil
         end
+        -- where the highlight was when a pop-out with items opened: looked at before the pop-out takes it
+        local fly = wins[1] and wins[1] == G.flyout() and wins[1] or nil
+        local from = G.flyoutFrom or (fly and focus and not G.inside(focus, fly) and focus) or nil
         -- a window that has just opened (the letter you opened in the mail) takes the highlight
         local now, fresh = {}, nil
         for _, w in ipairs(wins) do
@@ -1878,7 +2123,7 @@ function G.update()
             if not G.known[w] and not (G.popupFrom and G.under and G.under[w]) then fresh = w end
         end
         G.known = now
-        if not popup and n == 0 and wins[1] ~= itemMenu and wins[1] ~= _G.EquipmentFlyoutFrame then
+        if not popup and n == 0 and wins[1] ~= itemMenu and wins[1] ~= G.flyout() then
             G.under = now                                 -- the windows themselves, with nothing on top of them
             if G.popupFrom then
                 if not fresh then G.restore = G.restore or G.popupFrom end
@@ -1905,8 +2150,8 @@ function G.update()
             return
         end
         -- the flyout closed (an item was chosen, or it was closed): the highlight goes back to the gear slot it came from
-        if wins[1] and wins[1] == _G.EquipmentFlyoutFrame then
-            G.flyoutFrom = wins[1].button or G.flyoutFrom
+        if fly then
+            G.flyoutFrom = fly.button or from
         elseif G.flyoutFrom then
             G.restore = G.restore or G.flyoutFrom
             G.flyoutFrom = nil
@@ -1919,7 +2164,7 @@ function G.update()
         local menu = _G.UbermocForeverItemMenu
         local needNew = (popup and focus and not G.inside(focus, popup))
             or (wins[1] and wins[1] == menu and focus and not G.inside(focus, menu))
-            or (wins[1] and wins[1] == _G.EquipmentFlyoutFrame and focus and not G.inside(focus, wins[1]))
+            or (wins[1] and wins[1] == fly and focus and not G.inside(focus, wins[1]))
             or (#wins == 1 and focus and wins[1].ubfMenuLike == nil and #openMenus() > 0 and not G.inside(focus, wins[1]))
         if G.retry then
             -- a move that scrolled the list first: the new buttons are there a moment later
@@ -1938,7 +2183,18 @@ function G.update()
         if G.settle and not G.userMoved and (GetTime and GetTime() or 0) < G.settle and not popup and not G.placing then
             rescan()
             local d = G.dialogStart and G.dialogStart()
-            if d and d ~= focus and d ~= G.direct then startFocus() end
+            if d and d ~= focus and d ~= G.direct and not G.picked(focus) then startFocus() end
+        end
+        -- The next page of the same quest window (a quest picked from its list, then what it asks for): it starts over, on its own button. Without this
+        -- the highlight went to whatever was nearest to where it had been: an item the quest asks for.
+        local page = G.questPage()
+        if page ~= G.page and (page or not shown(_G.QuestFrame)) then
+            local was = G.page
+            G.page = page
+            if was and page and not fresh and not popup and n == 0 and wins[1] ~= itemMenu then
+                rescan(); startFocus()
+                G.settle, G.userMoved = (GetTime and GetTime() or 0) + 2.5, false
+            end
         end
         if G.direct then
             -- the quest window's action can change (Accept, then Complete): follow it, or leave direct mode
@@ -1978,6 +2234,7 @@ function G.update()
         else
             if G.inView(focus) then drawAt(focus) else drawAt(nil) end
         end
+        G.syncApply()
         UF.try("GameNav.updateBar", updateBar)
     end
 end

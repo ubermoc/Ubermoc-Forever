@@ -178,13 +178,14 @@ Q.LAYERS = {
 
 -- A point of the arrow on the screen, from its middle, in halves of its size. On the arrow: u to its right, v to its tip, h out of its face.
 -- `turn` counter-clockwise from straight ahead, `pitch` up from the ground.
-function Q.project(u, v, h, turn, pitch)
-    local cp, sp, ct, st = math.cos(pitch), math.sin(pitch), math.cos(turn), math.sin(turn)
+local CE, SE = math.cos(Q.EYE), math.sin(Q.EYE)
+local function project(u, v, h, cp, sp, ct, st)
     local f, z = v * cp - h * sp, v * sp + h * cp
     local x, y = u * ct - f * st, u * st + f * ct                                  -- on the ground: to the right, and away from you
-    local k = Q.FAR / (Q.FAR + y * math.cos(Q.EYE) - z * math.sin(Q.EYE))          -- what is further away is smaller
-    return x * k, (y * math.sin(Q.EYE) + z * math.cos(Q.EYE)) * k
+    local k = Q.FAR / (Q.FAR + y * CE - z * SE)          -- what is further away is smaller
+    return x * k, (y * SE + z * CE) * k
 end
+function Q.project(u, v, h, turn, pitch) return project(u, v, h, math.cos(pitch), math.sin(pitch), math.cos(turn), math.sin(turn)) end
 
 local function buildSolid(f)
     local s = CreateFrame("Frame", nil, f)
@@ -208,7 +209,7 @@ local function buildSolid(f)
 end
 
 local CORNERS = { { 0, 0 }, { 0, 1 }, { 1, 0 }, { 1, 1 } }      -- the game's order: upper left, lower left, upper right, lower right
-function Q.drawSolid(f, turn, pitch)
+function Q.drawSolid(f, turn, pitch, down)
     local s = f.solid or buildSolid(f)
     local n, px, half, solid = Q.CELLS, f.atPx or Q.sizePx(), (f.atPx or Q.sizePx()) / 2, cfg().opacity / 100
     if s.px ~= px or s.opacity ~= solid then
@@ -221,12 +222,18 @@ function Q.drawSolid(f, turn, pitch)
         end
         s.px, s.opacity, s.turn = px, solid, nil
     end
+    if s.down ~= down then      -- standing on its tip it has no shadow
+        s.down = down
+        for _, c in ipairs(s.cells) do if c.layer.ground then c.art:SetShown(not down) end end
+    end
     if s.turn and math.abs(s.turn - turn) < 0.004 and math.abs(s.pitch - pitch) < 0.004 then return end
     s.turn, s.pitch = turn, pitch
+    local cp, sp, ct, st = math.cos(pitch), math.sin(pitch), math.cos(turn), math.sin(turn)      -- once for all 256 corners
     for _, c in ipairs(s.cells) do
+        local ground = c.layer.ground
         for i, k in ipairs(CORNERS) do
             local u, v = (c.col + k[1]) * 2 / n - 1, 1 - (c.row + k[2]) * 2 / n
-            local x, y = Q.project(u, v, c.layer.h, turn, c.layer.ground and 0 or pitch)
+            local x, y = project(u, v, c.layer.h, ground and 1 or cp, ground and 0 or sp, ct, st)
             c.art:SetVertexOffset(i, (x * Q.BIGGER - u) * half, (y * Q.BIGGER - v) * half)
         end
     end
@@ -240,10 +247,12 @@ function Q.tilt(f, slope)
     return f.pitch
 end
 
--- the arrow's picture, in 3D or flat on the screen; no turn: put away
-function Q.showPicture(f, turn, slope)
+-- the arrow's picture, in 3D or flat on the screen; no turn: put away; down: you are there, it stands on its tip and points at the ground
+function Q.showPicture(f, turn, slope, down)
+    if down then turn = math.pi end
     local solid = turn and cfg().solid and f.art.SetVertexOffset and true or false
-    if solid then Q.drawSolid(f, turn, Q.tilt(f, slope)) end
+    if solid and down then f.pitch = nil; Q.drawSolid(f, turn, -math.pi / 2, true)
+    elseif solid then Q.drawSolid(f, turn, Q.tilt(f, slope)) end
     if turn then f.art:SetRotation(turn) end  -- claims C8 and C9
     f.art:SetShown(turn ~= nil and not solid)
     if f.solid then f.solid:SetShown(solid) end
@@ -297,11 +306,8 @@ end
 -- `level`: yards the stop is above you, or below you when negative; nil when it is on your level or that is not known
 function Q.showDistance(f, yards, approximate, level)
     if not f.text then return end
-    if not yards then
-        f.text:SetText("")
-        return
-    end
-    f.text:SetText((approximate and "~" or "") .. tostring(math.floor(yards + 0.5)) .. " yd" .. (level and (level > 0 and ", above you" or ", below you") or ""))
+    local text = yards and (approximate and "~" or "") .. tostring(math.floor(yards + 0.5)) .. " yd" .. (level and (level > 0 and ", above you" or ", below you") or "") or ""
+    if f.distText ~= text then f.distText = text; f.text:SetText(text) end
 end
 
 -- While the way on foot is worked out the arrow points straight at the stop, through whatever is there: the game's own loading ring turns beside
@@ -342,7 +348,7 @@ local function onlyWords(f, label, stop)
     Q.showPicture(f, nil)
     Q.showDistance(f, nil)
     Q.showFinding(f, nil)
-    Q.setNote(f, label .. "\nThen: " .. (stop.label or "?"))
+    Q.setNote(f, label .. (stop and "\nThen: " .. (stop.label or "?") or ""))
     if UF.QuestTrail then UF.try("QuestTrail.draw", UF.QuestTrail.draw) end
     if not f:IsShown() then f:Show() end
 end
@@ -365,7 +371,14 @@ end
 local acc = 0
 local drv = CreateFrame("Frame")
 
+-- where the button with the Hearthstone or a quest's item goes (Crossing.lua): beside the arrow, on the side with room; in the arrow's place when there are only words
+local function stoneAt(f, alone, item)
+    local left = Q.place().fx > 0.85
+    local side = alone and 0 or (f.atPx / 2 + 8 + UF.Crossing.STONE_PX / 2) * (left and -1 or 1)
+    Q.stone = { f.atX + side, f.atY, left, item }
+end
 local function update()
+    Q.stone = nil
     local a = cfg()
     if not a.on then Q.why = "switched off"; hide(); return end
     local f = build()
@@ -410,18 +423,21 @@ local function update()
     -- to that stop minus the way you face (as ThePath and ForeverPlusPlus draw theirs; docs/RESEARCH-QUEST-ARROW.md).
     local g, gwhy
     if UF.QuestGuide then g, gwhy = UF.QuestGuide.aim() end
+    if not g and gwhy and gwhy == UF.QuestGuide.nothingLeft() then onlyWords(f, gwhy); Q.why = gwhy; return end
     if not g then Q.why = gwhy or "the quest guide is not loaded"; hide(); return end
     local face = Q.facing()  -- claim C6
     if not face then Q.why = "the game does not give the direction you face"; hide(); return end
     -- a stop reached: the next one in the trail is shown (the guide picks it again as objectives finish), and the distance and the direction are
     -- the shown stop's own, so the words and the arrow always speak of the same place
-    local stop, yards, angle = UF.QuestGuide.showing(g)
+    -- there: in the blue area of its quest already. The words stay, the arrow points down at 0 yards, and there is no way to follow (1.4.48).
+    local stop, yards, angle, there = UF.QuestGuide.showing(g)
+    local atStop = yards
     keepStop(a, stop)
     -- the way on foot (QuestTrail.lua): the arrow follows it, and without one it points straight at the stop
     local way, spot, _ = nil, UF.QuestGuide.here(), nil
     -- a boat, a zeppelin, the tram or a portal first (Crossing.lua): the arrow then leads to that
     local leg, goal = nil, stop
-    if UF.Crossing and spot then
+    if UF.Crossing and spot and not there then
         _, leg = UF.try("Crossing.guide", UF.Crossing.guide, stop, spot)
         if type(leg) ~= "table" then leg = nil end
         if leg then goal, yards, angle = leg.stop, leg.yards, leg.bearing end
@@ -430,8 +446,16 @@ local function update()
         onlyWords(f, leg.label, stop)
         return
     end
+    -- your Hearthstone, offered when it is much quicker; the only way there: just the words
+    local offer
+    if UF.Crossing and spot and not there then
+        _, offer = UF.try("Crossing.offer", UF.Crossing.offer, stop, spot)
+        if type(offer) ~= "string" then offer = nil end
+    end
+    if not angle and offer then onlyWords(f, offer, stop); stoneAt(f, true); return end
     if not angle then Q.why = "the stop is on another continent"; hide(); return end
-    if UF.QuestTrail and spot then
+    if there then yards = 0 end
+    if UF.QuestTrail and spot and not there then
         _, way = UF.try("QuestTrail.guide", UF.QuestTrail.guide, goal, spot)
         if type(way) ~= "table" then way = nil end
         if way and way.bearing then angle, yards = way.bearing, way.yards end
@@ -443,15 +467,16 @@ local function update()
 
     Q.why = nil
     Q.applyOpacity(f)
-    Q.showPicture(f, turn, way and way.slope)
+    Q.showPicture(f, turn, way and way.slope, there)
     -- the numbers behind the arrow (DB.qarrow.debug, written at /reload or logout, printed by /ubf arrow)
     local d = a.debug or {}
     a.debug = d
     d.mode, d.quest, d.here, d.aimMap = g.mode, stop.quest, here, stop.map
     d.px, d.py, d.ax, d.ay = pos.x, pos.y, stop.x, stop.y
     d.facing, d.bearing, d.turn, d.yards = face, angle, turn, yards
-    d.label = stop.label
+    d.label, d.there = stop.label, there
     d.tilt = f.pitch
+    if UF.Crossing and GetBindLocation then d.inn, d.offer = UF.Crossing.homeText(), offer or "none" end
     local okR, applied = pcall(f.art.GetRotation, f.art)
     d.applied = (okR and type(applied) == "number") and applied or nil
     -- the stop after the one shown
@@ -461,20 +486,41 @@ local function update()
     local note = leg and leg.label or stop.label or ""
     if g.title then note = g.title .. "\n" .. note end      -- the leveling guide: the zone and your level
     if nextStop then note = note .. "\nThen: " .. (nextStop.label or "?") end
+    if offer then
+        note = note .. "\n|cffffd100" .. offer .. "|r"
+        stoneAt(f)
+    end
+    -- the item of the quest you are at goes before the stone
+    local _, item = UF.try("QuestGuide.questItem", UF.QuestGuide.questItem, stop, atStop, there)
+    if type(item) == "number" and UF.Crossing then
+        local name = C_Item.GetItemNameByID and C_Item.GetItemNameByID(item)
+        if type(name) == "string" and not (issecretvalue and issecretvalue(name)) then note = note .. "\n|cffffd100Use: " .. name .. "|r" end
+        stoneAt(f, false, item)
+    end
     local words = Q.showFinding(f, way and way.finding)
     if words then note = "|cffffd100" .. words .. "|r\n" .. note end
     Q.setNote(f, note)
     Q.showDistance(f, yards, false, level)
-    if UF.QuestTrail then UF.try("QuestTrail.draw", UF.QuestTrail.draw, goal, spot) end
+    if UF.QuestTrail then UF.try("QuestTrail.draw", UF.QuestTrail.draw, not there and goal or nil, spot) end
     if not f:IsShown() then f:Show() end
 end
 
-Q.update = update      -- for the offline test
+-- the button follows what the arrow shows
+local function updateStone()
+    if not UF.Crossing then return end
+    local s = arrow and arrow:IsShown() and Q.stone
+    if s then UF.Crossing.showStone(s[1], s[2], s[3], s[4]) else UF.Crossing.showStone(nil) end
+    if s then UF.Crossing.fadeStone(arrow:GetAlpha()) end
+end
+Q.update, Q.updateStone = update, updateStone      -- for the offline test
+drv:RegisterEvent("PLAYER_REGEN_DISABLED")         -- comes just before the lock of a fight: the button can still go
+drv:SetScript("OnEvent", function() if UF.Crossing then UF.try("Hearthstone button", UF.Crossing.stoneFight) end end)
 drv:SetScript("OnUpdate", function(_, dt)
     acc = acc + dt
     if acc < 0.05 then return end
     acc = 0
     UF.try("QuestArrow.update", update)   -- an error here is kept for /ubf errors, not thrown away
+    UF.try("Hearthstone button", updateStone)
 end)
 
 -- /ubf arrow: what the game answers for the arrow right now, so a mode that does nothing can be read instead of guessed
@@ -483,6 +529,10 @@ function Q.report()
     UF.say("Quest arrow: " .. (a.on and "on" or "off") .. ", aims at the quest guide's next stop (/ubf guide lists the trail)")
     if Q.why then UF.say("The arrow is hidden: " .. Q.why .. ".") end
     if UF.QuestTrail then UF.QuestTrail.report() end
+    if UF.Crossing and GetBindLocation then
+        UF.say("Hearthstone: " .. tostring(GetBindLocation()) .. (UF.Crossing.home() and ", its place is known" or ", its place is not known yet: bind there or use the stone once")
+            .. (UF.Crossing.stoneReady() and ", ready." or ", not ready."))
+    end
     local d = cfg().debug
     if d and d.facing then
         local function deg(r) return string.format("%.0f", (r or 0) * 180 / math.pi) end

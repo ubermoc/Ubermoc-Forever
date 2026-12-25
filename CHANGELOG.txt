@@ -1,3 +1,128 @@
+Ubermoc-Forever 1.4.84
+- Fixed: Reset all settings left five of them as they were: the leveling guide, the coin on the best reward, the arrow pointing down in a quest's area, zooming out and the target frame rate.
+- Fixed: quest marks that were missing on creatures' nameplates are looked at again when you target something, when a fight is over and when the quest data has loaded.
+- Changed: the addon does less while you play. The arrow does not search again while you stand still, a kill for one quest no longer looks all your quests up again, new quests are looked for in small pieces when you take or hand in one, and the fading rests while nothing changes.
+
+Ubermoc-Forever 1.4.83
+- Changed: the level on friendly players' nameplates is bigger, a little higher than the name, and has a thicker outline.
+
+Ubermoc-Forever 1.4.82
+- Added: a target frame rate for Find my best graphics, from 30 to 165. It finds the best picture that holds the one you choose, and says so when it cannot be reached.
+
+Ubermoc-Forever 1.4.81
+- Changed: the options are shorter and quicker to get through. 7 pages instead of 9; each is a list of sections that open and close, one at a time, and the bumpers go from one to the next. Lines that do nothing right now are left out, and the window opens again on the line you left. On the Fading page the lines used least are under More.
+
+Ubermoc-Forever 1.4.80
+- Changed: the level beside friendly players' names has an outline, like the names.
+
+Ubermoc-Forever 1.4.79
+- Fixed: creatures that only drop something for one of your quests, like the Young Goretusk in Westfall, now get the quest mark and the count on their nameplate as well.
+
+Ubermoc-Forever 1.4.78
+- Added: Find my best graphics, on the Tools page. Stand still for a few minutes: it measures what each graphics setting costs on your computer and keeps the ones that look good for little. Nothing changes by itself after that, and your old settings can be put back.
+
+Ubermoc-Forever 1.4.77
+- Added: in the enchanting window X shows the items you can enchant. Pick one with A, and X presses Enchant from then on, as often as you like. Switch on the Tools page.
+- Fixed: the reset on the Tools page left out the newest switches.
+
+Ubermoc-Forever 1.4.76
+- Added: choose your chat channel with the controller. Hold View (Select) for half a second, pick a channel from the list and let go; the next time you open the chat you write there. A tap still opens the map. Switch on the Chat page.
+
+Ubermoc-Forever 1.4.75
+- Added: drop the unfinished quests of one zone at once. On the Quests page, under Quest log: choose the zone, then drop them. It shows which quests and asks first, and keeps the ones that are ready to turn in.
+
+Ubermoc-Forever 1.4.74
+- Added: the game's yellow "You have unspent Talent points" box is hidden. Switch on the Comfort page, under Popups.
+
+Ubermoc-Forever 1.4.73
+- Fixed: with the gamepad bar on, action bar 1 stays on page 1. On another page it looked as if all your buttons were cleared. Switch on the Bars page.
+
+Ubermoc-Forever 1.4.72
+- Changed: the Hearthstone is offered from 30 seconds saved, and the icon beside the quest arrow is as see-through as the arrow.
+
+Ubermoc-Forever 1.4.71
+- Changed: the Hearthstone line under the quest arrow says how long both ways take.
+
+Ubermoc-Forever 1.4.70
+- Fixed: the quest arrow measures the real way on foot before it offers your Hearthstone, not the straight line. Leaving Stormwind it was not offered when it was quicker.
+
+Ubermoc-Forever 1.4.69
+- Added: two warlock macros. Voidwalker summons it, or sacrifices it when it is out. Succubus summons it, or seduces your target when it is out. On the Comfort page.
+
+Ubermoc-Forever 1.4.68
+- Added: where a quest wants an item used, that item shows beside the quest arrow. Hold Start to use it, or click it. Switch on the Quests page.
+
+Ubermoc-Forever 1.4.67
+- Added: while your Hearthstone is offered it shows beside the quest arrow. Hold Start to use it, or click it. Switch on the Quests page.
+
+Ubermoc-Forever 1.4.66
+- Fixed: in the options window the highlight of a tab stood out above the tab.
+
+Ubermoc-Forever 1.4.65
+- Changed: the quest arrow offers your Hearthstone from 1 minute saved (it was 3), and the Quests page says which inn it knows.
+
+Ubermoc-Forever 1.4.64
+- Added: a quest you focus yourself comes first for the quest arrow whatever "Arrow goes to" says, until you have handed it in. Then it goes on with the closest one.
+
+Ubermoc-Forever 1.4.63
+- Added: the quest arrow takes flights too: when flying is quicker it leads you to the flight master and says where to fly (Quests page, Flights when they are quicker).
+- Fixed: the flight paths you have not found show on the map again. Opening a flight master's map marked all of them as found. What you have found is now kept for each character: open the map of a flight master once.
+
+Ubermoc-Forever 1.4.62
+- Added: the quest arrow says when your Hearthstone is the quicker way to the next stop (Quests page, Hearthstone when it is quicker).
+
+Ubermoc-Forever 1.4.61
+- Fixed: the quest arrow stays on the person you turn a quest in to, and on a quest you focused, until it is done. It went on to the next quest when you came close.
+
+Ubermoc-Forever 1.4.60
+- Added: the quest arrow can also take the lowest level quest first, to finish or to turn in (Quests page, Arrow goes to).
+
+Ubermoc-Forever 1.4.59
+- Fixed: with Quests to finish or Ready to turn in, the quest arrow always takes the closest one, also when another quest is focused.
+
+Ubermoc-Forever 1.4.58
+- Added: choose what the quest arrow goes to: everything, only quests you still have to finish, or only quests ready to turn in (Quests page, Arrow goes to).
+
+Ubermoc-Forever 1.4.57
+- Changed: with several quest rewards, the window starts on the first one. A picks a reward, then the A moves to Complete Quest and pressing it again turns the quest in.
+
+Ubermoc-Forever 1.4.56
+- Fixed: when you turn in a quest, A is on Continue again instead of on the item the quest asks for.
+
+Ubermoc-Forever 1.4.55
+- Added: hold Y in the talent window to take back all the points you just placed.
+
+Ubermoc-Forever 1.4.54
+- Added: Y takes a point out in the talent window, as in the game's own controller mode. The switch for X and Y there is now called X and Y in the talent window (Tools page).
+
+Ubermoc-Forever 1.4.53
+- Added: X applies your changes in the talent window (Tools page, X applies talent changes).
+
+Ubermoc-Forever 1.4.52
+- Added: warlocks can destroy a Soul Shard from the full bags window, which shows how many you have (Comfort page, Soul Shards when bags are full).
+
+Ubermoc-Forever 1.4.51
+- Added: the full bags window no longer offers crafting reagents such as cloth, leather, ore and herbs (Comfort page, Keep crafting reagents).
+
+Ubermoc-Forever 1.4.50
+- Fixed: an item's tooltip did not stay beside your bags, it went back over the items.
+
+Ubermoc-Forever 1.4.49
+- Added: the game's own controller pointer shows beside what is selected in every window, and an item has a brighter glow (Tools page, Pointer on what is selected).
+- Changed: an item's tooltip shows beside your bags instead of over the other items.
+
+Ubermoc-Forever 1.4.48
+- Added: once you are in the blue area of a quest, the quest arrow points down at 0 yards and its words stay (Quests page, Point down in the quest area).
+
+Ubermoc-Forever 1.4.47
+- Changed: on the Gear page, what a stat is worth always goes up and down by 0.1.
+
+Ubermoc-Forever 1.4.46
+- Fixed: when the game loses the Healthstone or Fear macro, it comes back by itself, on the buttons it was on. One you delete stays deleted.
+
+Ubermoc-Forever 1.4.45
+- Added: while you are dead the addon notes which sounds the interface plays, in its saved settings, to find a fast clicking at the spirit healer. It changes nothing and says nothing.
+
 Ubermoc-Forever 1.4.44
 - Added: you can zoom the camera out further than the game's own settings allow. It is on from the start; "Zoom out" on the Comfort page changes how far, or gives the game's own distance back.
 

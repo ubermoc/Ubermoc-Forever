@@ -200,7 +200,7 @@ function journey(cont, stop, step)
         local flat = math.sqrt((g.x - ME.x) ^ 2 + (g.y - ME.y) ^ 2)
         if not leg and flat < 8 then return table.concat(log, " > "), moved end
         local first = leg and X.first(stop, here())
-        if leg and flat < 6 and (first.kind == "portal" or first.kind == "tram") then
+        if leg and flat < 6 and (first.kind == "portal" or first.kind == "tram" or first.kind == "flight") then
             ME.cont, ME.x, ME.y = first.to.cont, first.to.x, first.to.y; T.forget(); UbermocForever.Paths.Floor.Forget()
         elseif leg and (flat < 6 or leg.label:find("^Wait") and not (r and r.bearing and r.yards > 3)) then
             -- on board: you stand still and the boat moves
@@ -240,4 +240,45 @@ trip("Orgrimmar to Grom'gol", "Horde", (1, 1430, -4400), (0, -12390, 170), "Zepp
 trip("Theramore to Darkshore", "Alliance", (1, -3730, -4420), (1, 6430, 480), "Boat to Menethil Harbor > Wait here: boat to Menethil Harbor > On the boat to Menethil Harbor > Boat to Auberdine > Wait here: boat to Auberdine > On the boat to Auberdine > walk")
 trip("Goldshire to Northshire", "Alliance", (0, -9459, 43), (0, -8914, -135), "walk")
 trip("Goldshire to Westfall", "Alliance", (0, -9459, 43), (0, -10628, 1037), "walk")
+# Flights, on the real lines and times: only what the character has found, and the cost of the choice with every point of a side found
+L.execute("""
+KNOWN = {}
+UbermocForever.FlightPaths = { version = 1, known = function() return KNOWN end }
+function know(...) KNOWN = {}; for _, id in ipairs({ ... }) do KNOWN[id] = true end UbermocForever.FlightPaths.version = UbermocForever.FlightPaths.version + 1 end
+""")
+trip("Stormwind to Darkshire, no flights found", "Alliance", (0, -8913, 554), (0, -10515, -1200), "walk")
+L.execute("know(2, 4, 12)")
+trip("Stormwind to Darkshire", "Alliance", (0, -8913, 554), (0, -10515, -1200), "Fly to Darkshire > Talk to the flight master: fly to Darkshire > walk")
+trip("Goldshire to Northshire, flights found", "Alliance", (0, -9459, 43), (0, -8914, -135), "walk")
+L.execute("for id in pairs(UbermocForever.Paths.TaxiNodes) do KNOWN[id] = true end UbermocForever.FlightPaths.version = 99")
+trip("Stormwind to Southshore", "Alliance", (0, -8913, 554), (0, -800, -540), "Deeprun Tram to Ironforge > Fly to Southshore > Talk to the flight master: fly to Southshore > walk")
+trip("Stormwind to Astranaar", "Alliance", (0, -8913, 554), (1, 2750, -400), "Boat to Auberdine > Wait here: boat to Auberdine > On the boat to Auberdine > Fly to Astranaar > Talk to the flight master: fly to Astranaar > walk")
+cost = L.eval("""(function()
+    ME.cont, ME.x, ME.y, GOALCONT = 0, -8840, 489, 0
+    local stop, worst, t0 = stopAt(-10515, -1200), 0, clock_ms()
+    for i = 1, 50 do TIME = TIME + 1; local a = clock_ms(); X.first(stop, here()); worst = math.max(worst, clock_ms() - a) end
+    return ("%.2f ms each, %.2f ms at worst"):format((clock_ms() - t0) / 50, worst)
+end)()""")
+print("the choice with every flight point found:", cost)
+# The Hearthstone, by the real ways: out of Stormwind it is twice the straight line (the author's report, 1.4.70)
+L.execute("""
+function GetBindLocation() return "Inn" end
+C_Item = { GetItemCount = function() return 1 end, GetItemCooldown = function() return 0, 0, true end }
+function offered(cont, x, y, ix, iy, gx, gy)
+    T.forget(); X.forget(); KNOWN = {}; UbermocForever.FlightPaths.version = UbermocForever.FlightPaths.version + 1
+    ME.cont, ME.x, ME.y, GOALCONT = cont, x, y, cont
+    UbermocForever.DB().hearthPlaces = { g = { name = "Inn", cont = cont, x = ix, y = iy } }
+    local stop, said = stopAt(gx, gy), nil
+    for i = 1, 200 do TIME = TIME + 0.1; frames(); T.guide(stop, here()); said = X.offer(stop, here()) end
+    return tostring(said)
+end
+""")
+farley, allison = (-9464.3, 16.7), (-8868.0, 673.2)
+for name, me, inn, goal, want in (
+        ("the Mage Quarter to Deputy Rainer, inn in Goldshire", (-8932.7, 976.0), farley, (-9663.9, 695.3), "Or use your Hearthstone to Inn: about 2 min instead of 3"),
+        ("Goldshire to the Mage Quarter, inn in Stormwind", (-9460.3, 88.0), allison, (-8982.6, 1041.7), "Or use your Hearthstone to Inn: about 2 min instead of 3"),
+        ("Goldshire to Northshire, inn in Goldshire", (-9459, 43), farley, (-8914, -135), "nil")):
+    got = G.offered(0, *me, *inn, *goal)
+    print("Hearthstone,", name + ":", got)
+    assert got == want, (name, got)
 print("PATHS TEST PASSED")

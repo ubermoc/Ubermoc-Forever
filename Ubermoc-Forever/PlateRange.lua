@@ -8,7 +8,7 @@
 -- not secure (CVarDocumentation.lua:131-148, claim C1), and GetCVarInfo flags nameplateMaxDistance as a
 -- character cvar, not secure (ForeverPlusPlus docs/forever-api.md:207, claim C3); the defaults are from
 -- Ketho's Forever cvar dump (claim C2). Values are strings, so we write tostring.
--- Nameplates page: one line, "See players from further away". On writes 45 yards to both. The player
+-- Combat page: one line, "See players from further away". On writes 45 yards to both. The player
 -- tried 30 to 100 in 1.3.123 and 1.3.124: 30 shortened the range and 45 was the only value that did anything above it, so
 -- the distance steps were removed. (The game's own defaults are 45 for units and 40 for players, so On changes players only.)
 -- Off gives back the value the player had before we first wrote it. Nothing is written during combat and what waits is

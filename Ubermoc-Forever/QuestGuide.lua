@@ -6,6 +6,7 @@
 --   * nothing focused, and the leveling guide on: its next step (Leveling.lua)
 --   * nothing focused: the nearest unfinished objective or turn-in over every quest in your log
 --   * an empty log (or nothing on this continent): the nearest quest you can pick up that suits your level
+--   * "Arrow goes to" on the Quests page narrows all that to the quests you still have to finish, or to those ready to turn in (G.only)
 --   * the trail: the next few stops in closest-first order
 --   * where to level: zones ranked by how many quests suit your level there
 -- How "nearest" is measured: world yards on the same continent (C_Map.GetWorldPosFromMapPos), as Questie's DistanceUtils does with
@@ -17,7 +18,7 @@ UF.QuestGuide = G
 
 G.TRAIL = 5              -- stops shown in the trail
 G.ARRIVE = 15            -- yards: closer than this to a stop and the next one is taken, except for the kinds in G.STAY
-G.STAY = { loot = true, use = true }      -- something to pick up or to use: it stays the stop until you have it (the objective is finished)
+G.STAY = { loot = true, use = true, turnin = true, pickup = true }      -- something to pick up or to use, and people: the stop until it is done
 G.PICKUP_ABOVE = 3       -- a quest up to this many levels above you still counts as suitable
 
 -- The data (11 MB in the game's memory) is an addon folder of its own, Ubermoc-Forever-QuestData, that the game loads only when it is asked for:
@@ -30,7 +31,8 @@ local function D()
         local load = (C_AddOns and C_AddOns.LoadAddOn) or _G.LoadAddOn
         if load then
             local ok, loaded, why = UF.try("QuestGuide loads its data", load, DATA_ADDON)
-            if not (ok and loaded) then G.dataWhy = tostring(why or "it could not be loaded") end
+            if not (ok and loaded) then G.dataWhy = tostring(why or "it could not be loaded")
+            elseif UF.PlateQuest then UF.PlateQuest.later() end      -- the plates that were there before it
         end
     end
     return UF.QuestData
@@ -274,15 +276,68 @@ function G.logQuests()
 end
 
 local targetCache, cacheValid = {}, false
-function G.invalidate() cacheValid = false end
+local mobCache
+local kept, keptData = {}, nil           -- quest -> { state, places } (questTargets)
+function G.logChanged() cacheValid = false; mobCache = nil end       -- by a kill, for one: only the quests that changed are looked up again
+function G.invalidate() G.logChanged(); kept = {} end
 
+-- The creatures your unfinished quests still need, by id: { [id] = "2/8" or "" } (the first quest in the log that needs it). The game's own answer
+-- (UnitIsRelatedToActiveQuest) leaves out what only drops an item for a quest: a Young Goretusk for Goretusk Liver Pie, seen on the author's screen.
+-- Only from data that is loaded already: nameplates alone do not load it.
+function G.questMobs()
+    if mobCache then return mobCache end
+    local d, out = UF.QuestData, {}
+    if not (d and d.Q and d.N and d.I) then return out end
+    for _, quest in ipairs(G.logQuests()) do
+        local q = d.Q[quest]
+        if q and not isComplete(quest) then
+            local left = unfinishedTypes(quest)
+            local objs = left and C_QuestLog.GetQuestObjectives(quest) or NONE
+            local function count(kind, name)      -- how far the objective is that names it
+                for _, o in ipairs(objs) do
+                    local text, have, need = o.text, o.numFulfilled, o.numRequired
+                    if o.type == kind and not o.finished and type(text) == "string" and not (issecretvalue and (issecretvalue(text) or issecretvalue(have) or issecretvalue(need)))
+                        and type(name) == "string" and text:lower():find(name:lower(), 1, true) and have and need and need > 1 then return have .. "/" .. need end
+                end
+                return ""
+            end
+            local function add(ids, text) for _, id in ipairs(ids or NONE) do if (out[id] or "") == "" then out[id] = text end end end
+            local want = function(t) return left == nil or (left[t] or 0) > 0 end
+            if want("item") then
+                for _, id in ipairs(unfinishedIds(left, "item", q.i, d.I)) do local it = d.I[id]; if it then add(it.d, count("item", it.n)) end end
+            end
+            if want("monster") then
+                for _, id in ipairs(unfinishedIds(left, "monster", q.c, d.N)) do add({ id }, count("monster", d.N[id] and d.N[id].n)) end
+                add(q.k, "")
+            end
+        end
+    end
+    mobCache = out
+    return out
+end
+
+-- What the places of a quest depend on, as a text: which of its objectives are finished, not how far they are. The log changes with every kill, and
+-- making the places of every quest anew each time was a megabyte of garbage.
+local function stateOf(id, complete)
+    if complete then return "complete" end
+    local objs, out = C_QuestLog and C_QuestLog.GetQuestObjectives and C_QuestLog.GetQuestObjectives(id), {}
+    for _, o in ipairs(type(objs) == "table" and objs or NONE) do
+        local text = o.text
+        if type(text) ~= "string" or (issecretvalue and issecretvalue(text)) then text = "" end
+        out[#out + 1] = tostring(o.type) .. (o.finished and "+" or "-") .. text:gsub("%d+", "#")
+    end
+    return table.concat(out, "|")
+end
 local function questTargets()
     if cacheValid then return targetCache end
-    targetCache = {}
-    local me = player()
+    local before, me, data = kept, player(), UF.QuestData and UF.QuestData.Q      -- not D(): an empty log does not load the data
+    if keptData ~= data then before, keptData = {}, data end
+    targetCache, kept = {}, {}
     for _, id in ipairs(G.logQuests()) do
         local complete = isComplete(id)
-        targetCache[id] = G.targetsFor(id, complete, (not complete) and unfinishedTypes(id) or nil, me)
+        local state, was = stateOf(id, complete), before[id]
+        if not was or was[1] ~= state then was = { state, G.targetsFor(id, complete, (not complete) and unfinishedTypes(id) or nil, me) } end
+        kept[id], targetCache[id] = was, was[2]
     end
     cacheValid = true
     return targetCache
@@ -294,6 +349,31 @@ function G.focused()
     if not (C_SuperTrack and C_SuperTrack.GetSuperTrackedQuestID) then return nil end
     local id = C_SuperTrack.GetSuperTrackedQuestID()
     if type(id) == "number" and id > 0 then return id end
+end
+
+-- Was the focused quest focused by you? The game does it by itself when you accept a quest with nothing focused (QuestUtil.CheckAutoSuperTrackQuest);
+-- every other call is a press of yours: the tracker, the quest log, the map. Kept for each character, as the game keeps the focus itself.
+local function picks() local d = UF.DB(); d.arrowPick = d.arrowPick or {}; return d.arrowPick, UF.guid() or "?" end
+local pickedAt
+function G.onFocus(id)
+    local p, me = picks()
+    p[me] = type(id) == "number" and id > 0 and id or nil
+    pickedAt = GetTime()
+    G.again()
+end
+function G.onAutoFocus(id)
+    local p, me = picks()
+    if p[me] == id and pickedAt == GetTime() then p[me] = nil; G.again() end
+end
+function G.picked()
+    local p, me = picks()
+    return p[me] ~= nil and p[me] == G.focused()
+end
+if hooksecurefunc and C_SuperTrack and C_SuperTrack.SetSuperTrackedQuestID then
+    hooksecurefunc(C_SuperTrack, "SetSuperTrackedQuestID", function(id) UF.try("QuestGuide.onFocus", G.onFocus, id) end)
+    if QuestUtil and QuestUtil.CheckAutoSuperTrackQuest then
+        hooksecurefunc(QuestUtil, "CheckAutoSuperTrackQuest", function(id) UF.try("QuestGuide.onAutoFocus", G.onAutoFocus, id) end)
+    end
 end
 
 -- your own map waypoint (C_Map.GetUserWaypoint: a UiMapPoint with uiMapID and position), unless the option is off
@@ -347,11 +427,12 @@ function G.suits(q, id, me, isDone, isOn)
 end
 
 local availCache, availFor
+local renewing                  -- the list being made anew, a piece a frame
 local pickupPts, pickupFor      -- the pick-up points of the current list of suitable quests
 function G.available(me)
     me = me or player()
     local key = me.level .. ":" .. tostring(me.race) .. ":" .. tostring(me.class)
-    if availCache and availFor == key then return availCache end
+    if availCache and (availFor == key or renewing or G.renewAvailable()) then return availCache end
     local out, d = {}, D()
     for id, q in pairs(d.Q) do
         if G.suits(q, id, me, done, onQuest) then out[#out + 1] = id end
@@ -359,7 +440,35 @@ function G.available(me)
     availCache, availFor = out, key
     return out
 end
-function G.invalidateAvailable() availCache = nil end
+function G.invalidateAvailable() availCache, renewing = nil, nil end
+-- After a quest or a level: the old list stays until the new one is there, a few frames later. Looking at every quest at once could take a whole frame.
+-- False when there is nothing to keep meanwhile; the next G.available makes it at once then.
+G.SLICE = 250
+function G.renewAvailable()
+    local d = UF.QuestData
+    if not (availCache and d and d.Q and C_Timer and C_Timer.After) then G.invalidateAvailable(); return false end
+    local me, all, out, id = player(), d.Q, {}, nil
+    local job = {}
+    renewing = job
+    local function step()
+        if renewing ~= job then return end
+        local q
+        for _ = 1, G.SLICE do
+            id, q = next(all, id)
+            if id == nil then
+                availCache, availFor, renewing = out, me.level .. ":" .. tostring(me.race) .. ":" .. tostring(me.class), nil
+                G.searchNow()
+                return
+            end
+            if G.suits(q, id, me, done, onQuest) then out[#out + 1] = id end
+        end
+        C_Timer.After(0, step)
+    end
+    C_Timer.After(0, step)
+    return true
+end
+-- while the old list is still in use: is this quest one you took or did since?
+function G.taken(id) return renewing ~= nil and (onQuest(id) or done(id)) and true or false end
 
 function G.pickupPoints(ids, me)
     local d, out = D(), {}
@@ -407,7 +516,10 @@ end
 -- ---------------------------------------------------------------------------------------------- the answer
 -- the trail: from where you stand, the nearest stop of any quest, then the nearest of the remaining quests from there, and so on. `first` (the
 -- focused quest's stop) starts the trail when given, so what follows is what is nearest from there.
-function G.trail(here, perQuest, limit, first)
+-- `rank` (quest id -> number) puts the lowest first and the nearest only among equals.
+function G.trail(here, perQuest, limit, first, rank)
+    local ranks = {}
+    if rank then for qid in pairs(perQuest) do ranks[qid] = rank(qid) end end
     local stops, used, from = {}, {}, here
     if first then
         stops[1] = first
@@ -416,11 +528,12 @@ function G.trail(here, perQuest, limit, first)
         from = { cont = cont, wx = wx, wy = wy }
     end
     for _ = #stops + 1, limit or G.TRAIL do
-        local best, bestY, bestQ
+        local best, bestY, bestQ, bestR
         for qid, pts in pairs(perQuest) do
             if not used[qid] then
                 local pt, y = G.nearest(from, pts)
-                if pt and (not bestY or y < bestY) then best, bestY, bestQ = pt, y, qid end
+                local r = ranks[qid] or 0
+                if pt and (not best or r < bestR or (r == bestR and y < bestY)) then best, bestY, bestQ, bestR = pt, y, qid, r end
             end
         end
         if not best then break end
@@ -438,17 +551,24 @@ end
 -- measured again, so the arrow still turns smoothly every frame.
 G.RESEARCH = 0.5
 G.RESEARCH_ACROSS = 2      -- a stop on another continent is no matter of half a second
+G.STILL = 5                -- and this long while you stand still and your log does not change: the answer would be the same
 local lastAim, lastAt, lastWhy = nil, -1, nil
+local lastFrom             -- where you stood at the last search
+local function still(here) return lastFrom and lastFrom.cont == here.cont and (lastFrom.wx - here.wx) ^ 2 + (lastFrom.wy - here.wy) ^ 2 < 1 end
+function G.searchNow() lastAt = -math.huge end
 function G.aim()
     local now = GetTime and GetTime() or 0
     if not lastAim and lastWhy and cacheValid and now > lastAt and now - lastAt < G.RESEARCH then return nil, lastWhy end      -- nothing to point at: not searched every time either
-    if lastAim and cacheValid and now - lastAt < (lastAim.across and G.RESEARCH_ACROSS or G.RESEARCH) then
+    if lastAim and cacheValid and now - lastAt < G.STILL then
         local here = G.here()
         if not here then return nil, "the game does not give your position here" end
-        if lastAim.across == here.cont then return lastAim end
-        local _, y, b = G.nearest(here, { lastAim.point })
-        if y then lastAim.yards, lastAim.bearing = y, b; return lastAim end
+        if now - lastAt < (lastAim.across and G.RESEARCH_ACROSS or G.RESEARCH) or still(here) then
+            if lastAim.across == here.cont then return lastAim end
+            local _, y, b = G.nearest(here, { lastAim.point })
+            if y then lastAim.yards, lastAim.bearing = y, b; return lastAim end
+        end
     end
+    lastFrom = G.here()
     local a, why = G.search()
     lastAim, lastAt, lastWhy = a, now, why
     return a, why
@@ -462,6 +582,36 @@ local function across(here, points, mode)
 end
 G.across = across
 function G.again() lastAim, lastWhy, pickupFor = nil, nil, nil end      -- something about the choice was changed: search now
+
+-- What the arrow goes to: nil for everything as described at the top, "open" for quests you still have to finish, "ready" for those ready to turn in.
+-- With one of these it is always the closest one, then the next closest: the leveling guide and new quests are left out. A quest YOU focused comes first
+-- until it is handed in (1.4.64); one the game focused by itself counts like any other (the arrow then passed a turn-in close by, 1.4.59).
+-- "openlow" and "readylow" are the same two with the lowest quest level first, and the closest among those of one level (1.4.60).
+G.ONLY = { "all", "open", "ready", "openlow", "readylow" }
+G.ONLY_NAMES = { all = "Everything", open = "Quests to finish", ready = "Ready to turn in", openlow = "Finish lowest level", readylow = "Turn in lowest level" }
+local ONLY = { open = "open", ready = "ready", openlow = "open", readylow = "ready" }
+function G.only() return ONLY[UF.DB().arrowOnly or "all"] end
+function G.lowestFirst() local o = UF.DB().arrowOnly; return o == "openlow" or o == "readylow" end
+function G.onlyName() return G.ONLY_NAMES[G.only() and UF.DB().arrowOnly or "all"] end
+-- the level the quest log shows for a quest, else the data's; one that goes with your own level counts as that
+function G.questLevel(id)
+    local l
+    if C_QuestLog and C_QuestLog.GetLogIndexForQuestID and C_QuestLog.GetInfo then
+        local ok, info = pcall(function() local i = C_QuestLog.GetLogIndexForQuestID(id); return i and C_QuestLog.GetInfo(i) end)
+        l = ok and type(info) == "table" and info.level or nil
+    end
+    if not (type(l) == "number" and l > 0) then local d = D(); l = d and d.Q and d.Q[id] and d.Q[id].l end
+    return type(l) == "number" and l > 0 and l or UnitLevel and UnitLevel("player") or 1
+end
+function G.nextOnly(dir)
+    local at = 1
+    for i, v in ipairs(G.ONLY) do if v == UF.DB().arrowOnly then at = i end end
+    local v = G.ONLY[UF.stepIndex(at, #G.ONLY, dir)]
+    UF.DB().arrowOnly = v ~= "all" and v or nil
+    G.again()
+end
+-- said in the arrow's place when there is no such quest, so an empty screen does not look like a fault
+function G.nothingLeft() local o = G.only(); return o == "ready" and "No quest is ready to turn in" or o == "open" and "No quest left to finish" or nil end
 
 function G.search()
     local d = D()
@@ -484,29 +634,37 @@ function G.search()
         for id, pts in pairs(per) do if id == focus or not skip[id] then rest[id] = pts end end
         per = rest
     end
-    if focus and per[focus] and #per[focus] > 0 then
-        local pt, y, b = G.nearest(here, per[focus])
+    local only = G.only()
+    local first = focus and (not only or G.picked()) and per[focus] or nil
+    if only then
+        local kept = {}
+        for id, pts in pairs(per) do if pts[1] and (pts[1].kind == "turnin") == (only == "ready") then kept[id] = pts end end
+        per = kept
+    end
+    if first and #first > 0 then
+        local pt, y, b = G.nearest(here, first)
         if pt then
             pt.yards = y
             return { point = pt, yards = y, bearing = b, mode = "focused", trail = G.trail(here, per, nil, pt) }
         end
-        local over = across(here, per[focus], "focused")
+        local over = across(here, first, "focused")
         if over then return over end
     end
-    if UF.Leveling and not focus then
+    if UF.Leveling and not focus and not only then
         local ok, a = UF.try("Leveling.search", UF.Leveling.search, here, per, player())
         if ok and a then return a end
     end
-    local trail = G.trail(here, per)
+    local trail = G.trail(here, per, nil, nil, G.lowestFirst() and G.questLevel or nil)
     if trail[1] then
         local pt = trail[1]
         local _, y, b = G.nearest(here, { pt })
-        return { point = pt, yards = y, bearing = b, mode = "nearest", trail = trail }
+        return { point = pt, yards = y, bearing = b, mode = only == "ready" and "turnins" or "nearest", trail = trail }
     end
     local all = {}
     for _, pts in pairs(per) do for _, p in ipairs(pts) do all[#all + 1] = p end end
     local over = across(here, all, "nearest")                  -- your quests across the water come before new ones here
     if over then return over end
+    if only then return nil, G.nothingLeft() end
     local me = player()
     local ids = G.available(me)
     if pickupFor ~= ids then
@@ -519,13 +677,72 @@ function G.search()
     return nil, "nothing to do on this continent: no quest in your log has a place here and no suitable quest starts here"
 end
 
--- what to show for an aim: the stop, its yards and its bearing. An item or a thing to use is shown until you have it (G.STAY). Closer than
+-- Are you in the blue area the game draws on the map for this stop's quest? Only for what is done in an area (not for people you talk to). An area is
+-- flat: under or above the stop is not there yet, and neither is another area of the same quest, further off than G.AREA.
+-- C_Minimap.IsInsideQuestBlob is what the game's own quest list asks (Blizzard_ObjectiveTrackerShared.lua:133).
+G.AREA = 150
+G.IN_AREA = { kill = true, loot = true, use = true, go = true }
+function G.areaOn() return UF.DB().arrowArea ~= false end
+function G.toggleArea() UF.DB().arrowArea = not G.areaOn() end
+function G.inArea(pt, yards)
+    if not (G.areaOn() and pt and pt.quest and G.IN_AREA[pt.kind] and yards and yards < G.AREA and C_Minimap and C_Minimap.IsInsideQuestBlob) then return false end
+    local ok, inside = pcall(C_Minimap.IsInsideQuestBlob, pt.quest)
+    if not ok or (issecretvalue and issecretvalue(inside)) or not inside then return false end
+    local here = G.here()
+    return not (here and UF.QuestTrail and UF.QuestTrail.apart(pt, here))
+end
+
+-- The item to use for a quest, once you are where it is used: at the arrow's stop, or in the area of another quest you have. The game names it for some
+-- quests (the item its quest list shows); else it is what the quest handed you or needs along the way (D.U), when you carry it and it does something.
+-- Something to wear is left out: the button would put it on.
+G.ITEM_NEAR = 60        -- yards to the stop, where the game draws no area
+function G.itemOn() return UF.DB().questItem ~= false end
+function G.toggleItem() UF.DB().questItem = not G.itemOn() end
+local function known(v) if issecretvalue and issecretvalue(v) then return nil end return v end
+local function carried(id)
+    local n = known(C_Item.GetItemCount(id))
+    return type(n) == "number" and n > 0
+end
+function G.itemOf(questID)
+    if not (C_Item and C_Item.GetItemCount and C_Item.GetItemSpell) then return nil end
+    local at = GetQuestLogSpecialItemInfo and C_QuestLog and C_QuestLog.GetLogIndexForQuestID and C_QuestLog.GetLogIndexForQuestID(questID)
+    local link = at and known(GetQuestLogSpecialItemInfo(at))
+    local id = type(link) == "string" and tonumber(link:match("item:(%d+)"))
+    if id and carried(id) then return id end
+    local d = D()
+    for _, i in ipairs(d and d.U and d.U[questID] or NONE) do
+        if carried(i) and C_Item.GetItemSpell(i) and not (C_Item.IsEquippableItem and C_Item.IsEquippableItem(i)) then return i end
+    end
+end
+local function inBlob(questID)
+    if not (C_Minimap and C_Minimap.IsInsideQuestBlob) then return false end
+    local ok, inside = pcall(C_Minimap.IsInsideQuestBlob, questID)
+    return ok and known(inside) and true or false
+end
+local itemFor, itemAt, itemId
+function G.questItem(stop, yards, there)
+    if not G.itemOn() then return nil end
+    local t, quest = GetTime(), stop and G.IN_AREA[stop.kind] and stop.quest or nil
+    local near = quest and (there or yards and yards < G.ITEM_NEAR) and quest or nil
+    if itemAt and itemFor == near and t >= itemAt and t - itemAt < 0.5 then return itemId end
+    itemFor, itemAt, itemId = near, t, near and G.itemOf(near) or nil
+    if itemId then return itemId end
+    for _, id in ipairs(G.logQuests()) do
+        if id ~= near and not isComplete(id) then
+            local item = G.itemOf(id)
+            if item and inBlob(id) then itemId = item; break end
+        end
+    end
+    return itemId
+end
+
+-- what to show for an aim: the stop, its yards, its bearing, and whether you are in its area already. A stop of G.STAY, a focused quest and the narrow choices stay until they are done. Closer than
 -- G.ARRIVE to any other stop, the next one of the trail is taken,
 -- measured from where you stand (kept at the first one when the game cannot measure the next).
 function G.showing(a)
-    -- the leveling guide sends you to people: they are not done with until you spoke to them
-    if a.mode == "guide" and (a.point.kind == "pickup" or a.point.kind == "turnin") then return a.point, a.yards, a.bearing end
-    if G.STAY[a.point.kind] then return a.point, a.yards, a.bearing end
+    if G.inArea(a.point, a.yards) then return a.point, a.yards, a.bearing, true end
+    -- a quest you focused, or one of a kind you chose, is not left before it is done (the author's report: at the turn-in the arrow went on, 1.4.61)
+    if G.STAY[a.point.kind] or a.mode == "focused" or G.only() then return a.point, a.yards, a.bearing end
     if a.yards and a.yards < G.ARRIVE and a.trail and a.trail[2] then
         local here = G.here()
         if here and not (UF.QuestTrail and UF.QuestTrail.apart(a.point, here)) then      -- right above or below it is not there yet
@@ -562,7 +779,98 @@ if ev then
         UF.try("QuestGuide registers " .. e, ev.RegisterEvent, ev, e)
     end
     ev:SetScript("OnEvent", function(_, e)
-        G.invalidate()
-        if e ~= "QUEST_LOG_UPDATE" and e ~= "UNIT_QUEST_LOG_CHANGED" and e ~= "SUPER_TRACKING_CHANGED" and e ~= "USER_WAYPOINT_UPDATED" then G.invalidateAvailable() end
+        G.logChanged()
+        if e ~= "QUEST_LOG_UPDATE" and e ~= "UNIT_QUEST_LOG_CHANGED" and e ~= "SUPER_TRACKING_CHANGED" and e ~= "USER_WAYPOINT_UPDATED" then UF.try("QuestGuide.renewAvailable", G.renewAvailable) end
     end)
+end
+
+----------------------------------------------------------------------
+-- Drop the unfinished quests of one zone (the author's request, 1.4.75). The zones are the headings of the quest log. What is ready to turn in
+-- stays, and so does what the game does not let you drop. The steps are the game's own (QuestMapFrame.lua, QuestMapQuestOptions_AbandonQuest).
+-- It always asks first, with the names, and drops only what the question named and what is still unfinished at that moment.
+----------------------------------------------------------------------
+local L = {}
+G.Drop = L
+local function started(id)
+    for _, o in ipairs(C_QuestLog.GetQuestObjectives and C_QuestLog.GetQuestObjectives(id) or NONE) do
+        if o.finished or (type(o.numFulfilled) == "number" and o.numFulfilled > 0) then return true end
+    end
+    return false
+end
+local function droppable(id)
+    return not isComplete(id) and not (C_QuestLog.CanAbandonQuest and not C_QuestLog.CanAbandonQuest(id))
+end
+-- { { name = zone, quests = { { id, title } } } } in the order of the log; zones with nothing to drop are left out
+function L.zones()
+    local out, zone = {}, nil
+    if not (C_QuestLog and C_QuestLog.GetNumQuestLogEntries and C_QuestLog.GetInfo and C_QuestLog.AbandonQuest) then return out end
+    for i = 1, C_QuestLog.GetNumQuestLogEntries() or 0 do
+        local q = C_QuestLog.GetInfo(i)
+        if q and q.isHeader then zone = { name = q.title or "?", quests = {} }
+        elseif q and zone and not q.isHidden and not q.isTask and not q.isBounty and q.questID and q.questID > 0 and droppable(q.questID) then
+            if #zone.quests == 0 then out[#out + 1] = zone end
+            zone.quests[#zone.quests + 1] = { id = q.questID, title = q.title or "?" }
+        end
+    end
+    return out
+end
+-- the zone you chose; else the one you are in; else the first
+function L.zone()
+    local all = L.zones()
+    local here = GetRealZoneText and GetRealZoneText()
+    local mine
+    for i, z in ipairs(all) do
+        if z.name == L.chosen then return z, i, all end
+        if z.name == here then mine = i end
+    end
+    return all[mine or 1], mine or 1, all
+end
+function L.name() local z = L.zone(); return z and z.name or "None" end
+function L.next(dir)
+    local _, i, all = L.zone()
+    if #all > 0 then L.chosen = all[(i - 1 + (dir or 1)) % #all + 1].name end
+end
+function L.count() local z = L.zone(); return z and #z.quests or 0 end
+function L.ask()
+    local z = L.zone()
+    if not z then return end
+    local names = {}
+    for _, q in ipairs(z.quests) do names[#names + 1] = q.title .. (started(q.id) and " (started)" or "") end
+    L.asked = z
+    StaticPopup_Show("UBERMOCFOREVER_DROPQUESTS", ("%d unfinished %s in %s"):format(#names, #names == 1 and "quest" or "quests", z.name), table.concat(names, "\n"))
+end
+function L.drop()
+    local z = L.asked
+    L.asked = nil
+    if not z then return 0 end
+    local was, n = C_QuestLog.GetSelectedQuest and C_QuestLog.GetSelectedQuest(), 0
+    for _, q in ipairs(z.quests) do
+        if C_QuestLog.IsOnQuest(q.id) and droppable(q.id) then
+            C_QuestLog.SetSelectedQuest(q.id)
+            C_QuestLog.SetAbandonQuest()
+            if C_QuestLog.GetAbandonQuest() == q.id then      -- never another quest than the one meant
+                C_QuestLog.AbandonQuest()
+                n = n + 1
+                -- the arrow does not send you back for it, until you take it again
+                local V = UF.Leveling
+                if V and V.mine then local skip = V.mine().quests; skip[q.id] = skip[q.id] or "dropped" end
+            end
+        end
+    end
+    if was and was > 0 and C_QuestLog.IsOnQuest(was) then C_QuestLog.SetSelectedQuest(was) end
+    G.invalidate(); G.invalidateAvailable()
+    if UF.Leveling and UF.Leveling.forget then UF.Leveling.forget() end
+    G.again()
+    UF.say(("Dropped %d %s in %s."):format(n, n == 1 and "quest" or "quests", z.name))
+    return n
+end
+function L.taken(id)
+    local V = UF.Leveling
+    local skip = V and V.mine and V.mine().quests
+    if skip and skip[id] == "dropped" then skip[id] = nil; G.invalidateAvailable(); if V.forget then V.forget() end; G.again() end
+end
+if CreateFrame then
+    local f = CreateFrame("Frame")
+    UF.try("Dropped quests register QUEST_ACCEPTED", f.RegisterEvent, f, "QUEST_ACCEPTED")
+    f:SetScript("OnEvent", function(_, _, id) UF.try("QuestGuide.taken", L.taken, id) end)
 end

@@ -316,7 +316,7 @@ function V.search(here, per, me)
     local skip, zones = mine().quests, mine().zones
     if inLog < most then
         for id, pts in pairs(pickups(me)) do
-            if not skip[id] and not all[id] then
+            if not skip[id] and not all[id] and not G.taken(id) then
                 if pts.map and pts.map == map then all[id] = pts
                 elseif not (pts.map and zones[pts.map]) then
                     local _, y = G.nearest(here, pts)
@@ -407,7 +407,7 @@ function V.next()
     local G = UF.QuestGuide
     if not V.enabled() or not (UF.QuestData and ready()) then return nil end      -- opening the options does not load the quest data
     local a, arrow = G.aim(), true
-    if a and (a.mode == "focused" or a.mode == "waypoint") then
+    if G.only() or a and (a.mode == "focused" or a.mode == "waypoint") then
         local here = G.here()
         a, arrow = here and V.search(here, G.targets(), V.me()), false
     end

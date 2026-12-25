@@ -1,5 +1,5 @@
 ----------------------------------------------------------------------
--- Ubermoc Forever: the warlock's Fear macro (UF.Fear), 1.4.28.
+-- Ubermoc Forever: the warlock's Fear macro (UF.Fear), 1.4.28, and the demons' macros further down (UF.Demons).
 -- Fear on the enemy under the mouse or the pointer dot, else on your target. Your target stays what it is. Without a rank in the text the game casts
 -- the highest one. Spell ids and levels: Forever's spell data (ForeverPlusPlus Lib/Generated/ClassSpells.lua). Written and kept by Macros.lua.
 ----------------------------------------------------------------------
@@ -21,3 +21,38 @@ function H.want()
         if M.known(id) then local n = M.spellName(id); return n and H.body(n) end
     end
 end
+
+----------------------------------------------------------------------
+-- The Voidwalker and Succubus macros (UF.Demons), 1.4.69: summon the demon; while it is out, Sacrifice or Seduction (on your target).
+-- [pet:X] asks for the demon's kind in the game's own language: the English word until that demon has been out once (UnitCreatureFamily).
+-- Seduction counts for the Incubus too. Forever's summons: 697, 712 and 713 (ForeverPlusPlus Data/Buffs.lua). The demon must know the ability:
+-- while it does not, pressing the macro with the demon out does nothing.
+----------------------------------------------------------------------
+local D = {}
+UF.Demons = D
+local KIND = { [1860] = "Voidwalker", [1863] = "Succubus" }         -- creature ids
+local function kinds() local d = UF.DB(); d.demonKinds = d.demonKinds or {}; return d.demonKinds end
+local function plain(v) if issecretvalue and issecretvalue(v) then return nil end return v end
+function D.learn()
+    local guid = UnitGUID and plain(UnitGUID("pet"))
+    local id = type(guid) == "string" and tonumber(guid:match("^%a+%-%d+%-%d+%-%d+%-%d+%-(%d+)"))
+    local kind = id and KIND[id] and UnitCreatureFamily and plain(UnitCreatureFamily("pet"))
+    if type(kind) == "string" and kind ~= "" then kinds()[id] = kind end
+end
+-- the two spells by their name in the game's language; the English word only while the game does not give one
+local function demon(def, creature, summon, act, english, extra)
+    local X = M.new(def)
+    function X.body(kind, does, call) return "#showtooltip\n/cast [pet:" .. kind .. "]" .. (extra or "") .. " " .. does .. "; " .. call end
+    function X.ours(body)
+        body = tostring(body or ""):gsub("\r", ""):gsub("%s+$", "")
+        return body:match("^#showtooltip\n/cast %[pet:[^%]\n]+%]" .. (extra or ""):gsub("[%[%]]", "%%%0") .. " [^;\n%[]+; [^;\n%[]+$") ~= nil
+    end
+    function X.want()
+        D.learn()
+        local call = M.known(summon) and M.spellName(summon)
+        return call and X.body(kinds()[creature] or KIND[creature], M.spellName(act) or english, call) or nil
+    end
+    return X
+end
+D.void = demon({ key = "voidMacro", name = "Voidwalker", class = "WARLOCK", level = 10 }, 1860, 697, 7812, "Sacrifice")
+D.succubus = demon({ key = "succubusMacro", name = "Succubus", class = "WARLOCK", level = 20 }, 1863, 712, 6358, "Seduction", "[pet:Incubus]")

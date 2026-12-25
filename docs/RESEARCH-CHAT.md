@@ -1,0 +1,7 @@
+# Picking the chat channel with a controller (2026-12-25, for 1.4.76)
+
+- **The game's own controller mode** (`InputUtil.IsGamepadUIEnabled`, not the mode this addon is used in) puts buttons under the focused chat window: X "Chat Channels" opens the whole channels window (`FloatingChatFrame.lua`, `CreateFooter`, `OpenChatChannelsMenu`), Y the tab's settings, A sends.
+- **The game's chat menu** sets a channel with `editBox:SetChatType(type)` and `editBox:UpdateHeader()` (`ChatFrameMenuButton.lua`, `SetChatTypeAttribute`). A numbered channel also needs `SetChannelTarget(number)`, a whisper `SetTellTarget(name)` (`ChatFrameEditBox.lua`).
+- **What the box opens on** is its sticky type: `ResetChatTypeToSticky` after every message, `OpenChat` falls back to Say when the sticky one is a group you are not in. So setting the chat type and the sticky type changes the channel without opening the box.
+- **Other addons** (their CurseForge pages, 2026-12-25): ChatterPad (Forever, for controllers: a chat cursor on the right stick, buttons for Party, Raid and Yell), ChatDeck and QuickChannels (Forever, a bar of channel buttons for the mouse). ConsolePort's README says nothing about channels. Nothing was copied from any of them.
+- **Not known:** whether a message sent from a box whose type an addon set is refused where the game limits addon chat (`C_ChatInfo.InChatMessagingLockdown`). To be tried in a dungeon.
