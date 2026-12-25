@@ -1318,15 +1318,24 @@ local function bagTooltip(f, tip)
     if not (left and s and s > 0) then return end
     local screen = (UIParent:GetWidth() or 0) * (UIParent:GetEffectiveScale() or 1)
     bagTip = f
+    -- the bag gives it the type ANCHOR_LEFT or ANCHOR_RIGHT, and with one of those the game puts it back at its owner whenever its content is set
+    if tip.SetAnchorType then tip:SetAnchorType("ANCHOR_NONE", 0, 0) end
     tip:ClearAllPoints()
     if tip.SetClampedToScreen then tip:SetClampedToScreen(true) end
     if left >= screen - right then tip:SetPoint("TOPRIGHT", UIParent, "BOTTOMLEFT", left / s - 8, top / s)
     else tip:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", right / s + 8, top / s) end
 end
 G.bagTooltip = bagTooltip      -- for the offline test
+-- and should anything still move it: back again before it is drawn
+function G.keepBagTooltip(tip)
+    if not bagTip or bagTip ~= tipFor or tip:GetOwner() ~= bagTip then return end
+    local _, to = tip:GetPoint(1)
+    if to ~= UIParent then bagTooltip(bagTip, tip) end
+end
 UF.OnLogin(function()
     if hooksecurefunc and _G.ContainerFrameItemButton_CalculateItemTooltipAnchors then
         hooksecurefunc("ContainerFrameItemButton_CalculateItemTooltipAnchors", function(f, tip) UF.try("GameNav.bagTooltip", bagTooltip, f, tip) end)
+        if GameTooltip and GameTooltip.HookScript then GameTooltip:HookScript("OnUpdate", function(tip) if bagTip then UF.try("GameNav.keepBagTooltip", G.keepBagTooltip, tip) end end) end
     end
 end)
 

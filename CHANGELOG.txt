@@ -1,3 +1,6 @@
+Ubermoc-Forever 1.4.50
+- Fixed: an item's tooltip did not stay beside your bags, it went back over the items.
+
 Ubermoc-Forever 1.4.49
 - Added: the game's own controller pointer shows beside what is selected in every window, and an item has a brighter glow (Tools page, Pointer on what is selected).
 - Changed: an item's tooltip shows beside your bags instead of over the other items.

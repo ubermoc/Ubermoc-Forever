@@ -4487,22 +4487,27 @@ r2 = L("""function()
     -- the shape: an item, a line of a list, a big square panel
     out[#out + 1] = tostring(G.isSquare(37, 37)) .. tostring(G.isSquare(300, 24)) .. tostring(G.isSquare(400, 400))
     rawset(UIParent, "GetWidth", function() return 1600 end); rawset(UIParent, "GetEffectiveScale", function() return 1 end)
-    local at, tip = nil, nil
-    tip = { IsShown = function() return true end, Hide = function() end, ClearAllPoints = function() at = nil end, SetClampedToScreen = function() end,
-        SetPoint = function(_, p, rel, rp, x, y) at = p .. ":" .. (rel == UIParent and "screen" or "item") .. ":" .. math.floor(x) .. ":" .. math.floor(y) end,
+    local at, tip, kind, owner, to = nil, nil, nil, nil, nil
+    tip = { SetAnchorType = function(_, k) kind = k end, GetOwner = function() return owner end, GetPoint = function() return "X", to end, IsShown = function() return true end, Hide = function() end, ClearAllPoints = function() at = nil end, SetClampedToScreen = function() end,
+        SetPoint = function(_, p, rel, rp, x, y) to = rel; at = p .. ":" .. (rel == UIParent and "screen" or "item") .. ":" .. math.floor(x) .. ":" .. math.floor(y) end,
         GetEffectiveScale = function() return 0.5 end, GetWidth = function() return 200 end }
     GameTooltip = tip
     local bag = win(1200, 100, 300, 400)
     ContainerFrameCombinedBags = bag
     local enters, item = 0, win(1400, 200, 37, 37)
     item.GetParent = function() return bag end
-    local function game(f) tip:ClearAllPoints(); at = "at the item"; G.bagTooltip(f, tip) end      -- the game places it, then our hook
+    local function game(f)      -- the game places it, then our hook; then its content is set, and one still tied to its owner goes back there
+        owner = f; tip:SetAnchorType("ANCHOR_LEFT"); tip:ClearAllPoints(); at, to = "at the item", f
+        G.bagTooltip(f, tip)
+        if kind ~= "ANCHOR_NONE" then at, to = "at the item", f end
+    end
     item.GetScript = function(_, s) if s == "OnEnter" then return function() enters = enters + 1; game(item) end end end
     local wins, retry = G.windows, G.retry
     G.windows = function() return { bag } end; G.update()
     G.testFocus(item); out[#out + 1] = at
     game(item); out[#out + 1] = at                                       -- the bag's own refresh: it stays beside the bags
-    game(win(1300, 200, 37, 37)); out[#out + 1] = at                     -- the mouse on another item: left to the game
+    at, to = "moved", item; G.keepBagTooltip(tip); out[#out + 1] = at    -- moved by anything else: back again
+    game(win(1300, 200, 37, 37)); G.keepBagTooltip(tip); out[#out + 1] = at                     -- the mouse on another item: left to the game
     bag.GetCenter = function() return 200, 300 end; game(item); out[#out + 1] = at      -- bags at the left: to their right
     local c = UbermocForeverGameCursor
     out[#out + 1] = tostring(c.ring:IsShown()) .. tostring(c.pointer:IsShown())
@@ -4516,7 +4521,7 @@ r2 = L("""function()
     rawset(UIParent, "GetWidth", nil); rawset(UIParent, "GetEffectiveScale", nil)
     return table.concat(out, " | ")
 end""")()
-assert str(r2) == ("truefalsefalse | TOPRIGHT:screen:2392:1000 | TOPRIGHT:screen:2392:1000 | at the item | TOPLEFT:screen:708:1000 | truetrue | falsefalse | true | falsetrue"), r2
+assert str(r2) == ("truefalsefalse | TOPRIGHT:screen:2392:1000 | TOPRIGHT:screen:2392:1000 | TOPRIGHT:screen:2392:1000 | at the item | TOPLEFT:screen:708:1000 | truetrue | falsefalse | true | falsetrue"), r2
 print("Highlight: the pointer beside it, a ring round an item, and a bag item's tooltip beside the bags: OK")
 print("Highlight: back on the bag item after the Y menu and the game's question, a new window still takes it: OK")
 
