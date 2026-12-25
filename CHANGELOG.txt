@@ -1,3 +1,6 @@
+Ubermoc-Forever 1.4.36
+- Added: the window with grinding spots now starts with the best dungeons for your level: the quests you have left there, where the entrance is, and A to put your waypoint on it. Forever's nine new dungeons are in it.
+
 Ubermoc-Forever 1.4.34
 - Added: a window for better gear. When you pick up something you can wear that is worth more to you than what you have on, it shows both and what changes: A puts it on, B leaves it. In a fight it waits.
 - Added: a Gear page in the options, with a switch for it (on by default), how much better an item has to be, and the weight of every stat for your class and what you do.

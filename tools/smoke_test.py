@@ -5040,19 +5040,47 @@ r = L("""function()
     V.open()
     local win, cards, detail = V._parts()
     local top = UF.Nav._stack[#UF.Nav._stack].map
+    -- first the two best dungeons with your quests there, then the spots
     out[#out + 1] = tostring(UF.Nav.focus == cards[1]) .. #detail.map.tiles .. tostring(detail.title:GetText() == cards[1].spot[6])
-    top.PADDDOWN()
+    out[#out + 1] = cards[1].area:GetText() .. ", " .. cards[1].mobs:GetText() .. ", " .. detail.zone:GetText() .. ", " .. detail.mobs[1].name:GetText() .. ", " .. (detail.note:GetText():gsub("\\n", "/"))
+    top.PADDDOWN(); out[#out + 1] = cards[2].area:GetText()
+    top.PADDDOWN(); cards[2], cards[1] = cards[3], cards[2]
     out[#out + 1] = tostring(UF.Nav.focus == cards[2]) .. tostring(detail.mobs[1].name:GetText() == cards[2].spot[7][1][1]) .. tostring(cards[2].zone:GetText():find("^Zone ") ~= nil)
     top.PAD1()
     out[#out + 1] = #went .. tostring(went[1].map == cards[2].spot[1] and went[1].x < 1) .. tostring(cards[2].here:IsShown()) .. tostring(cards[1].here:IsShown())
     top.PADRSHOULDER(); out[#out + 1] = win.head:GetText()
+    -- the dungeons: every level from 13 has one that is for that level, none in the other side's city, a quest you did no longer counts, and the words fit under the map
+    local questLog = C_QuestLog
+    local finished, none, off, long = {}, 0, 0, 0
+    C_QuestLog = { IsQuestFlaggedCompleted = function(id) return finished[id] or false end }
+    for _, f in ipairs({ "Horde", "Alliance" }) do
+        side, race = f, f == "Horde" and 2 or 1
+        for l = 1, 60 do
+            level = l
+            local best = V.dungeons()
+            if (#best == 0) ~= (l < 13) then none = none + 1 end
+            for _, e in ipairs(best) do
+                if l < e.d[4] or l > e.d[5] or e.d.home ~= "N" and e.d.home ~= f:sub(1, 1) and (e.d[1] >= 1453 and e.d[1] <= 1458) then off = off + 1 end
+                local lines = 0
+                for line in (V.dungeonRemarks(e) .. "\\n"):gmatch("(.-)\\n") do lines = lines + math.max(1, math.ceil(#line / 58)) end
+                if 64 + math.min(6, #e.quests) * 17 + lines * 12 > 556 - 100 - 200 - 6 then long = long + 1 end
+            end
+        end
+    end
+    out[#out + 1] = none .. "/" .. off .. "/" .. long
+    level = 20; local e = V.dungeons()[1]; local was = #e.quests; for _, q in ipairs(UF.DUNGEON_QUESTS[e.d[7]]) do finished[q[1]] = true end
+    out[#out + 1] = e.d[6] .. was .. ">" .. #V.quests(e.d, { level = 20, race = 1, class = 1 })
+    C_QuestLog = questLog; race, level, side = 5, 24, "Horde"
     level = 60; for _ = 1, 50 do top.PADRSHOULDER() end; out[#out + 1] = win.head:GetText()
     local shot = V.remarks({ xp = 31100, fast = true })
     top.PAD2(); out[#out + 1] = tostring(win:IsShown()) .. (UF.Nav.Count() - before)
     UnitLevel, UnitRace, UnitFactionGroup, C_Map, CreateVector2D, G.here, G.world, UF.FlightPaths.goTo = saved[1], saved[2], saved[3], saved[4], saved[5], saved[6], saved[7], saved[8]
     return table.concat(out, " | ") .. "@@" .. shot
 end""")()
-assert str(r).split("@@")[0] == "0/0 | true | true7 | 0 | true12true | truetruetrue | 1truetruefalse | Level 25 | Level 60 | false0", r
+assert str(r).split("@@")[0] == ("0/0 | true | true7 | 0 | true12true | Shadowfang Keep, 3 quests for you, Zone 1421, for level 22 to 30, Deathstalkers in Shadowfang, "
+    "3 quests for you. Take them before you go in: they are most of the experience./A popular pick for this level in Classic. | Excavation Site: Wetlands | "
+    "truetruetrue | 1truetruefalse | Level 25 | 0/0/0 | The Deadmines6>0 | Level 60 | false0"), r
+print("Best dungeons: one or two for every level from 13, with the quests left there, none in the other side's city: OK")
 print("Grinding spots: a full list at every level for both sides, near ones first, the area and every mob's level, the window with the controller: map, waypoint, level, back: OK")
 
 # The arrow in 3D: flat on level ground, its tip up where the way climbs and down where it drops

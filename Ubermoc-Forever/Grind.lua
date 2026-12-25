@@ -1,14 +1,16 @@
 ----------------------------------------------------------------------
 -- Ubermoc Forever: grinding spots for your level (UF.Grind), 1.4.24. A window with the best spots on the left and, for the highlighted one, a
 -- small map, the area and every mob worth killing there with its level on the right. A puts your waypoint on it, the bumpers change the level.
--- The spots are in GrindSpots.lua (generated); where they come from: docs/RESEARCH-GRINDING.md.
+-- Above the spots stand the two best dungeons for the level (1.4.36), with the quests you have not done there.
+-- The spots are in GrindSpots.lua and the dungeons in Dungeons.lua (both generated); where they come from: docs/RESEARCH-GRINDING.md.
 -- Only the game's own art: its window, its zone maps (C_Map.GetMapArtLayerTextures, drawn like Blizzard_MapCanvasDetailLayer.lua) and its waypoint pin.
 ----------------------------------------------------------------------
 local _, UF = ...
 local V = {}
 UF.Grind = V
 
-V.SHOW = 7              -- how many the list shows
+V.SHOW = 7              -- how many cards the list shows
+V.DUNGEONS = 2          -- how many of them are dungeons, when there are any for the level
 V.LOW, V.TOP = 5, 60    -- the levels there are spots for
 V.ISLE = 2521           -- Zephras Isle, for the Skyborne only
 
@@ -45,6 +47,64 @@ function V.list(level)
 end
 
 ----------------------------------------------------------------------
+-- Dungeons. Nobody has published timed experience for them in Forever, so the order is worked out: how well the level fits, the quests you have
+-- not done there (most of a dungeon's experience), what players pick at that level, and how hard the entrance is to reach for your side.
+----------------------------------------------------------------------
+local CITY = { [1453] = "A", [1455] = "A", [1454] = "H", [1458] = "H" }
+-- the quests of a dungeon that you can take at this level and have not done: { { name, level } }, the lowest first
+function V.quests(d, me)
+    local G, out, seen = UF.QuestGuide, {}, {}
+    local done = C_QuestLog and C_QuestLog.IsQuestFlaggedCompleted
+    for _, q in ipairs(UF.DUNGEON_QUESTS[d[7]] or {}) do
+        if q[4] <= me.level and not seen[q[2]] and G.hasBit(q[5], G.raceBit(me.race)) and G.hasBit(q[6], (me.class or 1) - 1) and not (done and done(q[1])) then
+            seen[q[2]] = true
+            out[#out + 1] = { q[2], q[3] }
+        end
+    end
+    return out
+end
+local function picked(d, me) local p = d[me.side]; return p and me.level >= p[1] and me.level <= p[2] end
+local function dungeonValue(d, me, here, quests)
+    if me.level < d[4] or me.level > d[5] then return nil end
+    local enemy = d.home ~= "N" and d.home ~= me.side
+    if enemy and CITY[d[1]] and quests == 0 then return nil end       -- in the other side's city, with nothing to do there
+    local v = math.abs(me.level - (d[4] + (d[5] - d[4]) * 0.4)) / math.max(2, (d[5] - d[4]) / 2) - 0.25 * math.min(5, quests)
+    if picked(d, me) then v = v - 1 end
+    if enemy then v = v + (CITY[d[1]] and 2 or 0.5) end
+    if here then
+        local cont, x, y = UF.QuestGuide.world(d[1], d[2] / 100, d[3] / 100)
+        if cont ~= here.cont then v = v + 0.5
+        elseif x then v = v + math.min(0.5, math.sqrt((x - here.wx) ^ 2 + (y - here.wy) ^ 2) / 12000) end
+    end
+    return v
+end
+-- the best dungeons for a level (yours when none is given), best first: { { d = dungeon, quests = ..., pick = players' pick } }
+function V.dungeons(level)
+    local p = UF.QuestGuide.player()
+    local me = { level = level or p.level or 1, race = p.race, class = p.class, side = p.faction }
+    local here, out = UF.QuestGuide.here(), {}
+    for _, d in ipairs(UF.DUNGEONS) do
+        local quests = V.quests(d, me)
+        local v = dungeonValue(d, me, here, #quests)
+        if v and v < 1.5 then out[#out + 1] = { d = d, v = v, quests = quests, pick = picked(d, me), side = me.side } end
+    end
+    table.sort(out, function(a, b) if a.v ~= b.v then return a.v < b.v end return a.d[6] < b.d[6] end)
+    while #out > V.DUNGEONS do out[#out] = nil end
+    return out
+end
+function V.questsText(n) return n == 0 and "No quests left for you" or n == 1 and "1 quest for you" or n .. " quests for you" end
+function V.dungeonRemarks(e)
+    local out = {}
+    if #e.quests > 0 then out[1] = V.questsText(#e.quests) .. ". Take them before you go in: they are most of the experience." end
+    if e.pick then out[#out + 1] = "A popular pick for this level in Classic." end
+    local note = e.d.note
+    if type(note) == "table" then note = note[e.side] end
+    out[#out + 1] = note
+    if e.d.home ~= "N" and e.d.home ~= e.side then out[#out + 1] = "It is on the other side's ground." end
+    return table.concat(out, "\n")
+end
+
+----------------------------------------------------------------------
 -- The words
 ----------------------------------------------------------------------
 function V.zone(s) return UF.Leveling.nameOf(s[1]) end
@@ -75,10 +135,10 @@ end
 ----------------------------------------------------------------------
 -- The window
 ----------------------------------------------------------------------
-local W, H, LIST_W, CARD_H = 800, 516, 412, 58
+local W, H, LIST_W, CARD_H, HEAD_H = 800, 556, 412, 58, 22
 local MAP_W, MAP_H, TEXT_W = 300, 200, 336
 local win, legend, cards, entry, back, level, marked
-local detail = {}
+local detail = { dungeon = {} }          -- dungeon: what V.dungeons said about the ones in the list
 
 local function text(parent, font, justify, width)
     local fs = parent:CreateFontString(nil, "OVERLAY", font)
@@ -117,16 +177,24 @@ local function showDetail(s)
     detail.now = s
     UF.try("Grind map", drawMap, s)
     detail.title:SetText(s[6])
-    detail.zone:SetText(V.zone(s))
+    local e = detail.dungeon[s]
+    detail.zone:SetText(e and ("%s, for level %d to %d"):format(V.zone(s), s[4], s[5]) or V.zone(s))
+    local rows = e and e.quests or s[7]
+    if #rows > #detail.mobs then
+        local short = {}
+        for i = 1, #detail.mobs - 1 do short[i] = rows[i] end
+        short[#detail.mobs] = { "and " .. (#rows - #short) .. " more" }
+        rows = short
+    end
     for i, r in ipairs(detail.mobs) do
-        local m = s[7][i]
+        local m = rows[i]
         r.name:SetText(m and m[1] or "")
-        r.level:SetText(m and V.range(m[2], m[3]) or "")
-        if m then r.level:SetTextColor(levelColor(m[3])) end
+        r.level:SetText(m and m[2] and V.range(m[2], m[3] or m[2]) or "")
+        if m and m[2] then r.level:SetTextColor(levelColor(m[3] or m[2])) end
     end
     detail.note:ClearAllPoints()
-    detail.note:SetPoint("TOPLEFT", detail.map:GetParent(), "TOPLEFT", 11, -MAP_H - 64 - #s[7] * 17)
-    detail.note:SetText(V.remarks(s))
+    detail.note:SetPoint("TOPLEFT", detail.map:GetParent(), "TOPLEFT", 11, -MAP_H - 64 - #rows * 17)
+    detail.note:SetText(e and V.dungeonRemarks(e) or V.remarks(s))
 end
 
 local restX, restY
@@ -137,10 +205,9 @@ local function mouseMoved()
     return x ~= restX or y ~= restY
 end
 
-local function card(i)
+local function card()
     local b = CreateFrame("Button", nil, win)
     b:SetSize(LIST_W, CARD_H)
-    b:SetPoint("TOPLEFT", win, "TOPLEFT", 12, -66 - (i - 1) * CARD_H)
     if b.RegisterForClicks then b:RegisterForClicks("LeftButtonUp") end
     local rule = UF.Rows.color(b, "BACKGROUND", 1, 1, 1, 0.07)
     rule:SetPoint("BOTTOMLEFT", 4, 0); rule:SetPoint("BOTTOMRIGHT", -4, 0); rule:SetHeight(1)
@@ -173,12 +240,21 @@ end
 local function mark() for _, b in ipairs(cards) do b.here:SetShown(b.spot ~= nil and b.spot == marked) end end
 
 local function fill(l)
-    local list
     level = l
     rest()
-    list = V.list(level)
+    local best, spots, list, y = V.dungeons(l), V.list(l), {}, -60
+    detail.dungeon = {}
+    for i, e in ipairs(best) do list[i] = e.d; detail.dungeon[e.d] = e end
+    for _, s in ipairs(spots) do if #list < V.SHOW then list[#list + 1] = s end end
+    local function heading(h) h:ClearAllPoints(); h:SetPoint("TOPLEFT", win, "TOPLEFT", 16, y - 5); y = y - HEAD_H end
+    win.heads[1]:SetShown(#best > 0)
+    if #best > 0 then heading(win.heads[1]) end
     for i, b in ipairs(cards) do
         local s = list[i]
+        if i == #best + 1 then heading(win.heads[2]) end
+        b:ClearAllPoints()
+        b:SetPoint("TOPLEFT", win, "TOPLEFT", 12, y)
+        y = y - CARD_H
         b.spot = s
         b:SetShown(s ~= nil)
         if s then
@@ -186,7 +262,8 @@ local function fill(l)
             b.level:SetText(V.range(s[4], s[5]))
             b.level:SetTextColor(levelColor(s[5]))
             b.zone:SetText(V.zone(s))
-            b.mobs:SetText(V.mobNames(s))
+            local e = detail.dungeon[s]
+            b.mobs:SetText(e and V.questsText(#e.quests) or V.mobNames(s))
         end
     end
     win.head:SetText("Level " .. level)
@@ -216,7 +293,7 @@ local function build()
     local ok, f = pcall(CreateFrame, "Frame", "UbermocForeverGrind", UIParent, "ButtonFrameTemplate")
     win = ok and f or CreateFrame("Frame", "UbermocForeverGrind", UIParent, "BackdropTemplate")
     if ButtonFrameTemplate_HidePortrait then pcall(ButtonFrameTemplate_HidePortrait, win) end
-    if win.SetTitle then UF.try("Grind title", win.SetTitle, win, "Grinding spots") end
+    if win.SetTitle then UF.try("Grind title", win.SetTitle, win, "Dungeons and grinding spots") end
     win:SetSize(W, H)
     win:SetPoint("CENTER")
     win:SetFrameStrata("FULLSCREEN")         -- over the options window it is opened from
@@ -236,7 +313,10 @@ local function build()
     win.rb:SetPoint("LEFT", win.head, "RIGHT", 12, 0)
 
     cards = {}
-    for i = 1, V.SHOW do cards[i] = card(i) end
+    for i = 1, V.SHOW do cards[i] = card() end
+    win.heads = { text(win, "GameFontNormal"), text(win, "GameFontNormal") }
+    win.heads[1]:SetText("Best dungeons for this level")
+    win.heads[2]:SetText("Grinding spots")
 
     local side = CreateFrame("Frame", nil, win)
     side:SetPoint("TOPLEFT", win, "TOPLEFT", LIST_W + 18, -66)

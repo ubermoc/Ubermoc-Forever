@@ -208,7 +208,7 @@ function P.build.quests(parent, area)
         onOff("Flight paths I have not found", function() return FP.cfg().on end, FP.togglePins, "Shows the flight masters of your faction that you have not found yet as pins on the world map. On a pin, A puts your waypoint there and X hides the pin. A pin goes away once you have found that flight path."),
         act("Hidden flight pins", function() local n = FP.hiddenCount(); return n > 0 and ("Bring back " .. n) or "None" end, FP.unhideAll, "Brings back the flight path pins you have hidden on the map.", function() return FP.hiddenCount() > 0 end),
         act("Best zones for my level", "Show list", function() zones = zonesText() end, function() return zones or "Lists the zones with the most quests that suit your level, race and class, here in this panel." end),
-        act("Grinding spots for my level", "Open", GR.open, "Opens a window with the best places to grind at your level: the area, the mobs and their levels, and where it is on the map. A puts your waypoint on one, and the bumpers show other levels."),
+        act("Dungeons and grinding spots", "Open", GR.open, "Opens a window with the best dungeons and the best places to grind at your level: the quests you have left in each dungeon, the mobs and their levels at each spot, and where it is on the map. A puts your waypoint on one, and the bumpers show other levels."),
     }
     return UF.Rows.page(parent, area, items, { preview = questPreview })
 end

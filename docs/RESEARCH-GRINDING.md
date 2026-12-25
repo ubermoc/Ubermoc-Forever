@@ -26,3 +26,13 @@ A name without `~` is an area QuestieDB knows in that zone. That it lies exactly
 How fast most camps respawn, how crowded they are, and the experience an hour except where `xp:` says so (above level 30 the pages read give a player's number only for the two Tanaris camps, for tigers south of Grom'gol, about 21,000, and for a Paladin pulling crowds in Western Plaguelands; the last two are not in the list as `xp:`, because our spot there holds other mobs or suits one class). Which mobs of the new zones are elite: the data does not always say. Where the data came from several players' logs, it can hold more mobs than stand there at once.
 
 The order in the game (`Grind.lua`): mobs of your level or one below, then the fast and the timed ones, then the near ones; crowded ones a little later.
+
+## Dungeons (1.4.36, read on 2026-12-24)
+`tools/build_dungeons.py` holds the list and makes `Ubermoc-Forever/Dungeons.lua`.
+- Levels of the nine new dungeons: Blizzard, https://news.blizzard.com/en-us/article/24301455/explore-the-new-dungeons-of-world-of-warcraft-forever (also what gets you into Dalaran, and where the entrances are in words).
+- Levels of the Classic dungeons: https://foreverchanges.pro/dungeons , from Classic Era's group finder; the page says they are not confirmed for Forever. https://www.method.gg/wow-forever/dungeons gives the same but for Wailing Caverns (15) and Shadowfang Keep (20).
+- Entrances and quests: QuestieDB (GPL-3.0). Five entrances our quest data does not have yet are from the QuestieDB installed that day. Repeatable quests are left out. Quests the data files under the zone outside are not counted.
+- Players' picks (`A`, `H`): https://warcrafttavern.com/wow-classic/guides/dungeon-leveling-guide-wow-classic , a guide for Classic, read through a summary. There is none for the new dungeons.
+- Quests are most of the experience: https://www.zockify.com/forever/dungeons/ . https://allthings.how/wow-forever-dungeons-by-level/ reports a hotfix of 9 November 2026 with 50% more experience for each enemy in dungeons; not checked with Blizzard.
+- Icy Veins refused the page; Wowhead's guide came without its table.
+Not known: experience an hour in any dungeon in Forever, and the lowest level that may enter. The order (`V.dungeons`) is our own: level fit, quests left, the pick, and how hard the entrance is to reach.
