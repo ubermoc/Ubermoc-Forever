@@ -23,6 +23,6 @@ Left out: elites, towns, named creatures, and the crowds of one-level creatures 
 A name without `~` is an area QuestieDB knows in that zone. That it lies exactly there is from the pages (Riverglades, Arathi's circles, Nethander Stead and others) or from what is known of Classic; the data has no borders of areas. With `~` the place is described in our own words, by the nearest known area or by the side of the zone.
 
 ## Not known
-How fast most camps respawn, how crowded they are, and the experience an hour except where `xp:` says so (nobody has published it above level 30 but for the two Tanaris camps). Which mobs of the new zones are elite: the data does not always say. Where the data came from several players' logs, it can hold more mobs than stand there at once.
+How fast most camps respawn, how crowded they are, and the experience an hour except where `xp:` says so (above level 30 the pages read give a player's number only for the two Tanaris camps, for tigers south of Grom'gol, about 21,000, and for a Paladin pulling crowds in Western Plaguelands; the last two are not in the list as `xp:`, because our spot there holds other mobs or suits one class). Which mobs of the new zones are elite: the data does not always say. Where the data came from several players' logs, it can hold more mobs than stand there at once.
 
 The order in the game (`Grind.lua`): mobs of your level or one below, then the fast and the timed ones, then the near ones; crowded ones a little later.
