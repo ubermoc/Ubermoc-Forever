@@ -1,3 +1,6 @@
+Ubermoc-Forever 1.4.62
+- Added: the quest arrow says when your Hearthstone is the quicker way to the next stop (Quests page, Hearthstone when it is quicker).
+
 Ubermoc-Forever 1.4.61
 - Fixed: the quest arrow stays on the person you turn a quest in to, and on a quest you focused, until it is done. It went on to the next quest when you came close.
 

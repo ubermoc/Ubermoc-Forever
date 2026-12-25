@@ -2168,7 +2168,7 @@ r = L("""function()
     UbermocForeverDB, UnitClass, GetNumMacros = saved, class, macros
     return table.concat(out, ",")
 end""")()
-assert str(r) == "bars15/2,chat14/2,quests25/4,nameplates10/5,comfort20/4,tools13/3,comfort25/5,gear20/2", r
+assert str(r) == "bars15/2,chat14/2,quests26/4,nameplates10/5,comfort20/4,tools13/3,comfort25/5,gear20/2", r
 print("Pages: every line has a name and a value, switches and steps, and steps back to where it was: OK (%s)" % r)
 # Descriptions (Describe.lua): a title and text per button; the bottom panel follows the controller highlight, with a default
 # when nothing is highlighted or the highlighted button has none; the mouse tooltip uses the same words.
@@ -6263,6 +6263,70 @@ end""")()
 assert str(r) == "Quest over there:nil:nearest | nil | Boat to Booty Bay:100:0 | 100 yd/Boat to Booty Bay/Then: Quest over there | /On the boat to Booty Bay/Then: Quest over there | /Take the tram to Ironforge/Then: Turn in,/Take the tram to Stormwind/Then: Turn in | /Take the tram to Ironforge/Then: Turn in | hidden | hidden | nil | falsenil | Here:900:nil | 0 yd/Wolves/true/none/0 | true | 0/48 | 0 yd/Wolves/true/none/0 | 90 yd/Wolves/nil/dots/1 | 400 yd/Wolves/nil/dots/1 | 90 yd/Wolves/nil/dots/1 | 90 yd/Wolves/nil/dots/1 | 90 yd/Wolves/nil/dots/1", r
 print("Boats: a quest across the water leads to the dock, only for your side, and only while it is switched on: OK")
 print("Quest arrow: in the quest's blue area it points down at 0 yards and the words stay: OK")
+
+# The Hearthstone (Crossing.lua): offered when it is ready, its inn is known and it is much quicker; the inn is learned from binding and landing
+r = L("""function()
+    local UF = UbermocForever
+    local X, G, Q = UF.Crossing, UF.QuestGuide, UF.QuestArrow
+    local names = { "world", "here", "logQuests", "targetsFor", "focused", "waypoint", "available", "pickupPoints", "data" }
+    local kept = {}
+    local saved = { UF.Paths, GetTime, UF.DB().qarrow, UnitFactionGroup, GetPlayerFacing, C_Map, C_Item, GetBindLocation, C_Timer, UF.DB().hearthPlaces, UF.DB().leveling, UF.DB().arrowOnly }
+    for _, n in ipairs(names) do kept[n] = G[n] end
+    local t, me, bind = 1000, { map = 10, x = 0.5, y = 0.5, cont = 0, wx = 0, wy = 0 }, "Goldshire"
+    local count, from, long, later = 1, 0, 0, {}
+    GetTime = function() return t end
+    UnitFactionGroup = function() return "Alliance" end
+    GetPlayerFacing = function() return 0 end
+    GetBindLocation = function() return bind end
+    C_Timer = { After = function(_, fn) later[#later + 1] = fn end }
+    C_Map = { GetBestMapForUnit = function() return 10 end, GetPlayerMapPosition = function() return { x = 0.5, y = 0.5 } end }
+    C_Item = { GetItemCount = function(id) return id == 6948 and count or 0 end, GetItemCooldown = function() return from, long, true end }
+    UF.DB().leveling, UF.DB().arrowOnly, UF.DB().hearthPlaces = false, nil, nil
+    UF.DB().qarrow = { on = true, road = false, px = 56, opacity = 50, place = {} }
+    UF.Paths = { Docks = { { map = 0, x = 100, y = 0, z = 0 }, { map = 1, x = 0, y = 0, z = 0 } }, Portals = {},
+        Routes = { { kind = "boat", faction = "Alliance", period = 200000, stops = { { dock = 1, arrive = 0, depart = 60000 }, { dock = 2, arrive = 100000, depart = 160000 } } } } }
+    G.here = function() return me end
+    G.world = function(m, x, y) if m == 12 then return 0, x * 100, y * 100 end return m, x, y end      -- FAKE: the map is the continent, the place is in yards
+    local quests = UF.QuestData
+    UF.QuestData = { Q = {}, Z = { [12] = 12 }, N = { [295] = { n = "Innkeeper Farley", s = "12:30000,0" } } }
+    G.data = function() return UF.QuestData end      -- the inn: 3000 yards north
+    G.focused, G.waypoint, G.available = function() end, function() end, function() return {} end
+    G.logQuests = function() return { 7 } end
+    local stop = { map = 0, x = 3000, y = 100, label = "Turn in", quest = 7, kind = "turnin" }
+    G.targetsFor = function() return { stop } end
+    local out = {}
+    local function look() t = t + 5; X.forget(); G.invalidate(); G.again(); return tostring(X.offer(stop, me)) end
+    out[#out + 1] = look()                                                 -- 557 seconds on foot, 39 with the stone
+    Q.update(); out[#out + 1] = Q.frame().text.__text .. "/" .. (Q.frame().noteText:gsub("\\n", "/"))
+    from, long = t, 3600; out[#out + 1] = look()                           -- cooling down
+    from, long = t + 5, 1.5; out[#out + 1] = look()                        -- only the pause after a spell
+    from, long = 0, 0; count = 0; out[#out + 1] = look(); count = 1        -- not carried
+    X.toggleHearth(); out[#out + 1] = tostring(X.hearthOn()) .. look(); X.toggleHearth()
+    stop.x = 900; out[#out + 1] = look(); stop.x = 3000                    -- not worth it
+    bind = "Nowhere Inn"; out[#out + 1] = look()                           -- not known: nothing is said
+    -- learned by binding; and by landing: the first jump, not the steps before it
+    me = { map = 10, cont = 0, wx = 3000, wy = 50 }; X.onEvent("HEARTHSTONE_BOUND")
+    me = { map = 10, cont = 0, wx = 0, wy = 0 }; out[#out + 1] = look()
+    bind = "Far Inn"; X.onEvent("UNIT_SPELLCAST_SUCCEEDED", "player", "x", 133); out[#out + 1] = tostring(#later)
+    X.onEvent("UNIT_SPELLCAST_SUCCEEDED", "player", "x", 8690)
+    local function tick() t = t + 1; table.remove(later, 1)() end
+    me = { map = 10, cont = 0, wx = 7, wy = 0 }; tick(); out[#out + 1] = tostring((X.home()))
+    me = { map = 11, cont = 1, wx = 40, wy = 0 }; tick(); local h = X.home(); out[#out + 1] = h.name .. h.cont .. ":" .. h.x .. ":" .. #later
+    -- a stop across the water: the boat or the stone; without the boats only the stone, and only words
+    me = { map = 10, cont = 0, wx = 0, wy = 0 }; stop.map, stop.x, stop.y = 1, 50, 0
+    out[#out + 1] = look()                                                 -- the boat is nearly as quick
+    X.toggle(); out[#out + 1] = look(); G.invalidate(); G.again(); Q.update(); out[#out + 1] = Q.frame().text.__text .. "/" .. (Q.frame().noteText:gsub("\\n", "/")); X.toggle()
+    for _, n in ipairs(names) do G[n] = kept[n] end
+    UF.Paths, GetTime, UF.DB().qarrow, UnitFactionGroup, GetPlayerFacing, C_Map, C_Item, GetBindLocation, C_Timer = saved[1], saved[2], saved[3], saved[4], saved[5], saved[6], saved[7], saved[8], saved[9]
+    UF.QuestData = quests
+    UF.DB().hearthPlaces, UF.DB().leveling, UF.DB().arrowOnly = saved[10], saved[11], saved[12]
+    X.forget(); G.invalidate(); G.again()
+    return table.concat(out, " | ")
+end""")()
+near = "Or use your Hearthstone to Goldshire: about 9 min quicker"
+assert str(r).split(" | ") == [near, "3002 yd/Turn in/|cffffd100" + near + "|r", "nil", near, "nil", "falsenil", "nil", "nil", near.replace("Goldshire", "Nowhere Inn"), "0", "nil", "Far Inn1:40:0",
+    "nil", "Use your Hearthstone to Far Inn", "/Use your Hearthstone to Far Inn/Then: Turn in"], r
+print("Hearthstone: offered when it is much quicker, ready and its inn is known; learned from binding and landing: OK")
 
 # The dot catches what is near: the wider area on enemies only, given back, and only when the game allows it
 r = L("""function()

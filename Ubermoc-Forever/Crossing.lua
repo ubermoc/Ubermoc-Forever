@@ -5,6 +5,8 @@
 -- The docks, lines and times are Shortest Path Forever's (cjber, GPL-3.0-or-later), in the folder Ubermoc-Forever-Paths (Data\\Routes.lua,
 -- Transports.lua, Portals.lua). When a boat comes is not known here: half its round is counted as waiting.
 -- Walks are estimated for the choice (a straight line and a bit); the way to the dock itself is QuestTrail.lua's.
+-- Your Hearthstone too (1.4.62): when it is ready and gets you there much sooner, the arrow says so below the way (C.offer). How the place of your
+-- inn is learned, from binding and from landing, is after Shortest Path Forever's Transport/Teleports.lua.
 -- Positions are world yards, x to the north and y to the west. Display only: nothing here clicks, uses or targets.
 ----------------------------------------------------------------------
 local _, UF = ...
@@ -104,12 +106,8 @@ end
 
 ---------------------------------------------------------------- the choice
 -- For every line: how soon you can be at its other end from where you stand, and the first ride of the way there.
-local field, fieldAt
-local function reach(here)
-    local t = GetTime()
-    if field and field.cont == here.cont and t >= fieldAt and t - fieldAt < C.KEEP then return field end
-    local all = C.links()
-    if not all then return nil end
+local function spread(here)
+    local all = C.enabled() and C.links() or {}
     local side = UnitFactionGroup and UnitFactionGroup("player")
     local race = UnitRace and select(3, UnitRace("player"))
     local me = { x = here.wx, y = here.wy, region = C.region(here.cont, here.wx, here.wy) }
@@ -129,8 +127,14 @@ local function reach(here)
             end
         end
     end
-    field, fieldAt = f, t
     return f
+end
+local field, fieldAt
+local function reach(here)
+    local t = GetTime()
+    if field and field.cont == here.cont and t >= fieldAt and t - fieldAt < C.KEEP then return field end
+    field, fieldAt = spread(here), t
+    return field
 end
 -- the soonest way to a place with rides: seconds, the first ride
 local function ride(f, goal)
@@ -155,16 +159,139 @@ function C.first(stop, here)
     if first and secs + C.SAVES < walk(f.me, goal) then return first end
 end
 
+local on = {}            -- link: the ride you are at or on; aboard; at = since when; x, y, seen: the last look; moved, ground: looks in a row
+C.on = on                -- for the offline test
+
+---------------------------------------------------------------- your Hearthstone
+C.STONE = 6948
+C.HEARTH = 20          -- seconds: the cast and the loading screen
+C.HEARTH_SAVES = 180   -- seconds it must save: it is ready again only after a long while
+-- What the game calls the home of each innkeeper our quest data has (npc id). Another inn, or a game in another language: known once you bind there
+-- or land there. A name that is not in here offers nothing, so a wrong place is never shown.
+C.INNS = { ["goldshire"] = 295, ["lion's pride inn"] = 295, ["kharanos"] = 1247, ["thunderbrew distillery"] = 1247, ["ironforge"] = 5111,
+    ["city of ironforge"] = 5111, ["the commons"] = 5111, ["brill"] = 5688, ["gallows' end tavern"] = 5688, ["theramore isle"] = 6272,
+    ["darnassus"] = 6735, ["craftsmen's terrace"] = 6735, ["dolanaar"] = 6736, ["stormwind city"] = 6740, ["stormwind"] = 6740, ["trade district"] = 6740,
+    ["undercity"] = 6741, ["the trade quarter"] = 6741, ["thunder bluff"] = 6746, ["bloodhoof village"] = 6747, ["ratchet"] = 6791, ["razor hill"] = 6928,
+    ["orgrimmar"] = 6929, ["valley of strength"] = 6929, ["gadgetzan"] = 7733, ["feathermoon stronghold"] = 7736, ["aerie peak"] = 7744,
+    ["everlook"] = 11118, ["stonetalon peak"] = 16458 }
+C.HEARTHS = { [8690] = true, [556] = true }          -- Hearthstone, Astral Recall: both land at your inn
+local function plain(v) if issecretvalue and issecretvalue(v) then return nil end return v end
+function C.hearthOn() return cfg().hearth ~= false end
+function C.toggleHearth() cfg().hearth = not C.hearthOn(); C.forget(); UF.QuestGuide.invalidate() end
+local function homes()
+    local d = UF.DB()
+    d.hearthPlaces = d.hearthPlaces or {}
+    return d.hearthPlaces
+end
+local function bindName()
+    local n = GetBindLocation and plain(GetBindLocation())
+    return type(n) == "string" and n ~= "" and n or nil
+end
+-- your inn: { name, cont, x, y } or nil. What was learned on this character first, else the innkeeper of that name.
+function C.home()
+    local name = bindName()
+    if not name then return nil end
+    local h = homes()[UF.guid() or "?"]
+    if h and h.name == name then return h end
+    local G, id = UF.QuestGuide, C.INNS[name:lower()]
+    local d = id and G.data()
+    local all = d and d.N and d.N[id] and G.spawns(d.N[id])
+    for zone, pts in pairs(all or {}) do
+        local p = pts[1] and G.point(zone, pts[1][1], pts[1][2])
+        local cont, x, y
+        if p then cont, x, y = G.world(p.map, p.x, p.y) end
+        if cont then return { name = name, cont = cont, x = x, y = y } end
+    end
+end
+-- carried, and not cooling down (the pause after every spell does not count)
+function C.stoneReady()
+    local n = C_Item and C_Item.GetItemCount and plain(C_Item.GetItemCount(C.STONE))
+    if not (type(n) == "number" and n > 0 and C_Item.GetItemCooldown) then return false end
+    local from, long = C_Item.GetItemCooldown(C.STONE)
+    from, long = plain(from), plain(long)
+    if type(from) ~= "number" or type(long) ~= "number" then return false end
+    return from == 0 or long <= 1.5 or from + long <= GetTime()
+end
+-- where the stone brings you, and what can be reached from there; kept, since your inn rarely moves
+local inn, innField, innSide
+local function fromHome()
+    local h = C.home()
+    if not h then return nil end
+    local lines = C.enabled() and C.links() or false             -- the maps may come later: then it is worked out again
+    if not (inn and innField and inn.cont == h.cont and inn.x == h.x and inn.y == h.y and innSide == lines) then
+        innField, innSide = spread({ cont = h.cont, wx = h.x, wy = h.y }), lines
+    end
+    inn = h
+    return innField, h
+end
+local function hearth(goal)          -- seconds to `goal` with the stone, your inn; endless when it is not to be had
+    local f, h
+    if C.hearthOn() and C.stoneReady() then f, h = fromHome() end
+    if not f then return math.huge end
+    return C.HEARTH + math.min(walk(f.me, goal), (ride(f, goal))), h
+end
+-- the words for the arrow when the stone gets you to `stop` much sooner, else nil
+local offerFor, offerAt, offer
+function C.offer(stop, here)
+    if not (C.hearthOn() and stop and here) or on.aboard then return nil end
+    local t = GetTime()
+    if offerFor == stop and t >= offerAt and t - offerAt < C.LOOK then return offer end
+    offerFor, offerAt, offer = stop, t, nil
+    local goal = goalOf(stop)
+    if not goal then return nil end
+    local secs, h = hearth(goal)
+    if not h or secs == math.huge then return nil end
+    local f = reach(here)
+    local other = math.min(walk(f.me, goal), (ride(f, goal)))
+    if other == math.huge then offer = "Use your Hearthstone to " .. h.name
+    elseif secs + C.HEARTH_SAVES < other then
+        offer = ("Or use your Hearthstone to %s: about %d min quicker"):format(h.name, math.floor((other - secs) / 60 + 0.5))
+    end
+    return offer
+end
+
+-- learning where your inn is: where you stand when you bind, and where the stone sets you down (the first jump no mount could make)
+local landing
+local function learn(name, here) homes()[UF.guid() or "?"] = { name = name, cont = here.cont, x = here.wx, y = here.wy } end
+function C.land()
+    local w = landing
+    if not w then return end
+    local t, here = GetTime(), UF.QuestGuide.here()
+    if t > w.stop or bindName() ~= w.name then landing = nil; return end
+    if here then
+        local l = w.last
+        if not l or l.cont ~= here.cont or far({ x = l.wx, y = l.wy }, { x = here.wx, y = here.wy }) > 100 + 20 * (t - w.at) then
+            learn(w.name, here); landing = nil
+            return
+        end
+        w.last, w.at = here, t
+    end
+    C_Timer.After(1, C.land)
+end
+function C.onEvent(event, _, _, spell)
+    local name, here = bindName(), UF.QuestGuide.here()
+    if event == "HEARTHSTONE_BOUND" then
+        landing = nil
+        if name and here then learn(name, here) else homes()[UF.guid() or "?"] = nil end
+    elseif name and plain(spell) and C.HEARTHS[spell] then
+        landing = { name = name, last = here, at = GetTime(), stop = GetTime() + 60 }
+        C_Timer.After(1, C.land)
+    end
+end
+local ev = CreateFrame("Frame")
+UF.try("Crossing registers HEARTHSTONE_BOUND", ev.RegisterEvent, ev, "HEARTHSTONE_BOUND")
+if ev.RegisterUnitEvent then UF.try("Crossing registers the landing", ev.RegisterUnitEvent, ev, "UNIT_SPELLCAST_SUCCEEDED", "player") end
+ev:SetScript("OnEvent", function(_, ...) UF.try("Crossing.onEvent", C.onEvent, ...) end)
+
 -- for QuestGuide.lua, when nothing of `points` is on your continent: the one you can be at first, or nil
 function C.across(here, points)
-    if not (C.enabled() and here and points and #points > 0) then return nil end
+    if not ((C.enabled() or C.hearthOn()) and here and points and #points > 0) then return nil end
     local f = reach(here)
-    if not f then return nil end
     local best, bestSecs = nil, math.huge
     for _, pt in ipairs(points) do
         local goal = goalOf(pt)
         if goal then
-            local secs = ride(f, goal)
+            local secs = math.min((ride(f, goal)), (hearth(goal)))
             if secs < bestSecs then best, bestSecs = pt, secs end
         end
     end
@@ -198,11 +325,9 @@ end
 
 ---------------------------------------------------------------- on board
 -- The game does not say that you are on a boat. You are when you left the dock without walking: you stand still, and your place moves.
-local on = {}            -- link: the ride you are at or on; aboard; at = since when; x, y, seen: the last look; moved, ground: looks in a row
-C.on = on                -- for the offline test
 function C.forget()
     for k in pairs(on) do on[k] = nil end
-    field = nil
+    field, innField, offerFor = nil, nil, nil
 end
 local function speed()
     local v = GetUnitSpeed and GetUnitSpeed("player")

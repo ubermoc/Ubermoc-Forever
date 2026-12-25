@@ -438,6 +438,13 @@ local function update()
         onlyWords(f, leg.label, stop)
         return
     end
+    -- your Hearthstone, offered when it is much quicker; the only way there: just the words
+    local offer
+    if UF.Crossing and spot and not there then
+        _, offer = UF.try("Crossing.offer", UF.Crossing.offer, stop, spot)
+        if type(offer) ~= "string" then offer = nil end
+    end
+    if not angle and offer then onlyWords(f, offer, stop); return end
     if not angle then Q.why = "the stop is on another continent"; hide(); return end
     if there then yards = 0 end
     if UF.QuestTrail and spot and not there then
@@ -470,6 +477,7 @@ local function update()
     local note = leg and leg.label or stop.label or ""
     if g.title then note = g.title .. "\n" .. note end      -- the leveling guide: the zone and your level
     if nextStop then note = note .. "\nThen: " .. (nextStop.label or "?") end
+    if offer then note = note .. "\n|cffffd100" .. offer .. "|r" end
     local words = Q.showFinding(f, way and way.finding)
     if words then note = "|cffffd100" .. words .. "|r\n" .. note end
     Q.setNote(f, note)
@@ -492,6 +500,10 @@ function Q.report()
     UF.say("Quest arrow: " .. (a.on and "on" or "off") .. ", aims at the quest guide's next stop (/ubf guide lists the trail)")
     if Q.why then UF.say("The arrow is hidden: " .. Q.why .. ".") end
     if UF.QuestTrail then UF.QuestTrail.report() end
+    if UF.Crossing and GetBindLocation then
+        UF.say("Hearthstone: " .. tostring(GetBindLocation()) .. (UF.Crossing.home() and ", its place is known" or ", its place is not known yet: bind there or use the stone once")
+            .. (UF.Crossing.stoneReady() and ", ready." or ", not ready."))
+    end
     local d = cfg().debug
     if d and d.facing then
         local function deg(r) return string.format("%.0f", (r or 0) * 180 / math.pi) end
