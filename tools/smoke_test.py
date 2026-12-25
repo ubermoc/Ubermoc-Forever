@@ -1935,7 +1935,7 @@ r = L("""function()
     UbermocForeverDB = saved
     return table.concat(out, ",")
 end""")()
-assert str(r) == "bars15/2,chat14/2,quests8/2,nameplates9/4,comfort11/3,tools8/2", r
+assert str(r) == "bars15/2,chat14/2,quests8/2,nameplates9/4,comfort11/3,tools11/3", r
 print("Pages: every line has a name and a value, switches and steps, and steps back to where it was: OK (%s)" % r)
 # Descriptions (Describe.lua): a title and text per button; the bottom panel follows the controller highlight, with a default
 # when nothing is highlighted or the highlighted button has none; the mouse tooltip uses the same words.
@@ -4974,6 +4974,31 @@ r = L("""function()
 end""")()
 assert str(r) == "few,1", r
 print("Gamepad layout: the buttons are gone over when something changed, and twice a second: OK")
+
+r = L("""function()
+    local UF = UbermocForever
+    local keep, d, out = UbermocForeverDB, nil, {}
+    local real = { ReloadUI, InCombatLockdown }
+    local reloads, fight = 0, false
+    ReloadUI = function() reloads = reloads + 1 end
+    InCombatLockdown = function() return fight end
+    UbermocForeverDB = { seedChecked = true, layout = "steam", applied = { g = "steam" }, bindBackup = { g = 1 }, learned = { taxi = { [3] = true } },
+        aimBackup = { x = "1" }, gameNav = false, cinemaBars = 1, fade = { player = { idle = 0.1 } }, fadePreset = "quiet", fadeOwn = { fade = {} },
+        plates = { enemy = false, prevOnlyName = "0" }, platerange = { on = false, backup = { nameplateMaxDistance = "41" } } }
+    local function yes(which) StaticPopupDialogs[which].OnAccept() end
+    fight = true; yes("UBERMOCFOREVER_RESETALL"); out[#out + 1] = tostring(UbermocForeverDB.gameNav) .. reloads      -- not in a fight
+    fight = false; yes("UBERMOCFOREVER_RESETALL"); d = UbermocForeverDB
+    out[#out + 1] = tostring(d.gameNav) .. d.cinemaBars .. d.fade.player.idle .. tostring(d.fadePreset) .. tostring(d.fadeOwn) .. tostring(d.plates.enemy) .. reloads
+    out[#out + 1] = d.layout .. d.applied.g .. d.bindBackup.g .. tostring(d.learned.taxi[3]) .. d.aimBackup.x .. d.plates.prevOnlyName .. d.platerange.backup.nameplateMaxDistance
+    d.fade.player.idle = 0.9; out[#out + 1] = tostring(UF.SEED.fade.player.idle) .. tostring(UF.SEED.plates.prevOnlyName)      -- the starting settings are not touched
+    d.plates.prevOnlyName = "1"
+    yes("UBERMOCFOREVER_UNDORESET")
+    out[#out + 1] = tostring(d.gameNav) .. d.cinemaBars .. d.fade.player.idle .. d.fadePreset .. tostring(d.plates.enemy) .. d.plates.prevOnlyName .. d.platerange.backup.nameplateMaxDistance .. tostring(UF.canUndoReset()) .. reloads
+    UbermocForeverDB, ReloadUI, InCombatLockdown = keep, real[1], real[2]
+    return table.concat(out, ",")
+end""")()
+assert str(r) == "false0,nil30.4nilniltrue1,steamsteam1true1041,0.4nil,false10.1quietfalse141false2", r
+print("Reset all settings: back to a new install, the binds and the game's own values stay, it can be undone, not in a fight: OK")
 
 print("VERSION", L("UbermocForever").getVersion())
 print("ALL TESTS PASSED")
