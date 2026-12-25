@@ -4,7 +4,7 @@
 -- in the loot is compared with the cheapest stack in the bags. If the loot is worth more, a window shows both, with the game's own tooltips and
 -- what a vendor pays for them. A destroys the bag item and takes the loot, X shows the next cheapest, B keeps everything. The D-pad (or the mouse)
 -- moves the window, and it opens there the next time. Not in combat.
---   * Never offered: quest items, locked items, items no vendor buys (soul shards, the hearthstone), rare or better ones, items whose price the
+--   * Never offered: what is on your own list (Y in the window, or "Never destroy" in the Y menu of a bag item; 1.4.15), quest items, locked items, items no vendor buys (soul shards, the hearthstone), rare or better ones, items whose price the
 --     game does not know yet, and what is in a bag for one kind of item (a quiver, a soul bag): that room is no use for the loot.
 --   * Destroying is what the game's own question does on Yes (Blizzard_StaticPopup_Game/Mainline/GameDialogDefs.lua, DELETE_ITEM): the item on the
 --     cursor, then DeleteCursorItem. It needs a real press, so it is done straight from the press on A or the button and nowhere else. What is in
@@ -34,24 +34,51 @@ end
 ----------------------------------------------------------------------
 -- What to compare
 ----------------------------------------------------------------------
--- What could go from the bags, cheapest stack first: { bag, slot, link, id, name, icon, count, quality, value }
+-- Your own list of what is never offered, for all your characters: item id -> its name. Not a setting: a reset leaves it alone.
+local function list()
+    local d = UF.DB()
+    d.fullBagsNever = d.fullBagsNever or {}
+    return d.fullBagsNever
+end
+function FB.never(id) return id ~= nil and list()[id] ~= nil end
+function FB.setNever(id, name, on)
+    if not id then return end
+    if not on then list()[id] = nil else list()[id] = name and plain(name) and name or ("item " .. id) end
+end
+function FB.neverCount() local n = 0; for _ in pairs(list()) do n = n + 1 end return n end
+function FB.neverNames()
+    local out = {}
+    for _, name in pairs(list()) do out[#out + 1] = name end
+    table.sort(out)
+    return out
+end
+function FB.clearNever() UF.DB().fullBagsNever = nil end
+
+-- What is in this slot, if it could be offered (the list aside): { bag, slot, link, id, name, icon, count, quality, value }
+local function offer(bag, slot)
+    local C = C_Container
+    local _, family
+    if C.GetContainerNumFreeSlots then _, family = C.GetContainerNumFreeSlots(bag) end
+    if family and family ~= 0 then return nil end
+    local i = C.GetContainerItemInfo(bag, slot)
+    if not (i and i.hyperlink) or i.isLocked or i.hasNoValue or (i.quality or 0) >= RARE then return nil end
+    local price, class = priceOf(i.hyperlink)
+    if not price or price <= 0 or class == QUEST_CLASS then return nil end
+    local q = C.GetContainerItemQuestInfo and C.GetContainerItemQuestInfo(bag, slot)
+    if q and (q.isQuestItem or q.questID) then return nil end
+    local n = i.stackCount or 1
+    return { bag = bag, slot = slot, link = i.hyperlink, id = i.itemID, name = i.itemName, icon = i.iconFileID, count = n, quality = i.quality or 0, value = price * n }
+end
+-- Then the Y menu of a bag item has the entry for the list.
+function FB.couldGo(bag, slot) return offer(bag, slot) ~= nil end
+
+-- What could go from the bags, cheapest stack first.
 function FB.cheapest()
-    local C, out = C_Container, {}
+    local out = {}
     for bag = 0, (NUM_BAG_SLOTS or 4) do
-        local _, family = C.GetContainerNumFreeSlots(bag)
-        if not family or family == 0 then
-            for slot = 1, (C.GetContainerNumSlots(bag) or 0) do
-                local i = C.GetContainerItemInfo(bag, slot)
-                if i and i.hyperlink and not i.isLocked and not i.hasNoValue and (i.quality or 0) < RARE then
-                    local price, class = priceOf(i.hyperlink)
-                    local q = C.GetContainerItemQuestInfo and C.GetContainerItemQuestInfo(bag, slot)
-                    if price and price > 0 and class ~= QUEST_CLASS and not (q and (q.isQuestItem or q.questID)) then
-                        local n = i.stackCount or 1
-                        out[#out + 1] = { bag = bag, slot = slot, link = i.hyperlink, id = i.itemID, name = i.itemName, icon = i.iconFileID,
-                                          count = n, quality = i.quality or 0, value = price * n }
-                    end
-                end
-            end
+        for slot = 1, (C_Container.GetContainerNumSlots(bag) or 0) do
+            local e = offer(bag, slot)
+            if e and not FB.never(e.id) then out[#out + 1] = e end
         end
     end
     table.sort(out, function(a, b)
@@ -121,7 +148,7 @@ local function row(y, head)
     r.icon:SetPoint("TOPLEFT", win, "TOPLEFT", 24, y - 16)
     r.name = win:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     r.name:SetPoint("TOPLEFT", r.icon, "TOPRIGHT", 8, -2)
-    r.name:SetWidth(330)
+    r.name:SetWidth(400)
     r.name:SetJustifyH("LEFT")
     r.name:SetWordWrap(false)
     r.value = win:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
@@ -131,7 +158,7 @@ end
 
 local function button(point, x, run)
     local b = CreateFrame("Button", nil, win, "UIPanelButtonTemplate")
-    b:SetSize(126, 28)
+    b:SetSize(110, 28)
     b:SetPoint(point, win, point, x, 20)
     b:SetScript("OnClick", run)
     return b
@@ -141,7 +168,7 @@ local function build()
     if win then return end
     win = CreateFrame("Frame", "UbermocForeverFullBags", UIParent, "BackdropTemplate")
     win:SetFrameStrata("FULLSCREEN_DIALOG")
-    win:SetSize(430, 208)
+    win:SetSize(500, 208)
     win:SetBackdrop({ bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background", edgeFile = "Interface\\DialogFrame\\UI-DialogBox-Border",
                       tile = true, tileSize = 32, edgeSize = 32, insets = { left = 11, right = 12, top = 12, bottom = 11 } })
     win:EnableMouse(true)
@@ -159,7 +186,8 @@ local function build()
     win.mine = row(-42, "Destroy this from your bags")
     win.theirs = row(-100, "to take this")
     win.yes = button("BOTTOMLEFT", 20, function() FB.destroy() end)
-    win.next = button("BOTTOM", 0, function() FB.next() end)
+    win.next = button("BOTTOMLEFT", 136, function() FB.next() end)
+    win.never = button("BOTTOMRIGHT", -136, function() FB.neverThis() end)
     win.no = button("BOTTOMRIGHT", -20, function() FB.keep() end)
     -- the game's tooltips side by side on top of the window, the bag item left and the loot right
     win.tipMine = CreateFrame("GameTooltip", "UbermocForeverFullBagsMine", win, "GameTooltipTemplate")
@@ -189,6 +217,7 @@ local function show()
     paint(win.theirs, loot)
     win.yes:SetText(UF.glyph("PAD1") .. " Destroy")
     win.next:SetText(UF.glyph("PAD3") .. " Another")
+    win.never:SetText(UF.glyph("PAD4") .. " Never this")
     win.no:SetText(UF.glyph("PAD2") .. " Keep")
     win.next:SetEnabled(#items > 1)
     tip(win.tipMine, "BOTTOMRIGHT", -2, "SetBagItem", e.bag, e.slot)
@@ -197,6 +226,18 @@ end
 
 function FB.next()
     at = UF.stepIndex(at, #items, 1)
+    show()
+end
+-- Y: this item goes on the list, and the next cheapest is shown; with nothing else to offer the window closes
+function FB.neverThis()
+    local e = items[at]
+    FB.setNever(e.id, e.name, true)
+    UF.say(e.link .. " will never be offered again. Y on it in your bags takes it off the list.")
+    local rest = {}
+    for _, i in ipairs(items) do if i.id ~= e.id then rest[#rest + 1] = i end end
+    items = rest
+    if #items == 0 then close(); return end
+    at = math.min(at, #items)
     show()
 end
 function FB.keep()
@@ -252,10 +293,10 @@ function FB.ask()
     place()
     win:Show()
     show()
-    local map = { PAD1 = FB.destroy, PAD2 = FB.keep, PAD3 = function() if #items > 1 then FB.next() end end,
+    local map = { PAD1 = FB.destroy, PAD2 = FB.keep, PAD3 = function() if #items > 1 then FB.next() end end, PAD4 = FB.neverThis,
                   PADDUP = function() FB.move(0, STEP) end, PADDDOWN = function() FB.move(0, -STEP) end,
                   PADDLEFT = function() FB.move(-STEP, 0) end, PADDRIGHT = function() FB.move(STEP, 0) end }
-    for _, k in ipairs({ "PAD4", "PADLSHOULDER", "PADRSHOULDER", "PADLTRIGGER", "PADRTRIGGER" }) do map[k] = function() end end
+    for _, k in ipairs({ "PADLSHOULDER", "PADRSHOULDER", "PADLTRIGGER", "PADRTRIGGER" }) do map[k] = function() end end
     entry = UF.Nav.Push(map)
     return true
 end

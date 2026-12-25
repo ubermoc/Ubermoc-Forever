@@ -201,7 +201,8 @@ function P.build.nameplates(parent, area)
 end
 
 function P.build.comfort(parent, area)
-    local C, A, L, V = UF.Cinematic, UF.Aim, UF.Loot, UF.Vendor
+    local C, A, L, V, B = UF.Cinematic, UF.Aim, UF.Loot, UF.Vendor, UF.FullBags
+    local showList
     local cine = C.enabled
     local aim = function() return A.cfg().on end
     local dot = function() return A.cfg().on or A.pointerOn() end
@@ -229,6 +230,11 @@ function P.build.comfort(parent, area)
         onOff("Repair", function() return V.cfg().repair end, V.toggleRepair, "Repairs all your gear when you open a vendor that repairs, and says what it cost."),
         onOff("Guild bank pays first", function() return V.cfg().guild end, V.toggleGuild, "Uses the guild bank for repairs when your guild allows it and it covers the whole cost. Otherwise you pay.", function() return V.cfg().repair end),
         onOff("Full bags: make room", UF.FullBags.enabled, UF.FullBags.toggle, "When loot does not fit and is worth more than something in your bags, a window shows both and offers to destroy the cheapest. Nothing goes without your press. Never quest items or rare ones. The D-pad moves the window."),
+        act("Never destroy", function() local n = B.neverCount(); return n > 0 and ("Show " .. n) or "None yet" end, function() showList = true end, function()
+            if showList and B.neverCount() > 0 then return "Never offered: " .. table.concat(B.neverNames(), ", ") .. "." end
+            return "Your own list of items the full bags window never offers. Press Y on an item in your bags and choose Never destroy, or press Y in the window itself. The same menu takes it off again."
+        end, B.enabled),
+        act("Clear that list", function() return B.neverCount() > 0 and "Clear" or "Empty" end, B.clearNever, "Takes everything off your list of items that are never destroyed.", function() return B.neverCount() > 0 end),
     })
 end
 

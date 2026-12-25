@@ -1988,7 +1988,7 @@ r = L("""function()
     UbermocForeverDB = saved
     return table.concat(out, ",")
 end""")()
-assert str(r) == "bars15/2,chat14/2,quests11/2,nameplates10/5,comfort15/3,tools11/3", r
+assert str(r) == "bars15/2,chat14/2,quests11/2,nameplates10/5,comfort17/3,tools11/3", r
 print("Pages: every line has a name and a value, switches and steps, and steps back to where it was: OK (%s)" % r)
 # Descriptions (Describe.lua): a title and text per button; the bottom panel follows the controller highlight, with a default
 # when nothing is highlighted or the highlighted button has none; the mouse tooltip uses the same words.
@@ -5372,13 +5372,36 @@ r = L("""function()
     fight = true; full(); run(); out[#out + 1] = tostring(win:IsShown()); fight = false
     FB.toggle(); full(); out[#out + 1] = #later .. tostring(win:IsShown()); FB.toggle()
     out[#out + 1] = deletes .. "/" .. (#UF.Nav._stack - stack)
+    -- the list: Y in the window takes the item off the offers for good and shows the next; with nothing left the window closes
+    bags[0][2] = it(2, "junk", 3, 0); corpse = { { "sword", 1, 2 } }
+    fire(FB._event, "LOOT_OPENED"); full(); run(); FB.neverThis(); win, items, at = FB._state()
+    out[#out + 1] = items[at].link .. #items .. tostring(FB.never(2)) .. tostring(FB.couldGo(0, 2)) .. tostring(FB.couldGo(0, 3))
+    FB.neverThis(); out[#out + 1] = tostring(win:IsShown()) .. #FB.cheapest() .. table.concat(FB.neverNames(), "+")
+    full(); run(); out[#out + 1] = tostring(win:IsShown())
+    -- the Y menu of a bag item: on the list, and off again
+    local btn = CreateFrame("Button", "FakeKeep", UIParent)
+    btn.GetBagID = function() return 0 end; btn.GetID = function() return 2 end
+    local instant = C_Item.GetItemInfoInstant
+    C_Item.GetItemInfoInstant = function(id) return id, "t", "s", "", 1, 15, 0 end
+    local function entry(press)
+        UF.ItemMenu.open(btn)
+        local text = "-"
+        for i = 1, 8 do local e = _G["UbermocForeverItemMenuEntry" .. i]
+            if e:IsShown() and (e:GetText() == "Never destroy" or e:GetText() == "May be destroyed again") then text = e:GetText(); if press then rawget(e, "__scripts").PreClick(e) end end end
+        UbermocForeverItemMenu:Hide()
+        return text
+    end
+    out[#out + 1] = entry(true) .. ">" .. entry(true) .. ">" .. entry() .. tostring(FB.never(2))
+    btn.GetID = function() return 5 end; out[#out + 1] = entry()                       -- a rare item is never offered: nothing to choose
+    FB.clearNever(); out[#out + 1] = FB.neverCount()
+    C_Item.GetItemInfoInstant = instant
     for k, v in pairs({ C_Container = 1, C_Item = 1, C_Timer = 1, GetNumLootItems = 1, GetLootSlotLink = 1, GetLootSlotInfo = 1, GetCursorInfo = 1, CursorHasItem = 1, ClearCursor = 1, DeleteCursorItem = 1, LootSlot = 1, InCombatLockdown = 1, ERR_INV_FULL = 1 }) do _G[k] = G[k] end
     UF.say = say
     UF.DB().fullBags, UF.DB().fullBagsPlace = nil, nil
     rawset(UIParent, "GetWidth", nil); rawset(UIParent, "GetHeight", nil)
     return table.concat(out, ",")
 end""")()
-assert str(r) == "junk21/cloth50,0,1,truesword" + "junk10,cloth,false1false20,1nil,2nil1true,false,true,false,false,truetag,true,false,0false,2/0", r
+assert str(r) == "junk21/cloth50,0,1,truesword" + "junk10,cloth,false1false20,1nil,2nil1true,false,true,false,false,truetag,true,false,0false,2/0,cloth1truetruefalse,false0cloth+junk,false,May be destroyed again>Never destroy>May be destroyed againtrue,-,0", r
 print("Full bags: what may go, what is worth it, and nothing without a press on what is shown: OK")
 
 # Gamepad layout: bars that are off in the game are switched on (the others stay as they are), and only those go off again with the layout

@@ -1,3 +1,7 @@
+Ubermoc-Forever 1.4.15
+- New: your own list of items the full bags window never offers to destroy. Press Y in that window, or Y on an item in your bags and choose "Never destroy"; the same menu takes it off again. The Comfort page shows the list and can clear it.
+- Tests: a case for it.
+
 Ubermoc-Forever 1.4.14
 - New: the quest arrow uses boats, zeppelins, the Deeprun Tram and the Darnassus portal. When the next stop is across the water, or a ride gets you there much sooner, it leads you to the right dock, says what to take, and goes on from the other side. On by default, with a switch on the Quests page.
 - Changed: with no quest focused and nothing of your log on this continent, the arrow now leads to your quests across the water before it looks for new quests here.
