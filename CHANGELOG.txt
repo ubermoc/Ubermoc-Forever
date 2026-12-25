@@ -1,3 +1,6 @@
+Ubermoc-Forever 1.4.79
+- Fixed: creatures that only drop something for one of your quests, like the Young Goretusk in Westfall, now get the quest mark and the count on their nameplate as well.
+
 Ubermoc-Forever 1.4.78
 - Added: Find my best graphics, on the Tools page. Stand still for a few minutes: it measures what each graphics setting costs on your computer and keeps the ones that look good for little. Nothing changes by itself after that, and your old settings can be put back.
 

@@ -76,8 +76,33 @@ function PQ.parse(lines)
     return { any = any, done = any and not open, text = text }
 end
 
+-- What our own quest data says: this creature drops something a quest still needs, or is one to kill. The game's answer below leaves out the ones that
+-- only drop something. A creature's id is in its GUID; it is kept while the plate is there, since the game may hide it in a fight.
+local ids = {}
+local function creature(unit)
+    local guid = UnitGUID and plain(UnitGUID(unit))
+    local id = type(guid) == "string" and tonumber(guid:match("^Creature%-%d+%-%d+%-%d+%-%d+%-(%d+)") or guid:match("^Vehicle%-%d+%-%d+%-%d+%-%d+%-(%d+)"))
+    if id then ids[unit] = id end
+    return id or (guid == nil and ids[unit]) or nil
+end
+function PQ.fromData(unit)
+    local G = UF.QuestGuide
+    if type(unit) ~= "string" or not (G and G.questMobs) then return nil end
+    local ok, id = pcall(creature, unit)
+    if not (ok and id) then return nil end
+    local ok2, mobs = pcall(G.questMobs)
+    local text = ok2 and type(mobs) == "table" and mobs[id]
+    if type(text) ~= "string" then return nil end
+    return { done = false, text = text ~= "" and text or nil }
+end
+
 -- nil when the unit has nothing to do with an active quest; else { done = bool, text = string or nil }
 function PQ.state(unit)
+    local s = PQ.fromGame(unit)
+    if s and not s.done and s.text then return s end
+    return PQ.fromData(unit) or s
+end
+function PQ.fromGame(unit)
     if type(unit) ~= "string" or not (C_QuestLog and C_QuestLog.UnitIsRelatedToActiveQuest) then return nil end
     local ok, related = pcall(C_QuestLog.UnitIsRelatedToActiveQuest, unit)
     if not ok or plain(related) ~= true then return nil end
@@ -210,6 +235,7 @@ f:RegisterEvent("QUEST_LOG_UPDATE")
 f:RegisterEvent("UNIT_QUEST_LOG_CHANGED")
 f:RegisterEvent("PLAYER_ENTERING_WORLD")
 f:SetScript("OnEvent", function(_, event, unit)
+    if type(unit) == "string" and (event == "NAME_PLATE_UNIT_ADDED" or event == "NAME_PLATE_UNIT_REMOVED") then ids[unit] = nil end      -- another creature now
     if event == "NAME_PLATE_UNIT_ADDED" then
         PQ.soon(unit)      -- not inside the game's own event dispatch (Nameplates.lua, N.later)
     elseif event == "NAME_PLATE_UNIT_REMOVED" then

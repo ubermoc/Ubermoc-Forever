@@ -6615,6 +6615,44 @@ end""")()
 assert str(r2) == "GRAPHICSRUN0true trueGRAPHICSDONE S3L2A2V9C1nil truenil95 truetruesamefalse S1 nilsame false true nilsame samefalse false samenil", r2
 print("Graphics: measured, chosen, put back after a fight, walking off, a stop or a crash: OK")
 
+# A creature that only drops something for a quest: the game does not call it related, our quest data does (PlateQuest.fromData, QuestGuide.questMobs)
+r2 = L("""function()
+    local UF = UbermocForever
+    local PQ, G, out = UF.PlateQuest, UF.QuestGuide, {}
+    local data, log, guid, secret, quests = UF.QuestData, C_QuestLog, rawget(_G, "UnitGUID"), rawget(_G, "issecretvalue"), G.logQuests
+    UF.QuestData = { Q = { [22] = { n = "Goretusk Liver Pie", i = { 723 } }, [38] = { n = "Westfall Stew", i = { 731, 729 } }, [9] = { n = "The Killing Fields", c = { 114 } } },
+        I = { [723] = { n = "Goretusk Liver", d = { 157, 454 } }, [731] = { n = "Goretusk Snout", d = { 157, 454 } }, [729] = { n = "Stringy Vulture Meat", d = { 199 } } }, N = { [114] = { n = "Harvest Watcher" } }, O = {} }
+    local liver, meat = 2, 3
+    G.logQuests = function() return { 22, 38, 9 } end
+    local related = false
+    C_QuestLog = { UnitIsRelatedToActiveQuest = function() return related end, IsComplete = function() return false end,
+        GetQuestObjectives = function(q)
+            local function o(name, kind, a, b) return { text = a .. "/" .. b .. " " .. name, type = kind, finished = a >= b, numFulfilled = a, numRequired = b } end
+            if q == 22 then return { o("Goretusk Liver", "item", liver, 8) } end
+            if q == 38 then return { o("Goretusk Snout", "item", 1, 3), o("Stringy Vulture Meat", "item", meat, 3) } end
+            return { o("Harvest Watcher slain", "monster", 5, 20) }
+        end }
+    local id = 454
+    UnitGUID = function() return "Creature-0-3726-0-12-" .. id .. "-0000ABCDEF" end
+    G.invalidate()
+    local function now() local s = PQ.state("nameplate7"); return s and ((s.done and "done" or "open") .. tostring(s.text)) or "nil" end
+    out[#out + 1] = now()                                     -- the liver
+    liver = 8; G.invalidate(); out[#out + 1] = now()          -- enough livers: the snout
+    id = 199; out[#out + 1] = now()                           -- its meat is all there already: no mark
+    meat = 0; G.invalidate(); out[#out + 1] = now()
+    id = 114; out[#out + 1] = now(); id = 620; out[#out + 1] = now()
+    -- the game hides who it is in a fight: what is known of this plate stays, until the plate is another creature's
+    id = 454; now(); local hidden = {}; UnitGUID = function() return hidden end; issecretvalue = function(v) return v == hidden end
+    out[#out + 1] = now(); PQ._frame.__scripts.OnEvent(PQ._frame, "NAME_PLATE_UNIT_REMOVED", "nameplate7"); out[#out + 1] = now()
+    UnitGUID = function() return "Player-91-0000ABCD" end; out[#out + 1] = now()
+    UF.QuestData = nil; G.invalidate(); UnitGUID = function() return "Creature-0-3726-0-12-454-0000ABCDEF" end; out[#out + 1] = now()      -- no data: the game's answer alone
+    UF.QuestData, C_QuestLog, G.logQuests = data, log, quests
+    rawset(_G, "UnitGUID", guid); rawset(_G, "issecretvalue", secret); G.invalidate()
+    return table.concat(out, " ")
+end""")()
+assert str(r2) == "open2/8 open1/3 nil open0/3 open5/20 nil open1/3 nil nil nil", r2
+print("PlateQuest: creatures that only drop something for a quest are marked too: OK")
+
 # The item of a quest (QuestGuide.questItem): at the stop or in the area, only when carried and usable; on the button, used by a long press on Start
 r = L("""function()
     local UF = UbermocForever

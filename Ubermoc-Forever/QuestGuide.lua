@@ -275,7 +275,43 @@ function G.logQuests()
 end
 
 local targetCache, cacheValid = {}, false
-function G.invalidate() cacheValid = false end
+local mobCache
+function G.invalidate() cacheValid = false; mobCache = nil end
+
+-- The creatures your unfinished quests still need, by id: { [id] = "2/8" or "" } (the first quest in the log that needs it). The game's own answer
+-- (UnitIsRelatedToActiveQuest) leaves out what only drops an item for a quest: a Young Goretusk for Goretusk Liver Pie, seen on the author's screen.
+-- Only from data that is loaded already: nameplates alone do not load it.
+function G.questMobs()
+    if mobCache then return mobCache end
+    local d, out = UF.QuestData, {}
+    if not (d and d.Q and d.N and d.I) then return out end
+    for _, quest in ipairs(G.logQuests()) do
+        local q = d.Q[quest]
+        if q and not isComplete(quest) then
+            local left = unfinishedTypes(quest)
+            local objs = left and C_QuestLog.GetQuestObjectives(quest) or NONE
+            local function count(kind, name)      -- how far the objective is that names it
+                for _, o in ipairs(objs) do
+                    local text, have, need = o.text, o.numFulfilled, o.numRequired
+                    if o.type == kind and not o.finished and type(text) == "string" and not (issecretvalue and (issecretvalue(text) or issecretvalue(have) or issecretvalue(need)))
+                        and type(name) == "string" and text:lower():find(name:lower(), 1, true) and have and need and need > 1 then return have .. "/" .. need end
+                end
+                return ""
+            end
+            local function add(ids, text) for _, id in ipairs(ids or NONE) do if (out[id] or "") == "" then out[id] = text end end end
+            local want = function(t) return left == nil or (left[t] or 0) > 0 end
+            if want("item") then
+                for _, id in ipairs(unfinishedIds(left, "item", q.i, d.I)) do local it = d.I[id]; if it then add(it.d, count("item", it.n)) end end
+            end
+            if want("monster") then
+                for _, id in ipairs(unfinishedIds(left, "monster", q.c, d.N)) do add({ id }, count("monster", d.N[id] and d.N[id].n)) end
+                add(q.k, "")
+            end
+        end
+    end
+    mobCache = out
+    return out
+end
 
 local function questTargets()
     if cacheValid then return targetCache end
