@@ -230,12 +230,12 @@ C.on = on                -- for the offline test
 ---------------------------------------------------------------- your Hearthstone
 C.STONE = 6948
 C.HEARTH = 20          -- seconds: the cast and the loading screen
-C.HEARTH_SAVES = 180   -- seconds it must save: it is ready again only after a long while
+C.HEARTH_SAVES = 60    -- seconds it must save, as for a ride. It was 180 (1.4.62): Goldshire to Stormwind's Mage Quarter, 2 minutes quicker, was then not offered
 -- What the game calls the home of each innkeeper our quest data has (npc id). Another inn, or a game in another language: known once you bind there
 -- or land there. A name that is not in here offers nothing, so a wrong place is never shown.
 C.INNS = { ["goldshire"] = 295, ["lion's pride inn"] = 295, ["kharanos"] = 1247, ["thunderbrew distillery"] = 1247, ["ironforge"] = 5111,
     ["city of ironforge"] = 5111, ["the commons"] = 5111, ["brill"] = 5688, ["gallows' end tavern"] = 5688, ["theramore isle"] = 6272,
-    ["darnassus"] = 6735, ["craftsmen's terrace"] = 6735, ["dolanaar"] = 6736, ["stormwind city"] = 6740, ["stormwind"] = 6740, ["trade district"] = 6740,
+    ["darnassus"] = 6735, ["craftsmen's terrace"] = 6735, ["dolanaar"] = 6736, ["stormwind city"] = 6740, ["stormwind"] = 6740, ["trade district"] = 6740, ["the gilded rose"] = 6740,
     ["undercity"] = 6741, ["the trade quarter"] = 6741, ["thunder bluff"] = 6746, ["bloodhoof village"] = 6747, ["ratchet"] = 6791, ["razor hill"] = 6928,
     ["orgrimmar"] = 6929, ["valley of strength"] = 6929, ["gadgetzan"] = 7733, ["feathermoon stronghold"] = 7736, ["aerie peak"] = 7744,
     ["everlook"] = 11118, ["stonetalon peak"] = 16458 }
@@ -267,6 +267,12 @@ function C.home()
         if p then cont, x, y = G.world(p.map, p.x, p.y) end
         if cont then return { name = name, cont = cont, x = x, y = y } end
     end
+end
+-- for the options page: which inn it is, and whether its place is known
+function C.homeText()
+    local name = bindName()
+    if not name then return "The game does not say where your inn is right now." end
+    return "Your inn: " .. name .. (C.home() and "." or ". The addon does not know where that is yet: use the stone once, or make the inn your home again.")
 end
 -- carried, and not cooling down (the pause after every spell does not count)
 function C.stoneReady()

@@ -468,6 +468,7 @@ local function update()
     d.facing, d.bearing, d.turn, d.yards = face, angle, turn, yards
     d.label, d.there = stop.label, there
     d.tilt = f.pitch
+    if UF.Crossing and GetBindLocation then d.inn, d.offer = UF.Crossing.homeText(), offer or "none" end
     local okR, applied = pcall(f.art.GetRotation, f.art)
     d.applied = (okR and type(applied) == "number") and applied or nil
     -- the stop after the one shown

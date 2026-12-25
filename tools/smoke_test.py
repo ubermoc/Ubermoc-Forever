@@ -6328,7 +6328,7 @@ r = L("""function()
     from, long = 0, 0; count = 0; out[#out + 1] = look(); count = 1        -- not carried
     X.toggleHearth(); out[#out + 1] = tostring(X.hearthOn()) .. look(); X.toggleHearth()
     stop.x = 900; out[#out + 1] = look(); stop.x = 3000                    -- not worth it
-    bind = "Nowhere Inn"; out[#out + 1] = look()                           -- not known: nothing is said
+    assert(X.homeText() == "Your inn: Goldshire."); bind = "Nowhere Inn"; assert(X.homeText():find("does not know where that is yet")); out[#out + 1] = look()                           -- not known: nothing is said
     -- learned by binding; and by landing: the first jump, not the steps before it
     me = { map = 10, cont = 0, wx = 3000, wy = 50 }; X.onEvent("HEARTHSTONE_BOUND")
     me = { map = 10, cont = 0, wx = 0, wy = 0 }; out[#out + 1] = look()
@@ -6339,7 +6339,7 @@ r = L("""function()
     me = { map = 11, cont = 1, wx = 40, wy = 0 }; tick(); local h = X.home(); out[#out + 1] = h.name .. h.cont .. ":" .. h.x .. ":" .. #later
     -- a stop across the water: the boat or the stone; without the boats only the stone, and only words
     me = { map = 10, cont = 0, wx = 0, wy = 0 }; stop.map, stop.x, stop.y = 1, 50, 0
-    out[#out + 1] = look()                                                 -- the boat is nearly as quick
+    out[#out + 1] = look()                                                 -- the boat takes 2 minutes more
     X.toggle(); out[#out + 1] = look(); G.invalidate(); G.again(); Q.update(); out[#out + 1] = Q.frame().text.__text .. "/" .. (Q.frame().noteText:gsub("\\n", "/")); X.toggle()
     -- flights: only between points this character has found; two in a row are one ride; the master, the air, the switch; the stone against the flight
     do
@@ -6353,7 +6353,7 @@ r = L("""function()
         local function go() t = t + 5; X.forget(); G.invalidate(); G.again(); local l = X.guide(stop, me); return l and l.label or "walk" end
         FP.known()[1], FP.known()[3] = true, true; FP.version = FP.version + 1; out[#out + 1] = go()       -- the middle is not found
         FP.known()[2] = true; FP.version = FP.version + 1; out[#out + 1] = go()
-        bind = "Goldshire"; out[#out + 1] = tostring(X.offer(stop, me))                                     -- the stone saves too little against the flight
+        bind = "Goldshire"; out[#out + 1] = tostring(X.offer(stop, me))                                     -- the stone saves less against the flight
         me = { map = 10, cont = 0, wx = 95, wy = 50 }; out[#out + 1] = go()
         TaxiNodeName = function() return "Darkshire, Duskwood" end
         X.takeOff(4); UnitOnTaxi = function() return true end; out[#out + 1] = go() .. tostring(X.offer(stop, me)); UnitOnTaxi = function() return false end
@@ -6370,8 +6370,8 @@ r = L("""function()
 end""")()
 near = "Or use your Hearthstone to Goldshire: about 9 min quicker"
 assert str(r).split(" | ") == [near, "3002 yd/Turn in/|cffffd100" + near + "|r", "nil", near, "nil", "falsenil", "nil", "nil", near.replace("Goldshire", "Nowhere Inn"), "0", "nil", "Far Inn1:40:0",
-    "nil", "Use your Hearthstone to Far Inn", "/Use your Hearthstone to Far Inn/Then: Turn in",
-    "walk", "Fly to Darkshire", "nil", "Talk to the flight master: fly to Darkshire", "Flying to Darkshirenil", "walk", "walk"], r
+    "Or use your Hearthstone to Far Inn: about 2 min quicker", "Use your Hearthstone to Far Inn", "/Use your Hearthstone to Far Inn/Then: Turn in",
+    "walk", "Fly to Darkshire", near.replace("9 min", "2 min"), "Talk to the flight master: fly to Darkshire", "Flying to Darkshirenil", "walk", "walk"], r
 print("Flights: only between the points found, several in a row are one ride, the words at the master and in the air: OK")
 print("Hearthstone: offered when it is much quicker, ready and its inn is known; learned from binding and landing: OK")
 

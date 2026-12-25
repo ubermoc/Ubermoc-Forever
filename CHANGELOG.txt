@@ -1,3 +1,6 @@
+Ubermoc-Forever 1.4.65
+- Changed: the quest arrow offers your Hearthstone from 1 minute saved (it was 3), and the Quests page says which inn it knows.
+
 Ubermoc-Forever 1.4.64
 - Added: a quest you focus yourself comes first for the quest arrow whatever "Arrow goes to" says, until you have handed it in. Then it goes on with the closest one.
 
