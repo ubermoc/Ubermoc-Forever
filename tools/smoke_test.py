@@ -5710,7 +5710,10 @@ r = L("""function()
         G.nextOnly(1); out[#out + 1] = G.onlyName() .. "=" .. look()
         G.nextOnly(1); out[#out + 1] = G.onlyName() .. "=" .. look()
         C_SuperTrack = { GetSuperTrackedQuestID = function() return 2 end }; out[#out + 1] = look()
-        C_SuperTrack = { GetSuperTrackedQuestID = function() return 1 end }; out[#out + 1] = look(); C_SuperTrack = nil
+        C_SuperTrack = { GetSuperTrackedQuestID = function() return 1 end }; out[#out + 1] = look()
+        -- the focused quest's turn-in is further away than another one: the closest first, and the focused one after that is handed in
+        finished[2] = true; UbermocForever.QuestData.N[66] = { n = "Clerk", s = at(50, 52) }; UbermocForever.QuestData.Q[2].f = { { 66 } }
+        out[#out + 1] = look(); log = { 1 }; out[#out + 1] = look(); log = { 1, 2 }; finished[2] = nil; C_SuperTrack = nil
         finished[1] = false; objs[1][2].finished = false; out[#out + 1] = look()
         finished[1], finished[2] = true, true; UbermocForever.QuestData.Q[2].f = { { 65 } }; G.nextOnly(-1); out[#out + 1] = look()
         G.nextOnly(-1); out[#out + 1] = G.onlyName()
@@ -5731,7 +5734,7 @@ assert parts[6] in ("focused:3Errand: Rat,Militia: Trapper,Near: Bat", "focused:
 assert parts[7] == "Treats: Milk from Cow,10" and parts[8] == "Treats: Lever,10", parts       # not the next quest 300 yards away
 assert parts[9] == "Errand: Rat,300", parts
 assert parts[10:] == ["Everything=guide:Errand: Rat2", "Quests to finish=nearest:Errand: Rat1", "Ready to turn in=turnins:Turn in: Treats (Mayor)1", "turnins:Turn in: Treats (Mayor)1",
-    "focused:Turn in: Treats (Mayor)1", "No quest is ready to turn in", "No quest left to finish", "Everything"], parts[10:]
+    "turnins:Turn in: Treats (Mayor)1", "turnins:Turn in: Errand (Clerk)2", "turnins:Turn in: Treats (Mayor)1", "No quest is ready to turn in", "No quest left to finish", "Everything"], parts[10:]
 print("Quest guide: only what is ready to turn in, or only what is still to finish, when you choose that: OK")
 print("Quest guide: an item or a thing to use stays the stop until you have it: OK")
 print("Quest guide: a finished kill or item is no target, the arrow's words, yards and direction are one stop, a focused quest starts the trail: OK")

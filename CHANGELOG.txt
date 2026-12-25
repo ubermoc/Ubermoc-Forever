@@ -1,3 +1,6 @@
+Ubermoc-Forever 1.4.59
+- Fixed: with Quests to finish or Ready to turn in, the quest arrow always takes the closest one, also when another quest is focused.
+
 Ubermoc-Forever 1.4.58
 - Added: choose what the quest arrow goes to: everything, only quests you still have to finish, or only quests ready to turn in (Quests page, Arrow goes to).
 

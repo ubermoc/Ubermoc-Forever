@@ -465,7 +465,8 @@ G.across = across
 function G.again() lastAim, lastWhy, pickupFor = nil, nil, nil end      -- something about the choice was changed: search now
 
 -- What the arrow goes to: nil for everything as described at the top, "open" for quests you still have to finish, "ready" for those ready to turn in.
--- With one of these the leveling guide and new quests are left out, and so is a focused quest of the other kind.
+-- With one of these it is always the closest one, then the next closest: the leveling guide and new quests are left out, and the quest focused in the
+-- tracker counts like any other (the game focuses quests by itself, and the arrow then passed a turn-in close by: the author's screen, 1.4.59).
 G.ONLY = { "all", "open", "ready" }
 G.ONLY_NAMES = { all = "Everything", open = "Quests to finish", ready = "Ready to turn in" }
 function G.only() local o = UF.DB().arrowOnly; return (o == "open" or o == "ready") and o or nil end
@@ -505,7 +506,7 @@ function G.search()
     if only then
         local kept = {}
         for id, pts in pairs(per) do if pts[1] and (pts[1].kind == "turnin") == (only == "ready") then kept[id] = pts end end
-        per = kept
+        per, focus = kept, nil
     end
     if focus and per[focus] and #per[focus] > 0 then
         local pt, y, b = G.nearest(here, per[focus])
