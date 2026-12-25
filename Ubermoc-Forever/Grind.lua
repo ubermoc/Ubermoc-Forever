@@ -211,7 +211,7 @@ local function card()
     if b.RegisterForClicks then b:RegisterForClicks("LeftButtonUp") end
     local rule = UF.Rows.color(b, "BACKGROUND", 1, 1, 1, 0.07)
     rule:SetPoint("BOTTOMLEFT", 4, 0); rule:SetPoint("BOTTOMRIGHT", -4, 0); rule:SetHeight(1)
-    UF.Rows.color(b, "HIGHLIGHT", 1, 1, 1, 0.06):SetAllPoints(b)
+    UF.Look.art(b, "HIGHLIGHT", "Options_List_Hover", 1, 1, 1, 0.06)
     UF.Rows.focusBox(b)
     b.area = text(b, "GameFontNormalLarge", "LEFT", LIST_W - 124)
     b.area:SetPoint("TOPLEFT", 12, -7)
@@ -292,6 +292,7 @@ end
 local function build()
     local ok, f = pcall(CreateFrame, "Frame", "UbermocForeverGrind", UIParent, "ButtonFrameTemplate")
     win = ok and f or CreateFrame("Frame", "UbermocForeverGrind", UIParent, "BackdropTemplate")
+    if not (ok and f) then UF.Look.dialog(win) end
     if ButtonFrameTemplate_HidePortrait then pcall(ButtonFrameTemplate_HidePortrait, win) end
     if win.SetTitle then UF.try("Grind title", win.SetTitle, win, "Dungeons and grinding spots") end
     win:SetSize(W, H)
@@ -321,7 +322,7 @@ local function build()
     local side = CreateFrame("Frame", nil, win)
     side:SetPoint("TOPLEFT", win, "TOPLEFT", LIST_W + 18, -66)
     side:SetPoint("BOTTOMRIGHT", win, "BOTTOMRIGHT", -12, 34)
-    UF.Rows.box(side, { 0, 0, 0, 0.35 }, { 0.42, 0.33, 0.18, 0.8 })
+    UF.Look.well(side)
     detail.map = CreateFrame("Frame", nil, side)
     detail.map.tiles = {}
     detail.map:SetSize(MAP_W, MAP_H)

@@ -452,14 +452,8 @@ local function build()
     menu.ubfNavOk = true
     menu:SetFrameStrata("DIALOG")
     menu:SetWidth(260)
-    if menu.SetBackdrop then
-        menu:SetBackdrop({ bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background",
-                           edgeFile = "Interface\\DialogFrame\\UI-DialogBox-Border", tile = true, tileSize = 32, edgeSize = 24,
-                           insets = { left = 6, right = 6, top = 6, bottom = 6 } })
-    end
-    title = menu:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    title:SetPoint("TOP", menu, "TOP", 0, -14)
-    title:SetWidth(200)
+    UF.Look.dialog(menu)
+    title = UF.Look.header(menu, 230)
     local close = CreateFrame("Button", "UbermocForeverItemMenuClose", menu, "UIPanelCloseButton")
     close.ubfNavOk = true
     close:SetPoint("TOPRIGHT", menu, "TOPRIGHT", 2, 2)
@@ -499,6 +493,12 @@ local count = 0
 local function reset()
     count = 0
     for _, e in ipairs(entries) do e:Hide() end
+end
+
+-- As high as its entries, and wide enough for the title plate beside the X.
+local function fit()
+    menu:SetHeight(52 + count * 28)
+    menu:SetWidth(math.max(260, (title.width or 0) + 72))
 end
 
 local function add(label, attrs, pre, keepOpen)
@@ -688,7 +688,7 @@ local function openBagSlots(btn, bag, slot, info, reagent)
         end)
     end
     add("Back", nil, function() M.reopen = btn end)
-    menu:SetHeight(46 + count * 28)
+    fit()
 end
 
 -- The bags you carry that fit a bag slot (a reagent bag only in the reagent slot), with their slot counts.
@@ -926,7 +926,7 @@ function M.open(btn)
         M.from = btn
         local okA, openedA = pcall(openAuction)
         if okA and openedA then
-            menu:SetHeight(46 + count * 28)
+            fit()
             M.place(btn)
             menu:Show()
             return true
@@ -950,7 +950,7 @@ function M.open(btn)
         if not ok and UF.check then UF.check("Item menu", false, tostring(opened)) end
         return false
     end
-    menu:SetHeight(46 + count * 28)
+    fit()
     M.place(btn)
     menu:Show()
     return true

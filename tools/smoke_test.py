@@ -4380,6 +4380,54 @@ end""")()
 assert str(r) == "Key Item Entry Yes Yes Item Item Entry Yes Item Entry Item Yes Item Yes LetterB Key Yes Key nilnil", r
 print("Highlight: back on the bag item after the Y menu and the game's question, a new window still takes it: OK")
 
+# Look (Look.lua): the title plate follows its words, long ones are cut; bars and highlights use the game's art, and plain ones without it
+r = L("""function()
+    local UF = UbermocForever
+    local K = UF.Look
+    local make, atlas = CreateFrame, C_Texture.GetAtlasInfo
+    local out, templates = {}, {}
+    local real = true
+    CreateFrame = function(kind, name, parent, template)
+        if template and not real and (template:find("^Dialog") or template:find("^Inset")) then error("no template " .. template) end
+        local f = make(kind, name, parent, template)
+        if template then templates[#templates + 1] = template end
+        if template == "DialogHeaderTemplate" then
+            local fs = { w = 0 }
+            function fs:SetText(t) self.t = t end
+            function fs:SetWidth(w) self.w = w end
+            function fs:SetWordWrap() end
+            function fs:GetStringWidth() return #self.t * 7 end
+            rawset(f, "Text", fs)
+            rawset(f, "SetWidth", function(_, w) f.wide = w end)
+        end
+        return f
+    end
+    local f = make("Frame")
+    K.dialog(f)
+    local t = K.header(f, 230)
+    t:SetText("Linen Cloth"); out[#out + 1] = t.width .. "/" .. t.plate.wide .. "/" .. t.text.w
+    t:SetText(("x"):rep(60)); out[#out + 1] = t.width .. "/" .. t.plate.wide .. "/" .. t.text.w
+    t:SetText("Bag"); out[#out + 1] = t.width .. "/" .. t.plate.wide .. "/" .. t.text.w       -- short again after a long one
+    out[#out + 1] = table.concat(templates, "+")
+    local b = make("Button"); out[#out + 1] = tostring(K.bar(b)); b:SetOpen(true); b:SetOpen(false)
+    real = false                                                  -- a game without any of it
+    C_Texture.GetAtlasInfo = function() return nil end
+    local g, colours = make("Frame"), 0
+    out[#out + 1] = tostring(K.dialog(g)) .. tostring(K.well(make("Frame")))
+    t = K.header(g, 230); t:SetText("Plain"); out[#out + 1] = tostring(t.plate) .. " " .. t.text.__text
+    b = make("Button"); out[#out + 1] = tostring(K.bar(b)); b:SetOpen(true); b:SetOpen(false)
+    UF.Rows.focusBox(b); b.ufFocus(b, true); b.ufFocus(b, false)
+    CreateFrame, C_Texture.GetAtlasInfo = make, atlas
+    return table.concat(out, " ")
+end""")()
+assert str(r) == "141/141/0 294/294/230 85/85/0 DialogBorderTemplate+DialogHeaderTemplate true nilnil nil Plain false", r
+print("Look: title plates, group bars and highlights, with the game's art and without it: OK")
+lua_files = {f: open(ADDON + "/" + f, encoding="utf-8").read() for f in os.listdir(ADDON) if f.endswith(".lua")}
+plain = [f for f, s in lua_files.items() if "UI-DialogBox-Border" in s and f != "Look.lua"]
+assert not plain, "a window with a frame of its own instead of Look.lua's: %s" % plain
+s = lua_files["ItemMenu.lua"]
+assert s.index("local function fit()") < s.index("fit()\n"), "fit() is used before it is there"
+
 # Nav (Nav.lua): nothing is taken in combat, and when combat ends an entry still on the stack gets its buttons
 # back on its own, with no key press (claim R13). FAKE(C54): the stub stands for InCombatLockdown (claim C54).
 r = L("""function()
@@ -6094,7 +6142,7 @@ r = L("""function()
     fire("PLAYER_ENTERING_WORLD"); run(); out[#out + 1] = "login " .. shown()
     local stack = #UF.Nav._stack
     bag[3] = L(2); unknown[2] = true; bags(); out[#out + 1] = shown(); unknown[2] = nil; run(); out[#out + 1] = shown() .. "+" .. (#UF.Nav._stack - stack)
-    local w = U._state(); out[#out + 1] = w.title.__text .. " " .. w.what.__text
+    local w = U._state(); out[#out + 1] = w.title.text.__text .. " " .. w.what.__text
     now = now - 5; local a = U.accept(); out[#out + 1] = tostring(a) .. shown()                  -- pressed the moment it opened: not meant for it
     now = now + 10; U.accept(); out[#out + 1] = idOf(worn[5]) .. "/" .. idOf(bag[3]) .. "/" .. shown() .. "+" .. (#UF.Nav._stack - stack); run(); bags(); out[#out + 1] = shown()       -- on, and the old robe is no news
     bag[4] = L(5); fight = true; bags(); out[#out + 1] = shown(); fight = false; fire("PLAYER_REGEN_ENABLED"); run(); out[#out + 1] = shown()

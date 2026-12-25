@@ -16,10 +16,16 @@ local page, scroll, listChild, headers, items, openCat, sel
 local cards, picture, boxes, lines, titleFS, foundFS
 local byKey = UF.Fade.byKey
 
-local function button(parent, w, h, text)
-    local b = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
+-- A line of the list, in the look of the game's Settings (Look.lua)
+local function listButton(w, h, font, indent)
+    local b = CreateFrame("Button", nil, listChild)
     b:SetSize(w, h)
-    b:SetText(text or "")
+    local fs = b:CreateFontString(nil, "OVERLAY", font)
+    fs:SetPoint("LEFT", indent, 0)
+    fs:SetPoint("RIGHT", -8, 0)
+    fs:SetJustifyH("LEFT")
+    fs:SetWordWrap(false)
+    b:SetFontString(fs)
     return b
 end
 
@@ -59,7 +65,8 @@ local function layout()
         h:ClearAllPoints()
         h:SetPoint("TOPLEFT", listChild, "TOPLEFT", 0, -y)
         h.fadeY = y
-        h:SetText((openCat == ci and "[-] " or "[+] ") .. c.name)
+        h:SetText(c.name)
+        h:SetOpen(openCat == ci)
         h:SetShown(catOn)
         if catOn then y = y + ROW + 2 end
         for ei, e in ipairs(c.elements) do
@@ -116,7 +123,8 @@ function P.refresh()
                 elseif F.get(e.key) ~= nil then fs:SetTextColor(1, 0.82, 0)
                 else fs:SetTextColor(1, 1, 1) end
             end
-            b:SetText((sel == e and "> " or "") .. e.label)
+            b:SetText(e.label)
+            b.on:SetShown(sel == e)
         end
     end
     local now = F.preset()
@@ -162,10 +170,10 @@ function P.build(parent, inset)
         local b = CreateFrame("Button", nil, page)
         b:SetSize(142, 42)
         b:SetPoint("TOPLEFT", page, "TOPLEFT", (i - 1) * 148, 0)
-        R.box(b, { 0.13, 0.11, 0.09, 0.9 }, { 0.42, 0.33, 0.18, 1 })
+        UF.Look.well(b)
         b.mark = CreateFrame("Frame", nil, b)
         b.mark:SetAllPoints(b)
-        R.box(b.mark, { 0.5, 0.36, 0.08, 0.45 }, { 0.8, 0.62, 0.2, 1 })
+        UF.Look.art(b.mark, "ARTWORK", "Options_List_Active", 0.5, 0.36, 0.08, 0.45)
         R.focusBox(b)
         local top = CreateFrame("Frame", nil, b)      -- the words above the fills
         top:SetAllPoints(b)
@@ -225,13 +233,18 @@ function P.build(parent, inset)
     headers, items = {}, {}
     openCat = nil
     for ci, c in ipairs(F.CATEGORIES) do
-        local h = button(listChild, 250, ROW, c.name)
+        local h = listButton(COLW - 6, ROW, "GameFontNormal", 10)
+        UF.Look.bar(h)
+        R.focusBox(h)
         h:SetScript("OnClick", function() openCat = (openCat ~= ci) and ci or nil; P.refresh(); P.reveal(h) end)
         D.set(h, c.name, "A group of parts of the game's screen. A opens or closes it; one group is open at a time.")
         headers[ci] = h
         items[ci] = {}
         for ei, e in ipairs(c.elements) do
-            local b = button(listChild, 232, ROW - 2, e.label)
+            local b = listButton(COLW - 24, ROW - 2, "GameFontHighlight", 10)
+            b.on = UF.Look.art(b, "BACKGROUND", "Options_List_Active", 1, 0.82, 0.12, 0.2)
+            UF.Look.art(b, "HIGHLIGHT", "Options_List_Hover", 1, 1, 1, 0.1)
+            R.focusBox(b)
             b:Hide()
             b.pick = e
             b:SetScript("OnClick", function() choose(e); P.edit(b) end)

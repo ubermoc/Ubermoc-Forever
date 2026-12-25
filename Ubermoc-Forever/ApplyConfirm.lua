@@ -33,13 +33,8 @@ local function build()
     frame:SetSize(480, 210)
     frame:SetPoint("CENTER", UIParent, "CENTER", 0, 60)
     frame:EnableMouse(true)
-    if frame.SetBackdrop then
-        frame:SetBackdrop({ bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background",
-                            edgeFile = "Interface\\DialogFrame\\UI-DialogBox-Border", tile = true, tileSize = 32, edgeSize = 32,
-                            insets = { left = 11, right = 12, top = 12, bottom = 11 } })
-    end
-    titleFS = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-    titleFS:SetPoint("TOP", frame, "TOP", 0, -20)
+    UF.Look.dialog(frame)
+    titleFS = UF.Look.header(frame, 380)
     -- the question (what it has, what replaces it), then "Continue?" just above the buttons so the two never overlap
     textFS = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     textFS:SetPoint("TOPLEFT", frame, "TOPLEFT", 24, -50)

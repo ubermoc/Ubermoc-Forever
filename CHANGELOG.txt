@@ -1,3 +1,7 @@
+Ubermoc-Forever 1.4.41
+- Changed: every window of the addon has the look of the game's own. The Y menu, the upgrade window, the full bags window and the "are you sure" question have the frame and title plate of the game menu, and items stand on the name plate of the quest rewards.
+- Changed: the options have the check boxes, arrows, highlight and headings of the game's Settings window, and the lists of the Fading page and of the key binds open and close with its bars.
+
 Ubermoc-Forever 1.4.40
 - Fixed: after you equip something from the Y menu and answer the game's question, the highlight goes back to the same spot in your bag instead of jumping to the key ring. The same goes for every other question of the game.
 
