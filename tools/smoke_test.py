@@ -3679,6 +3679,41 @@ assert str(r) == want, (r, want)
 print("Plate range: On writes 45 to both distance CVars, keeps and gives back the player's values, defers in combat, "
       "survives a nil or raising GetCVar, applies an On setting at login, drops an old saved distance: OK")
 
+# While you are dead: what makes a noise is counted, with who asked; nothing while you live; the last three deaths are kept
+r = L("""function()
+    local UF = UbermocForever
+    local D = UF.Diag
+    local savedDB, savedDead, savedTime, savedHook, savedSound, savedShow, savedHide, savedStack = UbermocForeverDB, UnitIsDeadOrGhost, GetTime, hooksecurefunc, PlaySound, StaticPopup_Show, StaticPopup_Hide, debugstack
+    local dead, t = false, 100
+    UbermocForeverDB = {}
+    UnitIsDeadOrGhost = function() return dead end
+    GetTime = function() return t end
+    debugstack = function() return "GameDialog.lua:758" end
+    PlaySound, StaticPopup_Show, StaticPopup_Hide = function() end, function() end, function() end
+    hooksecurefunc = function(name, fn) local was = _G[name]; _G[name] = function(...) was(...); fn(...) end end
+    local function life(e) rawget(D._life, "__scripts").OnEvent(D._life, e) end
+    local function hear(e, a, b) rawget(D._listen, "__scripts").OnEvent(D._listen, e, a, b) end
+    local out = {}
+    life("PLAYER_ENTERING_WORLD"); PlaySound(850)
+    out[#out + 1] = tostring(UbermocForeverDB.deathLog)                       -- alive: nothing
+    dead = true; life("PLAYER_DEAD"); life("PLAYER_ALIVE")                    -- released: still the same death
+    for i = 1, 5 do t = t + 0.25; PlaySound(850); StaticPopup_Show("RECOVER_CORPSE") end
+    t = t + 1; PlaySound(850); hear("CVAR_UPDATE", "cvarX", "1"); hear("UI_ERROR_MESSAGE", 50, "You are dead"); hear("CORPSE_IN_RANGE")
+    local L = UbermocForeverDB.deathLog
+    local s = L[1].seen["sound 850"]
+    out[#out + 1] = #L .. "," .. s.n .. "," .. s.first .. "," .. s.last .. "," .. s.gap .. "," .. s.stack
+    out[#out + 1] = tostring(L[1].seen["question RECOVER_CORPSE"].n) .. tostring(L[1].seen["CVAR_UPDATE cvarX"].n) .. tostring(L[1].seen["UI_ERROR_MESSAGE You are dead"].n) .. tostring(L[1].seen["CORPSE_IN_RANGE"].n)
+    dead = false; life("PLAYER_UNGHOST"); PlaySound(850)
+    out[#out + 1] = tostring(L[1].seen["sound 850"].n)                       -- alive again: no more
+    for i = 1, 4 do dead = true; life("PLAYER_DEAD"); for k = 1, 100 do PlaySound(k) end; dead = false; life("PLAYER_UNGHOST") end
+    local kinds = 0; for _ in pairs(L[3].seen) do kinds = kinds + 1 end
+    out[#out + 1] = #L .. "," .. kinds
+    UbermocForeverDB, UnitIsDeadOrGhost, GetTime, hooksecurefunc, PlaySound, StaticPopup_Show, StaticPopup_Hide, debugstack = savedDB, savedDead, savedTime, savedHook, savedSound, savedShow, savedHide, savedStack
+    return table.concat(out, "|")
+end""")()
+assert str(r) == "nil|1,6,0.25,2.25,0.25,GameDialog.lua:758|5111|6|3,60", r
+print("While dead: sounds, questions and events are counted with who asked, not while alive, three deaths kept: OK")
+
 # The camera's zoom limit: on from the start at the furthest, the player's own is kept and given back, a game that takes less gets less
 r = L("""function()
     local Z = UbermocForever.Zoom

@@ -1,5 +1,7 @@
 # WHERE THINGS STAND (read this first), newest entry on top
 
+**2026-12-25 (1.4.45, branch `ubermoc/ghost-sounds`; offline tests only):** open report: at the spirit healer something sounds as if it is clicked very fast. Not found by reading: no error saved, the addon plays no sound there itself. Suspects: a question of the game opening and closing again and again (`GameDialog.lua` plays a sound on each), the talk window. `Diag.lua` now records each death (`DB.deathLog`, read with `tools/read_saved.py deathLog` after a death and a /reload); take it out when the cause is found.
+
 **2026-12-25 (1.4.44, branch `ubermoc/camera-zoom` on top of `ubermoc/arrow-stays`; offline tests only, not seen in the game):** `Zoom.lua` (`UF.Zoom`) raises the CVar `cameraDistanceMaxZoomFactor` (1 = 15 yards, Forever's default; the game's slider ends at 2) to 4, or to what the game takes. The player's own value is kept in `DB.zoom.own` and given back by "The game's own". Not known: where Forever itself stops (Classic 50 yards, Retail 39).
 
 **2026-12-25 (1.4.43, branch `ubermoc/arrow-stays`; offline tests only, not confirmed in the game):** `G.showing` in `QuestGuide.lua` keeps a stop of the kinds in `G.STAY` (loot, use) until its objective is finished; seen in the game in Stormwind: Barrel of Milk at 18 yards, then at once the next quest 690 yards away. Kills, turn-ins and pick-ups outside the leveling guide still go on at 15 yards. Not handled: a barrel somebody else emptied stays the stop until another one is nearer.

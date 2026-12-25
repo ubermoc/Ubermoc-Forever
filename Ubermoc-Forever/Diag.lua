@@ -203,3 +203,67 @@ function D.report()
         UF.say(string.format("  %+.2f  %s%s%s", e.t - base, e.k, e.a and (" " .. e.a) or "", e.b and (" " .. e.b) or ""))
     end
 end
+
+----------------------------------------------------------------------
+-- What makes a noise while you are dead (the author's report, 2026-12-25: at the spirit healer it sounds as if something is clicked very fast).
+-- Always on, but it only listens from your death until you live again. It counts each sound the interface plays with who asked for it, each
+-- question of the game that opens or closes, and the events that could go back and forth there. The last three deaths are kept in
+-- DB.deathLog, written at /reload or logout; tools/read_saved.py deathLog shows them. Nothing is said in chat and nothing is changed.
+-- To be taken out again when the cause is found.
+----------------------------------------------------------------------
+D.DEATHS, D.KINDS = 3, 60
+local GHOST_EVENTS = { "CORPSE_IN_RANGE", "CORPSE_OUT_OF_RANGE", "CONFIRM_XP_LOSS", "GOSSIP_SHOW", "GOSSIP_CLOSED", "PLAYER_INTERACTION_MANAGER_FRAME_SHOW",
+    "PLAYER_INTERACTION_MANAGER_FRAME_HIDE", "PLAYER_SOFT_INTERACT_CHANGED", "UPDATE_BINDINGS", "UPDATE_MACROS", "CVAR_UPDATE", "UI_ERROR_MESSAGE" }
+local death, hooked
+local function clock() return GetTime and GetTime() or 0 end
+
+-- one more of `key`: how often, when first and last (seconds after the death), the shortest time between two, and who asked the first time
+function D.ghostNote(key, stack)
+    if not death then return end
+    local now = clock() - death.t0
+    local e = death.log.seen[key]
+    if not e then
+        if death.kinds >= D.KINDS then return end
+        death.kinds = death.kinds + 1
+        e = { n = 0, first = now, stack = stack and debugstack and tostring(debugstack(3, 8, 0)):sub(1, 700) or nil }
+        death.log.seen[key] = e
+    elseif not e.gap or now - e.last < e.gap then
+        e.gap = now - e.last
+    end
+    e.n, e.last = e.n + 1, now
+    death.log.secs = now
+end
+
+local listen = CreateFrame("Frame")
+listen:SetScript("OnEvent", function(_, e, a, b)
+    if e == "CVAR_UPDATE" then a = text(a) elseif e == "UI_ERROR_MESSAGE" then a = text(b) elseif e:find("MANAGER_FRAME") then a = text(a) else a = nil end
+    UF.try("Diag.ghostNote", D.ghostNote, e .. (a and " " .. a or ""))
+end)
+
+function D.ghost()
+    local dead = UnitIsDeadOrGhost and UnitIsDeadOrGhost("player")
+    if issecretvalue and issecretvalue(dead) then return end
+    if dead and not death then
+        local d = UF.DB()
+        d.deathLog = d.deathLog or {}
+        local log = { at = date and date("%Y-%m-%d %H:%M:%S") or "?", seen = {} }
+        d.deathLog[#d.deathLog + 1] = log
+        while #d.deathLog > D.DEATHS do table.remove(d.deathLog, 1) end
+        death = { t0 = clock(), log = log, kinds = 0 }
+        for _, e in ipairs(GHOST_EVENTS) do UF.try("Diag listens for " .. e, listen.RegisterEvent, listen, e) end
+        if not hooked and hooksecurefunc then
+            hooked = true
+            if PlaySound then hooksecurefunc("PlaySound", function(kit) if death then D.ghostNote("sound " .. tostring(text(kit)), true) end end) end
+            if StaticPopup_Show then hooksecurefunc("StaticPopup_Show", function(which) if death then D.ghostNote("question " .. tostring(text(which)), true) end end) end
+            if StaticPopup_Hide then hooksecurefunc("StaticPopup_Hide", function(which) if death then D.ghostNote("close question " .. tostring(text(which)), true) end end) end
+        end
+    elseif death and not dead then
+        death = nil
+        listen:UnregisterAllEvents()
+    end
+end
+
+local life = CreateFrame("Frame")
+for _, e in ipairs({ "PLAYER_DEAD", "PLAYER_ALIVE", "PLAYER_UNGHOST", "PLAYER_ENTERING_WORLD" }) do life:RegisterEvent(e) end
+life:SetScript("OnEvent", function() UF.try("Diag.ghost", D.ghost) end)
+D._life, D._listen = life, listen      -- for the offline test
