@@ -529,6 +529,7 @@ end
 local function buttons()
     if not clicker then
         clicker = secureButton("UbermocForeverGameClick")
+        clicker:HookScript("PostClick", function() UF.try("GameNav.syncApply", G.syncApply) end)      -- a point was put in: X applies from now on
         clicker:HookScript("PostClick", function()
             G.clicks = (G.clicks or 0) + 1      -- for /ubf targetmenu
             if G.placing then pcall(G.placeHere); return end
@@ -611,6 +612,7 @@ local function buttons()
         -- X on a mail with an item or money takes everything in it (the game's own call, run by this press)
         rclicker:HookScript("PostClick", function()
             if InCombatLockdown() or not focus then return end
+            if G.applyAt then G.syncApply(); return end      -- X just applied the talents: nothing else for this press
             local idx = mailIndex(focus)
             if idx then pcall(takeMail, idx); return end
             -- X on a bag item at the auction house: into the sell slot, the way the game's right click does it
@@ -680,6 +682,16 @@ local function trainButton(f)
 end
 G.trainButton = trainButton
 
+-- The talent window: while there are changes to apply, X presses its Apply Changes, from anywhere in the window, as the game's own controller mode has
+-- it (Blizzard_PlayerSpellsFrame.lua: GAMEPAD_FACE_LEFT). The button is only enabled then; the rest of the time X is the right click (takes a point out).
+function G.applyOn() return UF.DB().navApply ~= false end
+function G.applyButton(f)
+    local w = _G.PlayerSpellsFrame
+    local b = w and w.TalentsFrame and w.TalentsFrame.ApplyButton
+    if not (f and b and G.applyOn()) or G.placing or popup or not shown(w) or not G.inside(f, w) or #openMenus() > 0 then return nil end
+    if b:IsVisible() and b:IsEnabled() then return b end
+end
+
 -- On a gear slot of the character window, A opens the game's equipment flyout: the items that fit that slot. That is what the game's
 -- own controller code does (PaperDollFrameMixin:OpenEquipmentFlyoutForFocusedButton clicks the slot's popout button), so the popout button
 -- is clicked instead of the slot. A slot with nothing to offer keeps the plain click.
@@ -709,6 +721,8 @@ function G.xAction(f)
     if wins[1] == _G.UbermocForeverItemMenu or #openMenus() > 0 then return nil end
     local tr = trainButton(f)
     if tr then return { type = "click", clickbutton = tr } end
+    local apply = G.applyButton(f)
+    if apply then return { type = "click", clickbutton = apply } end
     if mailIndex(f) then return nil end       -- X takes the mail in the PostClick hook, with no target
     local right = UF.ItemMenu and UF.ItemMenu.rightClickAction
     if not right then return { type = "click", clickbutton = f } end
@@ -736,6 +750,7 @@ end
 function G.xLabel(f)
     if not f then return nil end
     if trainButton(f) then return "Train" end
+    if G.applyButton(f) then return "Apply" end
     local mi = mailIndex(f)
     if mi and mailTakeable(mi) then return "Take all" end
     if UF.ItemMenu and UF.ItemMenu.auctionSlot and UF.ItemMenu.auctionSlot(f) then return "Auction" end
@@ -794,6 +809,7 @@ local function setTargets()
     -- (type "item" or a macro) and a plain button gets the plain click, never both
     for _, k in ipairs({ "type", "item", "clickbutton", "macrotext" }) do G.setAttrBoth(rc, k, nil) end
     for k, v in pairs(G.xAction(focus) or {}) do G.setAttrBoth(rc, k, v) end
+    G.applyAt = G.applyButton(focus)
     local closer
     if G.placing then
         closer = nil   -- B cancels the placing (fallbackClose)
@@ -812,6 +828,12 @@ local function setTargets()
     G.escB = closer ~= nil and em ~= nil and closer == em.CloseButton
     if G.escB ~= G.escBound then G.applyMap() end
 end
+
+-- The changes come and go without the highlight moving: X follows.
+function G.syncApply()
+    if not InCombatLockdown() and G.applyButton(focus) ~= G.applyAt then setTargets() end
+end
+function G.toggleApply() UF.DB().navApply = not G.applyOn(); G.syncApply() end
 
 function G.fallbackClose()
     if G.placing then G.endPlace(true); return end
@@ -2060,6 +2082,7 @@ function G.update()
         else
             if G.inView(focus) then drawAt(focus) else drawAt(nil) end
         end
+        G.syncApply()
         UF.try("GameNav.updateBar", updateBar)
     end
 end

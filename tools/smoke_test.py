@@ -88,7 +88,9 @@ local function proxy(name)
         if k == "GetFrameLevel" then return function() return 1 end end
         if k == "GetVerticalScroll" or k == "GetVerticalScrollRange" or k == "GetTop" or k == "GetBottom" then return function() return 0 end end
         if k == "SetScript" then return function(s, ev, fn) rawset(s, "__scripts", rawget(s, "__scripts") or {}); s.__scripts[ev] = fn end end
-        if k == "HookScript" then return function() end end
+        if k == "HookScript" then return function(s, ev, fn)      -- kept, so a test can run them: nothing here fires them by itself
+            local h = rawget(s, "__hooks") or {}; rawset(s, "__hooks", h); h[ev] = h[ev] or {}; table.insert(h[ev], fn)
+        end end
         if k == "SetAttribute" then return function(s, n, v) rawset(s, "__attr", rawget(s, "__attr") or {}); s.__attr[n] = v end end
         if k == "GetAttribute" then return function(s, n) local at = rawget(s, "__attr"); if at and at[n] ~= nil then return at[n] end return proxy("ret") end end
         if k == "RegisterEvent" then return function(s, e) rawset(s, "__events", rawget(s, "__events") or {}); s.__events[e] = true end end
@@ -2166,7 +2168,7 @@ r = L("""function()
     UbermocForeverDB, UnitClass, GetNumMacros = saved, class, macros
     return table.concat(out, ",")
 end""")()
-assert str(r) == "bars15/2,chat14/2,quests24/4,nameplates10/5,comfort20/4,tools12/3,comfort25/5,gear20/2", r
+assert str(r) == "bars15/2,chat14/2,quests24/4,nameplates10/5,comfort20/4,tools13/3,comfort25/5,gear20/2", r
 print("Pages: every line has a name and a value, switches and steps, and steps back to where it was: OK (%s)" % r)
 # Descriptions (Describe.lua): a title and text per button; the bottom panel follows the controller highlight, with a default
 # when nothing is highlighted or the highlighted button has none; the mouse tooltip uses the same words.
@@ -4523,6 +4525,41 @@ r2 = L("""function()
 end""")()
 assert str(r2) == ("truefalsefalse | TOPRIGHT:screen:2392:1000 | TOPRIGHT:screen:2392:1000 | TOPRIGHT:screen:2392:1000 | at the item | TOPLEFT:screen:708:1000 | truetrue | falsefalse | true | falsetrue"), r2
 print("Highlight: the pointer beside it, a ring round an item, and a bag item's tooltip beside the bags: OK")
+r2 = L("""function()
+    local UF = UbermocForever
+    local G, out = UF.GameNav, {}
+    local wins, frame, db = G.windows, rawget(_G, "PlayerSpellsFrame"), UF.DB().navApply
+    local function box(parent, w, h)
+        return { IsShown = function() return true end, IsVisible = function() return true end, GetCenter = function() return 100, 100 end, GetWidth = function() return w end, GetHeight = function() return h end,
+            GetEffectiveScale = function() return 1 end, GetParent = function() return parent end, GetName = function() end, GetScript = function() end }
+    end
+    local w = box(nil, 800, 600)
+    w.TalentsFrame = box(w, 800, 600)
+    local apply, on = box(w.TalentsFrame, 164, 22), false
+    apply.IsEnabled = function() return on end
+    w.TalentsFrame.ApplyButton = apply
+    local talent, elsewhere = box(w.TalentsFrame, 40, 40), box(nil, 40, 40)
+    PlayerSpellsFrame = w
+    G.windows = function() return { w } end; G.update()
+    G.testFocus(talent)
+    local x, a = UbermocForeverGameRClick, UbermocForeverGameClick
+    local function after(b) for _, h in ipairs(rawget(b, "__hooks").PostClick) do h(b, "LeftButton") end end
+    local function now()
+        local c = x:GetAttribute("clickbutton")
+        return (c == apply and "apply" or c == talent and "talent" or tostring(c)) .. ":" .. tostring(G.xLabel(talent))
+    end
+    out[#out + 1] = now()                                                          -- nothing to apply: the right click
+    on = true; G.syncApply(); out[#out + 1] = now()                                -- a point was put in, the highlight did not move
+    out[#out + 1] = tostring(G.xLabel(elsewhere))                                  -- another window's button: not from there
+    G.toggleApply(); out[#out + 1] = now(); G.toggleApply(); out[#out + 1] = now()
+    on = false; after(x); out[#out + 1] = now()          -- applied: the right click again
+    on = true; after(a); out[#out + 1] = now()           -- A alone brings it back
+    G.windows = function() return {} end; G.update(); G.windows, G.lastRect, G.applyAt = wins, nil, nil
+    PlayerSpellsFrame, UF.DB().navApply = frame, db
+    return table.concat(out, " ")
+end""")()
+assert str(r2) == "talent:Right-click apply:Apply Right-click talent:Right-click apply:Apply talent:Right-click apply:Apply", r2
+print("Talents: X applies the changes while there are any, and is the right click the rest of the time: OK")
 print("Highlight: back on the bag item after the Y menu and the game's question, a new window still takes it: OK")
 
 # Look (Look.lua): the title plate follows its words, long ones are cut; bars and highlights use the game's art, and plain ones without it

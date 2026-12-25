@@ -1,3 +1,6 @@
+Ubermoc-Forever 1.4.53
+- Added: X applies your changes in the talent window (Tools page, X applies talent changes).
+
 Ubermoc-Forever 1.4.52
 - Added: warlocks can destroy a Soul Shard from the full bags window, which shows how many you have (Comfort page, Soul Shards when bags are full).
 

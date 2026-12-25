@@ -1,5 +1,7 @@
 # WHERE THINGS STAND (read this first), newest entry on top
 
+**2026-12-25 (1.4.53, branch `ubermoc/talents-apply`, cut from `ubermoc/keep-reagents`; offline tests only):** in the talent window X presses `PlayerSpellsFrame.TalentsFrame.ApplyButton` while it is enabled (there are changes to apply), else it stays the right click, which takes a point out. `G.syncApply` follows the button without the highlight moving. Not seen in the game: that the game takes the click. While changes wait, a single point cannot be taken out with X; the game's own controller mode has that on Y. Switch: `DB.navApply`.
+
 **2026-12-25 (1.4.52, same branch as 1.4.51; offline tests only):** a warlock's Soul Shards (item 6265) in the full bags window: one entry, second in the list (first when nothing else fits), with how many you carry; one goes per press. Those in a soul bag are counted, not offered. Switch: `DB.fullBagsShards`, under Warlock on the Comfort page.
 
 **2026-12-25 (1.4.51, branch `ubermoc/keep-reagents`, cut from `ubermoc/bag-pointer`; offline tests only):** "Keep crafting reagents" on the Comfort page, on by default: the full bags window never offers trade goods (item class 7) or what the game marks as a crafting reagent (`isCraftingReagent`, 17th return of `GetItemInfo`). One of them can be let go with Y, May be destroyed again. Not checked in the game: which items carry that mark in Forever. Switch: `DB.fullBagsReagents`.
