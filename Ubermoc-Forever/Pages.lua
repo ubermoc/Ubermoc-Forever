@@ -237,8 +237,8 @@ local function confirm(text, run)
         timeout = 0, whileDead = 1, hideOnEscape = 1, preferredIndex = 3,
     }
 end
-StaticPopupDialogs["UBERMOCFOREVER_RESETALL"] = confirm("Set every setting of Ubermoc Forever back to how a new install has it?\n\nYour controller binds stay. The screen reloads.", UF.resetSettings)
-StaticPopupDialogs["UBERMOCFOREVER_UNDORESET"] = confirm("Bring back the settings you had before the reset?\n\nWhat you changed since then is lost. The screen reloads.", UF.undoReset)
+StaticPopupDialogs["UBERMOCFOREVER_RESETALL"] = confirm("Set every setting of Ubermoc Forever back to how a new install has it?\n\nYour controller binds stay. The UI reloads.", UF.resetSettings)
+StaticPopupDialogs["UBERMOCFOREVER_UNDORESET"] = confirm("Bring back the settings you had before the reset?\n\nWhat you changed since then is lost. The UI reloads.", UF.undoReset)
 
 function P.build.tools(parent, area)
     local d = UF.DB
@@ -255,10 +255,10 @@ function P.build.tools(parent, area)
         onOff("Move through game windows", function() return d().gameNav ~= false end, function() d().gameNav = (d().gameNav == false) end, "The D-pad moves a highlight through the game's own windows (bags, vendors, quests, map), A and X are left and right click and B closes. Off leaves the buttons to your binds."),
         onOff("Reverse right stick scrolling", function() return d().stickFlip and true or false end, function() d().stickFlip = not d().stickFlip end, "The right stick scrolls lists and text. On turns the direction round."),
         onOff("Interact opens the target's menu", UF.TargetMenu.enabled, function() UF.TargetMenu.set(not UF.TargetMenu.enabled()) end, "When your target is someone you cannot interact with, the interact button opens their menu (whisper, invite, inspect)."),
-        { head = "Reset" },
+        { head = "Reload and reset" },
+        act("Reload UI", "Reload", UF.reload, "Does what typing /reload does: the game loads its windows and addons again. Use it after an update, or when something looks stuck. Not in a fight."),
         act("Reset all settings", "Reset", function() StaticPopup_Show("UBERMOCFOREVER_RESETALL") end, "Puts every setting on these pages back to how a new install has it. Your controller binds and the flight paths you found stay. It asks you first, and you can undo it."),
         act("Undo the reset", function() return UF.canUndoReset() and "Undo" or "Nothing to undo" end, function() StaticPopup_Show("UBERMOCFOREVER_UNDORESET") end, "Brings back the settings you had before you pressed Reset.", UF.canUndoReset),
-        act("Reload the screen", "Reload", UF.reload, "Does what typing /reload does: the game loads its windows and addons again. Use it after an update, or when something looks stuck. Not in a fight."),
         { head = "When something is wrong" },
         act("Checks", "Run", function() shown.checks = (UF.runChecks() == 0) and "Every check passed." or (UF.checksFailed .. " check(s) failed. The list is in your chat window."); UF.reportChecks() end,
             function() return shown.checks or "Tests everything this addon needs from the game and writes a report in your chat window: the version, the controller the game sees and its settings. Copy it into a bug report." end),
