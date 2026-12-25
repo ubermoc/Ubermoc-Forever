@@ -707,6 +707,29 @@ function G.takeOut(f)
     return true
 end
 
+-- Y held for half a second takes back everything placed and not applied yet: the window's own Undo button, which the game shows only then (its
+-- controller mode has the same on a held Y). The first press has already taken one point out by then; the undo puts that right as well.
+G.HOLD = 0.5
+function G.undoButton(f)
+    local w = _G.PlayerSpellsFrame
+    local b = w and w.TalentsFrame and w.TalentsFrame.UndoButton
+    if not (f and b and b.Click and G.applyOn()) or G.placing or popup or not shown(w) or not G.inside(f, w) or #openMenus() > 0 then return nil end
+    return b:IsVisible() and b or nil
+end
+function G.talentY(f)
+    local took = G.takeOut(f)
+    if not (took or G.undoButton(f)) or InCombatLockdown() then return took end
+    local press = UF.Nav.Held("PAD4")
+    if press and C_Timer then
+        C_Timer.After(G.HOLD, function()
+            if UF.Nav.Held("PAD4") ~= press or InCombatLockdown() then return end      -- let go, or another press
+            local b = G.undoButton(focus)
+            if b then UF.try("Y held: undo the talents", b.Click, b); G.syncApply() end
+        end)
+    end
+    return true
+end
+
 -- On a gear slot of the character window, A opens the game's equipment flyout: the items that fit that slot. That is what the game's
 -- own controller code does (PaperDollFrameMixin:OpenEquipmentFlyoutForFocusedButton clicks the slot's popout button), so the popout button
 -- is clicked instead of the slot. A slot with nothing to offer keeps the plain click.
@@ -1652,7 +1675,8 @@ local function legendTexts()
         local dc = dialogCloser(w)
         if dc then t.PAD2 = "Decline" end
         local kind = UF.ItemMenu and UF.ItemMenu.kind(focus)
-        if kind then t.PAD4 = (kind == "spell") and "Bind" or "Options" elseif G.canTakeOut(focus) then t.PAD4 = "Remove" end
+        if kind then t.PAD4 = (kind == "spell") and "Bind" or "Options" elseif G.undoButton(focus) then t.PAD4 = G.canTakeOut(focus) and "Remove (hold: undo all)" or "Hold: undo all"
+        elseif G.canTakeOut(focus) then t.PAD4 = "Remove" end
         if scrollerOf(focus) then t.PADLTRIGGER, t.PADRTRIGGER = "", "Scroll" end
     end
     if pickGroup(true) then t.PADLTRIGGER, t.PADRTRIGGER = "", "Page" end
@@ -1845,7 +1869,7 @@ local function entryMaps()
         PADDLEFT = function() move("LEFT") end,
         PADDRIGHT = function() move("RIGHT") end,
         PAD4 = function()
-            if focus and G.takeOut(focus) then return end
+            if focus and G.talentY(focus) then return end
             if focus and UF.ItemMenu and not (wins[1] and wins[1] == _G.UbermocForeverItemMenu) then
                 if UF.ItemMenu.open(focus) then pcall(tooltipHide) end
             end

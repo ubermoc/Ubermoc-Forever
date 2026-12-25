@@ -27,6 +27,10 @@ Nav.focus = nil
 local stack, carriers = {}, {}
 local owner
 local held, heldT
+local downs, presses = {}, 0      -- key -> the number of the press that is still down
+
+-- Is this key still down? The number of that press, else nil. Forgotten when the buttons are bound again: the release may not arrive then.
+function Nav.Held(key) return downs[key] end
 
 local REPEAT_KEYS = { PADDUP = true, PADDDOWN = true, PADDLEFT = true, PADDRIGHT = true }
 
@@ -53,6 +57,8 @@ local function carrier(key)
     b:SetScript("OnClick", function(_, _, down)
         if down then
             pressed = true
+            presses = presses + 1
+            downs[key] = presses
             local fn = handlerFor(key)
             if fn then UF.try("Nav: " .. key, fn) end
             if REPEAT_KEYS[key] then held, heldT = key, -0.35 end
@@ -62,6 +68,7 @@ local function carrier(key)
                 if fn then UF.try("Nav: " .. key, fn) end
             end
             pressed = false
+            downs[key] = nil
             if held == key then held = nil end
         end
     end)
@@ -115,6 +122,7 @@ end
 -- Take every button any window on the stack wants. Out of combat only (the game blocks it in combat).
 local function rebind()
     if InCombatLockdown() then return end
+    wipe(downs)
     local wantsClicks = false
     for _, e in ipairs(stack) do if not e.noClicks then wantsClicks = true end end
     Nav.manageClicks(wantsClicks)

@@ -4563,12 +4563,26 @@ r2 = L("""function()
     out[#out + 1] = tostring(G.legendTexts().PAD4) .. "/" .. tostring(G.legendTexts().PAD3)
     y(); out[#out + 1] = points .. how .. tostring(G.legendTexts().PAD4) .. ":" .. now()
     y(); out[#out + 1] = points
+    -- Y held: the window's Undo; let go in time, or with nothing to undo, it is not pressed
+    local undone, later, timer, staged = 0, {}, C_Timer, true
+    C_Timer = { After = function(s, f) later[#later + 1] = f end }
+    local undo = box(w.TalentsFrame, 20, 20)
+    undo.IsVisible = function() return staged end
+    undo.Click = function() undone = undone + 1; staged, on, points = false, false, 0 end
+    w.TalentsFrame.UndoButton = undo
+    local key = rawget(UbermocForeverNav_PAD4, "__scripts").OnClick
+    local function wait() local l = later; later = {}; for _, f in ipairs(l) do f() end end
+    points = 3; key(nil, nil, true); out[#out + 1] = tostring(G.legendTexts().PAD4); key(nil, nil, false); wait(); out[#out + 1] = points .. "/" .. undone
+    key(nil, nil, true); key(nil, nil, false); key(nil, nil, true); local l = later; later = { l[1] }; wait(); out[#out + 1] = undone; key(nil, nil, false)
+    points = 0; out[#out + 1] = tostring(G.legendTexts().PAD4); key(nil, nil, true); wait(); out[#out + 1] = undone .. tostring(G.legendTexts().PAD4); key(nil, nil, false)
+    key(nil, nil, true); out[#out + 1] = #later; key(nil, nil, false)
+    C_Timer = timer
     G.windows = function() return {} end; G.update(); G.windows, G.lastRect, G.applyAt = wins, nil, nil
     PlayerSpellsFrame, UF.DB().navApply = frame, db
     return table.concat(out, " ")
 end""")()
-assert str(r2) == "talent:Right-click apply:Apply Right-click talent:Right-click apply:Apply talent:Right-click apply:Apply 1nil Remove/Apply 0RightButtonnil:talent:Right-click 0", r2
-print("Talents: X applies the changes while there are any, and is the right click the rest of the time; Y takes a point out: OK")
+assert str(r2) == "talent:Right-click apply:Apply Right-click talent:Right-click apply:Apply talent:Right-click apply:Apply 1nil Remove/Apply 0RightButtonnil:talent:Right-click 0 Remove (hold: undo all) 2/0 0 Hold: undo all 1nil 0", r2
+print("Talents: X applies the changes while there are any, and is the right click the rest of the time; Y takes a point out, held it undoes all: OK")
 print("Highlight: back on the bag item after the Y menu and the game's question, a new window still takes it: OK")
 
 # Look (Look.lua): the title plate follows its words, long ones are cut; bars and highlights use the game's art, and plain ones without it

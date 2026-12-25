@@ -1,6 +1,8 @@
 # WHERE THINGS STAND (read this first), newest entry on top
 
-**2026-12-25 (1.4.54, same branch as 1.4.53; offline tests only):** Y in the talent window takes a point out (`G.takeOut`: the talent's own right click, when `CanRefundRank` says yes), also while changes wait. In the game's controller mode holding Y undoes everything; that is not built, the Undo button is reached with the D-pad. Same switch as X.
+**2026-12-25 (1.4.55, same branch as 1.4.53; offline tests only):** Y held for half a second in the talent window presses its Undo button (`G.talentY`, `Nav.Held`). A held press that loses its release to a rebind counts as let go.
+
+**2026-12-25 (1.4.54, same branch as 1.4.53; offline tests only):** Y in the talent window takes a point out (`G.takeOut`: the talent's own right click, when `CanRefundRank` says yes), also while changes wait. Same switch as X.
 
 **2026-12-25 (1.4.53, branch `ubermoc/talents-apply`, cut from `ubermoc/keep-reagents`; offline tests only):** in the talent window X presses `PlayerSpellsFrame.TalentsFrame.ApplyButton` while it is enabled (there are changes to apply), else it stays the right click, which takes a point out. `G.syncApply` follows the button without the highlight moving. Not seen in the game: that the game takes the click. Switch: `DB.navApply`.
 
