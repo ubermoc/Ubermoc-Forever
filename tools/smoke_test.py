@@ -2014,18 +2014,24 @@ r = L("""function()
     -- a focused button that is not shown gives the default, not its own text
     a.IsVisible = function() return false end
     Nav.SetFocus(a); out[#out + 1] = ti.text == D.DEFAULT_TITLE and "hidden" or ti.text
-    -- the mouse tooltip carries the same words
-    local shown = {}
-    GameTooltip = { SetOwner = function() end, SetText = function(_, t) shown[#shown + 1] = t end,
-                    AddLine = function(_, t) shown[#shown + 1] = t end, Show = function() end, Hide = function() end }
+    -- the mouse: the panel follows it, no tooltip comes up, and a button that slides under a mouse lying still does not count
+    local tip, cursor = 0, GetCursorPosition
+    local x = 10
+    GetCursorPosition = function() return x, 10 end
+    GameTooltip = { SetOwner = function() tip = tip + 1 end, SetText = function() end, AddLine = function() end, Show = function() tip = tip + 1 end, Hide = function() end }
+    a.IsVisible = nil
     local m = { SetScript = function(self, ev, fn) self[ev] = fn end }
     D.set(m, "Mouse title", "Mouse text")
-    m.OnEnter(m)
-    out[#out + 1] = table.concat(shown, "+")
+    Nav.SetFocus(b); Nav.SetFocus(a)
+    m.OnEnter(m); out[#out + 1] = ti.text
+    x = 20; m.OnEnter(m); out[#out + 1] = ti.text .. "+" .. tx.text
+    m.OnLeave(m); out[#out + 1] = ti.text
+    m.OnEnter(m); Nav.SetFocus(b); out[#out + 1] = ti.text .. tip
+    GetCursorPosition = cursor
     return table.concat(out, "|")
 end""")()
-assert str(r) == "default|Alpha/What alpha does.|Beta now/Worked out.|survived|cleared|hidden|Mouse title+Mouse text", r
-print("Descriptions: the panel follows the highlight, defaults and raising descriptions are survived, the tooltip says the same: OK")
+assert str(r) == "default|Alpha/What alpha does.|Beta now/Worked out.|survived|cleared|hidden|Alpha|Mouse title+Mouse text|Alpha|Beta now0", r
+print("Descriptions: the panel follows the highlight, defaults and raising descriptions are survived, and the mouse, without a tooltip: OK")
 # Every line of every page, and every button of the Fading page, has a title and a text of its own
 r = L("""function()
     local UF = UbermocForever

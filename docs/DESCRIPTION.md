@@ -1,6 +1,6 @@
 # Ubermoc Forever
 
-Current version: 1.4.11. Made for World of Warcraft: Forever only.
+Current version: 1.4.12. Made for World of Warcraft: Forever only.
 
 A default look for World of Warcraft: Forever that works 100% with a controller. It is designed for the Steam Deck and the Steam Controller and also works with PlayStation 5, Xbox and Nintendo Switch controllers.
 
@@ -15,7 +15,7 @@ It uses only Blizzard's own art, frames and button pictures, so it looks like it
 - Kill marker on the Nameplates page: a skull next to your debuffs above an enemy's name when the DoTs you have running on it will kill it. On your target the skull is red when the spell you are casting, or your class's finisher (Execute, Hammer of Wrath, Shadow Word: Death, Shadowburn, Eviscerate, Ferocious Bite), will finish it, with your DoTs counted in. The option names the finisher of the class you play. The numbers come from the spells' own tooltips, at the low end of their range; armor, resistance and critical hits are not in them, and weapon poisons and ground effects are not counted. It needs the game in English for now.
 - Before you put a poison, oil, stone, armor kit or enchant on a piece you wear, a question in the middle of the screen tells you if it already carries a temporary poison or oil with time left and asks A for yes or B for no; for armor kits and enchants the game's own question (which names what is replaced) is used.
 - B cancels the "pick the item it goes on" state after you use a poison, oil, armor kit or enchant from a bag (out of combat), so a controller player never needs the mouse to back out.
-- The options window explains itself: a panel on the right describes the setting the highlight is on, and every setting has a description in plain words (the mouse tooltip says the same).
+- The options window explains itself: a panel on the right describes the setting the highlight or the mouse is on, and every setting has a description in plain words.
 - Default binds in four layers (nothing held, Shift button held, Ctrl button held, both). Steam Deck and Steam Controller hold R4 and R5; every other controller holds the triggers. Bumpers target the nearest enemy and friend; Select is the map (with Shift the character panel, with Ctrl the spellbook, with both the talents); Start closes what is open and then opens the game menu (with Shift all bags, with Ctrl the professions, with both the group finder); interact and jump are on the back buttons.
 - Cinematic camera while you talk to a quest giver or gossip NPC: the camera moves in and turns to the NPC, black bars (thickness adjustable) and dark cloudy edges (how far they come in adjustable) come in, nameplates and everything else except the dialog and tooltips are hidden, while the game's own quest window stays exactly as it is. Everything is put back when the talk ends. Cinematic mode on the Comfort page turns it off.
 - Quest and gossip windows show the A or B picture on the game's own Accept, Decline and Goodbye buttons, which keep their normal look. They are part of cinematic mode: switching it off on the Comfort page hides them.

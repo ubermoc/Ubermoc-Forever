@@ -416,7 +416,7 @@ local function build()
     area:SetPoint("TOPLEFT", inset, "TOPLEFT", 0, 0)
     area:SetPoint("BOTTOMRIGHT", inset, "BOTTOMRIGHT", -SIDE_W, 0)
 
-    -- The panel on the right: a picture when the page has one, and what the highlighted setting does (Describe.lua; the mouse tooltip says the same).
+    -- The panel on the right: a picture when the page has one, and what the highlighted setting does (Describe.lua).
     local side = CreateFrame("Frame", nil, win)
     side:SetPoint("TOPLEFT", area, "TOPRIGHT", 0, -8)
     side:SetPoint("BOTTOMRIGHT", inset, "BOTTOMRIGHT", -8, 8)
@@ -557,7 +557,7 @@ local function build()
         if UF.undoDefaults() then UF.say("Your binds from before are back."); UF.RefreshOptions() end
     end)
 
-    -- What each button of this page does, for the tooltip and the description panel (Describe.lua)
+    -- What each button of this page does, for the description panel (Describe.lua)
     local D = UF.Describe
     D.fn(win.controllerBtn, function()
         return "Controller", "The game reports: " .. (UF.deviceName or "no controller") .. ". Auto follows it; A and X go through the kinds by hand. The button pictures and the default binds follow this. Version " .. UF.getVersion() .. "."

@@ -1,3 +1,6 @@
+Ubermoc-Forever 1.4.12
+- Changed: no more tooltip over the settings in the options window. The panel on the right says what a setting does, now also for the one under the mouse.
+
 Ubermoc-Forever 1.4.11
 - New: Full bags, on the Comfort page ("Full bags: make room", on by default). When loot does not fit and is worth more than something in your bags, a window shows both items with their tooltips and what a vendor pays for them, and offers to destroy the cheapest and take the loot. A destroys, X shows the next cheapest, B keeps everything. The D-pad or the mouse moves the window. Quest items, rare items and things without a vendor price are never offered.
 - Fixed: gamepad layout, the buttons you hold Shift or Ctrl for showed no icon when their action bar was switched off in the game's settings. The layout switches those bars on (and off again when you switch the layout off), and shows the icons itself until the game shows the bars.
