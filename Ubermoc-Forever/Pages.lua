@@ -203,6 +203,7 @@ function P.build.comfort(parent, area)
     local C, A, L, V = UF.Cinematic, UF.Aim, UF.Loot, UF.Vendor
     local cine = C.enabled
     local aim = function() return A.cfg().on end
+    local dot = function() return A.cfg().on or A.pointerOn() end
     return UF.Rows.page(parent, area, {
         { head = "Talking to people" },
         onOff("Cinematic mode", C.enabled, function()
@@ -213,10 +214,12 @@ function P.build.comfort(parent, area)
         end, "While you talk to someone, the camera moves in and black bars and dark edges frame the screen. The game's own quest window stays as it is."),
         step("Black bars", C.barsName, C.nextBars, "How thick the black bars are. A short preview shows it.", { enabled = cine }),
         step("Dark edges", C.edgesName, C.nextEdges, "How far the dark edges come in. A short preview shows it.", { enabled = cine }),
-        { head = "Ground spells" },
+        { head = "The dot in the middle" },
         onOff("Aim dot", aim, A.toggle, "A small white dot shows where a ground spell (Blizzard, Heroic Leap) will land while you aim it."),
-        step("Where it starts", A.distanceName, A.nextDistance, "How far from you the dot starts, from Closest to Furthest.", { enabled = aim }),
-        step("Dot size", A.sizeName, A.nextSize, "How big the white dot is while you aim.", { enabled = aim }),
+        onOff("Pointer dot", A.pointerOn, A.togglePointer, "The dot stays in the middle while you play and takes the color of what is under it: red an enemy, yellow a neutral one, green a friend, grey a dead one, orange the enemy the game picks when nothing is under the dot. Macros with @mouseover reach what is under it."),
+        step("Spells go to the dot", A.castName, A.nextCast, "Without a target: spells on your bars go to what is under the dot, unless you have a target of your own. Always: the dot comes before your target. Off: only macros with @mouseover use the dot.", { enabled = A.pointerOn }),
+        step("Where it starts", A.distanceName, A.nextDistance, "How high on the screen the dot sits, from Closest to Furthest. Ground spells land there.", { enabled = dot }),
+        step("Dot size", A.sizeName, A.nextSize, "How big the dot is on the screen.", { enabled = dot }),
         { head = "Loot and vendors" },
         onOff("Fast loot", L.enabled, L.toggle, "Takes everything the moment you open a corpse or chest. The window stays only for what is left. Not used while you are the master looter."),
         step("Loot speed", function() return L.loopShort and L.loopShort() or L.loopName() end, function() L.nextLoop() end, "All at once takes everything right away. One by one takes a slot every 0.033 seconds, newest first.", { enabled = L.enabled }),

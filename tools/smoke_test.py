@@ -1382,6 +1382,47 @@ r = L("""function()
 end""")()
 assert str(r) == "0,0.60,Middle,Far0.72,10.50", r
 print("Aim dot: settings step, game settings saved and put back: OK")
+# Pointer dot: what is under it, and the game's mouseover casting only while you have no target of your own
+r = L("""function()
+    local UF = UbermocForever
+    local A = UF.Aim
+    local saved = { UnitExists, UnitCanAttack, UnitReaction, UnitIsDeadOrGhost, GetCVar, SetCVar, C_CVar, InCombatLockdown, C_GamePad, IsCursorVisible, UF.Nav.Count }
+    local cv = { GamePadCursorForTargeting = "1", CursorCenteredYPos = "0.50", enableMouseoverCast = "0" }
+    local units, fight, locked, visible, windows = {}, false, false, false, 0
+    GetCVar = function(k) return cv[k] end
+    SetCVar = function(k, v) cv[k] = v end
+    C_CVar = nil
+    InCombatLockdown = function() return fight end
+    UnitExists = function(u) return units[u] ~= nil end
+    UnitCanAttack = function(_, u) return units[u] ~= "friend" end
+    UnitReaction = function(u) return units[u] == "neutral" and 4 or 2 end
+    UnitIsDeadOrGhost = function(u) return units[u] == "dead" end
+    C_GamePad = { IsEnabled = function() return true end }
+    IsCursorVisible = function() return visible end
+    UF.Nav.Count = function() return windows end
+    UF.DB().aim, UF.DB().aimBackup = nil, nil
+    local out = { tostring(A.pointerOn()) }
+    A.apply(); out[#out + 1] = cv.enableMouseoverCast
+    A.togglePointer(); out[#out + 1] = A.castName() .. cv.enableMouseoverCast
+    units.target = "enemy"; A.applyCast(); out[#out + 1] = "target" .. cv.enableMouseoverCast      -- a target of your own comes first
+    A.nextCast(1); out[#out + 1] = A.castName() .. cv.enableMouseoverCast
+    A.nextCast(-1); units.target = nil; A.applyCast(); out[#out + 1] = cv.enableMouseoverCast
+    for _, u in ipairs({ "enemy", "neutral", "friend", "dead" }) do units.mouseover = u; out[#out + 1] = A.under() end
+    units.mouseover = nil; units.softenemy = "enemy"; out[#out + 1] = A.under()
+    units.target = "enemy"; out[#out + 1] = A.under(); units.target = nil
+    out[#out + 1] = tostring(A.pointing()); visible = true; out[#out + 1] = tostring(A.pointing()); visible = false
+    windows = 1; out[#out + 1] = tostring(A.pointing()); windows = 0
+    C_CVar = { GetCVar = GetCVar, SetCVar = SetCVar, GetCVarInfo = function() return "1", "0", false, false, false, true end }
+    fight, units.target = true, "enemy"; A.applyCast(); out[#out + 1] = "locked" .. cv.enableMouseoverCast; fight = false
+    A.toggle(); out[#out + 1] = cv.GamePadCursorForTargeting .. cv.CursorCenteredYPos               -- the aim dot off, the pointer dot keeps its height
+    A.togglePointer(); out[#out + 1] = cv.CursorCenteredYPos .. cv.enableMouseoverCast .. tostring(UF.DB().aimBackup)
+    UF.DB().aim = nil
+    UnitExists, UnitCanAttack, UnitReaction, UnitIsDeadOrGhost, GetCVar, SetCVar, C_CVar, InCombatLockdown, C_GamePad, IsCursorVisible, UF.Nav.Count =
+        saved[1], saved[2], saved[3], saved[4], saved[5], saved[6], saved[7], saved[8], saved[9], saved[10], saved[11]
+    return table.concat(out, ",")
+end""")()
+assert str(r) == ("false,0,Without a target1,target0,Always1,1,enemy,neutral,friend,dead,soft,none,true,false,false,locked1,10.60,0.500nil"), r
+print("Pointer dot: its colour, a target of your own first, the game's setting saved and put back: OK")
 # Chat lines fade by themselves: Ubermoc UI's starting values, the player's own put back when off
 r = L("""function()
     local UF = UbermocForever
@@ -1935,7 +1976,7 @@ r = L("""function()
     UbermocForeverDB = saved
     return table.concat(out, ",")
 end""")()
-assert str(r) == "bars15/2,chat14/2,quests10/2,nameplates10/5,comfort11/3,tools11/3", r
+assert str(r) == "bars15/2,chat14/2,quests10/2,nameplates10/5,comfort13/3,tools11/3", r
 print("Pages: every line has a name and a value, switches and steps, and steps back to where it was: OK (%s)" % r)
 # Descriptions (Describe.lua): a title and text per button; the bottom panel follows the controller highlight, with a default
 # when nothing is highlighted or the highlighted button has none; the mouse tooltip uses the same words.
