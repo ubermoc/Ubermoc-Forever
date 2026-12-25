@@ -158,7 +158,9 @@ local function questPreview(f)
 end
 
 function P.build.quests(parent, area)
-    local Q, G, FP, T, X = UF.QuestArrow, UF.QuestGuide, UF.FlightPaths, UF.QuestTrail, UF.Crossing
+    local Q, G, FP, T, X, V = UF.QuestArrow, UF.QuestGuide, UF.FlightPaths, UF.QuestTrail, UF.Crossing, UF.Leveling
+    local route, steps
+    local leveling = function() return Q.cfg().on and V.enabled() end
     local on = function() return Q.cfg().on end
     local zones
     local function zonesText()
@@ -179,6 +181,13 @@ function P.build.quests(parent, area)
         onOff("Dots on the maps", T.dotsOn, T.toggleDots, "Shows the way as a line of dots on the minimap and the world map.", function() return on() and T.enabled() end),
         onOff("Boats, zeppelins and the tram", X.enabled, X.toggle, "When the next stop is across the water, or a ride gets you there much sooner, the arrow leads you to the right dock and says what to take. The Darnassus portal counts too.", on),
         onOff("Point at my map waypoint", G.waypointOn, G.toggleWaypoint, "When you put a waypoint on the map and no quest is focused, the arrow points at the waypoint.", on),
+        { head = "Leveling guide" },
+        onOff("Leveling guide", V.enabled, function() route, steps = nil, nil; V.toggle() end, "Leads you from level 1 to 60: the arrow takes you to the quests worth doing in one zone, hands them in, and then goes on to the next zone. It is worked out for your level, race and class from the quests you have not done yet. A quest you focus in the tracker still comes first. Off: the arrow takes whatever quest is nearest.", on),
+        act("My next steps", "Show", function() steps = V.stepsText() end, function() return steps or "Lists the next things to do, here in this panel." end, leveling),
+        act("My way to 60", "Show", function() route = V.routeText() end, function() return route or "Lists the zones from your level to 60, here in this panel. It is an estimate and changes with what you do." end, leveling),
+        act("Skip this quest", "Skip", function() steps = nil; V.skipStep() end, "The guide leaves out the quest the arrow points at now and goes on with the next one.", leveling),
+        act("Skip this zone", V.zoneText, function() route, steps = nil, nil; V.skipZone() end, "The guide leaves out the zone you are leveling in and picks another one.", function() return leveling() and V.mine().map ~= nil end),
+        act("Skipped", function() local n = V.skipped(); return n > 0 and ("Bring back " .. n) or "None" end, V.unskip, "Brings back the quests and zones you told the guide to skip.", function() return V.skipped() > 0 end),
         { head = "Map" },
         onOff("Flight paths I have not found", function() return FP.cfg().on end, FP.togglePins, "Shows the flight masters of your faction that you have not found yet as pins on the world map. On a pin, A puts your waypoint there and X hides the pin. A pin goes away once you have found that flight path."),
         act("Hidden flight pins", function() local n = FP.hiddenCount(); return n > 0 and ("Bring back " .. n) or "None" end, FP.unhideAll, "Brings back the flight path pins you have hidden on the map.", function() return FP.hiddenCount() > 0 end),

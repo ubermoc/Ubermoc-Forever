@@ -431,6 +431,7 @@ local function update()
     for i, s in ipairs(g.trail or {}) do if s == stop then nextStop = g.trail[i + 1] end end
     if leg then nextStop = stop end
     local note = leg and leg.label or stop.label or ""
+    if g.title then note = g.title .. "\n" .. note end      -- the leveling guide: the zone and your level
     if nextStop then note = note .. "\nThen: " .. (nextStop.label or "?") end
     Q.setNote(f, note)
     Q.showDistance(f, yards, false, level)

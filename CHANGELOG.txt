@@ -1,3 +1,9 @@
+Ubermoc-Forever 1.4.21
+- New: a leveling guide from 1 to 60, for every race. The quest arrow takes you to the quests worth doing in one zone, hands them in and then goes on to the next zone. It is worked out for your level, race and class from the quests you have not done yet. A quest you focus in the tracker still comes first.
+- New: on the Quests page, your next steps, your way to 60, and skipping a quest or a zone. /ubf route says the same in the chat.
+- Fixed: the quest arrow could stop working for a quest whose creature has no name in the quest data.
+- Tests: eight characters play the guide from 1 to 60 on the real quest data (tools/test_leveling.py); the test suites run side by side.
+
 Ubermoc-Forever 1.4.20
 - Changed: the 3D quest arrow also tilts on gradual climbs and slopes, not only on stairs and steep hills.
 - Tests: a case for that.

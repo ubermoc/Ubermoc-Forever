@@ -399,6 +399,8 @@ SlashCmdList["UBERMOCFOREVER"] = function(msg)
         if UF.Trail then UF.Trail.report() end
     elseif msg == "guide" then
         if UF.QuestGuide then UF.QuestGuide.report() else UF.say("The quest guide is not loaded.") end
+    elseif msg == "route" then
+        if UF.Leveling then UF.Leveling.report() end
     elseif msg == "arrow" then
         if UF.QuestArrow and UF.QuestArrow.report then UF.QuestArrow.report() end
     elseif msg == "loads" then

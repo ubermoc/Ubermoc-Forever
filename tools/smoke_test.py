@@ -1988,7 +1988,7 @@ r = L("""function()
     UbermocForeverDB = saved
     return table.concat(out, ",")
 end""")()
-assert str(r) == "bars15/2,chat14/2,quests12/2,nameplates10/5,comfort17/3,tools11/3", r
+assert str(r) == "bars15/2,chat14/2,quests18/3,nameplates10/5,comfort17/3,tools11/3", r
 print("Pages: every line has a name and a value, switches and steps, and steps back to where it was: OK (%s)" % r)
 # Descriptions (Describe.lua): a title and text per button; the bottom panel follows the controller highlight, with a default
 # when nothing is highlighted or the highlighted button has none; the mouse tooltip uses the same words.
@@ -4618,6 +4618,56 @@ assert str(r) == ("straight | 0:220 | 0:124 | 90:117 | 90:28up | 7.2 | again 1 |
                   "28 yd, above you | 28 yd, below you | 28 yd | 0,1 | -1,0"), r
 print("Quest trail: follows the way, stops at corners, says above and below, puts the floor right, searches again when you leave it: OK")
 
+# The leveling guide in a made-up land of two zones; tools/test_leveling.py plays it from 1 to 60 on the real data
+r = L("""function()
+    local UF = UbermocForever
+    local V, G, D = UF.Leveling, UF.QuestGuide, UF.QuestData
+    local out, log, done = {}, {}, {}
+    local saved = { C_Map, CreateVector2D, C_QuestLog, C_SuperTrack, D.Q, D.N, D.Z, D.E, UnitLevel, UnitRace, UnitClass, UnitFactionGroup, UF.DB().leveling, UF.DB().levelingChars }
+    UF.DB().leveling, UF.DB().levelingChars = nil, nil
+    local level = 5
+    UnitLevel = function() return level end
+    UnitRace = function() return "Human", "Human", 1 end
+    UnitClass = function() return "Mage", "MAGE", 8 end
+    UnitFactionGroup = function() return "Alliance" end
+    CreateVector2D = function(x, y) return { x = x, y = y } end
+    -- zone 1 (map 100) and zone 2 (map 200), 5000 yards south of it; 1000 yards wide
+    local me = { map = 100, x = 0.5, y = 0.5 }
+    C_Map = { GetWorldPosFromMapPos = function(m, v) return 1, { x = (1 - v.y) * 1000 - (m == 200 and 5000 or 0), y = (1 - v.x) * 1000 } end,
+        GetBestMapForUnit = function() return me.map end, GetPlayerMapPosition = function() return { x = me.x, y = me.y } end, GetMapInfo = function(m) return { name = m == 100 and "Meadow" or "Hills" } end }
+    C_SuperTrack = { GetSuperTrackedQuestID = function() return 0 end }
+    C_QuestLog = { GetNumQuestLogEntries = function() return #log end, GetInfo = function(i) return log[i] end, ReadyForTurnIn = function(id) for _, q in ipairs(log) do if q.questID == id then return q.ready end end end,
+        IsComplete = function() return false end, IsQuestFlaggedCompleted = function(id) return done[id] end, IsOnQuest = function(id) for _, q in ipairs(log) do if q.questID == id then return true end end end }
+    D.Z, D.E = { [1] = 100, [2] = 200, [3] = 300 }, { [3] = { 1, 50, 50 } }
+    D.N = { [1] = { n = "Giver", s = "1:500,480" }, [2] = { n = "Wolf", s = "1:500,900" }, [3] = { n = "Hill giver", s = "2:500,500" }, [4] = { n = "Bear", s = "1:500,300" }, [5] = { n = "Ghost" } }
+    D.Q = { [11] = { n = "Wolves", l = 5, r = 1, s = { { 1 } }, f = { { 1 } }, c = { 2 }, z = 1 }, [12] = { n = "Bears", l = 6, r = 1, s = { { 1 } }, f = { { 1 } }, c = { 4 }, z = 1 },
+        [13] = { n = "Lost ghost", l = 5, r = 1, s = { { 1 } }, f = { { 5 } }, c = { 2 }, z = 1 },            -- nobody knows where to hand it in
+        [14] = { n = "Dark cave", l = 5, r = 1, s = { { 1 } }, f = { { 1 } }, c = { 2 }, z = 3 },             -- a dungeon's
+        [15] = { n = "Too hard", l = 9, r = 1, s = { { 1 } }, f = { { 1 } }, c = { 2 }, z = 1 } }
+    for i = 21, 30 do D.Q[i] = { n = "Hill " .. i, l = 12, r = 10, s = { { 3 } }, f = { { 3 } }, c = { 4 }, z = 2 } end
+    local function look() G.invalidate(); G.invalidateAvailable(); G.again(); V.forget(); local a = G.aim(); return a and (a.mode .. " " .. a.point.label .. " / " .. tostring(a.title)) or "nothing" end
+    out[#out + 1] = look()
+    log[1] = { questID = 11, suggestedGroup = 0 }; out[#out + 1] = look()                                -- the other quest of the same man first
+    log[2] = { questID = 12, suggestedGroup = 0 }; out[#out + 1] = look()                                -- then the nearer of the two
+    log[2].ready = true; me.y = 0.3; out[#out + 1] = look()                                               -- the bears are done: the wolves are 600 yards the other way, past the man
+    me.y = 0.48; out[#out + 1] = look()
+    local a = G.aim(); out[#out + 1] = tostring(G.showing(a) == a.point)                                    -- you stand at him: he stays the stop
+    done[12] = true; table.remove(log, 2); log[1].suggestedGroup = 3; out[#out + 1] = (look():gsub(" .*", ""))    -- a group quest is not the guide's
+    log = {}; done[11] = true; level = 12; out[#out + 1] = look()                                         -- nothing left here: the hills
+    out[#out + 1] = (V.routeText():gsub("\\n.*", ""))
+    V.skipZone(); out[#out + 1] = (look():gsub(" .*", "")) .. V.skipped() .. V.zoneText(); V.unskip()
+    look(); local before = G.aim().point.quest; V.skipStep(); local after = G.aim(); out[#out + 1] = tostring(after.point.quest ~= before) .. V.skipped(); V.unskip()
+    level = 60; out[#out + 1] = (look():gsub(" .*", "")); level = 12
+    V.toggle(); out[#out + 1] = (look():gsub(" .*", "")) .. V.stepsText(); V.toggle()
+    C_Map, CreateVector2D, C_QuestLog, C_SuperTrack, D.Q, D.N, D.Z, D.E = saved[1], saved[2], saved[3], saved[4], saved[5], saved[6], saved[7], saved[8]
+    UnitLevel, UnitRace, UnitClass, UnitFactionGroup = saved[9], saved[10], saved[11], saved[12]
+    UF.DB().leveling, UF.DB().levelingChars = saved[13], saved[14]
+    G.invalidate(); G.invalidateAvailable(); G.again(); V.forget()
+    return table.concat(out, " | ")
+end""")()
+assert str(r) == ("guide Pick up: Wolves (Giver, level 5) / Meadow, level 5 | guide Pick up: Bears (Giver, level 6) / Meadow, level 5 | guide Bears: Bear / Meadow, level 5 | guide Turn in: Bears (Giver) / Meadow, level 5 | guide Turn in: Bears (Giver) / Meadow, level 5 | true | nearest | guide Pick up: Too hard (Giver, level 9) / Hills, level 12 | 12 to 13: Hills | guide1Meadow | true1 | nothing | pickupThe leveling guide is off."), r
+print("Leveling guide: picks up what is there, does the nearest, hands in, leaves out what is too hard, for a group, a dungeon or nowhere, goes to the next zone, skips: OK")
+
 # The arrow in 3D: flat on level ground, its tip up where the way climbs and down where it drops
 r = L("""function()
     local UF = UbermocForever
@@ -4984,7 +5034,7 @@ r = L("""function()
     out[#out + 1] = tostring(UF.Nameplates._frame.__events.UNIT_NAME_UPDATE)
     return table.concat(out, ",")
 end""")()
-assert str(r) == "waypoint200,pickup,pickup,stuck0,0quiet,true" or str(r) == "waypoint200,nothing,nothing,stuck0,0quiet,true", r
+assert str(r) == "waypoint200,guide,guide,stuck0,0quiet,true" or str(r) == "waypoint200,nothing,nothing,stuck0,0quiet,true", r
 gn, fp, ch = (open(ADDON + "/" + f, encoding="utf-8").read() for f in ("GameNav.lua", "FlightPaths.lua", "Chat.lua"))
 assert 'CreateFrame("Button", nil, canvas)' in fp and '"OnClick", onClick' in fp and "RegisterForClicks" in fp, "the map pins must be buttons"
 assert "f ~= _G.ChatFrame2" in ch, "the combat log must not count as a message"
@@ -5276,6 +5326,7 @@ r = L("""function()
     UnitFactionGroup = function() return side end
     GetPlayerFacing = function() return 0 end
     C_Map = { GetBestMapForUnit = function() return 10 end, GetPlayerMapPosition = function() return { x = 0.5, y = 0.5 } end }
+    UF.DB().leveling = false
     UF.DB().qarrow = { on = true, road = false, px = 56, opacity = 50, place = {} }
     UF.Paths = { Docks = { { map = 0, x = 100, y = 0, z = 0 }, { map = 1, x = 0, y = 0, z = 0 } }, Portals = {},
         Routes = { { kind = "boat", faction = "Alliance", period = 200000, stops = { { dock = 1, arrive = 0, depart = 60000 }, { dock = 2, arrive = 100000, depart = 160000 } } } } }
@@ -5303,6 +5354,7 @@ r = L("""function()
     G.targetsFor = function() return { { map = 0, x = 0, y = 900, label = "Here", quest = 7 } } end
     a = look(); out[#out + 1] = ("%s:%d:%s"):format(a.point.label, a.yards, tostring(X.guide(a.point, me)))      -- nothing to cross
     for _, n in ipairs(names) do G[n] = kept[n] end
+    UF.DB().leveling = nil
     UF.Paths, GetTime, UF.DB().qarrow, UnitFactionGroup, GetPlayerFacing, C_Map = saved[1], saved[2], saved[3], saved[4], saved[5], saved[6]
     X.forget(); G.invalidate()
     return table.concat(out, " | ")
