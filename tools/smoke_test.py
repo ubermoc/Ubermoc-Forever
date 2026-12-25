@@ -2204,7 +2204,7 @@ r = L("""function()
     UbermocForeverDB, UnitClass, GetNumMacros = saved, class, macros
     return table.concat(out, ",")
 end""")()
-assert str(r) == "bars16/2,chat14/2,quests31/5,nameplates10/5,comfort21/5,tools13/3,comfort30/6,gear20/2", r
+assert str(r) == "bars16/2,chat15/2,quests31/5,nameplates10/5,comfort21/5,tools13/3,comfort30/6,gear20/2", r
 print("Pages: every line has a name and a value, switches and steps, and steps back to where it was: OK (%s)" % r)
 # Descriptions (Describe.lua): a title and text per button; the bottom panel follows the controller highlight, with a default
 # when nothing is highlighted or the highlighted button has none; the mouse tooltip uses the same words.
@@ -6422,6 +6422,82 @@ r = L("""function()
 end""")()
 assert str(r) == "2Westfall1,Elwynn Forest2,0,2 unfinished quests in Elwynn Forest:Wolves (started)+Candles,Dropped 1 quest in Elwynn Forest.,23485/5/dropped,nil,Westfall", r
 print("Quest log: the unfinished quests of one zone are dropped after a question, the rest stays: OK")
+
+# The chat channel list on View (ChatEdit.lua UF.ChatPick): a tap is the map, holding opens the list, letting go sets the channel without opening the chat box
+r = L("""function()
+    local UF = UbermocForever
+    local P, out = UF.ChatPick, {}
+    local names = { "ChatFrameUtil", "GetChannelList", "IsInGroup", "IsInRaid", "IsInGuild", "GetTime", "InCombatLockdown", "GetBindingAction", "MinimapCluster", "securecallfunction", "C_GamePad", "ChatTypeInfo", "LE_PARTY_CATEGORY_HOME", "LE_PARTY_CATEGORY_INSTANCE" }
+    local old = {}
+    for _, n in ipairs(names) do old[n] = _G[n] end
+    local say, on = UF.say, UF.DB().chatPick
+    UF.DB().chatPick = nil
+    UF.say = function(s) out[#out + 1] = s end
+    local now, fight, action = 100, false, "TOGGLEWORLDMAP"
+    GetTime = function() return now end
+    InCombatLockdown = function() return fight end
+    GetBindingAction = function() return action end
+    LE_PARTY_CATEGORY_HOME, LE_PARTY_CATEGORY_INSTANCE = 1, 2
+    ChatTypeInfo = {}
+    local box = { sticky = "SAY", opened = 0 }
+    function box:GetStickyType() return self.sticky end
+    function box:GetChannelTarget() return self.channel end
+    function box:SetChannelTarget(v) self.channel = v end
+    function box:SetTellTarget(v) self.tell = v end
+    function box:SetChatType(v) self.kind = v end
+    function box:SetStickyType(v) self.sticky = v end
+    function box:UpdateHeader() self.header = (self.header or 0) + 1 end
+    ChatFrameUtil = { ChooseBoxForSend = function() return box end, GetLastTellTarget = function() return "Anna-Realm", "WHISPER" end, OpenChat = function() box.opened = box.opened + 1 end }
+    GetChannelList = function() return 1, "General - Westfall", false, 2, "Trade - City", true, 4, "LookingForGroup", false end
+    IsInGroup = function(c) return c == 1 end
+    IsInRaid, IsInGuild = function() return false end, function() return true end
+    MinimapCluster = { ZoneTextButton = {} }
+    securecallfunction = function(f, ...) return f(...) end
+    C_GamePad = nil
+    local texts = {}
+    for _, e in ipairs(P.list()) do texts[#texts + 1] = e.text end
+    out[#out + 1] = table.concat(texts, "+")
+    local b = UbermocForeverView
+    local press = b.__scripts.PreClick
+    local watch
+    local function tick() P._tick() end
+    -- a tap
+    press(b, "LeftButton", true); now = now + 0.2; tick(); press(b, "LeftButton", false)
+    out[#out + 1] = tostring(b.__attr.type) .. tostring(P.isOpen())
+    -- a hold: nothing at 0.4, the list at 0.5, two down, let go
+    press(b, "LeftButton", true); now = now + 0.4; tick(); out[#out + 1] = tostring(P.isOpen())
+    now = now + 0.1; tick(); out[#out + 1] = tostring(P.isOpen()) .. P.chosen().text
+    P.move(1); P.move(1); P.move(1)
+    press(b, "LeftButton", false)
+    out[#out + 1] = box.sticky .. box.channel .. box.kind .. box.opened .. tostring(b.__attr.type) .. tostring(P.isOpen())
+    -- it starts on the one in use; B changes nothing, and neither does letting go after it
+    press(b, "LeftButton", true); now = now + 0.6; tick(); out[#out + 1] = P.chosen().text
+    P.move(-1); P.close(false); press(b, "LeftButton", false)
+    out[#out + 1] = box.sticky .. box.channel .. tostring(b.__attr.type)
+    -- round the end: up from the first is the last; the one before it is the reply
+    box.sticky = "SAY"
+    press(b, "LeftButton", true); now = now + 0.6; tick(); P.move(-1); P.move(-1); press(b, "LeftButton", false)
+    out[#out + 1] = box.sticky .. box.tell
+    -- the release is seen on the controller itself when it does not arrive as a press
+    box.sticky = "SAY"
+    local st = { buttons = { false, true }, sticks = { { y = 0 }, { y = 0 } } }
+    C_GamePad = { ButtonIndexToBinding = function(i) return i == 1 and "PADBACK" or "X" end, StickIndexToConfigName = function(i) return i == 1 and "Right" or "Left" end, GetDeviceMappedState = function() return st end }
+    press(b, "LeftButton", true); now = now + 0.6; tick(); tick()
+    st.sticks[2].y = -0.9; tick(); tick(); now = now + 0.3; tick(); st.sticks[2].y = 0
+    st.buttons[2] = false; tick()
+    out[#out + 1] = box.sticky .. tostring(P.isOpen())
+    press(b, "LeftButton", false); out[#out + 1] = tostring(b.__attr.type)
+    -- View is only taken while it is the map, and given back when switched off
+    P.bind(); out[#out + 1] = tostring(P.taken())
+    action = "JUMP"; P.bind(); out[#out + 1] = tostring(P.taken())
+    action = "TOGGLEWORLDMAP"; P.bind(); P.toggle(); out[#out + 1] = tostring(P.taken()); P.toggle()
+    fight = true; out[#out + 1] = tostring(P.open()); fight = false
+    for _, n in ipairs(names) do _G[n] = old[n] end
+    UF.say, UF.DB().chatPick = say, on
+    return table.concat(out, ",")
+end""")()
+assert str(r) == "Say+Party+Guild+1. General+4. LookingForGroup+Reply to Anna+Yell,clickfalse,false,trueSay,You now write in: 1. General.,CHANNEL1CHANNEL0nilfalse,1. General,CHANNEL1nil,You now write in: Reply to Anna.,WHISPERAnna-Realm,You now write in: Guild.,GUILDfalse,nil,true,false,false,false", r
+print("Chat channels: hold View, choose, let go; a tap is the map: OK")
 
 # The item of a quest (QuestGuide.questItem): at the stop or in the area, only when carried and usable; on the button, used by a long press on Start
 r = L("""function()

@@ -1,5 +1,7 @@
 # WHERE THINGS STAND (read this first), newest entry on top
 
+**2026-12-25 (1.4.76, branch `ubermoc/chat-channels`, cut from `ubermoc/clear-zone-quests`; offline tests only):** the chat channel list on holding View (`UF.ChatPick` in `ChatEdit.lua`, `DB.chatPick`; sources in `docs/RESEARCH-CHAT.md`). The author's wish: hold, choose, let go; the channel is set and the chat box stays closed. View is only taken while it is bound to the map, and not in a fight. To try in the game: the tap opening the map (a secure click on the zone name above the minimap), the release arriving after the D-pad was used, sending in a dungeon.
+
 **2026-12-25 (1.4.75, branch `ubermoc/clear-zone-quests`, cut from `ubermoc/talent-popup`; offline tests only):** "Zone to clear" and "Drop unfinished quests" on the Quests page (`G.Drop` in `QuestGuide.lua`): the zones are the quest log's headings, the question names the quests, turn-ins stay. A dropped quest is skipped by the guide (value `"dropped"`) until it is accepted again. Not tried in the game: whether it takes several `AbandonQuest` calls in a row.
 
 **2026-12-25 (1.4.74, branch `ubermoc/talent-popup`, cut from `ubermoc/bar-page-one`; offline tests only):** the game's "unspent Talent points" help tip is made invisible (`UF.TalentTip` in `Prompt.lua`, `DB.hideTalentTip`), not closed, so none of the game's code runs from ours. The author said the open list from 1.4.51 to 1.4.73 works; AGENTS.md has the list and what was not on it.
