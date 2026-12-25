@@ -43,6 +43,7 @@ T.FACE, T.FACE_MIN, T.FACE_COST = 1, 5, 40
 T.CLIMB_COST = 8       -- a yard near a climb counts as this many while the next way is searched
 T.ROUNDS = 5           -- searches for one way, at most
 T.PATIENCE = 4         -- seconds after which no better way is searched for
+T.QUIET = 0.4          -- seconds without a way before the arrow says that it is being worked out
 T.OFFROAD = 1.5        -- a yard off the road counts as this many (the maps' roads are worked out for this number)
 
 local function cfg()
@@ -85,12 +86,13 @@ local route, job, jobKey       -- the trail walked now; the search under way and
 local failed, goals = {}, {}   -- stop -> when it had no way; stop -> its place in the world
 local wantKey, wantSince       -- the stop asked for last, and since when
 local searchedAt, sampledAt = -math.huge, -math.huge
+local waitSince                -- since when the arrow has no way and one is looked for
 
 local function cancel()
     if job and UF.Paths then UF.Paths.Path.Cancel(job) end
     job, jobKey = nil, nil
 end
-function T.forget() cancel(); route = nil end
+function T.forget() cancel(); route, waitSince = nil, nil end
 function T.current() return route end
 
 local function keyOf(stop) return stop.map .. ":" .. stop.x .. ":" .. stop.y end
@@ -374,11 +376,23 @@ function T.levelOf(goalZ, myZ, flat)
 end
 local function endHeight(r, goal) return goal.z or (r and r.points[#r.points].z) end
 
+-- Is the way still being worked out? "search", or "fight" when that has to wait for the end of a fight; nil when there is one, or none to be had.
+-- Said only after T.QUIET seconds: most ways are there sooner, and it should not flash up.
+local function finding(key, t)
+    if job == nil and failed[key] and t - failed[key] < T.RETRY then waitSince = nil; return nil end
+    waitSince = waitSince or t
+    if t - waitSince < T.QUIET then return nil end
+    return InCombatLockdown() and "fight" or "search"
+end
+function T.waiting() return waitSince ~= nil end
+
 -- For the arrow, twenty times a second: { bearing, yards, level, slope } along the trail to `stop`, or nil (point straight at it).
+-- Without a bearing it points straight at the stop, and `finding` says whether a way is on its way.
 function T.guide(stop, here)
     if not (T.enabled() and stop and here) then return nil end
     if UnitOnTaxi and UnitOnTaxi("player") then return nil end
     local P = T.paths()
+    if not P and not asked and InCombatLockdown() then return { finding = "fight" } end      -- the maps are loaded after it
     if not (P and P.Path.HasData(here.cont)) then return nil end
     local key = keyOf(stop)
     local goal = goalOf(P, stop, key)
@@ -410,7 +424,8 @@ function T.guide(stop, here)
     end
     local flat = math.sqrt((goal.x - x) ^ 2 + (goal.y - y) ^ 2)
     local level = T.levelOf(endHeight(mine and route, goal), z, flat)
-    if not (mine and on) then return { level = level, slope = level and T.tilt(level, flat) } end
+    if not (mine and on) then return { level = level, slope = level and T.tilt(level, flat), finding = finding(key, t) } end
+    waitSince = nil
     local r = route
     local ax, ay, last = T.aim(r.points, r.at, r.along)
     local a, b = r.points[r.at], r.points[r.at + 1]

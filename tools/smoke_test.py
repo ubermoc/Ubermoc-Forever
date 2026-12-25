@@ -4833,12 +4833,26 @@ r = L("""function()
     stop.y = 3; out[#out + 1] = go({ round })
     stop.y = 4; out[#out + 1] = go({ over, nil })                               -- the second search has no answer yet: that one meanwhile
     asked[2].done(nil, "unreachable"); out[#out + 1] = tostring(T.current() and T.current().points == over)
+    -- while there is no way yet the arrow says so, after a moment; in a fight it says that it comes later
+    local realCombat = InCombatLockdown
+    local function look(y) stop.y = y; return T.guide(stop, { cont = 0, wx = 0, wy = 0 }) end
+    asked = {}; T.forget(); t = t + 100
+    out[#out + 1] = tostring(look(6).finding); t = t + 1
+    out[#out + 1] = tostring(look(6).finding) .. tostring(T.waiting())
+    InCombatLockdown = function() return true end; out[#out + 1] = tostring(look(6).finding); InCombatLockdown = realCombat
+    asked[1].done(round, 1); local r = look(6)
+    out[#out + 1] = tostring(r.finding) .. tostring(r.bearing ~= nil) .. tostring(T.waiting())
+    look(7); t = t + 2; look(7); asked[#asked].done(nil, "unreachable"); t = t + 1
+    out[#out + 1] = tostring(look(7).finding) .. tostring(T.waiting())              -- none to be had: no ring for ever
+    local f = UF.QuestArrow.frame()
+    out[#out + 1] = tostring(UF.QuestArrow.showFinding(f, "search")) .. tostring(f.ringOn) .. tostring(UF.QuestArrow.showFinding(f, "fight")) .. tostring(f.ringOn)
+        .. tostring(UF.QuestArrow.showFinding(f, nil)) .. tostring(f.ringOn)
     T.toggleRoads(); stop.y = 5; go({ round }); out[#out + 1] = tostring(asked[1].h.roads); T.toggleRoads()
     T.forget()
     UF.Paths, GetTime, UF.DB().qarrow = saved[1], saved[2], saved[3]
     return table.concat(out, " ; ")
 end""")()
-assert str(r) == "16:640/0:0/0:0 ; 0:0 ; 2round ; true18181truefalsetrue ; 2over ; 1round ; 2over ; true ; nil", r
+assert str(r) == "16:640/0:0/0:0 ; 0:0 ; 2round ; true18181truefalsetrue ; 2over ; 1round ; 2over ; true ; nil ; searchtrue ; fight ; niltruefalse ; nilfalse ; Finding the way...trueThe way comes after the fightfalsenilfalse ; nil", r
 print("Quest trail: round what is too steep to walk up, along the roads: OK")
 # Quest trail (QuestTrail.lua) on a made-up trail; tools/test_paths.py walks it on the real maps
 r = L("""function()

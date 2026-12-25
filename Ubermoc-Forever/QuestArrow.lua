@@ -317,6 +317,24 @@ function Q.showLevel(f, level)
     if want then f.level:SetAtlas(want); f.level:Show() else f.level:Hide() end
 end
 
+-- While the way on foot is worked out the arrow points straight at the stop, through whatever is there: the game's own loading ring turns beside
+-- it and the words say so. what: "search", "fight" (it has to wait for the end of one) or nil.
+Q.FINDING = { search = "Finding the way...", fight = "The way comes after the fight" }
+function Q.showFinding(f, what)
+    if what and f.ring == nil then
+        local ok, ring = pcall(CreateFrame, "Frame", nil, f, "LoadingSpinnerTemplate")
+        f.ring = ok and ring or false
+        if f.ring then
+            f.ring:SetSize(26, 26)
+            f.ring:SetPoint("RIGHT", f, "LEFT", -2, 0)
+            f.ring:Hide()
+        end
+    end
+    local turning = what == "search"
+    if f.ring and f.ringOn ~= turning then f.ringOn = turning; f.ring:SetShown(turning) end
+    return Q.FINDING[what]
+end
+
 -- the line under the distance: the stop and the one after it, put away when there is nothing to say
 function Q.setNote(f, text)
     if not f.note then return end
@@ -397,6 +415,7 @@ local function update()
         Q.showPicture(f, nil)
         Q.showDistance(f, nil)
         Q.showLevel(f, nil)
+        Q.showFinding(f, nil)
         Q.setNote(f, leg.label .. "\nThen: " .. (stop.label or "?"))
         if UF.QuestTrail then UF.try("QuestTrail.draw", UF.QuestTrail.draw) end
         if not f:IsShown() then f:Show() end
@@ -433,6 +452,8 @@ local function update()
     local note = leg and leg.label or stop.label or ""
     if g.title then note = g.title .. "\n" .. note end      -- the leveling guide: the zone and your level
     if nextStop then note = note .. "\nThen: " .. (nextStop.label or "?") end
+    local words = Q.showFinding(f, way and way.finding)
+    if words then note = "|cffffd100" .. words .. "|r\n" .. note end
     Q.setNote(f, note)
     Q.showDistance(f, yards, false, level)
     Q.showLevel(f, level)

@@ -1,3 +1,7 @@
+Ubermoc-Forever 1.4.31
+- Added: while the quest arrow works out the way, on a new map for example, a loading ring turns beside it and it says "Finding the way...". Until then it points straight at the stop.
+- Improved: the first way is found about twice as fast.
+
 Ubermoc-Forever 1.4.30
 - Added: the quest arrow learns from your walking. Where you run against something the maps do not know, it leads you round it, and remembers it for every later trip. Steep slopes you did get up are remembered too. Quests page: "Learn from my walking" (on by default) and "Learned places".
 - Fixed: "Reset all settings" now covers the warlock macros too.
