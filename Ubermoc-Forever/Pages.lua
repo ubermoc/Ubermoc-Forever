@@ -268,6 +268,8 @@ function P.build.comfort(parent, area)
         step("Dot size", A.sizeName, A.nextSize, "How big the dot is on the screen.", { enabled = dot }),
         { head = "Camera" },
         step("Zoom out", UF.Zoom.name, UF.Zoom.next, "How far you can zoom out. The game's own slider ends at 2 times as far. As far as it goes asks for the most the game allows. The camera stays where it is until you zoom out."),
+        { head = "Popups" },
+        onOff("Hide the talent popup", UF.TalentTip.on, UF.TalentTip.toggle, "Hides the game's yellow \"You have unspent Talent points\" box at the bottom right. Off shows it again."),
         { head = "Loot and vendors" },
         onOff("Fast loot", L.enabled, L.toggle, "Takes everything the moment you open a corpse or chest. The window stays only for what is left. Not used while you are the master looter."),
         step("Loot speed", function() return L.loopShort and L.loopShort() or L.loopName() end, function() L.nextLoop() end, "All at once takes everything right away. One by one takes a slot every 0.033 seconds, newest first.", { enabled = L.enabled }),

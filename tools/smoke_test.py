@@ -2204,7 +2204,7 @@ r = L("""function()
     UbermocForeverDB, UnitClass, GetNumMacros = saved, class, macros
     return table.concat(out, ",")
 end""")()
-assert str(r) == "bars16/2,chat14/2,quests29/4,nameplates10/5,comfort20/4,tools13/3,comfort29/5,gear20/2", r
+assert str(r) == "bars16/2,chat14/2,quests29/4,nameplates10/5,comfort21/5,tools13/3,comfort30/6,gear20/2", r
 print("Pages: every line has a name and a value, switches and steps, and steps back to where it was: OK (%s)" % r)
 # Descriptions (Describe.lua): a title and text per button; the bottom panel follows the controller highlight, with a default
 # when nothing is highlighted or the highlighted button has none; the mouse tooltip uses the same words.
@@ -2358,6 +2358,7 @@ r = L("""function()
     press("PADRSHOULDER"); out[#out + 1] = Nav.focus.label.__text
     press("PADRSHOULDER"); out[#out + 1] = Nav.focus.label.__text
     press("PADRSHOULDER"); out[#out + 1] = Nav.focus.label.__text
+    press("PADRSHOULDER"); out[#out + 1] = Nav.focus.label.__text
     press("PADLSHOULDER"); press("PADDDOWN"); press("PADDDOWN")
     out[#out + 1] = Nav.focus.label.__text
     local before = UF.Vendor.cfg().sell
@@ -2376,7 +2377,7 @@ r = L("""function()
     w.showPage(1)
     return table.concat(out, ",")
 end""")()
-assert str(r) == "1of9,Tools,Binds,Cinematic mode,Aim dot,Zoom out,Fast loot,Cinematic mode,Sell grey items,true,true,true,1", r
+assert str(r) == "1of9,Tools,Binds,Cinematic mode,Aim dot,Zoom out,Hide the talent popup,Fast loot,Cinematic mode,Sell grey items,true,true,true,1", r
 print("Options: tabs, headings, left and right change values, the highlight follows the page: OK")
 # Fading: the lines of a part, B back to the part, X undoes, Y hides; presets keep your own settings
 r = L("""function()
@@ -6356,6 +6357,32 @@ r = L("""function()
 end""")()
 assert str(r) == "1/1,1/1,3/2,1/2,true3true,2/2,1,2/3", r
 print("Gamepad bar: the main bar stays on page 1: OK")
+
+# The game's "unspent Talent points" tip is made invisible (Prompt.lua), other tips are not, and a frame used again for another tip comes back
+r = L("""function()
+    local UF = UbermocForever
+    local T, out, d = UF.TalentTip, {}, UF.DB()
+    local tips, text, was = HelpTip, TALENT_MICRO_BUTTON_UNSPENT_TALENTS, d.hideTalentTip
+    d.hideTalentTip = nil
+    TALENT_MICRO_BUTTON_UNSPENT_TALENTS = "You have unspent Talent points."
+    local function tip(words)
+        local f = { alpha = 1, mouse = true, info = { text = words } }
+        f.SetAlpha = function(_, a) f.alpha = a end
+        f.EnableMouse = function(_, m) f.mouse = m end
+        return f
+    end
+    local a, b = tip(TALENT_MICRO_BUTTON_UNSPENT_TALENTS), tip("Something else")
+    HelpTip = { framePool = { EnumerateActive = function() return pairs({ [a] = true, [b] = true }) end } }
+    local function go() out[#out + 1] = a.alpha .. tostring(a.mouse) .. b.alpha .. tostring(b.mouse) end
+    T.check(); go()
+    a.info.text = "Another tip"; T.check(); go()
+    a.info.text = TALENT_MICRO_BUTTON_UNSPENT_TALENTS; T.check(); T.toggle(); go()
+    T.toggle(); go()
+    HelpTip, TALENT_MICRO_BUTTON_UNSPENT_TALENTS, d.hideTalentTip = tips, text, was
+    return table.concat(out, ",")
+end""")()
+assert str(r) == "0false1true,1true1true,1true1true,0false1true", r
+print("Popups: the talent popup is hidden, other tips are not: OK")
 
 # The item of a quest (QuestGuide.questItem): at the stop or in the area, only when carried and usable; on the button, used by a long press on Start
 r = L("""function()

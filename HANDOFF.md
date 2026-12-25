@@ -1,5 +1,7 @@
 # WHERE THINGS STAND (read this first), newest entry on top
 
+**2026-12-25 (1.4.74, branch `ubermoc/talent-popup`, cut from `ubermoc/bar-page-one`; offline tests only):** the game's "unspent Talent points" help tip is made invisible (`UF.TalentTip` in `Prompt.lua`, `DB.hideTalentTip`), not closed, so none of the game's code runs from ours. The author said the open list from 1.4.51 to 1.4.73 works; AGENTS.md has the list and what was not on it.
+
 **2026-12-25 (1.4.73, branch `ubermoc/bar-page-one`, cut from `ubermoc/stone-opacity`; offline tests only):** the author's report: after putting the Voidwalker macro on a button the main row was empty but for that. Probably action bar 1 on another page (not confirmed): no code of ours empties slots, and the binds file was intact. Now kept on page 1 (`B.keepPage`); `DB.pageFlips` tells what turned it.
 
 **2026-12-25 (1.4.72, branch `ubermoc/stone-opacity`, cut from `ubermoc/hearth-both-times`; offline tests only):** the button beside the arrow takes the arrow's opacity (`C.fadeStone`); the stone is offered from 30 seconds saved. The button following the arrow when it is moved is confirmed in the game.

@@ -184,3 +184,38 @@ local function tryBarsPrompt()
 end
 UF.tryBarsPrompt = tryBarsPrompt
 UF.OnLogin(function() C_Timer.After(20, tryBarsPrompt) end)
+
+----------------------------------------------------------------------
+-- "You have unspent Talent points." (the author's request, 1.4.74). It is one of the game's help tips (HelpTip.lua: a pool of frames, each with its
+-- text in frame.info; MainMenuBarMicroButtons.lua shows this one at the talent button). Closing it for the game would run the game's own
+-- code from ours, so it is only made invisible and lets the mouse through. The frames are used again for other tips: every new tip
+-- is looked at, and all but this one are put back.
+----------------------------------------------------------------------
+local TT = { hidden = {} }
+UF.TalentTip = TT
+function TT.on() return UF.DB().hideTalentTip ~= false end
+local function show(f, visible)
+    f:SetAlpha(visible and 1 or 0)
+    if f.EnableMouse then f:EnableMouse(visible) end
+    if f.CloseButton and f.CloseButton.EnableMouse then f.CloseButton:EnableMouse(visible) end
+    TT.hidden[f] = not visible or nil
+end
+function TT.check()
+    local tips, text = _G.HelpTip, _G.TALENT_MICRO_BUTTON_UNSPENT_TALENTS
+    if not (tips and tips.framePool and tips.framePool.EnumerateActive and text) then return end
+    for f in tips.framePool:EnumerateActive() do
+        local hide = TT.on() and f.info and f.info.text == text or false
+        if hide then show(f, false) elseif TT.hidden[f] then show(f, true) end
+    end
+end
+function TT.toggle()
+    local d = UF.DB()
+    if TT.on() then d.hideTalentTip = false else d.hideTalentTip = nil end
+    TT.check()
+end
+UF.OnLogin(function()
+    if hooksecurefunc and _G.HelpTip and _G.HelpTip.Show then
+        hooksecurefunc(_G.HelpTip, "Show", function() UF.try("Talent popup", TT.check) end)
+    end
+    UF.try("Talent popup", TT.check)
+end)
