@@ -327,7 +327,8 @@ function C.offer(stop, here)
     if not h or secs == math.huge then return nil end
     if other == math.huge then offer = "Use your Hearthstone to " .. h.name
     elseif secs + C.HEARTH_SAVES < other then
-        offer = ("Or use your Hearthstone to %s: about %d min quicker"):format(h.name, math.floor((other - secs) / 60 + 0.5))
+        -- both times: "about 2 min quicker" was read as the length of the run (1.4.71)
+        offer = ("Or use your Hearthstone to %s: about %d min instead of %d"):format(h.name, math.max(1, math.floor(secs / 60 + 0.5)), math.floor(other / 60 + 0.5))
     end
     return offer
 end

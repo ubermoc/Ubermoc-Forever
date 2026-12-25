@@ -6481,10 +6481,10 @@ r = L("""function()
     X.forget(); G.invalidate(); G.again()
     return table.concat(out, " | ")
 end""")()
-near = "Or use your Hearthstone to Goldshire: about 9 min quicker"
+near = "Or use your Hearthstone to Goldshire: about 1 min instead of 9"
 assert str(r).split(" | ") == [near, "3002 yd/Turn in/|cffffd100" + near + "|r", "nil", near, "nil", "falsenil", "nil", "nil", near.replace("Goldshire", "Nowhere Inn"), "0", "nil", "Far Inn1:40:0",
-    "Or use your Hearthstone to Far Inn: about 2 min quicker", "Use your Hearthstone to Far Inn", "/Use your Hearthstone to Far Inn/Then: Turn in",
-    "walk", "Fly to Darkshire", near.replace("9 min", "2 min"), "Talk to the flight master: fly to Darkshire", "Flying to Darkshirenil", "walk", "walk"], r
+    "Or use your Hearthstone to Far Inn: about 1 min instead of 3", "Use your Hearthstone to Far Inn", "/Use your Hearthstone to Far Inn/Then: Turn in",
+    "walk", "Fly to Darkshire", near.replace("of 9", "of 2"), "Talk to the flight master: fly to Darkshire", "Flying to Darkshirenil", "walk", "walk"], r
 print("Flights: only between the points found, several in a row are one ride, the words at the master and in the air: OK")
 print("Hearthstone: offered when it is much quicker, ready and its inn is known; learned from binding and landing: OK")
 

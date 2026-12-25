@@ -275,8 +275,8 @@ end
 """)
 farley, allison = (-9464.3, 16.7), (-8868.0, 673.2)
 for name, me, inn, goal, want in (
-        ("the Mage Quarter to Deputy Rainer, inn in Goldshire", (-8932.7, 976.0), farley, (-9663.9, 695.3), "Or use your Hearthstone to Inn: about 1 min quicker"),
-        ("Goldshire to the Mage Quarter, inn in Stormwind", (-9460.3, 88.0), allison, (-8982.6, 1041.7), "Or use your Hearthstone to Inn: about 2 min quicker"),
+        ("the Mage Quarter to Deputy Rainer, inn in Goldshire", (-8932.7, 976.0), farley, (-9663.9, 695.3), "Or use your Hearthstone to Inn: about 2 min instead of 3"),
+        ("Goldshire to the Mage Quarter, inn in Stormwind", (-9460.3, 88.0), allison, (-8982.6, 1041.7), "Or use your Hearthstone to Inn: about 2 min instead of 3"),
         ("Goldshire to Northshire, inn in Goldshire", (-9459, 43), farley, (-8914, -135), "nil")):
     got = G.offered(0, *me, *inn, *goal)
     print("Hearthstone,", name + ":", got)
