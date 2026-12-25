@@ -1905,7 +1905,7 @@ r = L("""function()
     fight = true; bags[19007] = nil; out[#out + 1] = tostring(now():find("19007") ~= nil); fight = false      -- not in a fight
     bags[9421] = 1; out[#out + 1] = now()                                     -- a better one from somebody else
     macros[1].body = "/dance"; out[#out + 1] = now() .. " " .. H.state        -- yours now
-    macros[1] = nil; out[#out + 1] = now() .. " " .. H.state                  -- deleted: not made again
+    macros[1] = nil; H.touched(); out[#out + 1] = now() .. " " .. H.state      -- deleted: not made again
     H.toggle(); H.toggle(); out[#out + 1] = now() .. " " .. H.state           -- off and on: made again
     -- putting it on a button
     local cursor, slots = nil, {}
@@ -1925,15 +1925,40 @@ r = L("""function()
     C_Spell = { GetSpellName = function() return "Fear" end }
     UF.Fear.update(); out[#out + 1] = macros[1].name .. " " .. macros[1].body:gsub("\\n", "|") .. " " .. tostring(UF.Fear.ours(macros[1].body)) .. UF.Fear.buttonText()
     macros[1].body = "/cast Fear"; UF.Fear.update(); out[#out + 1] = macros[1].body .. " " .. UF.Fear.state
-    d.healthstone, d.healthstoneMade, d.fearMacro, d.fearMacroMade = nil, nil, nil, nil
+    -- gone without you deleting it (the game's older copy): made again after a wait, on the buttons it was on, not over something else
+    local cbar, t0, clock, after = C_ActionBar, 500, GetTime, C_Timer
+    macros, slots, cursor, bags = {}, {}, nil, {}
+    d.fearMacroMade, d.fearMacroKept = nil, nil
+    GetTime = function() return t0 end
+    C_Timer = { After = function() end }
+    local F, held = UF.Fear, 0
+    local function at(s) return slots[s] end
+    C_ActionBar = { PutActionInSlot = function(s) slots[s] = { "macro", cursor, macros[cursor - 120].name }; cursor = nil end,
+                    GetActionText = function(s) return at(s) and at(s)[3] end }
+    GetActionInfo = function(s) if at(s) then return at(s)[1], at(s)[2] end end
+    local clear = ClearCursor; ClearCursor = function() cursor = nil end
+    F.update()
+    for _, s in ipairs({ 5, 30, 64 }) do slots[s] = { "macro", 121, "Fear" } end
+    F.update(); out[#out + 1] = table.concat(d.fearMacroKept["Player-test"].slots, ",")
+    macros, slots = {}, { [30] = { "macro", 0 }, [64] = { "spell", 686 } }
+    F.update(); out[#out + 1] = #macros .. F.state                            -- it may only be late
+    t0 = t0 + 11; fight = true; F.update(); out[#out + 1] = tostring(#macros); fight = false
+    F.update(); F.update()
+    out[#out + 1] = #macros .. at(5)[3] .. at(30)[3] .. at(64)[1] .. tostring(cursor) .. F.state
+    macros[1].name = "Mine"; F.touched(); t0 = t0 + 60; F.update(); out[#out + 1] = #macros .. F.state      -- renamed: stays gone
+    macros[1].name = "Fear"; macros[1].body = "/cast Fear"; F.update(); out[#out + 1] = F.state
+    macros = {}; F.update(); t0 = t0 + 11; F.update(); out[#out + 1] = macros[1].body .. F.state            -- your own text comes back
+    C_ActionBar, GetTime, C_Timer, ClearCursor = cbar, clock, after, clear
+    d.healthstone, d.healthstoneMade, d.fearMacro, d.fearMacroMade, d.healthstoneKept, d.fearMacroKept = nil, nil, nil, nil, nil, nil
     for _, n in ipairs(names) do _G[n] = saved[n] end
     return table.concat(out, " ; ")
 end""")()
 make = "#showtooltip Create Healthstone|/use [combat] Lesser Healthstone|/cast Create Healthstone"
 assert str(r) == ("none low ; " + make + " true ; true ; #showtooltip|/use item:19007 ; true ; #showtooltip|/use item:9421 ; /dance yours ; none deleted ; "
                   "#showtooltip|/use item:9421 ok ; true ; 121nil ; 0From level 8 ; "
-                  "Fear #showtooltip Fear|/cast [@mouseover,harm,nodead][] Fear trueChoose button ; /cast Fear yours"), r
-print("Warlock macros: Healthstone uses the best, else makes one; Fear on the mouse-over, else the target; put on a button: OK")
+                  "Fear #showtooltip Fear|/cast [@mouseover,harm,nodead][] Fear trueChoose button ; /cast Fear yours ; "
+                  "5,30,64 ; 0wait ; 0 ; 1FearFearspellnilok ; 1deleted ; yours ; /cast Fearyours"), r
+print("Warlock macros: Healthstone uses the best, else makes one; Fear on the mouse-over, else the target; put on a button; back by itself when the game lost it: OK")
 # Cinematic: the minimap is hidden for a talk (its marks do not fade), and parts with an opacity of their own go to 0 with the rest
 r = L("""function()
     local UF, out = UbermocForever, {}

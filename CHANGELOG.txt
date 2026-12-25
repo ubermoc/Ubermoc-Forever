@@ -1,3 +1,6 @@
+Ubermoc-Forever 1.4.46
+- Fixed: when the game loses the Healthstone or Fear macro, it comes back by itself, on the buttons it was on. One you delete stays deleted.
+
 Ubermoc-Forever 1.4.45
 - Added: while you are dead the addon notes which sounds the interface plays, in its saved settings, to find a fast clicking at the spirit healer. It changes nothing and says nothing.
 
