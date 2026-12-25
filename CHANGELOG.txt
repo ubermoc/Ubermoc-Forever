@@ -1,3 +1,8 @@
+Ubermoc-Forever 1.4.23
+- New: "Grinding spots for my level" on the Quests page, under the best zones: the zone, the place, the mobs and their levels, the near ones first. 172 spots for levels 5 to 60, Forever's new zones included.
+- New: "Take me to a grinding spot" puts your waypoint on the first one and the quest arrow leads you there; press again for the next.
+- Tests: every level of both sides gets a full list.
+
 Ubermoc-Forever 1.4.22
 - Fixed: the gold dots that show your way were hidden on the world map wherever you had already explored. They now lie on top of the map, under its icons.
 - Tests: a case for it.

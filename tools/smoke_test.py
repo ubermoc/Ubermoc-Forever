@@ -1988,7 +1988,7 @@ r = L("""function()
     UbermocForeverDB = saved
     return table.concat(out, ",")
 end""")()
-assert str(r) == "bars15/2,chat14/2,quests18/3,nameplates10/5,comfort17/3,tools11/3", r
+assert str(r) == "bars15/2,chat14/2,quests20/3,nameplates10/5,comfort17/3,tools11/3", r
 print("Pages: every line has a name and a value, switches and steps, and steps back to where it was: OK (%s)" % r)
 # Descriptions (Describe.lua): a title and text per button; the bottom panel follows the controller highlight, with a default
 # when nothing is highlighted or the highlighted button has none; the mouse tooltip uses the same words.
@@ -4692,6 +4692,46 @@ r = L("""function()
 end""")()
 assert str(r) == ("guide Pick up: Wolves (Giver, level 5) / Meadow, level 5 | guide Pick up: Bears (Giver, level 6) / Meadow, level 5 | guide Bears: Bear / Meadow, level 5 | guide Turn in: Bears (Giver) / Meadow, level 5 | guide Turn in: Bears (Giver) / Meadow, level 5 | true | nearest | guide Pick up: Too hard (Giver, level 9) / Hills, level 12 | 12 to 13: Hills | guide1Meadow | true1 | nothing | pickupThe leveling guide is off."), r
 print("Leveling guide: picks up what is there, does the nearest, hands in, leaves out what is too hard, for a group, a dungeon or nowhere, goes to the next zone, skips: OK")
+
+# Grinding spots (Grind.lua, GrindSpots.lua): every level of both sides gets a full list of spots it can use, near ones first
+r = L("""function()
+    local UF = UbermocForever
+    local V, G = UF.Grind, UF.QuestGuide
+    local saved = { UnitLevel, UnitRace, UnitFactionGroup, C_Map, CreateVector2D, G.here, G.world, UF.FlightPaths.goTo }
+    local level, side, race, out = 24, "Horde", 5, {}
+    UnitLevel = function() return level end
+    UnitRace = function() return "Undead", "Scourge", race end
+    UnitFactionGroup = function() return side end
+    C_Map = { GetMapInfo = function(m) return { name = "Zone " .. m } end }
+    G.here = function() return nil end
+    local thin, wrong = 0, 0
+    for _, f in ipairs({ "Horde", "Alliance" }) do
+        side = f
+        for l = 1, 60 do
+            level = l
+            local list = V.list()
+            if #list < 4 then thin = thin + 1 end
+            for _, s in ipairs(list) do if (s[8] and s[8] ~= f:sub(1, 1)) or s[1] == V.ISLE or (l >= 5 and s[4] > l + 1) then wrong = wrong + 1 end end
+        end
+    end
+    out[#out + 1] = thin .. "/" .. wrong
+    race, level = 95, 6; local isle = 0; for _, s in ipairs(V.list()) do if s[1] == V.ISLE then isle = isle + 1 end end; out[#out + 1] = tostring(isle > 0)
+    race, level, side = 5, 24, "Horde"
+    -- standing in Hillsbrad: its own spots come first, those across the sea last
+    G.here = function() return { map = 1424, cont = 0, wx = 0, wy = 0 } end
+    G.world = function(m) if m == 1424 then return 0, 100, 100 elseif m >= 1415 and m <= 1437 then return 0, 5000, 0 end return 1, 0, 0 end
+    local list = V.list(); out[#out + 1] = tostring(list[1][1] == 1424) .. #list
+    local text = V.text(); local lines = select(2, text:gsub("\\n", "")) + 1
+    out[#out + 1] = lines .. tostring(text:find("^1%. Zone 1424") ~= nil)
+    local went = {}
+    UF.FlightPaths.goTo = function(n) went[#went + 1] = n.name; out[#out + 1] = tostring(n.x > 0 and n.x < 1 and n.y > 0 and n.y < 1); return true end
+    out[#out + 1] = V.where(); V.go(); out[#out + 1] = V.where(); V.go(); out[#out + 1] = V.where() .. tostring(went[1] ~= nil and went[2] ~= nil) .. tostring(V.whereText():find("^Your waypoint is on") ~= nil)
+    V.forget()
+    UnitLevel, UnitRace, UnitFactionGroup, C_Map, CreateVector2D, G.here, G.world, UF.FlightPaths.goTo = saved[1], saved[2], saved[3], saved[4], saved[5], saved[6], saved[7], saved[8]
+    return table.concat(out, " | ") .. "@@" .. text
+end""")()
+assert str(r).split("@@")[0] == "0/0 | true | true6 | 6true | Go | true | 1 of 6 | true | 2 of 6truetrue", r
+print("Grinding spots: a full list at every level for both sides, none too hard or the other side's, near ones first, the waypoint goes from one to the next: OK")
 
 # The arrow in 3D: flat on level ground, its tip up where the way climbs and down where it drops
 r = L("""function()

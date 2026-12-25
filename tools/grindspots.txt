@@ -1,0 +1,175 @@
+# Grinding spots for tools/build_grindspots.py. One a line:
+# map | side (A, H or empty for both) | place, when it has a name | where to look, x,y | the mobs | fast: players say it respawns fast; tried: measured by a player in Forever
+# Sources and how they were checked: docs/RESEARCH-GRINDING.md. The levels, the exact middle and who can fight there come from the data, not from here.
+1429|A|Fargodeep Mine|40,80|Kobold Miner,Kobold Tunneler|
+1429|A|Crystal Lake|52,67|Murloc,Murloc Streamrunner|fast
+1429|A|Jasperlode Mine|61,51|Kobold Miner,Rumbler,Kobold Geomancer|
+1429|A|Forest's Edge|27,89|Riverpaw Outrunner,Riverpaw Runt|
+1429|A|Stone Cairn Lake|79,48|Murloc Forager,Murloc Lurker|
+1426|A|The Grizzled Den|41,47|Wendigo,Elder Wendigo,Wendigo Shaman,Young Wendigo|fast
+1426|A|Frostmane Hold|24,51|Frostmane Troll,Frostmane Headhunter,Frostmane Snowstrider,Frostmane Hideskinner,Frostmane Shadowcaster|
+1426|A|Gol'Bolar Quarry|70,56|Rockjaw Bonesnapper,Rockjaw Skullthumper,Rockjaw Ambusher|
+1438|A|Fel Rock|52,50|Vicious Grell,Dark Sprite,Shadow Sprite,Rascal Sprite|
+1438|A|Starbreeze Village|67,57|Gnarlpine Warrior,Gnarlpine Gardener,Gnarlpine Ursa,Gnarlpine Mystic|
+1438|A|Ban'ethil Hollow|45,58|Gnarlpine Shaman,Gnarlpine Defender,Gnarlpine Augur|
+2521|||37,56|Hippogryph Youth,Hippogryph Protector|
+2521|||48,69|Windshaper Elementalist,Windshaper Guardian|
+2521|||48,78|Hungry Bandit,Bandit Henchman,Bandit Highwayman|
+2521|||58,33|Wind Hollow,Shadowgale Ursera|
+1420|H|Garren's Haunt|58,30|Rot Hide Gnoll,Rot Hide Mongrel|tried
+1420|H||36,42|Vile Fin Puddlejumper,Vile Fin Minor Oracle,Scarlet Warrior|
+1420|H||17,56|Vile Fin Attacker,Vile Fin Seer|
+1420|H||69,64|Dark Enforcer,Dark Neophyte|
+1420|H||87,43|Scarlet Zealot,Scarlet Friar|
+1411|H||51,55|Ridgeshade Lurker,Ridgeshade Creeper|
+1411|H|Kolkar Crag|48,79|Kolkar Drudge,Kolkar Outrunner|tried
+1411|H|Razormane Grounds|43,40|Razormane Dustrunner,Razormane Battleguard|tried
+1411|H|Echo Isles|67,87|Hexed Troll,Voodoo Troll|
+1411|H|Skull Rock|53,9|Burning Blade Fanatic,Burning Blade Apprentice|fast tried
+1411|H||58,26|Spitelash Scout,Spitelash Attendant|
+1412|H||33,64|Palemane Poacher,Palemane Skinner,Palemane Tanner|
+1412|H|The Venture Co. Mine|59,47|Venture Co. Worker,Venture Co. Supervisor|
+1412|H||58,31|Bristleback Interloper|
+1436|A|Jangolode Mine|45,20|Defias Smuggler,Kobold Digger,Defias Trapper|
+1436|A|Longshore|34,17|Murloc Netter,Murloc Minor Oracle,Murloc Warrior|
+1436|A||30,50|Riverpaw Mongrel,Riverpaw Herbalist,Riverpaw Miner|fast
+1436|A|Moonbrook|43,69|Defias Pillager,Defias Looter|
+1436|A||42,78|Defias Digger,Defias Worker,Defias Highwayman|
+1436|A||62,77|Riverpaw Taskmaster,Riverpaw Mystic|fast
+1432|A|Silver Stream Mine|36,25|Tunnel Rat Digger,Tunnel Rat Geomancer,Tunnel Rat Forager|
+1432|A|Stonesplinter Valley|32,77|Stonesplinter Trogg,Stonesplinter Scout|fast
+1432|A|Stonesplinter Valley|35,92|Stonesplinter Shaman,Stonesplinter Bonesnapper,Stonesplinter Seer,Stonesplinter Skullthumper|fast
+1432|A|Ironband's Excavation Site|71,66|Stonesplinter Digger,Stonesplinter Geomancer|
+1439|A|Bashal'Aran|46,37|Wild Grell,Vile Sprite,Deth'ryll Satyr|
+1439|A|Ameth'Aran|43,60|Wailing Highborne,Writhing Highborne,Cursed Highborne|
+1439|A||40,54|Blackwood Windtalker,Blackwood Pathfinder|
+1439|A||56,35|Stormscale Siren,Stormscale Wave Rider|
+1439|A|Tower of Althalaxx|56,27|Dark Strand Fanatic|
+1439|A||49,13|Stormscale Beastmistress|
+1433|A|Lake Everstill|53,61|Murloc Flesheater,Murloc Minor Tidecaller|
+1433|A|Alther's Mill|48,41|Greater Tarantula|
+1433|A||56,44|Blackrock Grunt,Blackrock Outrunner|
+1433|A||72,69|Blackrock Renegade,Blackrock Outrunner|
+1433|A||24,12|Blackrock Champion,Blackrock Summoner,Blackrock Tracker|
+1433|A|Tower of Ilgalar|75,47|Shadowhide Darkweaver,Shadowhide Warrior,Shadowhide Brute|
+1431|A|Tranquil Gardens Cemetery|80,71|Skeletal Warrior,Skeletal Mage|
+1431|A|Raven Hill Cemetery|24,35|Plague Spreader,Bone Chewer,Rotted One|fast
+1431|A|Raven Hill Cemetery|17,37|Skeletal Raider,Skeletal Warder,Skeletal Healer|fast
+1431|A||65,70|Nightbane Dark Runner,Nightbane Shadow Weaver|
+1431|A|Vul'Gol Ogre Mound|36,75|Splinter Fist Ogre,Splinter Fist Fire Weaver,Splinter Fist Warrior,Splinter Fist Enslaver|
+1421|H||53,27|Moonrage Whitescalp,Moonrage Darkrunner|
+1421|H||47,54|Ravenclaw Raider,Ravenclaw Slave|
+1421|H|The Skittering Dark|35,12|Mist Creeper,Moss Stalker|
+1421|H||60,15|Vile Fin Shredder,Vile Fin Tidehunter|
+1421|H|Fenris Isle|66,24|Raging Rot Hide,Rot Hide Savage,Rot Hide Plague Weaver|
+1421|H||74,17|Vile Fin Lakestalker,Vile Fin Oracle|
+1413|H|Dreadmist Peak|48,19|Burning Blade Bruiser,Burning Blade Acolyte|
+1413|H|The Sludge Fen|56,8|Venture Co. Drudger,Venture Co. Mercenary|
+1413|H|Boulder Lode Mine|60,4|Venture Co. Enforcer,Venture Co. Overseer|
+1413|H|The Dry Hills|40,15|Witchwing Roguefeather,Witchwing Harpy,Witchwing Slayer,Witchwing Windcaller|
+1413|H|Northwatch Hold|62,55|Theramore Marine,Theramore Preserver|
+1413|H||50,54|Razormane Raider|
+1413|H|Bael Modan|49,84|Bael'dun Rifleman,Bael'dun Soldier,Bael'dun Excavator|
+1442|||83,87|Grimtotem Mercenary,Grimtotem Ruffian|fast
+1442||Boulderslide Ravine|59,91|Gogger Geomancer,Gogger Rock Keeper,Gogger Stonepounder|
+1442||Windshear Crag|66,51|Venture Co. Logger,Venture Co. Deforester,Venture Co. Operator|
+1442||Windshear Mine|73,61|Windshear Digger,Windshear Overlord,Windshear Geomancer|
+1442||The Charred Vale|33,66|Bloodfury Windcaller,Bloodfury Harpy,Bloodfury Ambusher,Bloodfury Roguefeather|
+1440|||31,31|Dark Strand Cultist,Dark Strand Excavator,Dark Strand Adept|
+1440||Thistlefur Village|41,33|Thistlefur Totemic,Thistlefur Ursa,Thistlefur Den Watcher|
+1440|||54,63|Foulweald Totemic,Foulweald Warrior,Foulweald Den Watcher,Foulweald Shaman|
+1440||Warsong Lumber Camp|86,57|Horde Peon,Horde Scout,Horde Deforester|
+1440||Satyrnaar|81,49|Bleakheart Shadowstalker,Bleakheart Trickster,Bleakheart Hellcaller,Bleakheart Satyr|
+1440||Xavian|78,45|Xavian Rogue,Xavian Hellcaller,Xavian Felsworn,Xavian Betrayer|
+1440||Felfire Hill|78,84|Searing Infernal,Felguard,Mannoroc Lasher|
+1437||Dun Algaz|48,76|Dragonmaw Grunt,Dragonmaw Scout|
+1437|||61,58|Mosshide Mongrel,Mosshide Fenrunner,Mosshide Mistweaver|
+1437||Ironbeard's Tomb|44,25|Black Ooze,Crimson Ooze,Monstrous Ooze|
+1437||Angerfang Encampment|46,45|Dragonmaw Raider,Dragonmaw Bonewarder,Dragonmaw Swamprunner|fast
+1437|||15,26|Cursed Sailor,Cursed Marine|
+1424||Durnholde Keep|79,43|Syndicate Watchman,Syndicate Shadow Mage,Syndicate Rogue|
+1424||Hillsbrad Fields|34,42|Hillsbrad Farmhand,Hillsbrad Farmer,Hillsbrad Peasant|tried
+1424||Azurelode Mine|30,55|Hillsbrad Miner,Hillsbrad Foreman|
+1424|||63,62|Mudsnout Gnoll,Mudsnout Shaman|
+1424|||44,30|Ferocious Yeti,Cave Yeti|
+1441||Splithoof Crag|43,38|Galak Windchaser,Galak Wrangler,Galak Scout|tried
+1441||Darkcloud Pinnacle|35,37|Grimtotem Reaver,Grimtotem Geomancer,Grimtotem Stomper,Grimtotem Bandit|tried
+1441||Splithoof Hold|43,33|Galak Mauler,Galak Marauder,Galak Stormer|
+1441||Camp E'thok|18,21|Galak Stormer,Galak Mauler,Galak Marauder|tried
+1441||Roguefeather Den|27,52|Screeching Windcaller,Screeching Roguefeather,Screeching Harpy|fast tried
+1441|||79,89|Saltstone Crystalhide,Saltstone Gazer|
+1441|||66,86|Silithid Hive Drone,Silithid Invader|
+1443||Thunder Axe Fortress|55,29|Burning Blade Felsworn,Burning Blade Augur,Burning Blade Adept,Burning Blade Reaver|
+1443||Kolkar Village|74,49|Kolkar Battle Lord,Kolkar Windchaser,Kolkar Destroyer,Kolkar Mauler|
+1443||Gelkis Village|39,95|Gelkis Windchaser,Gelkis Mauler,Gelkis Stamper,Gelkis Earthcaller|
+1443||Magram Village|71,74|Magram Windchaser,Magram Stormer,Magram Mauler,Magram Marauder,Magram Wrangler|
+1443||Mannoroc Coven|52,82|Demon Portal Guardian,Doomwarder Captain,Nether Sorceress,Lesser Infernal|
+1417|||32,28|Syndicate Mercenary,Syndicate Pathstalker,Syndicate Highwayman|
+1417||Dabyrie's Farmstead|55,39|Dabyrie Laborer,Dabyrie Militia|
+1417|||33,45|Boulderfist Enforcer,Boulderfist Ogre|
+1417||Witherbark Village|68,81|Witherbark Shadow Hunter,Witherbark Headhunter,Witherbark Champion,Witherbark Witch Doctor|
+1417||Boulderfist Hall|53,74|Boulderfist Brute,Boulderfist Magus|
+1417||Drywhisker Gorge|85,32|Drywhisker Digger,Drywhisker Surveyor|
+1417|||22,86|Daggerspine Raider,Daggerspine Sorceress|
+1416||Ruins of Alterac|52,45|Crushridge Ogre,Crushridge Brute|
+1416||Dandred's Fold|39,16|Syndicate Assassin,Syndicate Enforcer|
+1434||Kurzen's Compound|45,10|Kurzen Medicine Man,Kurzen Jungle Fighter|
+1434||Nesingwary's Expedition|30,12|Stranglethorn Tiger,Panther|
+1434|||24,11|Bloodscalp Scout,Bloodscalp Mystic,Bloodscalp Hunter,Bloodscalp Headhunter|
+1434|||46,33|Skullsplitter Warrior,Skullsplitter Axe Thrower,Skullsplitter Mystic|
+1434||Venture Co. Base Camp|42,44|Venture Co. Strip Miner,Venture Co. Tinkerer|
+1434|||32,55|Bloodsail Sea Dog,Bloodsail Elder Magus|
+2548|||31,63|Redridge Trapper,Redridge Scout,Redridge Mystic,Redridge Brute|
+2548|||43,60|Mudfin Warrior,Mudfin Oracle|
+2548|||48,49|Twilight Neophyte,Twilight Ritualist,Twilight Shadowmancer,Twilight Raider|
+2548|||71,67|Murloc Tideskimmer,Murloc Warrior,Murloc Oracle|
+2548|||89,29|Eastsea Buccaneer,Eastsea Musketeer,Eastsea Bombardier|
+2548|||28,41|Twilight Corrupter,Twilight Champion,Twilight Fanatic|
+1418||Angor Fortress|42,29|Shadowforge Warrior,Shadowforge Chanter,Stone Golem|
+1418|||50,69|Stonevault Bonesnapper,Stonevault Shaman|
+1418||Camp Cagg|10,83|Dustbelcher Mauler,Dustbelcher Ogre Mage,Dustbelcher Lord,Dustbelcher Wyrmhunter|fast
+1418|||55,84|Enraged Rock Elemental|
+1435|||75,18|Shadow Panther|
+1445|||58,16|Mirefin Murloc,Mirefin Coastrunner|
+1445|||59,10|Mirefin Warrior,Mirefin Muckdweller,Mirefin Oracle|
+1445||Darkmist Cavern|31,22|Darkmist Lurker,Darkmist Silkspinner,Darkmist Spider,Darkmist Recluse|
+1445||The Dragonmurk|45,66|Searing Hatchling,Firemane Ash Tail,Firemane Scout,Searing Whelp|
+1444|||72,38|Woodpaw Trapper,Woodpaw Brute,Woodpaw Mongrel|
+1444|||71,56|Woodpaw Mystic,Woodpaw Reaver,Woodpaw Alpha|
+1444||Grimtotem Compound|68,43|Grimtotem Naturalist,Grimtotem Raider,Grimtotem Shaman|
+1444|||27,69|Hatecrest Serpent Guard,Hatecrest Sorceress|
+1446||Lost Rigger Cove|74,47|Southsea Dock Worker,Southsea Pirate,Southsea Freebooter,Southsea Swashbuckler|
+1446||The Noxious Lair|33,44|Centipaar Stinger,Centipaar Wasp,Centipaar Worker,Centipaar Swarmer|
+1446||The Gaping Chasm|57,70|Hazzali Worker,Hazzali Swarmer,Hazzali Sandreaver,Hazzali Wasp,Hazzali Tunneler|
+1427|||55,55|Famished Blackworg|
+1427||The Cauldron|42,50|Dark Iron Slaver,Dark Iron Steamsmith,Dark Iron Taskmaster|
+1425|||63,49|Savage Owlbeast,Silvermane Stalker|
+1425||Skulk Rock|57,43|Jade Ooze,Green Sludge|
+1447|||18,56|Honey Wasp,Thunderhead Hippogryph|
+1447|||33,44|Blackmaw Warrior,Blackmaw Pathfinder,Blackmaw Totemic|
+1447|||45,25|Blackmaw Ursa,Blackmaw Shaman,Blackmaw Den Watcher|
+1447||Bay of Storms|89,32|Storm Bay Tidecaller,Razorgill|
+1447|||66,18|Legashi Hellraiser,Legashi Soulstealer,Legashi Blackguard|
+1448||Deadwood Village|49,92|Deadwood Warrior,Deadwood Gardener,Deadwood Pathfinder|
+1448||Jaedenar|38,61|Jaedenar Guardian,Jaedenar Adept,Jaedenar Cultist,Jaedenar Hound|
+1448||Felpaw Village|63,9|Deadwood Avenger,Deadwood Den Watcher,Deadwood Shaman|
+1449||Fungal Rock|67,16|Un'Goro Stomper,Un'Goro Gorilla,Un'Goro Thunderer|
+1449||The Slithering Scar|47,85|Gorishi Reaver,Gorishi Tunneler,Gorishi Worker,Gorishi Stinger|
+1419|||48,21|Scorpok Stinger|
+1419|||48,42|Helboar|
+1419||Altar of Storms|66,32|Shadowsworn Cultist,Shadowsworn Thug,Shadowsworn Adept|
+1422||Sorrow Hill|54,80|Skeletal Sorcerer,Skeletal Flayer,Slavering Ghoul|
+1422||Felstone Field|38,56|Skeletal Flayer,Skeletal Sorcerer,Slavering Ghoul|
+1422||Dalson's Tears|47,51|Blighted Zombie,Skeletal Terror,Rotting Cadaver,Festering Ghoul|
+1422||Hearthglen|45,11|Scarlet Worker|
+1422||Gahrron's Withering|64,58|Haunting Vision,Hungering Wraith,Wailing Death|
+1428|||42,35|Blackrock Warlock,Blackrock Slayer,Blackrock Battlemaster,Blackrock Sorcerer|
+1451|||30,17|Dust Stormer|
+1451|||22,12|Desert Rumbler|
+1451|||26,34|Twilight Avenger,Twilight Geolord,Twilight Stonecaller|
+1452||Ice Thistle Hills|70,39|Ice Thistle Patriarch,Ice Thistle Matriarch,Ice Thistle Yeti|
+2482|||28,60|Deadwood Fel-Tender,Deadwood Totemic,Deadwood Den Guardian|
+2482|||53,58|Wormwing Windwitch,Wormwing Harpy,Wormwing Fledgling,Wormwing Ambusher|
+2482|||46,69|Ashen Acolyte,Subjugated Assistant|
+2652|||46,40|Magram Outrunner,Magram Marauder,Magram Necromancer|
+2652|||71,28|Bristleback Nomad,Bristleback Skullcrusher,Bristleback Thornweaver,Bristleback Snortsnout|
