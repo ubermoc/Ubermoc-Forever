@@ -1,5 +1,7 @@
 # WHERE THINGS STAND (read this first), newest entry on top
 
+**2026-12-24 (1.4.14, branch `ubermoc/boats`, which has 1.4.13 `ubermoc/dot-catch` in it; offline tests only, not confirmed in the game):** the quest arrow takes boats, zeppelins, the tram and the Darnassus portal (`Crossing.lua`; `QuestGuide.lua` `across`; data from Shortest Path Forever through `tools/build_paths.sh`: `Data/Routes.lua`, `Transports.lua`, `Portals.lua`). `tools/test_paths.py` makes whole journeys on the real maps with a faked boat. To see in the game: is the ride noticed (standing still while your place moves, `C.watch`), does the game give a position on the boat, and are the tower platforms (`C.SPOTS`) right. Inside the tram there is no arrow. Not done: when the next boat comes, flights, lifts. MapWise was looked at for this: its own code has no licence, nothing was taken from it.
+
 **2026-12-24 (1.4.13, branch `ubermoc/dot-catch`, offline tests only, not confirmed in the game):** the dot catches what is near (`Aim.lua` `A.catch`, notes in `docs/RESEARCH-POINTER-DOT.md`). The user confirmed that the dot itself works, but had to put it right on an enemy.
 
 **2026-12-24 (1.4.12, on main, released 2026-12-24 with 1.4.12 on GitHub and uploaded to CurseForge (under review), description updated; the user said they had tested everything as we went and it all works so far, without naming parts):** the options window has no tooltips; its panel (`Describe.lua`) follows the highlight or the mouse, whichever moved last.

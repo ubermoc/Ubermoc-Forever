@@ -80,8 +80,8 @@ local function keyOf(stop) return stop.map .. ":" .. stop.x .. ":" .. stop.y end
 local function goalOf(P, stop, key)
     local g = goals[key]
     if g == nil then
-        g = P.WorldPoint(stop.map, stop.x, stop.y) or false
-        if g then g.z = P.SpawnHeight(g.map, g.x, g.y, 12) or g.z end
+        g = stop.world or P.WorldPoint(stop.map, stop.x, stop.y) or false      -- a dock (Crossing.lua) comes with its place
+        if g and not stop.world then g.z = P.SpawnHeight(g.map, g.x, g.y, 12) or g.z end
         goals[key] = g
     end
     return g or nil
@@ -268,6 +268,13 @@ function T.guide(stop, here)
         yards = math.max(yards, flat)
     end
     return { bearing = UF.QuestGuide.bearing(ax - x, ay - y), yards = yards, level = level }
+end
+
+-- the yards left on the trail to this stop, 0 when that is not the trail walked now
+function T.left(stop)
+    local r = route
+    if not (r and r.key == keyOf(stop)) then return 0 end
+    return r.left[r.at + 1] + (1 - r.along) * (r.left[r.at] - r.left[r.at + 1])
 end
 
 -- Is this stop on another floor than you? QuestGuide.lua asks before it counts a stop as reached: standing under it is not there yet.

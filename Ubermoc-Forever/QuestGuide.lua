@@ -432,19 +432,28 @@ end
 -- The search over every spawn runs at most twice a second (G.RESEARCH); in between only the distance and bearing to the chosen stop are
 -- measured again, so the arrow still turns smoothly every frame.
 G.RESEARCH = 0.5
+G.RESEARCH_ACROSS = 2      -- a stop on another continent is no matter of half a second
 local lastAim, lastAt, lastWhy = nil, -1, nil
 function G.aim()
     local now = GetTime and GetTime() or 0
     if not lastAim and lastWhy and cacheValid and now > lastAt and now - lastAt < G.RESEARCH then return nil, lastWhy end      -- nothing to point at: not searched every time either
-    if lastAim and cacheValid and now - lastAt < G.RESEARCH then
+    if lastAim and cacheValid and now - lastAt < (lastAim.across and G.RESEARCH_ACROSS or G.RESEARCH) then
         local here = G.here()
         if not here then return nil, "the game does not give your position here" end
+        if lastAim.across == here.cont then return lastAim end
         local _, y, b = G.nearest(here, { lastAim.point })
         if y then lastAim.yards, lastAim.bearing = y, b; return lastAim end
     end
     local a, why = G.search()
     lastAim, lastAt, lastWhy = a, now, why
     return a, why
+end
+
+-- nothing of `points` on this continent: the one a boat, a zeppelin or the like brings you to first (Crossing.lua), without yards and bearing
+local function across(here, points, mode)
+    if not (UF.Crossing and points) then return nil end
+    local ok, pt = UF.try("Crossing.across", UF.Crossing.across, here, points)
+    if ok and pt then return { point = pt, mode = mode, trail = { pt }, across = here.cont } end
 end
 
 function G.search()
@@ -458,6 +467,8 @@ function G.search()
     if way then
         local pt, y, b = G.nearest(here, { way })
         if pt then return { point = pt, yards = y, bearing = b, mode = "waypoint", trail = { pt } } end
+        local over = across(here, { way }, "waypoint")
+        if over then return over end
         if not (d and d.Q) then return nil, G.noData() end
     end
     local per = questTargets()
@@ -467,6 +478,8 @@ function G.search()
             pt.yards = y
             return { point = pt, yards = y, bearing = b, mode = "focused", trail = G.trail(here, per, nil, pt) }
         end
+        local over = across(here, per[focus], "focused")
+        if over then return over end
     end
     local trail = G.trail(here, per)
     if trail[1] then
@@ -474,6 +487,10 @@ function G.search()
         local _, y, b = G.nearest(here, { pt })
         return { point = pt, yards = y, bearing = b, mode = "nearest", trail = trail }
     end
+    local all = {}
+    for _, pts in pairs(per) do for _, p in ipairs(pts) do all[#all + 1] = p end end
+    local over = across(here, all, "nearest")                  -- your quests across the water come before new ones here
+    if over then return over end
     local me = player()
     local ids = G.available(me)
     if pickupFor ~= ids then pickupPts, pickupFor = G.pickupPoints(ids, me), ids end   -- built once per list of suitable quests, not twice a second
@@ -499,7 +516,7 @@ end
 function G.report()
     local a, why = G.aim()
     if not a then UF.say("Quest guide: " .. tostring(why)) else
-        UF.say(string.format("Quest guide (%s): %s, %.0f yd", a.mode, a.point.label or "?", a.yards or 0))
+        UF.say(("Quest guide (%s): %s, "):format(a.mode, a.point.label or "?") .. (a.across and "on another continent" or ("%.0f yd"):format(a.yards or 0)))
         for i, s in ipairs(a.trail or {}) do
             if i > 1 then UF.say(string.format("  then %s, %.0f yd from the stop before", s.label or "?", s.yards or 0)) end
         end

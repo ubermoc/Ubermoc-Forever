@@ -1,3 +1,8 @@
+Ubermoc-Forever 1.4.14
+- New: the quest arrow uses boats, zeppelins, the Deeprun Tram and the Darnassus portal. When the next stop is across the water, or a ride gets you there much sooner, it leads you to the right dock, says what to take, and goes on from the other side. On by default, with a switch on the Quests page.
+- Changed: with no quest focused and nothing of your log on this continent, the arrow now leads to your quests across the water before it looks for new quests here.
+- Tests: whole journeys on the real maps.
+
 Ubermoc-Forever 1.4.13
 - New: the pointer dot catches an enemy it is close to, not only one right under it. "Catches what is near" on the Comfort page says how close: A little, Medium (to start with), A lot or Off. It needs the enemy's nameplate.
 - Tests: a case for it.

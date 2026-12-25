@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Tests the quest trail on the REAL walking maps (Ubermoc-Forever-Paths) in Lua 5.1, the game's Lua, offline. Must end with PATHS TEST PASSED.
-What is faked: the game's functions, the clock, and the base64 and zlib of C_EncodingUtil (Python's). The maps, the search and QuestTrail.lua are real."""
+Whole journeys with a boat, a zeppelin, the tram and a portal too (Crossing.lua). What is faked: the game's functions, the ride itself, the clock, and the base64 and zlib of C_EncodingUtil (Python's). The maps, the search and QuestTrail.lua are real."""
 import base64, os, re, sys, time, zlib
 from lupa.lua51 import LuaRuntime
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -29,7 +29,7 @@ C_Timer = { After = function(s, fn) if (s or 0) < 1 then FRAMES[#FRAMES + 1] = f
 function CreateFrame() return { RegisterEvent = function() end, SetScript = function() end, UnregisterEvent = function() end } end
 function CreateVector2D(x, y) return { x = x, y = y, GetXY = function(s) return s.x, s.y end } end
 -- FAKE map 1: its fractions are world yards / 100000 + 0.5 on the continent you are on
-C_Map = { GetWorldPosFromMapPos = function(m, p) return ME.cont, CreateVector2D((p.x - 0.5) * 100000, (p.y - 0.5) * 100000) end,
+C_Map = { GetWorldPosFromMapPos = function(m, p) return GOALCONT or ME.cont, CreateVector2D((p.x - 0.5) * 100000, (p.y - 0.5) * 100000) end,
           GetMapPosFromWorldPos = function() end }
 ARROW = { on = true }
 UbermocForever = { DB = function() DBT = DBT or {}; return DBT end, guid = function() return "g" end, say = function() end,
@@ -50,6 +50,7 @@ def toc(folder):
             for f in re.findall(r'file="([^"]+)"', open(folder + "/" + line).read()): yield d + "/" + f
         else: yield line
 load(A + "/QuestTrail.lua", G.UbermocForever)
+load(A + "/Crossing.lua", G.UbermocForever)
 def load_paths():
     ns = L.table(); t = time.time()
     for f in toc(P): load(P + "/" + f, ns)
@@ -107,4 +108,67 @@ s = go("Northshire to Goldshire", (-8914, -135), (-9459, 43), 800)
 # Undercity: from the Magic Quarter down to the canal below its ramp, and back up
 s = go("Undercity, down to the canal", (1773.47, 61.121, -46.321), (1747.3, 107.5), 400)
 s2 = go("Undercity, up again", (1747.3, 107.5, -62), (1773.47, 61.121), 400)
+# Journeys: to the dock on foot, across, and on from the other side. The boat is faked: it takes you straight across at 30 yards a second.
+L.execute("""
+X = UbermocForever.Crossing
+UbermocForever.QuestGuide.invalidate = function() end
+UbermocForever.QuestGuide.world = function(_, x, y) return GOALCONT or ME.cont, (x - 0.5) * 100000, (y - 0.5) * 100000 end
+SIDE, SPEED = "Alliance", 0
+function UnitFactionGroup() return SIDE end
+function UnitRace() return "Human", "Human", 1 end
+function GetUnitSpeed() return SPEED end
+function journey(cont, stop, step)
+    local log, last, moved = {}, nil, 0
+    local function say(s) if s ~= last then log[#log + 1] = s; last = s end end
+    for i = 1, 12000 do
+        TIME = TIME + step / 7
+        local leg = X.guide(stop, here())
+        if leg and leg.riding then return table.concat(log, " > ") .. " > aboard while still walking", moved end
+        local goal = leg and leg.stop or stop
+        local r = T.guide(goal, here()); frames(); r = T.guide(goal, here())
+        say(leg and leg.label or "walk")
+        local g = goal.world or { x = (stop.x - 0.5) * 100000, y = (stop.y - 0.5) * 100000 }
+        local flat = math.sqrt((g.x - ME.x) ^ 2 + (g.y - ME.y) ^ 2)
+        if not leg and flat < 8 then return table.concat(log, " > "), moved end
+        local first = leg and X.first(stop, here())
+        if leg and flat < 6 and (first.kind == "portal" or first.kind == "tram") then
+            ME.cont, ME.x, ME.y = first.to.cont, first.to.x, first.to.y; T.forget(); UbermocForever.Paths.Floor.Forget()
+        elseif leg and (flat < 6 or leg.label:find("^Wait") and not (r and r.bearing and r.yards > 3)) then
+            -- on board: you stand still and the boat moves
+            local a, b = first.from, first.to
+            SPEED = 0
+            ME.x, ME.y = a.ship.x, a.ship.y
+            for k = 1, 5 do TIME = TIME + 1; X.guide(stop, here()) end
+            local n = 40
+            for k = 1, n do
+                TIME = TIME + 1
+                if k <= n / 2 then ME.x, ME.y = a.ship.x + 30 * k, a.ship.y + 5 * k
+                else ME.cont, ME.x, ME.y = b.cont, b.ship.x + 30 * (n - k), b.ship.y + 5 * (n - k) end
+                local now = X.guide(stop, here())
+                say(now and now.label or "walk")
+            end
+            ME.x, ME.y = b.x, b.y
+            T.forget(); UbermocForever.Paths.Floor.Forget()
+        elseif r and r.bearing then
+            SPEED = 7
+            ME.x, ME.y, moved = ME.x + step * math.cos(r.bearing), ME.y + step * math.sin(r.bearing), moved + step
+        else SPEED = 0 end
+    end
+    return table.concat(log, " > ") .. " > lost", moved
+end
+""")
+def trip(name, side, a, b, want):
+    L.execute("T.forget(); X.forget(); UbermocForever.Paths.Floor.Forget(); SIDE = '%s'; ME.cont, ME.x, ME.y = %d, %f, %f; GOALCONT = %d" % ((side,) + a + (b[0],)))
+    L.execute("FALLING = false")
+    how, moved = G.journey(a[0], G.stopAt(b[1], b[2]), 2)
+    print("%s: %s (%.0f yd on foot)" % (name, how, moved))
+    assert how == want, (name, how)
+trip("Stormwind to Darkshore", "Alliance", (0, -8840, 489), (1, 6430, 480), "Boat to Auberdine > Wait here: boat to Auberdine > On the boat to Auberdine > walk")
+trip("Ironforge to Goldshire", "Alliance", (0, -4980, -880), (0, -9459, 43), "Deeprun Tram to Stormwind > walk")
+trip("Darkshore to Dolanaar", "Alliance", (1, 6430, 480), (1, 9856, 960), "Boat to Rut'theran Village > Wait here: boat to Rut'theran Village > On the boat to Rut'theran Village > Portal to Darnassus > walk")
+trip("Brill to Durotar", "Horde", (0, 2260, 290), (1, 1430, -4400), "Zeppelin to Orgrimmar > Wait here: zeppelin to Orgrimmar > On the zeppelin to Orgrimmar > walk")
+trip("Orgrimmar to Grom'gol", "Horde", (1, 1430, -4400), (0, -12390, 170), "Zeppelin to Grom'gol > Wait here: zeppelin to Grom'gol > On the zeppelin to Grom'gol > walk")
+trip("Theramore to Darkshore", "Alliance", (1, -3730, -4420), (1, 6430, 480), "Boat to Menethil Harbor > Wait here: boat to Menethil Harbor > On the boat to Menethil Harbor > Boat to Auberdine > Wait here: boat to Auberdine > On the boat to Auberdine > walk")
+trip("Goldshire to Northshire", "Alliance", (0, -9459, 43), (0, -8914, -135), "walk")
+trip("Goldshire to Westfall", "Alliance", (0, -9459, 43), (0, -10628, 1037), "walk")
 print("PATHS TEST PASSED")

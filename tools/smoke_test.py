@@ -1988,7 +1988,7 @@ r = L("""function()
     UbermocForeverDB = saved
     return table.concat(out, ",")
 end""")()
-assert str(r) == "bars15/2,chat14/2,quests10/2,nameplates10/5,comfort15/3,tools11/3", r
+assert str(r) == "bars15/2,chat14/2,quests11/2,nameplates10/5,comfort15/3,tools11/3", r
 print("Pages: every line has a name and a value, switches and steps, and steps back to where it was: OK (%s)" % r)
 # Descriptions (Describe.lua): a title and text per button; the bottom panel follows the controller highlight, with a default
 # when nothing is highlighted or the highlighted button has none; the mouse tooltip uses the same words.
@@ -5218,6 +5218,52 @@ r = L("""function()
 end""")()
 assert str(r) == "macro/reload,nil,UbermocForeverReload,nil", r
 print("Options window: Select reloads the UI while it is open, and is given back when it closes: OK")
+
+# Boats and the like (Crossing.lua): a quest across the water leads to the dock; tools/test_paths.py makes whole journeys with the real lines
+r = L("""function()
+    local UF = UbermocForever
+    local X, G, Q, T = UF.Crossing, UF.QuestGuide, UF.QuestArrow, UF.QuestTrail
+    local names = { "world", "here", "logQuests", "targetsFor", "focused", "waypoint", "available", "pickupPoints", "data" }
+    local kept, saved = {}, { UF.Paths, GetTime, UF.DB().qarrow, UnitFactionGroup, GetPlayerFacing, C_Map }
+    for _, n in ipairs(names) do kept[n] = G[n] end
+    local t, me, side = 1000, { map = 10, x = 0.5, y = 0.5, cont = 0, wx = 0, wy = 0 }, "Alliance"
+    GetTime = function() return t end
+    UnitFactionGroup = function() return side end
+    GetPlayerFacing = function() return 0 end
+    C_Map = { GetBestMapForUnit = function() return 10 end, GetPlayerMapPosition = function() return { x = 0.5, y = 0.5 } end }
+    UF.DB().qarrow = { on = true, road = false, px = 56, opacity = 50, place = {} }
+    UF.Paths = { Docks = { { map = 0, x = 100, y = 0, z = 0 }, { map = 1, x = 0, y = 0, z = 0 } }, Portals = {},
+        Routes = { { kind = "boat", faction = "Alliance", period = 200000, stops = { { dock = 1, arrive = 0, depart = 60000 }, { dock = 2, arrive = 100000, depart = 160000 } } } } }
+    G.here = function() return me end
+    G.world = function(m, x, y) return m, x, y end                      -- FAKE: the map is the continent, the place is in yards
+    G.focused, G.waypoint = function() end, function() end
+    G.logQuests = function() return { 7 } end
+    G.targetsFor = function() return { { map = 1, x = 0, y = 500, label = "Far one", quest = 7 }, { map = 1, x = 0, y = 70, label = "Quest over there", quest = 7 } } end
+    G.available = function() return {} end
+    local function look() t = t + 5; G.invalidate(); X.forget(); return G.aim() end
+    local out = {}
+    local a = look()
+    out[#out + 1] = a.point.label .. ":" .. tostring(a.yards) .. ":" .. a.mode
+    out[#out + 1] = tostring(select(2, G.showing(a)))
+    local leg = X.guide(a.point, me)
+    out[#out + 1] = ("%s:%d:%d"):format(leg.label, leg.yards, leg.bearing)
+    -- the arrow itself: to the dock, then on board only the words, then a stop it cannot get you to
+    local f = Q.frame()
+    X.forget(); Q.update(); out[#out + 1] = f.text.__text .. "/" .. f.noteText:gsub("\\n", "/")
+    X.on.link, X.on.aboard, X.on.at = leg and X.first(a.point, me), true, t
+    Q.update(); out[#out + 1] = f.text.__text .. "/" .. f.noteText:gsub("\\n", "/")
+    X.forget()
+    side = "Horde"; out[#out + 1] = tostring((look()))                    -- not their boat
+    side = "Alliance"; X.toggle(); out[#out + 1] = tostring(X.enabled()) .. tostring((look())); X.toggle()
+    G.targetsFor = function() return { { map = 0, x = 0, y = 900, label = "Here", quest = 7 } } end
+    a = look(); out[#out + 1] = ("%s:%d:%s"):format(a.point.label, a.yards, tostring(X.guide(a.point, me)))      -- nothing to cross
+    for _, n in ipairs(names) do G[n] = kept[n] end
+    UF.Paths, GetTime, UF.DB().qarrow, UnitFactionGroup, GetPlayerFacing, C_Map = saved[1], saved[2], saved[3], saved[4], saved[5], saved[6]
+    X.forget(); G.invalidate()
+    return table.concat(out, " | ")
+end""")()
+assert str(r) == "Quest over there:nil:nearest | nil | Boat to Booty Bay:100:0 | 100 yd/Boat to Booty Bay/Then: Quest over there | /On the boat to Booty Bay/Then: Quest over there | nil | falsenil | Here:900:nil", r
+print("Boats: a quest across the water leads to the dock, only for your side, and only while it is switched on: OK")
 
 # The dot catches what is near: the wider area on enemies only, given back, and only when the game allows it
 r = L("""function()

@@ -290,8 +290,27 @@ local function update()
     local stop, yards, angle = UF.QuestGuide.showing(g)
     -- the way on foot (QuestTrail.lua): the arrow follows it, and without one it points straight at the stop
     local way, spot, _ = nil, UF.QuestGuide.here(), nil
+    -- a boat, a zeppelin, the tram or a portal first (Crossing.lua): the arrow then leads to that
+    local leg, goal = nil, stop
+    if UF.Crossing and spot then
+        _, leg = UF.try("Crossing.guide", UF.Crossing.guide, stop, spot)
+        if type(leg) ~= "table" then leg = nil end
+        if leg then goal, yards, angle = leg.stop, leg.yards, leg.bearing end
+    end
+    if leg and leg.riding then                    -- on board there is nothing to walk to: only the words
+        Q.why = nil
+        Q.applyOpacity(f)
+        f.art:SetShown(false)
+        Q.showDistance(f, nil)
+        Q.showLevel(f, nil)
+        Q.setNote(f, leg.label .. "\nThen: " .. (stop.label or "?"))
+        if UF.QuestTrail then UF.try("QuestTrail.draw", UF.QuestTrail.draw) end
+        if not f:IsShown() then f:Show() end
+        return
+    end
+    if not angle then Q.why = "the stop is on another continent"; hide(); return end
     if UF.QuestTrail and spot then
-        _, way = UF.try("QuestTrail.guide", UF.QuestTrail.guide, stop, spot)
+        _, way = UF.try("QuestTrail.guide", UF.QuestTrail.guide, goal, spot)
         if type(way) ~= "table" then way = nil end
         if way and way.bearing then angle, yards = way.bearing, way.yards end
     end
@@ -315,16 +334,18 @@ local function update()
     -- the stop after the one shown
     local nextStop
     for i, s in ipairs(g.trail or {}) do if s == stop then nextStop = g.trail[i + 1] end end
-    local note = stop.label or ""
+    if leg then nextStop = stop end
+    local note = leg and leg.label or stop.label or ""
     if nextStop then note = note .. "\nThen: " .. (nextStop.label or "?") end
     Q.setNote(f, note)
     f.art:SetShown(true)
     Q.showDistance(f, yards, false, level)
     Q.showLevel(f, level)
-    if UF.QuestTrail then UF.try("QuestTrail.draw", UF.QuestTrail.draw, stop, spot) end
+    if UF.QuestTrail then UF.try("QuestTrail.draw", UF.QuestTrail.draw, goal, spot) end
     if not f:IsShown() then f:Show() end
 end
 
+Q.update = update      -- for the offline test
 drv:SetScript("OnUpdate", function(_, dt)
     acc = acc + dt
     if acc < 0.05 then return end
