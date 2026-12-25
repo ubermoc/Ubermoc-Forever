@@ -1371,7 +1371,7 @@ r = L("""function()
     GetCVar = function(k) return cv[k] end
     SetCVar = function(k, v) cv[k] = v end
     C_CVar = nil
-    UbermocForeverDB.aim = nil; UbermocForeverDB.aimBackup = nil
+    UbermocForeverDB.aim = { pointer = false }; UbermocForeverDB.aimBackup = nil      -- without the pointer dot, which keeps the height
     A.apply()
     local out = { cv.GamePadCursorForTargeting, cv.CursorCenteredYPos, A.distanceName() }
     A.nextDistance()
