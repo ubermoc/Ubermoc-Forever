@@ -1988,7 +1988,7 @@ r = L("""function()
     UbermocForeverDB = saved
     return table.concat(out, ",")
 end""")()
-assert str(r) == "bars15/2,chat14/2,quests20/3,nameplates10/5,comfort17/3,tools11/3", r
+assert str(r) == "bars15/2,chat14/2,quests19/3,nameplates10/5,comfort17/3,tools11/3", r
 print("Pages: every line has a name and a value, switches and steps, and steps back to where it was: OK (%s)" % r)
 # Descriptions (Describe.lua): a title and text per button; the bottom panel follows the controller highlight, with a default
 # when nothing is highlighted or the highlighted button has none; the mouse tooltip uses the same words.
@@ -4721,17 +4721,38 @@ r = L("""function()
     G.here = function() return { map = 1424, cont = 0, wx = 0, wy = 0 } end
     G.world = function(m) if m == 1424 then return 0, 100, 100 elseif m >= 1415 and m <= 1437 then return 0, 5000, 0 end return 1, 0, 0 end
     local list = V.list(); out[#out + 1] = tostring(list[1][1] == 1424) .. #list
-    local text = V.text(); local lines = select(2, text:gsub("\\n", "")) + 1
-    out[#out + 1] = lines .. tostring(text:find("^1%. Zone 1424") ~= nil)
+    -- every spot names its area and one to six mobs, each with its own levels inside the spot's
+    local bad = 0
+    for _, s in ipairs(UF.GRIND) do
+        if 64 + #s[7] * 17 + select(2, V.remarks(s):gsub("\\n", "")) * 13 + 13 > 216 - 3 then bad = bad + 1 end      -- it fits under the map
+        if type(s[6]) ~= "string" or s[6] == "" or #s[7] < 1 or #s[7] > 6 then bad = bad + 1 end
+        for _, m in ipairs(s[7]) do if m[2] > m[3] or m[2] < s[4] or m[3] > s[5] then bad = bad + 1 end end
+    end
+    out[#out + 1] = bad
+    -- the window, with the controller: the first card is highlighted, down shows the next spot's mobs, A sets the waypoint, the bumper changes the level, B closes it
+    local tiles = 0
+    C_Map.GetMapArtLayers = function() return { { layerWidth = 1002, layerHeight = 668, tileWidth = 256, tileHeight = 256 } } end
+    C_Map.GetMapArtLayerTextures = function() local t = {} for i = 1, 12 do t[i] = i end return t end
     local went = {}
-    UF.FlightPaths.goTo = function(n) went[#went + 1] = n.name; out[#out + 1] = tostring(n.x > 0 and n.x < 1 and n.y > 0 and n.y < 1); return true end
-    out[#out + 1] = V.where(); V.go(); out[#out + 1] = V.where(); V.go(); out[#out + 1] = V.where() .. tostring(went[1] ~= nil and went[2] ~= nil) .. tostring(V.whereText():find("^Your waypoint is on") ~= nil)
-    V.forget()
+    UF.FlightPaths.goTo = function(n) went[#went + 1] = n; return true end
+    local before = UF.Nav.Count()
+    V.open()
+    local win, cards, detail = V._parts()
+    local top = UF.Nav._stack[#UF.Nav._stack].map
+    out[#out + 1] = tostring(UF.Nav.focus == cards[1]) .. #detail.map.tiles .. tostring(detail.title:GetText() == cards[1].spot[6])
+    top.PADDDOWN()
+    out[#out + 1] = tostring(UF.Nav.focus == cards[2]) .. tostring(detail.mobs[1].name:GetText() == cards[2].spot[7][1][1]) .. tostring(cards[2].zone:GetText():find("^Zone ") ~= nil)
+    top.PAD1()
+    out[#out + 1] = #went .. tostring(went[1].map == cards[2].spot[1] and went[1].x < 1) .. tostring(cards[2].here:IsShown()) .. tostring(cards[1].here:IsShown())
+    top.PADRSHOULDER(); out[#out + 1] = win.head:GetText()
+    level = 60; for _ = 1, 50 do top.PADRSHOULDER() end; out[#out + 1] = win.head:GetText()
+    local shot = V.remarks({ xp = 31100, fast = true })
+    top.PAD2(); out[#out + 1] = tostring(win:IsShown()) .. (UF.Nav.Count() - before)
     UnitLevel, UnitRace, UnitFactionGroup, C_Map, CreateVector2D, G.here, G.world, UF.FlightPaths.goTo = saved[1], saved[2], saved[3], saved[4], saved[5], saved[6], saved[7], saved[8]
-    return table.concat(out, " | ") .. "@@" .. text
+    return table.concat(out, " | ") .. "@@" .. shot
 end""")()
-assert str(r).split("@@")[0] == "0/0 | true | true6 | 6true | Go | true | 1 of 6 | true | 2 of 6truetrue", r
-print("Grinding spots: a full list at every level for both sides, none too hard or the other side's, near ones first, the waypoint goes from one to the next: OK")
+assert str(r).split("@@")[0] == "0/0 | true | true7 | 0 | true12true | truetruetrue | 1truetruefalse | Level 25 | Level 60 | false0", r
+print("Grinding spots: a full list at every level for both sides, near ones first, the area and every mob's level, the window with the controller: map, waypoint, level, back: OK")
 
 # The arrow in 3D: flat on level ground, its tip up where the way climbs and down where it drops
 r = L("""function()

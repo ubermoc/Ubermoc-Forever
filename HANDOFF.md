@@ -1,5 +1,7 @@
 # WHERE THINGS STAND (read this first), newest entry on top
 
+**2026-12-24 (1.4.24, same branch; offline tests only, not confirmed in the game):** the grinding spots have a window of their own (`Grind.lua`, opened from the Quests page): cards, the zone's map drawn from the game's map art, every mob with its level, the players' remarks. The list was redone with an area name for every spot and more sources (`docs/RESEARCH-GRINDING.md`). To see in the game: whether the map picture and the texts fit, and whether the area names in our own words are clear.
+
 **2026-12-24 (1.4.23, same branch; offline tests only, not confirmed in the game):** grinding spots, `Grind.lua` (`UF.Grind`) with the generated `GrindSpots.lua` (`tools/build_grindspots.py` from `tools/grindspots.txt` and an installed QuestieDB; sources and what is not known: `docs/RESEARCH-GRINDING.md`). To see in the game: whether the camps are as full as the data says, and whether the list fits its panel.
 
 **2026-12-24 (1.4.22, branch `ubermoc/map-dots`; offline tests only, not confirmed in the game):** the dots on the world map were under the pictures of the explored areas, which the game draws in a frame at level 2000 and up. `QuestTrail.lua` `T.mapLevel` asks the map for its own layer number (above the quest areas, below the icons). Anything else drawn on the world map must do the same. 1.4.13 to 1.4.21 were released on 2026-12-24 (GitHub, and uploaded to CurseForge).

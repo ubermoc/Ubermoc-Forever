@@ -160,7 +160,7 @@ end
 function P.build.quests(parent, area)
     local Q, G, FP, T, X, V = UF.QuestArrow, UF.QuestGuide, UF.FlightPaths, UF.QuestTrail, UF.Crossing, UF.Leveling
     local GR = UF.Grind
-    local route, steps, grind
+    local route, steps
     local leveling = function() return Q.cfg().on and V.enabled() end
     local on = function() return Q.cfg().on end
     local zones
@@ -193,8 +193,7 @@ function P.build.quests(parent, area)
         onOff("Flight paths I have not found", function() return FP.cfg().on end, FP.togglePins, "Shows the flight masters of your faction that you have not found yet as pins on the world map. On a pin, A puts your waypoint there and X hides the pin. A pin goes away once you have found that flight path."),
         act("Hidden flight pins", function() local n = FP.hiddenCount(); return n > 0 and ("Bring back " .. n) or "None" end, FP.unhideAll, "Brings back the flight path pins you have hidden on the map.", function() return FP.hiddenCount() > 0 end),
         act("Best zones for my level", "Show list", function() zones = zonesText() end, function() return zones or "Lists the zones with the most quests that suit your level, race and class, here in this panel." end),
-        act("Grinding spots for my level", "Show list", function() grind = GR.text() end, function() return grind or "Lists good places to grind at your level: the zone, the place, the mobs and their levels, here in this panel. Near ones come first." end),
-        act("Take me to a grinding spot", GR.where, GR.go, GR.whereText, on),
+        act("Grinding spots for my level", "Open", GR.open, "Opens a window with the best places to grind at your level: the area, the mobs and their levels, and where it is on the map. A puts your waypoint on one, and the bumpers show other levels."),
     }
     return UF.Rows.page(parent, area, items, { preview = questPreview })
 end
