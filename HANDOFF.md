@@ -1,6 +1,8 @@
 # WHERE THINGS STAND (read this first), newest entry on top
 
-**2026-12-25 (1.4.53, branch `ubermoc/talents-apply`, cut from `ubermoc/keep-reagents`; offline tests only):** in the talent window X presses `PlayerSpellsFrame.TalentsFrame.ApplyButton` while it is enabled (there are changes to apply), else it stays the right click, which takes a point out. `G.syncApply` follows the button without the highlight moving. Not seen in the game: that the game takes the click. While changes wait, a single point cannot be taken out with X; the game's own controller mode has that on Y. Switch: `DB.navApply`.
+**2026-12-25 (1.4.54, same branch as 1.4.53; offline tests only):** Y in the talent window takes a point out (`G.takeOut`: the talent's own right click, when `CanRefundRank` says yes), also while changes wait. In the game's controller mode holding Y undoes everything; that is not built, the Undo button is reached with the D-pad. Same switch as X.
+
+**2026-12-25 (1.4.53, branch `ubermoc/talents-apply`, cut from `ubermoc/keep-reagents`; offline tests only):** in the talent window X presses `PlayerSpellsFrame.TalentsFrame.ApplyButton` while it is enabled (there are changes to apply), else it stays the right click, which takes a point out. `G.syncApply` follows the button without the highlight moving. Not seen in the game: that the game takes the click. Switch: `DB.navApply`.
 
 **2026-12-25 (1.4.52, same branch as 1.4.51; offline tests only):** a warlock's Soul Shards (item 6265) in the full bags window: one entry, second in the list (first when nothing else fits), with how many you carry; one goes per press. Those in a soul bag are counted, not offered. Switch: `DB.fullBagsShards`, under Warlock on the Comfort page.
 

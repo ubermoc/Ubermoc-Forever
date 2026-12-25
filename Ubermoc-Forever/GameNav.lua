@@ -692,6 +692,21 @@ function G.applyButton(f)
     if b:IsVisible() and b:IsEnabled() then return b end
 end
 
+-- Y takes a point out of the talent under the highlight, as in the game's controller mode (GAMEPAD_FACE_TOP, "Remove point"): the talent's own right click.
+function G.canTakeOut(f)
+    local w = _G.PlayerSpellsFrame
+    if not (f and w and w.TalentsFrame and G.applyOn()) or G.placing or popup or not (f.CanRefundRank and f.Click) then return false end
+    if not shown(w) or not G.inside(f, w.TalentsFrame) or #openMenus() > 0 then return false end
+    local ok, can = pcall(f.CanRefundRank, f)
+    return ok and can and true or false
+end
+function G.takeOut(f)
+    if InCombatLockdown() or not G.canTakeOut(f) then return false end
+    UF.try("Y takes a talent point out", f.Click, f, "RightButton")
+    G.syncApply()
+    return true
+end
+
 -- On a gear slot of the character window, A opens the game's equipment flyout: the items that fit that slot. That is what the game's
 -- own controller code does (PaperDollFrameMixin:OpenEquipmentFlyoutForFocusedButton clicks the slot's popout button), so the popout button
 -- is clicked instead of the slot. A slot with nothing to offer keeps the plain click.
@@ -1637,7 +1652,7 @@ local function legendTexts()
         local dc = dialogCloser(w)
         if dc then t.PAD2 = "Decline" end
         local kind = UF.ItemMenu and UF.ItemMenu.kind(focus)
-        if kind then t.PAD4 = (kind == "spell") and "Bind" or "Options" end
+        if kind then t.PAD4 = (kind == "spell") and "Bind" or "Options" elseif G.canTakeOut(focus) then t.PAD4 = "Remove" end
         if scrollerOf(focus) then t.PADLTRIGGER, t.PADRTRIGGER = "", "Scroll" end
     end
     if pickGroup(true) then t.PADLTRIGGER, t.PADRTRIGGER = "", "Page" end
@@ -1830,6 +1845,7 @@ local function entryMaps()
         PADDLEFT = function() move("LEFT") end,
         PADDRIGHT = function() move("RIGHT") end,
         PAD4 = function()
+            if focus and G.takeOut(focus) then return end
             if focus and UF.ItemMenu and not (wins[1] and wins[1] == _G.UbermocForeverItemMenu) then
                 if UF.ItemMenu.open(focus) then pcall(tooltipHide) end
             end

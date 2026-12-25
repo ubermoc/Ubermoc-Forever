@@ -4554,12 +4554,21 @@ r2 = L("""function()
     G.toggleApply(); out[#out + 1] = now(); G.toggleApply(); out[#out + 1] = now()
     on = false; after(x); out[#out + 1] = now()          -- applied: the right click again
     on = true; after(a); out[#out + 1] = now()           -- A alone brings it back
+    -- Y: a point goes out, also while X applies; nothing on a talent with none, and nothing when switched off
+    local points, how = 1, nil
+    talent.CanRefundRank = function() return points > 0 end
+    talent.Click = function(_, b) how = b; points = points - 1; on = points > 0 end
+    local y = (G.entryMaps()).PAD4
+    G.toggleApply(); y(); out[#out + 1] = points .. tostring(G.legendTexts().PAD4); G.toggleApply()
+    out[#out + 1] = tostring(G.legendTexts().PAD4) .. "/" .. tostring(G.legendTexts().PAD3)
+    y(); out[#out + 1] = points .. how .. tostring(G.legendTexts().PAD4) .. ":" .. now()
+    y(); out[#out + 1] = points
     G.windows = function() return {} end; G.update(); G.windows, G.lastRect, G.applyAt = wins, nil, nil
     PlayerSpellsFrame, UF.DB().navApply = frame, db
     return table.concat(out, " ")
 end""")()
-assert str(r2) == "talent:Right-click apply:Apply Right-click talent:Right-click apply:Apply talent:Right-click apply:Apply", r2
-print("Talents: X applies the changes while there are any, and is the right click the rest of the time: OK")
+assert str(r2) == "talent:Right-click apply:Apply Right-click talent:Right-click apply:Apply talent:Right-click apply:Apply 1nil Remove/Apply 0RightButtonnil:talent:Right-click 0", r2
+print("Talents: X applies the changes while there are any, and is the right click the rest of the time; Y takes a point out: OK")
 print("Highlight: back on the bag item after the Y menu and the game's question, a new window still takes it: OK")
 
 # Look (Look.lua): the title plate follows its words, long ones are cut; bars and highlights use the game's art, and plain ones without it

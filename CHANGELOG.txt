@@ -1,3 +1,6 @@
+Ubermoc-Forever 1.4.54
+- Added: Y takes a point out in the talent window, as in the game's own controller mode. The switch for X and Y there is now called X and Y in the talent window (Tools page).
+
 Ubermoc-Forever 1.4.53
 - Added: X applies your changes in the talent window (Tools page, X applies talent changes).
 
