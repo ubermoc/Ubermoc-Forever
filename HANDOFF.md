@@ -4,7 +4,7 @@
 
 **2026-12-25 (1.4.49, branch `ubermoc/bag-pointer`, cut from `ubermoc/arrow-in-area`; the pointer is confirmed in the game by the author):** the pointer of the game's controller mode (`gamepad-largecursor-white`, place and movement from `SmartNavigation.xml`) beside the highlight, `bags-glow-white` round a square button, and a bag item's tooltip beside the bags: a hook on `ContainerFrameItemButton_CalculateItemTooltipAnchors`, because the bag refreshes its tooltip five times a second and undid our place. Switch: `DB.navPointer`.
 
-**2026-12-25 (1.4.48, branch `ubermoc/arrow-in-area`, cut from `ubermoc/weight-steps`; offline tests only):** in the blue area of the stop's quest (`G.inArea`, `C_Minimap.IsInsideQuestBlob`) the arrow stands on its tip at 0 yd, the words stay, no dots. Not for turn-ins and pick-ups, not on another floor, not when the nearest spot is over 150 yd away. Not seen in the game: that the call answers for quests that are not tracked, and how the standing arrow looks. Switch: `DB.arrowArea`.
+**2026-12-25 (1.4.48, branch `ubermoc/arrow-in-area`, cut from `ubermoc/weight-steps`; confirmed in the game by the author):** in the blue area of the stop's quest (`G.inArea`, `C_Minimap.IsInsideQuestBlob`) the arrow stands on its tip at 0 yd, the words stay, no dots. Not for turn-ins and pick-ups, not on another floor, not when the nearest spot is over 150 yd away. Not known: whether the call answers for quests that are not tracked. Switch: `DB.arrowArea`.
 
 **2026-12-25 (1.4.47, branch `ubermoc/weight-steps`, cut from `ubermoc/macros-come-back`; offline tests only):** a stat's weight goes by 0.1 everywhere (`S.STEP`), 0 to 10, instead of through a list. Armor starts at 0.02, so it goes 0.02, 0.12; down from there is 0.
 
