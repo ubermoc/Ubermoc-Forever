@@ -173,7 +173,7 @@ end
 -- is known about them, the controller chosen, the questions already answered, what was learned, and the game's own values we keep to give back
 -- (they are the only copy: plates.prevOnlyName and platerange.backup sit inside a setting, so they are carried over).
 UF.SETTINGS = { "menuSide", "fadeMouse", "fadeMouseBy", "fadeMouseOff", "fade", "fadeOwn", "fadePreset", "gbar", "aim", "qarrow", "qarrowWaypoint",
-    "flightPins", "cinema", "cinemaEdges", "cinemaBars", "chat", "plates", "platerange", "vendor", "fastLoot", "fastLootLoop", "fullBags", "fullBagsPlace", "fullBagsReagents", "gameNav", "stickFlip",
+    "flightPins", "cinema", "cinemaEdges", "cinemaBars", "chat", "plates", "platerange", "vendor", "fastLoot", "fastLootLoop", "fullBags", "fullBagsPlace", "fullBagsReagents", "fullBagsShards", "gameNav", "stickFlip",
     "targetMenu", "diag", "healthstone", "fearMacro", "itemProfessions", "gearUp", "gearWeights", "gearRole" }
 local function putSettings(from)
     local d = UF.DB()

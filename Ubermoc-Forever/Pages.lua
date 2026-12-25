@@ -279,6 +279,7 @@ function P.build.comfort(parent, area)
     if HS.mine() then       -- nothing for the other classes to see here
         for _, l in ipairs({
             { head = "Warlock" },
+            onOff("Soul Shards when bags are full", B.shards, B.toggleShards, "The full bags window also offers to destroy a Soul Shard and says how many you have. It comes second: press X for it. Shards in a soul bag are counted but never offered.", B.enabled),
             onOff("Healthstone macro", HS.enabled, HS.toggle, "Keeps a macro called Healthstone in your character's macros. It uses the best Healthstone you can make if you carry one, and makes one if you do not. It follows your highest rank by itself. Off: the macro stays as it is."),
             act("Put Healthstone on a button", HS.buttonText, HS.place, "This window closes. Then press the button you want the macro on, together with the paddles you hold for it. B cancels.", HS.canPlace),
             onOff("Fear macro", FE.enabled, FE.toggle, "Keeps a macro called Fear in your character's macros. It fears the enemy under the mouse or the pointer dot, and your target when there is none. Off: the macro stays as it is."),

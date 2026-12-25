@@ -2166,7 +2166,7 @@ r = L("""function()
     UbermocForeverDB, UnitClass, GetNumMacros = saved, class, macros
     return table.concat(out, ",")
 end""")()
-assert str(r) == "bars15/2,chat14/2,quests24/4,nameplates10/5,comfort20/4,tools12/3,comfort24/5,gear20/2", r
+assert str(r) == "bars15/2,chat14/2,quests24/4,nameplates10/5,comfort20/4,tools12/3,comfort25/5,gear20/2", r
 print("Pages: every line has a name and a value, switches and steps, and steps back to where it was: OK (%s)" % r)
 # Descriptions (Describe.lua): a title and text per button; the bottom panel follows the controller highlight, with a default
 # when nothing is highlighted or the highlighted button has none; the mouse tooltip uses the same words.
@@ -6260,6 +6260,23 @@ r = L("""function()
     FB.setNever(55, "junk", false); out[#out + 1] = kept(); FB.clearNever()
     FB.toggleReagents(); out[#out + 1] = tostring(FB.keepReagents()) .. kept(); FB.toggleReagents()
     out[#out + 1] = kept(); UF.DB().fullBagsReagents = nil
+    -- Soul Shards: a warlock's only, once, after the cheapest, with how many there are; a soul bag's are counted and not offered
+    do
+        local mine, lock = UF.Healthstone.mine, false
+        UF.Healthstone.mine = function() return lock end
+        local function shard() return it(6265, "shard", 1, 1, { hasNoValue = true }) end
+        C_Item.GetItemInfoInstant = function(id) return id, "", "", "", 1, 15, id == 6265 and 1 or 0 end
+        bags = { [0] = { shard(), it(57, "junk", 1, 0), shard(), it(57, "junk", 2, 0) }, [1] = { shard(), shard() } }
+        local function l() local s = {}; for _, e in ipairs(FB.cheapest()) do s[#s + 1] = e.link .. e.bag .. e.slot end return table.concat(s, "/") end
+        out[#out + 1] = l(); lock = true; out[#out + 1] = l()
+        FB.toggleShards(); out[#out + 1] = l(); FB.toggleShards()
+        corpse = { { "sword", 1, 2 } }; fire(FB._event, "LOOT_OPENED"); full(); run(); FB.next(); win, items, at = FB._state()
+        out[#out + 1] = items[at].link .. ":" .. win.mine.value:GetText()
+        local before = deletes; FB.destroy(); run(); out[#out + 1] = (deletes - before) .. tostring(bags[0][1]) .. ":" .. said[#said]
+        full(); run(); FB.next(); FB.neverThis(); FB.close(); out[#out + 1] = l() .. ":" .. table.concat(FB.neverNames(), "+"); FB.clearNever()
+        bags = { [0] = { shard() } }; full(); run(); win, items, at = FB._state(); out[#out + 1] = tostring(win:IsShown()) .. win.mine.value:GetText(); FB.close()
+        UF.Healthstone.mine = mine; UF.DB().fullBagsShards = nil
+    end
     C_Item.GetItemInfoInstant = instant
     for k, v in pairs({ C_Container = 1, C_Item = 1, C_Timer = 1, GetNumLootItems = 1, GetLootSlotLink = 1, GetLootSlotInfo = 1, GetCursorInfo = 1, CursorHasItem = 1, ClearCursor = 1, DeleteCursorItem = 1, LootSlot = 1, InCombatLockdown = 1, ERR_INV_FULL = 1 }) do _G[k] = G[k] end
     UF.say = say
@@ -6267,7 +6284,7 @@ r = L("""function()
     rawset(UIParent, "GetWidth", nil); rawset(UIParent, "GetHeight", nil)
     return table.concat(out, ",")
 end""")()
-assert str(r) == "junk21/cloth50,0,1,truesword" + "junk10,cloth,false1false20,1nil,2nil1true,false,true,false,false,truetag,true,false,0false,2/0,cloth1truetruefalse,false0cloth+junk,false,May be destroyed again>Never destroy>May be destroyed againtrue,-,0,111111100,1,May be destroyed again20true,1,0,true1100,0101,false0001,1100", r
+assert str(r) == "junk21/cloth50,0,1,truesword" + "junk10,cloth,false1false20,1nil,2nil1true,false,true,false,false,truetag,true,false,0false,2/0,cloth1truetruefalse,false0cloth+junk,false,May be destroyed again>Never destroy>May be destroyed againtrue,-,0,111111100,1,May be destroyed again20true,1,0,true1100,0101,false0001,1100,junk02/junk04,junk02/shard01/junk04,junk02/junk04,shard:You have 4 Soul Shards,1false:Destroyed shard. Soul Shards left: 3.,junk02/junk04:shard,trueYou have 1 Soul Shard", r
 print("Full bags: what may go, what is worth it, and nothing without a press on what is shown: OK")
 
 # Better gear: what counts as an upgrade, the weights, and the window (asked once, waits for a fight, nothing goes on without a press)
