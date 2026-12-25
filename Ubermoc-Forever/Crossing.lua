@@ -321,6 +321,55 @@ function C.offer(stop, here)
     return offer
 end
 
+-- A button with the stone on it beside the arrow, while it is offered: a click, or holding Start (Start.lua), uses it. It is a secure button, so it is
+-- never fastened to the arrow (the arrow could then not move or hide in a fight); it goes when a fight starts.
+C.STONE_BUTTON, C.STONE_PX = "UbermocForeverStone", 34
+local stone
+function C.buttonOn() return cfg().hearthButton ~= false end
+function C.toggleButton() cfg().hearthButton = not C.buttonOn() end
+function C.stoneShown() return stone ~= nil and stone:IsShown() and true or false end
+local function buildStone()
+    local b = CreateFrame("Button", C.STONE_BUTTON, UIParent, "SecureActionButtonTemplate")
+    b:SetFrameStrata("MEDIUM")
+    b:SetSize(C.STONE_PX, C.STONE_PX)
+    b:RegisterForClicks("AnyUp")
+    b:SetAttribute("useOnKeyDown", false)
+    b:SetAttribute("type", "item")
+    b:SetAttribute("item", "item:" .. C.STONE)
+    b.icon = b:CreateTexture(nil, "ARTWORK")
+    b.icon:SetAllPoints(b)
+    b.icon:SetTexture(C_Item.GetItemIconByID and plain(C_Item.GetItemIconByID(C.STONE)) or "Interface\\Icons\\INV_Misc_Rune_01")
+    b.glow = b:CreateTexture(nil, "OVERLAY")          -- held long enough: let go
+    b.glow:SetAllPoints(b)
+    b.glow:SetTexture("Interface\\Buttons\\CheckButtonHilight")
+    b.glow:SetBlendMode("ADD")
+    b.glow:Hide()
+    b:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
+    b.hint = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    b:SetScript("OnUpdate", function(self) self.glow:SetShown(UF.startHeld()) end)
+    b:Hide()
+    return b
+end
+-- x, y: the middle of the button from the middle of the screen, nil: away with it; left: the words go on its left
+function C.showStone(x, y, left)
+    if InCombatLockdown() then return end
+    if not (x and C.buttonOn()) then
+        if stone and stone:IsShown() then stone:Hide() end
+        return
+    end
+    stone = stone or buildStone()
+    if stone.atX ~= x or stone.atY ~= y or stone.left ~= left then
+        stone.atX, stone.atY, stone.left = x, y, left
+        stone:ClearAllPoints()
+        stone:SetPoint("CENTER", UIParent, "CENTER", x, y)
+        stone.hint:ClearAllPoints()
+        stone.hint:SetPoint(left and "RIGHT" or "LEFT", stone, left and "LEFT" or "RIGHT", left and -5 or 5, 0)
+    end
+    local hint = GetBindingAction("PADFORWARD") == UF.START_BIND and "Hold " .. UF.glyph("PADFORWARD") or ""
+    if stone.words ~= hint then stone.words = hint; stone.hint:SetText(hint) end
+    if not stone:IsShown() then stone:Show() end
+end
+
 -- learning where your inn is: where you stand when you bind, and where the stone sets you down (the first jump no mount could make)
 local landing
 local function learn(name, here) homes()[UF.guid() or "?"] = { name = name, cont = here.cont, x = here.wx, y = here.wy } end

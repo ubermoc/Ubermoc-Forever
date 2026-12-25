@@ -1,3 +1,6 @@
+Ubermoc-Forever 1.4.67
+- Added: while your Hearthstone is offered it shows beside the quest arrow. Hold Start to use it, or click it. Switch on the Quests page.
+
 Ubermoc-Forever 1.4.66
 - Fixed: in the options window the highlight of a tab stood out above the tab.
 

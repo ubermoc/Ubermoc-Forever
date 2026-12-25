@@ -1,5 +1,7 @@
 # WHERE THINGS STAND (read this first), newest entry on top
 
+**2026-12-25 (1.4.67, branch `ubermoc/hearth-button`, cut from `ubermoc/tab-highlight`; offline tests only; the offer itself is confirmed in the game):** a secure button with the Hearthstone beside the arrow while it is offered (`C.showStone`, `Q.stone`). Never anchored to the arrow, or the arrow would be locked in a fight. Holding Start for half a second uses it (`UF.START_HOLD`, `Start.lua`): every other controller button has a bind.
+
 **2026-12-25 (1.4.66, branch `ubermoc/tab-highlight`, cut from `ubermoc/hearth-sooner`; offline tests only):** seen on the author's screen: the highlight of an options tab was as high as its button (32), the tab's picture is not (`R.fitTab`, `R.TAB`).
 
 **2026-12-25 (1.4.65, branch `ubermoc/hearth-sooner`, cut from `ubermoc/arrow-focus`; offline tests only):** the author's report: in Goldshire with a turn-in in Stormwind's Mage Quarter (1396 yards on foot, 492 from the inn) the stone was not offered, because it had to save 3 minutes. Now 1 (`C.HEARTH_SAVES`). `qarrow.debug` keeps `inn` and `offer`.

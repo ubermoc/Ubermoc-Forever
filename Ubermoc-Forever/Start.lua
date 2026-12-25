@@ -65,12 +65,25 @@ UF.startPressed = startPressed
 
 -- A secure button so the macro can clear the target. The type is switched off for presses that must not clear
 -- anything (it cannot be changed in combat, where a press always runs the macro).
+-- A long press, while the Hearthstone button is beside the arrow (Crossing.lua), uses the stone; a tap does what it always does. Both act on the
+-- release (useOnKeyDown is off), the press only notes the time.
+UF.START_HOLD = 0.5
+local downAt
+function UF.startHeld() return downAt ~= nil and GetTime() - downAt >= UF.START_HOLD end
 local starter = CreateFrame("Button", "UbermocForeverStart", UIParent, "SecureActionButtonTemplate")
-starter:RegisterForClicks("AnyUp")
+starter:RegisterForClicks("AnyDown", "AnyUp")
 starter:SetAttribute("useOnKeyDown", false)
 starter:SetAttribute("type", "macro")
 starter:SetAttribute("macrotext", "/stopcasting\n/cleartarget")
-starter:SetScript("PreClick", function()
+starter:SetScript("PreClick", function(_, _, down)
+    if down then downAt = GetTime(); return end
+    local held = UF.startHeld()
+    downAt = nil
+    if held and not InCombatLockdown() and UF.Crossing and UF.Crossing.stoneShown() and not panelsOpen() and not shownFrame(_G.GameMenuFrame) then
+        starter:SetAttribute("type", "item")
+        starter:SetAttribute("item", "item:" .. UF.Crossing.STONE)
+        return
+    end
     local ok, action = UF.try("Start button", startPressed)
     if ok and not InCombatLockdown() then starter:SetAttribute("type", action == "clear" and "macro" or nil) end
 end)

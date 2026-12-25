@@ -2168,7 +2168,7 @@ r = L("""function()
     UbermocForeverDB, UnitClass, GetNumMacros = saved, class, macros
     return table.concat(out, ",")
 end""")()
-assert str(r) == "bars15/2,chat14/2,quests27/4,nameplates10/5,comfort20/4,tools13/3,comfort25/5,gear20/2", r
+assert str(r) == "bars15/2,chat14/2,quests28/4,nameplates10/5,comfort20/4,tools13/3,comfort25/5,gear20/2", r
 print("Pages: every line has a name and a value, switches and steps, and steps back to where it was: OK (%s)" % r)
 # Descriptions (Describe.lua): a title and text per button; the bottom panel follows the controller highlight, with a default
 # when nothing is highlighted or the highlighted button has none; the mouse tooltip uses the same words.
@@ -6334,6 +6334,32 @@ r = L("""function()
     local function look() t = t + 5; X.forget(); G.invalidate(); G.again(); return tostring(X.offer(stop, me)) end
     out[#out + 1] = look()                                                 -- 557 seconds on foot, 39 with the stone
     Q.update(); out[#out + 1] = Q.frame().text.__text .. "/" .. (Q.frame().noteText:gsub("\\n", "/"))
+    -- its button: beside the arrow, away in a fight and when switched off; a long press on Start uses it, a tap does not
+    do
+        local lock, bound, fight = InCombatLockdown, GetBindingAction, false
+        InCombatLockdown = function() return fight end
+        GetBindingAction = function(k) return k == "PADFORWARD" and UF.START_BIND or "" end
+        local start, b = UbermocForeverStart, {}
+        local function press(sec)
+            local pre, post = start.__scripts.PreClick, start.__scripts.PostClick
+            pre(start, "LeftButton", true); local mid = tostring(UF.startHeld()); t = t + sec; pre(start, "LeftButton", false)
+            local kind = tostring(start:GetAttribute("type")); post(start, "LeftButton", false)
+            assert(mid == "false" and start:GetAttribute("type") == "macro" and not UF.startHeld())
+            return kind
+        end
+        Q.updateStone(); b[#b + 1] = tostring(X.stoneShown())
+        local s = _G[X.STONE_BUTTON]
+        b[#b + 1] = s:GetAttribute("type") .. " " .. s:GetAttribute("item")
+        b[#b + 1] = tostring(s.words:find("^Hold ") ~= nil)
+        b[#b + 1] = press(0.6) == "item" and start:GetAttribute("item") or "no"
+        b[#b + 1] = tostring(press(0.1) ~= "item")
+        fight = true; b[#b + 1] = tostring(press(0.6) ~= "item"); fight = false
+        X.toggleButton(); Q.updateStone(); b[#b + 1] = tostring(X.stoneShown()) .. tostring(press(0.6) ~= "item"); X.toggleButton()
+        Q.updateStone(); X.showStone(nil); b[#b + 1] = tostring(X.stoneShown())
+        InCombatLockdown, GetBindingAction = lock, bound
+        b = table.concat(b, ",")
+        assert(b == "true,item item:6948,true,item:6948,true,true,falsetrue,false", b)
+    end
     from, long = t, 3600; out[#out + 1] = look()                           -- cooling down
     from, long = t + 5, 1.5; out[#out + 1] = look()                        -- only the pause after a spell
     from, long = 0, 0; count = 0; out[#out + 1] = look(); count = 1        -- not carried
