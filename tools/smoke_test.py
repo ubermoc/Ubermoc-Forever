@@ -2204,7 +2204,7 @@ r = L("""function()
     UbermocForeverDB, UnitClass, GetNumMacros = saved, class, macros
     return table.concat(out, ",")
 end""")()
-assert str(r) == "bars16/2,chat15/2,quests31/5,nameplates10/5,comfort21/5,tools14/3,comfort30/6,gear20/2", r
+assert str(r) == "bars16/2,chat15/2,quests31/5,nameplates10/5,comfort21/5,tools16/4,comfort30/6,gear20/2", r
 print("Pages: every line has a name and a value, switches and steps, and steps back to where it was: OK (%s)" % r)
 # Descriptions (Describe.lua): a title and text per button; the bottom panel follows the controller highlight, with a default
 # when nothing is highlighted or the highlighted button has none; the mouse tooltip uses the same words.
@@ -6560,6 +6560,60 @@ r2 = L("""function()
 end""")()
 assert str(r2) == "nil:Choose item truetruenil nilfalse falsetrue true create:Enchant falsetruecreate:Enchant nil:niltrue recipe:Right-click recipe:Right-click create:Enchant", r2
 print("Enchanting: X opens the items, then enchants as often as it is pressed: OK")
+
+# Find my best graphics (Zoom.lua, UF.Graphics) on a pretend computer: each level costs what the table says
+r2 = L("""function()
+    local UF = UbermocForever
+    local X, out = UF.Graphics, {}
+    local names = { "GetCVar", "SetCVar", "InCombatLockdown", "GetUnitSpeed", "IsInInstance", "StaticPopup_Show", "StaticPopup_Hide", "C_Timer", "IsGraphicsSettingValueSupported" }
+    local old = {}
+    for _, n in ipairs(names) do old[n] = rawget(_G, n) end
+    local cv, first, shown, fight, speed = {}, {}, nil, false, 0
+    for _, s in ipairs(X.LIST) do cv[s.cvar] = "2" end
+    cv.graphicsViewDistance, cv.useMaxFPS, cv.useTargetFPS, cv.graphicsPBRLiquidDetail = "9", "1", "0", nil
+    for k, v in pairs(cv) do first[k] = v end
+    GetCVar = function(n) return cv[n] end
+    SetCVar = function(n, v) assert(cv[n], n); cv[n] = tostring(v) end
+    InCombatLockdown = function() return fight end
+    GetUnitSpeed = function() return speed end
+    IsInInstance = function() return false, "none" end
+    IsGraphicsSettingValueSupported = function(n, v) return (n == "graphicsSSAO" and v == 3) and 2 or 0 end
+    C_Timer = nil
+    StaticPopup_Show = function(n, text) shown = { n, text } end
+    StaticPopup_Hide = function() end
+    UF.DB().graphics = nil
+    -- milliseconds each step up costs; shadows get dear at the top, light is dear at the end, the rest is nearly free
+    local cost = { graphicsShadowQuality = { 0, 0.1, 0.2, 0.3, 2.5 }, graphicsLightMode = { 0, 0.1, 0.2, 3 } }
+    local base = 10
+    local function frame()
+        local ms = base
+        for n, c in pairs(cost) do ms = ms + (c[tonumber(cv[n]) + 1] or 9) end
+        if cv.useMaxFPS == "1" then ms = math.max(ms, 33) end
+        return ms / 1000
+    end
+    local function isFirst() for k, v in pairs(first) do if cv[k] ~= v then return k end end return "same" end
+    local function run() local n = 0; while X.run and n < 200000 do n = n + 1; X.tick(frame()) end return n < 200000 end
+    X.start(); out[#out + 1] = shown[1]:sub(16) .. tostring(cv.useMaxFPS) .. tostring(UF.DB().graphics.testing ~= nil)
+    out[#out + 1] = tostring(run()) .. shown[1]:sub(16)
+    out[#out + 1] = "S" .. cv.graphicsShadowQuality .. "L" .. cv.graphicsLightMode .. "A" .. cv.graphicsSSAO .. "V" .. cv.graphicsViewDistance .. "C" .. cv.useMaxFPS .. tostring(UF.DB().graphics.testing)
+    out[#out + 1] = tostring(shown[2]:find("Shadows: High, was Medium", 1, true) ~= nil) .. tostring(shown[2]:find("View distance", 1, true)) .. UF.DB().graphics.fps[2]
+    -- a second run: the undo still knows the first
+    X.start(); run(); out[#out + 1] = tostring(X.canUndo()) .. tostring(X.undo()) .. isFirst() .. tostring(X.canUndo())
+    -- a slow computer: more of the picture goes, and a fight, walking on, or stopping puts everything back
+    base = 17; cost.graphicsShadowQuality = { 0, 0.6, 1.2, 1.8, 2.5 }; X.start(); run(); out[#out + 1] = "S" .. cv.graphicsShadowQuality; X.undo()
+    X.start(); for _ = 1, 900 do X.tick(frame()) end; fight = true; X.tick(0.01); out[#out + 1] = tostring(X.run) .. isFirst(); out[#out + 1] = tostring(X.start()); fight = false
+    X.start(); for _ = 1, 900 do X.tick(frame()) end; speed = 7; for _ = 1, 100 do X.tick(0.1) end; out[#out + 1] = tostring(X.run ~= nil); for _ = 1, 110 do X.tick(0.1) end; out[#out + 1] = tostring(X.run) .. isFirst(); speed = 0
+    X.start(); for _ = 1, 900 do X.tick(frame()) end; StaticPopupDialogs.UBERMOCFOREVER_GRAPHICSRUN.OnAccept(); out[#out + 1] = isFirst() .. tostring(X.canUndo())
+    IsInInstance = function() return true, "pvp" end; out[#out + 1] = tostring(X.start())
+    -- the game ended in the middle of it: put back at the next login
+    IsInInstance = nil; UF.DB().graphics.testing = { own = { graphicsShadowQuality = "2" }, caps = { useMaxFPS = "1" } }; cv.graphicsShadowQuality, cv.useMaxFPS = "0", "0"
+    rawget(X.frame, "__scripts").OnEvent(X.frame, "PLAYER_ENTERING_WORLD"); out[#out + 1] = isFirst() .. tostring(UF.DB().graphics.testing)
+    UF.DB().graphics, X.result = nil, nil
+    for _, n in ipairs(names) do rawset(_G, n, old[n]) end
+    return table.concat(out, " ")
+end""")()
+assert str(r2) == "GRAPHICSRUN0true trueGRAPHICSDONE S3L2A2V9C1nil truenil95 truetruesamefalse S1 nilsame false true nilsame samefalse false samenil", r2
+print("Graphics: measured, chosen, put back after a fight, walking off, a stop or a crash: OK")
 
 # The item of a quest (QuestGuide.questItem): at the stop or in the area, only when carried and usable; on the button, used by a long press on Start
 r = L("""function()

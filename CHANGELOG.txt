@@ -1,3 +1,6 @@
+Ubermoc-Forever 1.4.78
+- Added: Find my best graphics, on the Tools page. Stand still for a few minutes: it measures what each graphics setting costs on your computer and keeps the ones that look good for little. Nothing changes by itself after that, and your old settings can be put back.
+
 Ubermoc-Forever 1.4.77
 - Added: in the enchanting window X shows the items you can enchant. Pick one with A, and X presses Enchant from then on, as often as you like. Switch on the Tools page.
 - Fixed: the reset on the Tools page left out the newest switches.
