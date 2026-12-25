@@ -679,8 +679,23 @@ function G.pressFor(f)
     local q = _G.QuestFrame
     if not (f and shown(q) and G.inside(f, q)) then return nil end
     local n = f.GetName and f:GetName()
+    if G.picked(f) then return G.dialogAccept() end
     if type(n) ~= "string" then return nil end
     if n:find("^QuestProgressItem%d+$") or (n:find("QuestInfoItem%d+$") and not (_G.QuestInfoFrame and _G.QuestInfoFrame.chooseItems)) then return G.dialogAccept() end
+end
+-- A reward to choose: the first press on A picks it (the game marks it), and on the picked one A presses Complete Quest. While none is picked the window's
+-- Complete is not offered: the game only answers that you have to choose.
+local function choosing()
+    local i = _G.QuestInfoFrame
+    return shown(_G.QuestFrameRewardPanel) and i and i.chooseItems and i or nil
+end
+function G.picked(f)
+    local i = f and choosing()
+    return i and f.type == "choice" and f.GetID and (i.itemChoice or 0) > 0 and f:GetID() == i.itemChoice and G.inside(f, _G.QuestFrame) or false
+end
+function G.mustChoose()
+    local i = choosing()
+    return i and (i.itemChoice or 0) == 0 and (GetNumQuestChoices and GetNumQuestChoices() or 0) > 1 or false
 end
 -- Which page the quest window shows: they all share the one window.
 function G.questPage()
@@ -1472,7 +1487,7 @@ end
 
 -- The quest window's one action (Accept, Complete, Continue), when it has one to press.
 function G.dialogAccept()
-    if shown(_G.QuestFrame) then
+    if shown(_G.QuestFrame) and not G.mustChoose() then
         for _, n in ipairs({ "QuestFrameAcceptButton", "QuestFrameCompleteQuestButton", "QuestFrameCompleteButton" }) do
             local b = visibleButton(n)
             if b and (not b.IsEnabled or b:IsEnabled()) then return b end
@@ -2099,7 +2114,7 @@ function G.update()
         if G.settle and not G.userMoved and (GetTime and GetTime() or 0) < G.settle and not popup and not G.placing then
             rescan()
             local d = G.dialogStart and G.dialogStart()
-            if d and d ~= focus and d ~= G.direct then startFocus() end
+            if d and d ~= focus and d ~= G.direct and not G.picked(focus) then startFocus() end
         end
         -- The next page of the same quest window (a quest picked from its list, then what it asks for): it starts over, on its own button. Without this
         -- the highlight went to whatever was nearest to where it had been: an item the quest asks for.

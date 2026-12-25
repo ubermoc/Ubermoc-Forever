@@ -1,3 +1,6 @@
+Ubermoc-Forever 1.4.57
+- Changed: with several quest rewards, the window starts on the first one. A picks a reward, then the A moves to Complete Quest and pressing it again turns the quest in.
+
 Ubermoc-Forever 1.4.56
 - Fixed: when you turn in a quest, A is on Continue again instead of on the item the quest asks for.
 

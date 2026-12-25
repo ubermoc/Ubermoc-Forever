@@ -1,5 +1,7 @@
 # WHERE THINGS STAND (read this first), newest entry on top
 
+**2026-12-25 (1.4.57, branch `ubermoc/quest-complete`, cut from `ubermoc/quest-continue`; offline tests only):** the reward page with several rewards starts on the first one (it used to put A on Complete Quest, which the game refuses until one is chosen); A picks, and on the picked reward A is Complete Quest, with its picture on that button (`G.picked`, `G.mustChoose`).
+
 **2026-12-25 (1.4.56, branch `ubermoc/quest-continue`, cut from `ubermoc/talents-apply`; offline tests only):** seen on the author's screen: on the page with what a quest asks for, the highlight sat on the item and A did nothing. Two changes: a new page of the same quest window starts over (`G.questPage`; before, the highlight went to the nearest button), and A on an item that is only to look at presses Continue, Accept or Complete (`G.pressFor`), with the A picture on that button. Which way the highlight got there that time is not known.
 
 **2026-12-25 (1.4.55, same branch as 1.4.53; offline tests only):** Y held for half a second in the talent window presses its Undo button (`G.talentY`, `Nav.Held`). A held press that loses its release to a rebind counts as let go.

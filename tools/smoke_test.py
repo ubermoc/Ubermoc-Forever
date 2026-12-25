@@ -4617,12 +4617,22 @@ r3 = L("""function()
     go.on, done.on, QuestFrameProgressPanel.on, QuestFrameRewardPanel.on = false, true, false, true
     QuestInfoFrame = { chooseItems = true }; G.update(); G.direct = nil; G.testFocus(choice); out[#out + 1] = target()
     QuestInfoFrame = {}; G.testFocus(choice); out[#out + 1] = target()
+    -- several to choose from: Complete is not offered before one is picked; A picks, and on the picked one A completes; another one is picked first
+    local choices, other = GetNumQuestChoices, box("QuestInfoRewardsFrameQuestInfoItem2", q)
+    GetNumQuestChoices = function() return 4 end
+    choice.type, other.type = "choice", "choice"
+    choice.GetID = function() return 1 end; other.GetID = function() return 2 end
+    QuestInfoFrame = { chooseItems = true, itemChoice = 0 }
+    out[#out + 1] = tostring((G.dialogAccept())); G.testFocus(choice); out[#out + 1] = target()
+    QuestInfoFrame.itemChoice = 1; for _, h in ipairs(rawget(a, "__hooks").PostClick) do h(a, "LeftButton") end
+    out[#out + 1] = target(); G.testFocus(other); out[#out + 1] = target()
+    GetNumQuestChoices = choices
     G.windows = function() return {} end; G.update(); G.windows, G.lastRect, G.applyAt, G.pressAt, G.settle = wins, nil, nil, nil, nil
     for _, n in ipairs(names) do rawset(_G, n, saved[n]) end
     return table.concat(out, " ")
 end""")()
-assert str(r3) == "QuestTitleButton1 Continuetrue Continue QuestProgressItem1 Continue QuestInfoRewardsFrameQuestInfoItem1 Complete", r3
-print("Quest window: each page starts on its own button, and A on an item to look at presses it: OK")
+assert str(r3) == "QuestTitleButton1 Continuetrue Continue QuestProgressItem1 Continue QuestInfoRewardsFrameQuestInfoItem1 Complete nil QuestInfoRewardsFrameQuestInfoItem1 Complete QuestInfoRewardsFrameQuestInfoItem2", r3
+print("Quest window: each page starts on its own button, A on an item to look at presses it, and on a picked reward completes the quest: OK")
 print("Talents: X applies the changes while there are any, and is the right click the rest of the time; Y takes a point out, held it undoes all: OK")
 print("Highlight: back on the bag item after the Y menu and the game's question, a new window still takes it: OK")
 
