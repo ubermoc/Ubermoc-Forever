@@ -371,11 +371,11 @@ end
 local acc = 0
 local drv = CreateFrame("Frame")
 
--- where the Hearthstone button goes (Crossing.lua): beside the arrow, on the side with room; in the arrow's place when there are only words
-local function stoneAt(f, alone)
+-- where the button with the Hearthstone or a quest's item goes (Crossing.lua): beside the arrow, on the side with room; in the arrow's place when there are only words
+local function stoneAt(f, alone, item)
     local left = Q.place().fx > 0.85
     local side = alone and 0 or (f.atPx / 2 + 8 + UF.Crossing.STONE_PX / 2) * (left and -1 or 1)
-    Q.stone = { f.atX + side, f.atY, left }
+    Q.stone = { f.atX + side, f.atY, left, item }
 end
 local function update()
     Q.stone = nil
@@ -431,6 +431,7 @@ local function update()
     -- the shown stop's own, so the words and the arrow always speak of the same place
     -- there: in the blue area of its quest already. The words stay, the arrow points down at 0 yards, and there is no way to follow (1.4.48).
     local stop, yards, angle, there = UF.QuestGuide.showing(g)
+    local atStop = yards
     keepStop(a, stop)
     -- the way on foot (QuestTrail.lua): the arrow follows it, and without one it points straight at the stop
     local way, spot, _ = nil, UF.QuestGuide.here(), nil
@@ -489,6 +490,13 @@ local function update()
         note = note .. "\n|cffffd100" .. offer .. "|r"
         stoneAt(f)
     end
+    -- the item of the quest you are at goes before the stone
+    local _, item = UF.try("QuestGuide.questItem", UF.QuestGuide.questItem, stop, atStop, there)
+    if type(item) == "number" and UF.Crossing then
+        local name = C_Item.GetItemNameByID and C_Item.GetItemNameByID(item)
+        if type(name) == "string" and not (issecretvalue and issecretvalue(name)) then note = note .. "\n|cffffd100Use: " .. name .. "|r" end
+        stoneAt(f, false, item)
+    end
     local words = Q.showFinding(f, way and way.finding)
     if words then note = "|cffffd100" .. words .. "|r\n" .. note end
     Q.setNote(f, note)
@@ -501,11 +509,11 @@ end
 local function updateStone()
     if not UF.Crossing then return end
     local s = arrow and arrow:IsShown() and Q.stone
-    if s then UF.Crossing.showStone(s[1], s[2], s[3]) else UF.Crossing.showStone(nil) end
+    if s then UF.Crossing.showStone(s[1], s[2], s[3], s[4]) else UF.Crossing.showStone(nil) end
 end
 Q.update, Q.updateStone = update, updateStone      -- for the offline test
 drv:RegisterEvent("PLAYER_REGEN_DISABLED")         -- comes just before the lock of a fight: the button can still go
-drv:SetScript("OnEvent", function() if UF.Crossing then UF.try("Hearthstone button", UF.Crossing.showStone, nil) end end)
+drv:SetScript("OnEvent", function() if UF.Crossing then UF.try("Hearthstone button", UF.Crossing.stoneFight) end end)
 drv:SetScript("OnUpdate", function(_, dt)
     acc = acc + dt
     if acc < 0.05 then return end

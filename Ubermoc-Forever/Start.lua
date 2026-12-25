@@ -65,7 +65,7 @@ UF.startPressed = startPressed
 
 -- A secure button so the macro can clear the target. The type is switched off for presses that must not clear
 -- anything (it cannot be changed in combat, where a press always runs the macro).
--- A long press, while the Hearthstone button is beside the arrow (Crossing.lua), uses the stone; a tap does what it always does. Both act on the
+-- A long press, while the button with the Hearthstone or a quest's item is beside the arrow (Crossing.lua), uses that; a tap does what it always does. Both act on the
 -- release (useOnKeyDown is off), the press only notes the time.
 UF.START_HOLD = 0.5
 local downAt
@@ -81,7 +81,7 @@ starter:SetScript("PreClick", function(_, _, down)
     downAt = nil
     if held and not InCombatLockdown() and UF.Crossing and UF.Crossing.stoneShown() and not panelsOpen() and not shownFrame(_G.GameMenuFrame) then
         starter:SetAttribute("type", "item")
-        starter:SetAttribute("item", "item:" .. UF.Crossing.STONE)
+        starter:SetAttribute("item", "item:" .. UF.Crossing.stoneItem())
         return
     end
     local ok, action = UF.try("Start button", startPressed)

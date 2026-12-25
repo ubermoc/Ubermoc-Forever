@@ -602,6 +602,50 @@ function G.inArea(pt, yards)
     return not (here and UF.QuestTrail and UF.QuestTrail.apart(pt, here))
 end
 
+-- The item to use for a quest, once you are where it is used: at the arrow's stop, or in the area of another quest you have. The game names it for some
+-- quests (the item its quest list shows); else it is what the quest handed you or needs along the way (D.U), when you carry it and it does something.
+-- Something to wear is left out: the button would put it on.
+G.ITEM_NEAR = 60        -- yards to the stop, where the game draws no area
+function G.itemOn() return UF.DB().questItem ~= false end
+function G.toggleItem() UF.DB().questItem = not G.itemOn() end
+local function known(v) if issecretvalue and issecretvalue(v) then return nil end return v end
+local function carried(id)
+    local n = known(C_Item.GetItemCount(id))
+    return type(n) == "number" and n > 0
+end
+function G.itemOf(questID)
+    if not (C_Item and C_Item.GetItemCount and C_Item.GetItemSpell) then return nil end
+    local at = GetQuestLogSpecialItemInfo and C_QuestLog and C_QuestLog.GetLogIndexForQuestID and C_QuestLog.GetLogIndexForQuestID(questID)
+    local link = at and known(GetQuestLogSpecialItemInfo(at))
+    local id = type(link) == "string" and tonumber(link:match("item:(%d+)"))
+    if id and carried(id) then return id end
+    local d = D()
+    for _, i in ipairs(d and d.U and d.U[questID] or NONE) do
+        if carried(i) and C_Item.GetItemSpell(i) and not (C_Item.IsEquippableItem and C_Item.IsEquippableItem(i)) then return i end
+    end
+end
+local function inBlob(questID)
+    if not (C_Minimap and C_Minimap.IsInsideQuestBlob) then return false end
+    local ok, inside = pcall(C_Minimap.IsInsideQuestBlob, questID)
+    return ok and known(inside) and true or false
+end
+local itemFor, itemAt, itemId
+function G.questItem(stop, yards, there)
+    if not G.itemOn() then return nil end
+    local t, quest = GetTime(), stop and G.IN_AREA[stop.kind] and stop.quest or nil
+    local near = quest and (there or yards and yards < G.ITEM_NEAR) and quest or nil
+    if itemAt and itemFor == near and t >= itemAt and t - itemAt < 0.5 then return itemId end
+    itemFor, itemAt, itemId = near, t, near and G.itemOf(near) or nil
+    if itemId then return itemId end
+    for _, id in ipairs(G.logQuests()) do
+        if id ~= near and not isComplete(id) then
+            local item = G.itemOf(id)
+            if item and inBlob(id) then itemId = item; break end
+        end
+    end
+    return itemId
+end
+
 -- what to show for an aim: the stop, its yards, its bearing, and whether you are in its area already. A stop of G.STAY, a focused quest and the narrow choices stay until they are done. Closer than
 -- G.ARRIVE to any other stop, the next one of the trail is taken,
 -- measured from where you stand (kept at the first one when the game cannot measure the next).

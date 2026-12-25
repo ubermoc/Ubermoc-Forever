@@ -2168,7 +2168,7 @@ r = L("""function()
     UbermocForeverDB, UnitClass, GetNumMacros = saved, class, macros
     return table.concat(out, ",")
 end""")()
-assert str(r) == "bars15/2,chat14/2,quests28/4,nameplates10/5,comfort20/4,tools13/3,comfort25/5,gear20/2", r
+assert str(r) == "bars15/2,chat14/2,quests29/4,nameplates10/5,comfort20/4,tools13/3,comfort25/5,gear20/2", r
 print("Pages: every line has a name and a value, switches and steps, and steps back to where it was: OK (%s)" % r)
 # Descriptions (Describe.lua): a title and text per button; the bottom panel follows the controller highlight, with a default
 # when nothing is highlighted or the highlighted button has none; the mouse tooltip uses the same words.
@@ -6299,6 +6299,46 @@ end""")()
 assert str(r) == "Quest over there:nil:nearest | nil | Boat to Booty Bay:100:0 | 100 yd/Boat to Booty Bay/Then: Quest over there | /On the boat to Booty Bay/Then: Quest over there | /Take the tram to Ironforge/Then: Turn in,/Take the tram to Stormwind/Then: Turn in | /Take the tram to Ironforge/Then: Turn in | hidden | hidden | nil | falsenil | Here:900:nil | 0 yd/Wolves/true/none/0 | true | 0/48 | 0 yd/Wolves/true/none/0 | 90 yd/Wolves/nil/dots/1 | 400 yd/Wolves/nil/dots/1 | 90 yd/Wolves/nil/dots/1 | 90 yd/Wolves/nil/dots/1 | 90 yd/Wolves/nil/dots/1", r
 print("Boats: a quest across the water leads to the dock, only for your side, and only while it is switched on: OK")
 print("Quest arrow: in the quest's blue area it points down at 0 yards and the words stay: OK")
+
+# The item of a quest (QuestGuide.questItem): at the stop or in the area, only when carried and usable; on the button, used by a long press on Start
+r = L("""function()
+    local UF = UbermocForever
+    local G, X = UF.QuestGuide, UF.Crossing
+    local saved = { UF.QuestData, G.data, G.logQuests, C_Item, C_Minimap, C_QuestLog, GetQuestLogSpecialItemInfo, GetTime, InCombatLockdown }
+    local t, have, inside, special, done, fight = 5000, { [5068] = 1, [77] = 1, [99] = 1 }, {}, nil, {}, false
+    GetTime = function() return t end
+    InCombatLockdown = function() return fight end
+    UF.QuestData = { Q = {}, N = {}, O = {}, I = {}, Z = {}, U = { [877] = { 5068 }, [2] = { 66, 77 }, [3] = { 99 } } }
+    G.data = function() return UF.QuestData end
+    G.logQuests = function() return { 877, 2, 3 } end
+    C_Item = { GetItemCount = function(i) return have[i] or 0 end, GetItemSpell = function(i) if i ~= 99 then return "Use", 1 end end, IsEquippableItem = function(i) return i == 55 end,
+        GetItemCooldown = function() return 0, 0, true end, GetItemIconByID = function(i) return i end }
+    C_Minimap = { IsInsideQuestBlob = function(id) return inside[id] or false end }
+    C_QuestLog = { IsComplete = function(id) return done[id] or false end, GetLogIndexForQuestID = function(id) return id end }
+    GetQuestLogSpecialItemInfo = function(at) if special and at == special[1] then return special[2] end end
+    local stop, out = { quest = 877, kind = "go" }, {}
+    local function look(yards, there) t = t + 1; out[#out + 1] = tostring((G.questItem(stop, yards, there))) end
+    look(300); look(40); look(120, true)                       -- too far; near; in the area
+    stop.kind = "turnin"; look(5); stop.kind = "go"            -- not at the one who takes the quest
+    have[5068] = 0; look(5); have[5068] = 1                     -- not carried
+    inside[2] = true; look(300); done[2] = true; look(300); inside[2], done[2] = nil, nil      -- in the area of another quest; that one is finished
+    inside[3] = true; look(300); inside[3] = nil                -- does nothing when used
+    UF.QuestData.U[877] = { 55 }; have[55] = 1; look(5)         -- something to wear
+    special = { 877, "|cffffffff|Hitem:1234::::|h[Net]|h|r" }; have[1234] = 1; look(5)       -- the game names it
+    G.toggleItem(); look(5); G.toggleItem()
+    -- on the button: another item than the stone; it stays in a fight, the stone goes; Start uses it
+    local b = {}
+    X.showStone(10, 20, false, 1234); b[#b + 1] = tostring(X.stoneShown()) .. _G[X.STONE_BUTTON]:GetAttribute("item")
+    local s = UbermocForeverStart
+    s.__scripts.PreClick(s, "LeftButton", true); t = t + 1; s.__scripts.PreClick(s, "LeftButton", false)
+    b[#b + 1] = s:GetAttribute("type") .. s:GetAttribute("item"); s.__scripts.PostClick(s)
+    X.stoneFight(); fight = true; X.showStone(nil); b[#b + 1] = tostring(X.stoneShown()); fight = false
+    X.showStone(10, 20, false); b[#b + 1] = _G[X.STONE_BUTTON]:GetAttribute("item"); X.stoneFight(); b[#b + 1] = tostring(X.stoneShown())
+    UF.QuestData, G.data, G.logQuests, C_Item, C_Minimap, C_QuestLog, GetQuestLogSpecialItemInfo, GetTime, InCombatLockdown = saved[1], saved[2], saved[3], saved[4], saved[5], saved[6], saved[7], saved[8], saved[9]
+    return table.concat(out, ",") .. " | " .. table.concat(b, ",")
+end""")()
+assert str(r) == "nil,5068,5068,nil,nil,77,nil,nil,nil,1234,nil | trueitem:1234,itemitem:1234,true,item:6948,false", r
+print("Quest item: at the stop or in the area, carried and usable; on the button and by holding Start: OK")
 
 # The Hearthstone (Crossing.lua): offered when it is ready, its inn is known and it is much quicker; the inn is learned from binding and landing
 r = L("""function()

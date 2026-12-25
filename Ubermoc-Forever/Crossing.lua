@@ -321,8 +321,9 @@ function C.offer(stop, here)
     return offer
 end
 
--- A button with the stone on it beside the arrow, while it is offered: a click, or holding Start (Start.lua), uses it. It is a secure button, so it is
--- never fastened to the arrow (the arrow could then not move or hide in a fight); it goes when a fight starts.
+-- A button beside the arrow with the stone while it is offered, or with the item of the quest you are at (QuestGuide.questItem): a click, or holding Start
+-- (Start.lua), uses it. It is a secure button, so it is never fastened to the arrow (the arrow could then not move or hide in a fight). The stone goes when
+-- a fight starts; a quest's item stays, to be clicked: nothing about the button can change until the fight is over, and Start only clears the target then.
 C.STONE_BUTTON, C.STONE_PX = "UbermocForeverStone", 34
 local stone
 function C.buttonOn() return cfg().hearthButton ~= false end
@@ -335,10 +336,10 @@ local function buildStone()
     b:RegisterForClicks("AnyUp")
     b:SetAttribute("useOnKeyDown", false)
     b:SetAttribute("type", "item")
-    b:SetAttribute("item", "item:" .. C.STONE)
     b.icon = b:CreateTexture(nil, "ARTWORK")
     b.icon:SetAllPoints(b)
-    b.icon:SetTexture(C_Item.GetItemIconByID and plain(C_Item.GetItemIconByID(C.STONE)) or "Interface\\Icons\\INV_Misc_Rune_01")
+    b.cd = CreateFrame("Cooldown", nil, b, "CooldownFrameTemplate")
+    b.cd:SetAllPoints(b)
     b.glow = b:CreateTexture(nil, "OVERLAY")          -- held long enough: let go
     b.glow:SetAllPoints(b)
     b.glow:SetTexture("Interface\\Buttons\\CheckButtonHilight")
@@ -350,14 +351,35 @@ local function buildStone()
     b:Hide()
     return b
 end
--- x, y: the middle of the button from the middle of the screen, nil: away with it; left: the words go on its left
-function C.showStone(x, y, left)
+function C.stoneItem() return stone and stone.item end
+local function cooling()          -- a quest's item can need a pause
+    if not (stone and stone.item and stone:IsShown() and C_Item.GetItemCooldown) then return end
+    local from, long = C_Item.GetItemCooldown(stone.item)
+    from, long = plain(from), plain(long)
+    if type(from) ~= "number" or type(long) ~= "number" or stone.from == from and stone.long == long then return end
+    stone.from, stone.long = from, long
+    stone.cd:SetCooldown(from, long)
+end
+-- a fight starts (the event comes just before the lock)
+function C.stoneFight()
+    if not C.stoneShown() then return end
+    if stone.item == C.STONE then stone:Hide() else stone.words = ""; stone.hint:SetText("") end
+end
+-- x, y: the middle of the button from the middle of the screen, nil: away with it; left: the words go on its left; item: which, else the stone
+function C.showStone(x, y, left, item)
+    cooling()
     if InCombatLockdown() then return end
-    if not (x and C.buttonOn()) then
+    item = item or C.STONE
+    if not (x and (item ~= C.STONE or C.buttonOn())) then
         if stone and stone:IsShown() then stone:Hide() end
         return
     end
     stone = stone or buildStone()
+    if stone.item ~= item then
+        stone.item, stone.from = item, nil
+        stone:SetAttribute("item", "item:" .. item)
+        stone.icon:SetTexture(C_Item.GetItemIconByID and plain(C_Item.GetItemIconByID(item)) or item == C.STONE and "Interface\\Icons\\INV_Misc_Rune_01" or "Interface\\Icons\\INV_Misc_QuestionMark")
+    end
     if stone.atX ~= x or stone.atY ~= y or stone.left ~= left then
         stone.atX, stone.atY, stone.left = x, y, left
         stone:ClearAllPoints()
