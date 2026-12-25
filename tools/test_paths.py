@@ -108,6 +108,14 @@ def go(name, a, b, longest, z=None, reach=5):
 # Goldshire to Stormwind's flight master goes round by the gate (the places are the ones of Shortest Path Forever's own path_spec.lua)
 s = go("Goldshire to Stormwind", (-9459, 43), (-8840.56, 489.7), 1350)
 s = go("Northshire to Goldshire", (-8914, -135), (-9459, 43), 800)
+# into Northshire through its gate, not up the face beside it (1.4.29)
+s = go("Goldshire to Northshire", (-9459, 43), (-8914, -135), 850)
+TOP = "(function() local z = 0; for _, p in ipairs(T.current().points) do z = math.max(z, p.z or 0) end return z end)()"
+assert L.eval("#T.current().climbs") == 0 and L.eval(TOP) < 95, L.eval(TOP)      # the hill is 107 high
+L.execute("ARROW.roads = false")
+s = go("Goldshire to Northshire across country", (-9459, 43), (-8914, -135), 850)
+assert L.eval("#T.current().climbs") == 0 and L.eval(TOP) < 95, L.eval(TOP)
+L.execute("ARROW.roads = true")
 # Undercity: from the Magic Quarter down to the canal below its ramp, and back up
 s = go("Undercity, down to the canal", (1773.47, 61.121, -46.321), (1747.3, 107.5), 400)
 assert min(tilt) < -19 and max(tilt) < 10, tilt      # the arrow tilts down the ramp

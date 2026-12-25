@@ -1,5 +1,7 @@
 # WHERE THINGS STAND (read this first), newest entry on top
 
+**2026-12-24 (1.4.29, branch `ubermoc/no-mountains` on top of `ubermoc/fear-macro`; offline tests only, not confirmed in the game):** the user was led through a mountain (place not known, on 1.4.17). The walking maps allow some faces of 50 to 60 degrees and the search took the shortest way over hills. `QuestTrail.lua` now finds the climbs of a way (`T.climbs`), charges for them (`T.costs`, the hazard shape of `Path.lua`) and searches again, up to 5 times or 4 seconds; the first way is walked meanwhile. Roads are preferred with the maps' own road data. Measured on 355 trips between quest places in Elwynn, Stormwind, Westfall, Dun Morogh and Duskwood: 96 went up a face before, 5 after, for 8% more walking.
+
 **2026-12-24 (1.4.28, branch `ubermoc/fear-macro` on top of `ubermoc/healthstone-macro`; offline tests only, not confirmed in the game):** `Macros.lua` (`UF.Macros.new`) now holds what writes and keeps a class macro; `Healthstone.lua` and `Fear.lua` only say what the text is. Every macro starts with `#showtooltip` (the user's rule).
 
 **2026-12-24 (1.4.27, branch `ubermoc/healthstone-macro` on top of `ubermoc/quest-window`; offline tests only, not confirmed in the game):** `Healthstone.lua` writes a character macro "Healthstone" out of combat: `/use item:<stone>` with the best stone in the bags, else `/cast Create Healthstone`. Only a text of ours is written to; a changed or deleted one is left alone. `G.beginPlace(nil, { macro = fn })` puts a macro on a button without a window open.

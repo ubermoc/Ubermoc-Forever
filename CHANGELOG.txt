@@ -1,3 +1,7 @@
+Ubermoc-Forever 1.4.29
+- Fixed: the quest arrow led over hills and up slopes too steep to walk, such as the hill beside Northshire's gate. It now goes round them.
+- Added: the way keeps to roads and paths where that is not much further. Quests page: "Keep to the roads" (on by default).
+
 Ubermoc-Forever 1.4.28
 - Added: a Fear macro for warlocks. It fears the enemy under the mouse or the pointer dot, and your target when there is none. Comfort page: "Fear macro", and "Put Fear on a button".
 - Changed: "Put it on a button" for the Healthstone macro is now called "Put Healthstone on a button".

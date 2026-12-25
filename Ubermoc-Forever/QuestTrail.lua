@@ -1,6 +1,7 @@
 ----------------------------------------------------------------------
 -- Ubermoc Forever: the quest trail (UF.QuestTrail), 1.4.9. The way on foot to the quest arrow's stop: round the lake, through the gate and
--- up the stairs, not straight through the hill. The arrow follows it, dots show it on the minimap and the world map, and near the stop the
+-- up the stairs, not straight through the hill; along the roads and round the hills where that
+-- is not much further (1.4.29). The arrow follows it, dots show it on the minimap and the world map, and near the stop the
 -- arrow says whether it is above or below you.
 -- The walking maps and the search are Shortest Path Forever's (cjber, GPL-3.0-or-later), in the folder Ubermoc-Forever-Paths, which the game
 -- loads only when this asks for it. The search works in small slices, 2.5 ms a frame, and not in a fight; until it has an answer (or when
@@ -35,14 +36,26 @@ T.SLOPE_MORE = 1.5     -- the arrow tilts this much more than the ground does, s
 T.SLOPE_LONG, T.SLOPE_LONG_MORE = 35, 2.5      -- the same two for a gradual climb
 T.SLOPE_GENTLE = math.rad(20)                  -- and no more than this from there: a stair further on tilts it fully once you are near
 
+-- What going up is worth going round for. HILL and FACE are slopes (yards up for each yard on; 1 is 45 degrees, the game walks up to 50, and the maps
+-- know heights to 2 yards), each with the yards up from which it counts and the yards of walking each yard up counts as.
+T.HILL, T.HILL_MIN, T.HILL_COST = 0.6, 8, 8
+T.FACE, T.FACE_MIN, T.FACE_COST = 1, 5, 40
+T.CLIMB_COST = 8       -- a yard near a climb counts as this many while the next way is searched
+T.ROUNDS = 5           -- searches for one way, at most
+T.PATIENCE = 4         -- seconds after which no better way is searched for
+T.OFFROAD = 1.5        -- a yard off the road counts as this many (the maps' roads are worked out for this number)
+
 local function cfg()
     local a = UF.QuestArrow.cfg()
     if a.road == nil then a.road = true end
     if a.dots == nil then a.dots = true end
+    if a.roads == nil then a.roads = true end
     return a
 end
 function T.enabled() return cfg().road end
 function T.toggle() local a = cfg(); a.road = not a.road; if not a.road then T.forget() end end
+function T.roadsOn() return cfg().roads end
+function T.toggleRoads() local a = cfg(); a.roads = not a.roads; T.forget() end
 function T.dotsOn() return cfg().dots end
 function T.toggleDots() local a = cfg(); a.dots = not a.dots end
 
@@ -92,30 +105,119 @@ local function goalOf(P, stop, key)
     return g or nil
 end
 
+-- The shortest way goes over the hill beside Northshire's gate, up faces the game slides you off, where the road through the gate is 70 yards
+-- further. So a way that was found is looked over, its climbs are made expensive, and it is searched again, until none is left or nothing new comes
+-- of it; the best of those ways is taken. Down a hill is as good as any way. Returns the climbs (where, how wide, yards up) and what they cost.
+function T.climbs(points)
+    local out, cost, i = {}, 0, 1
+    while i < #points do
+        local a, run, hit = points[i], 0, nil
+        if a.z then
+            for k = i + 1, #points do
+                local b, c = points[k], points[k - 1]
+                if not (b.z and c.z) or b.jump or c.jump or b.z <= c.z then break end
+                run = run + math.sqrt((b.x - c.x) ^ 2 + (b.y - c.y) ^ 2)
+                local up = b.z - a.z
+                local face = up >= T.FACE_MIN and up > run * T.FACE
+                if face or up >= T.HILL_MIN and up > run * T.HILL then
+                    hit, cost = k, cost + up * (face and T.FACE_COST or T.HILL_COST)
+                    out[#out + 1] = { x = (a.x + b.x) / 2, y = (a.y + b.y) / 2, r = run / 2 + 8, up = up, face = face }
+                    break
+                end
+            end
+        end
+        i = hit or i + 1
+    end
+    return out, cost
+end
+-- adds what is new to the climbs already charged for; false when nothing is
+function T.learn(known, climbs)
+    local new = false
+    for _, c in ipairs(climbs) do
+        local old = false
+        for _, k in ipairs(known) do if (c.x - k.x) ^ 2 + (c.y - k.y) ^ 2 < k.r * k.r / 4 then old = true end end
+        if not old then known[#known + 1] = c; new = true end
+    end
+    return new
+end
+
+-- what the search charges for (the shape Path.lua asks for, Shortest Path Forever's Journey/Hazards.lua): climbs, and the ground off the roads
+local costs = 0
+function T.costs(list)
+    costs = costs + 1
+    local climbs = {}                                 -- its own copy: more are found later
+    for i, c in ipairs(list) do climbs[i] = c end
+    local h = { key = "ubf" .. (#climbs > 0 and costs or 0) }
+    if cfg().roads then h.roads, h.roadFactor = true, T.OFFROAD end
+    function h.Point(_, x, y)
+        for _, c in ipairs(climbs) do if (c.x - x) ^ 2 + (c.y - y) ^ 2 < c.r * c.r then return T.CLIMB_COST end end
+        return 1
+    end
+    function h.Charged(_, x0, y0, x1, y1)
+        for _, c in ipairs(climbs) do if c.x + c.r > x0 and c.x - c.r < x1 and c.y + c.r > y0 and c.y - c.r < y1 then return true end end
+        return false
+    end
+    h.Near = h.Charged
+    function h.Chord(_, ax, ay, bx, by)
+        local dx, dy = bx - ax, by - ay
+        local len2 = dx * dx + dy * dy
+        for _, c in ipairs(climbs) do
+            local t = len2 > 0 and math.max(0, math.min(1, ((c.x - ax) * dx + (c.y - ay) * dy) / len2)) or 0
+            if (ax + t * dx - c.x) ^ 2 + (ay + t * dy - c.y) ^ 2 < c.r * c.r then return T.CLIMB_COST end
+        end
+        return 1
+    end
+    return h
+end
+
+-- yards from each point to the end, along the trail
+local function measure(points)
+    local left = { [#points] = 0 }
+    for i = #points - 1, 1, -1 do
+        local a, b = points[i], points[i + 1]
+        left[i] = left[i + 1] + math.sqrt((b.x - a.x) ^ 2 + (b.y - a.y) ^ 2)
+    end
+    return left
+end
+
+local avoid = {}               -- the climbs found on the ways to the stop searched last: a new way to it starts with them
 local function search(P, here, goal, key)
     cancel()
     searchedAt = now()
-    local mine
-    mine = P.Path.Find(here.cont, { x = here.wx, y = here.wy, z = P.Floor.Height(here.cont, here.wx, here.wy) }, goal, function(points, cost)
-        if job ~= mine then return end
-        job, jobKey = nil, nil
-        if not points or #points < 2 then
-            failed[key] = now()
-            T.why = "no way on foot was found (" .. tostring(cost) .. ")"
-            if route and route.key == key then route = nil end
-            return
-        end
-        -- yards from each point to the end, along the trail
-        local left = { [#points] = 0 }
-        for i = #points - 1, 1, -1 do
-            local a, b = points[i], points[i + 1]
-            left[i] = left[i + 1] + math.sqrt((b.x - a.x) ^ 2 + (b.y - a.y) ^ 2)
-        end
-        T.why = nil
+    if avoid.key ~= key then avoid = { key = key } end
+    local from, best = { x = here.wx, y = here.wy, z = P.Floor.Height(here.cont, here.wx, here.wy) }, nil
+    local function take()
+        if route and route.points == best.points then return end
         T.version = (T.version or 0) + 1
-        route = { points = points, left = left, key = key, goal = goal, at = 1, along = 0, version = T.version }
-    end, nil, nil, true)
-    job, jobKey = mine, key
+        route = { points = best.points, left = best.left, key = key, goal = goal, at = 1, along = 0, version = T.version, climbs = best.climbs }
+    end
+    local function look(round)
+        local mine
+        mine = P.Path.Find(here.cont, from, goal, function(points, cost)
+            if job ~= mine then return end
+            job, jobKey = nil, nil
+            if points and #points >= 2 then
+                local left, climbs, cost = measure(points), T.climbs(points)
+                cost = cost + left[1]
+                if not best or cost < best.cost then best = { points = points, left = left, cost = cost, climbs = climbs } end
+                if round < T.ROUNDS and now() - searchedAt < T.PATIENCE and T.learn(avoid, climbs) then
+                    if round == 1 then T.why = nil; take() end         -- walked until there is a better one
+                    look(round + 1)
+                    return
+                end
+            end
+            if not best then
+                failed[key] = now()
+                T.why = "no way on foot was found (" .. tostring(cost) .. ")"
+                if route and route.key == key then route = nil end
+                return
+            end
+            T.why = nil
+            take()
+        end, nil, T.costs(avoid), true)
+        job, jobKey = mine, key
+    end
+    look(1)
 end
 
 -- how far along piece i of the trail you are (0-1), and yards from it
@@ -459,6 +561,6 @@ end
 function T.report()
     if not T.enabled() then UF.say("Quest trail: off"); return end
     local r = route
-    if r then UF.say(("Quest trail: %d points, %.0f yd in all, you are at point %d"):format(#r.points, r.left[1], r.at))
+    if r then UF.say(("Quest trail: %d points, %.0f yd in all, you are at point %d, %d climbs"):format(#r.points, r.left[1], r.at, #r.climbs))
     else UF.say("Quest trail: " .. (job and "searching" or T.why or "none yet")) end
 end

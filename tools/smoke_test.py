@@ -2141,7 +2141,7 @@ r = L("""function()
     UbermocForeverDB, UnitClass, GetNumMacros = saved, class, macros
     return table.concat(out, ",")
 end""")()
-assert str(r) == "bars15/2,chat14/2,quests20/4,nameplates10/5,comfort17/3,tools11/3,comfort21/4", r
+assert str(r) == "bars15/2,chat14/2,quests21/4,nameplates10/5,comfort17/3,tools11/3,comfort21/4", r
 print("Pages: every line has a name and a value, switches and steps, and steps back to where it was: OK (%s)" % r)
 # Descriptions (Describe.lua): a title and text per button; the bottom panel follows the controller highlight, with a default
 # when nothing is highlighted or the highlighted button has none; the mouse tooltip uses the same words.
@@ -4756,6 +4756,49 @@ print("Quest data: loaded on the first question and once only: OK")
 ptoc = open(ADDON + "-Paths/Ubermoc-Forever-Paths.toc").read()
 assert ver(ptoc) == ver(mtoc), "the paths .toc has another version"
 assert "## LoadOnDemand: 1" in ptoc and "## Dependencies: Ubermoc-Forever" in ptoc and "-Paths" not in mtoc
+# Quest trail: a way up a face is searched again round it, and the best one found is kept
+r = L("""function()
+    local UF = UbermocForever
+    local T, out = UF.QuestTrail, {}
+    local saved = { UF.Paths, GetTime, UF.DB().qarrow }
+    UF.DB().qarrow = nil
+    local t = 100
+    GetTime = function() return t end
+    local over = { { x = 0, y = 0, z = 0 }, { x = 50, y = 0, z = 0 }, { x = 58, y = 0, z = 16 }, { x = 90, y = 0, z = 0 }, { x = 200, y = 0, z = 0 } }
+    local round = { { x = 0, y = 0, z = 0 }, { x = 100, y = 80, z = 8 }, { x = 200, y = 0, z = 0 } }
+    local function up(way) local n = 0; for _, c in ipairs(T.climbs(way)) do n = n + c.up end return n .. ":" .. select(2, T.climbs(way)) end
+    local back = {}; for i = #over, 1, -1 do back[#back + 1] = over[i] end
+    out[#out + 1] = up(over) .. "/" .. up(back) .. "/" .. up(round)          -- up the face, down it and up the easy side, round it
+    over[3].jump = true; out[#out + 1] = tostring(up(over)); over[3].jump = nil
+    local asked = {}
+    local answers
+    UF.Paths = { charDB = {}, NavVersion = function() return "test" end, SpawnHeight = function() return nil end,
+        WorldPoint = function(m, x, y) return { map = 0, x = x, y = y } end,
+        Path = { HasData = function() return true end, Cancel = function() end, Find = function(_, _, _, done, _, h) asked[#asked + 1] = { done = done, h = h }; return #asked end },
+        Floor = { Forget = function() end, Height = function() return 0 end, Split = function() return false end, Sample = function() end } }
+    local stop = { map = 1, x = 200, y = 0 }
+    local function go(ways)
+        asked = {}; T.forget(); t = t + 100
+        T.guide(stop, { cont = 0, wx = 0, wy = 0 })
+        for i, w in ipairs(ways) do if asked[i] then asked[i].done(w, 1) end end
+        local r = T.current()
+        return #asked .. (r and (r.points == round and "round" or r.points == over and "over" or "other") or "none")
+    end
+    stop.y = 1; out[#out + 1] = go({ over, round })
+    local h1, h2 = asked[1].h, asked[2].h
+    out[#out + 1] = tostring(h1.roads) .. h1.Point(0, 54, 0) .. h2.Point(0, 54, 0) .. h2.Point(0, 150, 0) .. h2.Chord(0, 0, 0, 100, 0) .. h2.Chord(0, 0, 60, 100, 60)
+        .. tostring(h2.Charged(0, 0, -50, 100, 50)) .. tostring(h2.Charged(0, 100, 0, 200, 50)) .. tostring(h1.key ~= h2.key)
+    stop.y = 2; out[#out + 1] = go({ over, over, over, over, over, over })      -- nothing new comes of it: that one
+    stop.y = 3; out[#out + 1] = go({ round })
+    stop.y = 4; out[#out + 1] = go({ over, nil })                               -- the second search has no answer yet: that one meanwhile
+    asked[2].done(nil, "unreachable"); out[#out + 1] = tostring(T.current() and T.current().points == over)
+    T.toggleRoads(); stop.y = 5; go({ round }); out[#out + 1] = tostring(asked[1].h.roads); T.toggleRoads()
+    T.forget()
+    UF.Paths, GetTime, UF.DB().qarrow = saved[1], saved[2], saved[3]
+    return table.concat(out, " ; ")
+end""")()
+assert str(r) == "16:640/0:0/0:0 ; 0:0 ; 2round ; true18181truefalsetrue ; 2over ; 1round ; 2over ; true ; nil", r
+print("Quest trail: round what is too steep to walk up, along the roads: OK")
 # Quest trail (QuestTrail.lua) on a made-up trail; tools/test_paths.py walks it on the real maps
 r = L("""function()
     local UF = UbermocForever
