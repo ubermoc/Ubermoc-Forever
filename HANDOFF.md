@@ -1,5 +1,7 @@
 # WHERE THINGS STAND (read this first), newest entry on top
 
+**2026-12-24 (1.4.18, branch `ubermoc/arrow-3d`, which has 1.4.13 to 1.4.17 in it; offline tests only, not confirmed in the game):** the quest arrow in 3D (`QuestArrow.lua` `Q.project`, `Q.drawSolid`): the same picture in 4 x 4 pieces whose corners are moved with `SetVertexOffset`, four layers (shadow, two for the thickness, the picture). The tilt is the rise of the next 15 yards of the trail (`QuestTrail.lua` `T.slope`), so without a way on foot it stays flat, or tilts by `level` near the stop. Setting `qarrow.solid`. To see in the game: that the pieces join without gaps, and how it looks at 50 percent opacity.
+
 **2026-12-24 (1.4.17, branch `ubermoc/dot-catch-fix`, which has 1.4.13 to 1.4.16 in it; offline tests only, not confirmed in the game):** the dot's wider area (1.4.13) never worked: `GetHitTestPoints` is refused to addons ("Can't measure restricted regions", seen in the user's `loadLog`). It is not read any more. To see in the game: is `SetHitTestPoints` allowed (`loadLog`, "Dot catches").
 
 **2026-12-24 (1.4.16, branch `ubermoc/keep-tools`, which has 1.4.13 to 1.4.15 in it; offline tests only, not confirmed in the game):** the never-destroy list starts with tools, reagents, poles and keys (`FullBags.lua` `FB.TOOLS` and `useful`; the five ids marked Classic are not seen in Forever yet), and items a quest in the log asks for are not offered (`FB.wanted`, needs the quest data, so the quest arrow on).

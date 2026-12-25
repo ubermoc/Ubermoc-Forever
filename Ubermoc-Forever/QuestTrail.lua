@@ -29,6 +29,9 @@ T.FLOOR_LATE = 1.5     -- seconds you must seem to be on another floor than the 
 T.FALL = 3             -- seconds after a drop off a ledge in which it is not asked
 T.LEVEL_MIN = 5        -- yards up or down before the arrow says so
 T.LEVEL_NEAR = 80      -- and only this close to the stop
+T.SLOPE_RUN = 15       -- yards of the trail ahead whose rise or drop tilts the arrow
+T.SLOPE_FLAT = 1.5     -- yards up or down over that which are still flat (the maps know heights to 2 yards)
+T.SLOPE_MORE = 1.5     -- the arrow tilts this much more than the ground does, so a hill can be seen
 
 local function cfg()
     local a = UF.QuestArrow.cfg()
@@ -157,6 +160,29 @@ function T.ahead(points, i, t, yards)
     return e.x, e.y, true
 end
 
+-- how steep the next yards of the trail are, for the tilt of the arrow: radians, up is more than 0; nil when no height is known
+function T.slope(points, i, t)
+    local from = T.heightAt(points, i, t)
+    if not from then return nil end
+    local run, to = 0, from
+    while i < #points and run < T.SLOPE_RUN do
+        local a, b = points[i], points[i + 1]
+        local len = math.sqrt((b.x - a.x) ^ 2 + (b.y - a.y) ^ 2)
+        local rest = len * (1 - t)
+        if run + rest > T.SLOPE_RUN then
+            to, run = T.heightAt(points, i, t + (T.SLOPE_RUN - run) / len) or to, T.SLOPE_RUN
+        else
+            to, run, i, t = T.heightAt(points, i, 1) or to, run + rest, i + 1, 0
+        end
+    end
+    return T.tilt(to - from, run)
+end
+function T.tilt(dz, run)
+    if math.abs(dz) <= T.SLOPE_FLAT then return 0 end
+    dz = dz - (dz > 0 and T.SLOPE_FLAT or -T.SLOPE_FLAT)
+    return math.atan2(dz, math.max(run, T.SLOPE_RUN / 2)) * T.SLOPE_MORE
+end
+
 -- where the arrow points: T.AHEAD yards on, or the next bend when that comes first, so it does not lead you through a corner
 function T.aim(points, i, t)
     local a, b = points[i], points[i + 1]
@@ -222,7 +248,7 @@ function T.levelOf(goalZ, myZ, flat)
 end
 local function endHeight(r, goal) return goal.z or (r and r.points[#r.points].z) end
 
--- For the arrow, twenty times a second: { bearing, yards, level } along the trail to `stop`, or nil (point straight at it).
+-- For the arrow, twenty times a second: { bearing, yards, level, slope } along the trail to `stop`, or nil (point straight at it).
 function T.guide(stop, here)
     if not (T.enabled() and stop and here) then return nil end
     if UnitOnTaxi and UnitOnTaxi("player") then return nil end
@@ -258,7 +284,7 @@ function T.guide(stop, here)
     end
     local flat = math.sqrt((goal.x - x) ^ 2 + (goal.y - y) ^ 2)
     local level = T.levelOf(endHeight(mine and route, goal), z, flat)
-    if not (mine and on) then return { level = level } end
+    if not (mine and on) then return { level = level, slope = level and T.tilt(level, flat) } end
     local r = route
     local ax, ay, last = T.aim(r.points, r.at, r.along)
     local a, b = r.points[r.at], r.points[r.at + 1]
@@ -267,7 +293,7 @@ function T.guide(stop, here)
         if yards < 5 then ax, ay = goal.x, goal.y end
         yards = math.max(yards, flat)
     end
-    return { bearing = UF.QuestGuide.bearing(ax - x, ay - y), yards = yards, level = level }
+    return { bearing = UF.QuestGuide.bearing(ax - x, ay - y), yards = yards, level = level, slope = T.slope(r.points, r.at, r.along) }
 end
 
 -- the yards left on the trail to this stop, 0 when that is not the trail walked now

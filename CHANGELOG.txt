@@ -1,3 +1,7 @@
+Ubermoc-Forever 1.4.18
+- New: the quest arrow is in 3D. It lies flat like something on the ground, tilts up where your way climbs (stairs, ramps, hills) and down where it drops, with a shadow under it. "Arrow in 3D" on the Quests page switches back to the flat arrow.
+- Tests: cases for the tilt, and the Undercity ramp on the real maps.
+
 Ubermoc-Forever 1.4.17
 - Fixed: "Catches what is near" did nothing, because the game does not let an addon read a nameplate's area. It is no longer read.
 - Tests: the made-up nameplate refuses that now, as the game does.

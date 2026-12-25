@@ -8,6 +8,7 @@
 -- cursor with the games own conversion (claims C31, C32, C33, C34, C35, C36, C43).
 -- Where it points comes from the quest guide (QuestGuide.lua). It shows only while there is something to point at, and writes the distance
 -- under it as the game does (claims C39, C40, C41). The older ways of aiming (route, obstacle, learned trail) went in 1.4.7; they are in git.
+-- In 3D (1.4.18) the same picture lies flat on the ground, seen from behind and above, and tilts up or down with the next yards of the way.
 -- Display only: nothing here clicks, uses or targets, so nothing can taint.
 ----------------------------------------------------------------------
 local ADDON, UF = ...
@@ -30,6 +31,7 @@ local function cfg()
     if not a.px then a.px = Q.DEFAULTPX end
     if not a.opacity then a.opacity = Q.DEFAULTOPACITY end
     if not a.place then a.place = {} end
+    if a.solid == nil then a.solid = true end
     return a
 end
 Q.cfg = cfg
@@ -156,6 +158,97 @@ function Q.facing()
     if issecretvalue and issecretvalue(f) then return nil end   -- the game may hide it from addons
     return f
 end
+
+---------------------------------------------------------------- the arrow in 3D
+-- The picture is cut into Q.CELLS x Q.CELLS pieces, and every piece's corners are put where they are seen (SetVertexOffset): the game draws a
+-- picture bent only by moving its four corners, and in small pieces that is as good as perspective. Four layers: the shadow, which stays on the
+-- ground, two darker ones under the picture for its thickness, and the picture.
+Q.CELLS = 4
+Q.EYE = math.rad(42)          -- how far above the ground you look from: 90 would be straight down, the old flat arrow
+Q.FAR = 3.2                   -- the distance of the eye, in halves of the arrow; less is more perspective
+Q.BIGGER = 1.15               -- lying down makes it smaller, this makes up for some of it
+Q.UP, Q.DOWN = math.rad(40), math.rad(-28)      -- the steepest it is drawn; further down it would be seen from its edge
+Q.LAYERS = {
+    { h = 0, ground = true, r = 0, g = 0, b = 0, a = 0.35 },
+    { h = -0.12, r = 0.45, g = 0.32, b = 0.05, under = true },
+    { h = -0.06, r = 0.45, g = 0.32, b = 0.05, under = true },
+    { h = 0, r = 1, g = 1, b = 1 },
+}
+
+-- A point of the arrow on the screen, from its middle, in halves of its size. On the arrow: u to its right, v to its tip, h out of its face.
+-- `turn` counter-clockwise from straight ahead, `pitch` up from the ground.
+function Q.project(u, v, h, turn, pitch)
+    local cp, sp, ct, st = math.cos(pitch), math.sin(pitch), math.cos(turn), math.sin(turn)
+    local f, z = v * cp - h * sp, v * sp + h * cp
+    local x, y = u * ct - f * st, u * st + f * ct                                  -- on the ground: to the right, and away from you
+    local k = Q.FAR / (Q.FAR + y * math.cos(Q.EYE) - z * math.sin(Q.EYE))          -- what is further away is smaller
+    return x * k, (y * math.sin(Q.EYE) + z * math.cos(Q.EYE)) * k
+end
+
+local function buildSolid(f)
+    local s = CreateFrame("Frame", nil, f)
+    s:SetAllPoints(f)
+    s:EnableMouse(false)
+    s.cells = {}
+    local n = Q.CELLS
+    for l, layer in ipairs(Q.LAYERS) do
+        for row = 0, n - 1 do
+            for col = 0, n - 1 do
+                local c = s:CreateTexture(nil, "OVERLAY", nil, l)
+                c:SetTexture(Q.ART)
+                c:SetTexCoord(col / n, (col + 1) / n, row / n, (row + 1) / n)
+                if c.SetSnapToPixelGrid then c:SetSnapToPixelGrid(false); c:SetTexelSnappingBias(0) end      -- or the pieces shake against each other
+                s.cells[#s.cells + 1] = { art = c, layer = layer, col = col, row = row }
+            end
+        end
+    end
+    f.solid = s
+    return s
+end
+
+local CORNERS = { { 0, 0 }, { 0, 1 }, { 1, 0 }, { 1, 1 } }      -- the game's order: upper left, lower left, upper right, lower right
+function Q.drawSolid(f, turn, pitch)
+    local s = f.solid or buildSolid(f)
+    local n, px, half, solid = Q.CELLS, f.atPx or Q.sizePx(), (f.atPx or Q.sizePx()) / 2, cfg().opacity / 100
+    if s.px ~= px or s.opacity ~= solid then
+        for _, c in ipairs(s.cells) do
+            local l = c.layer
+            c.art:SetSize(px / n, px / n)
+            c.art:ClearAllPoints()
+            c.art:SetPoint("TOPLEFT", f, "CENTER", c.col * px / n - half, half - c.row * px / n)
+            c.art:SetVertexColor(l.r, l.g, l.b, l.a or (l.under and solid) or 1)      -- see-through: what lies under it must not show much
+        end
+        s.px, s.opacity, s.turn = px, solid, nil
+    end
+    if s.turn and math.abs(s.turn - turn) < 0.004 and math.abs(s.pitch - pitch) < 0.004 then return end
+    s.turn, s.pitch = turn, pitch
+    for _, c in ipairs(s.cells) do
+        for i, k in ipairs(CORNERS) do
+            local u, v = (c.col + k[1]) * 2 / n - 1, 1 - (c.row + k[2]) * 2 / n
+            local x, y = Q.project(u, v, c.layer.h, turn, c.layer.ground and 0 or pitch)
+            c.art:SetVertexOffset(i, (x * Q.BIGGER - u) * half, (y * Q.BIGGER - v) * half)
+        end
+    end
+end
+
+-- the tilt drawn now, on its way to the one asked for: the ground is not smooth and the arrow should not nod
+function Q.tilt(f, slope)
+    local want = math.max(Q.DOWN, math.min(Q.UP, slope or 0))
+    f.pitch = (f.pitch or 0) + (want - (f.pitch or 0)) * 0.2
+    if math.abs(f.pitch - want) < 0.01 then f.pitch = want end
+    return f.pitch
+end
+
+-- the arrow's picture, in 3D or flat on the screen; no turn: put away
+function Q.showPicture(f, turn, slope)
+    local solid = turn and cfg().solid and f.art.SetVertexOffset and true or false
+    if solid then Q.drawSolid(f, turn, Q.tilt(f, slope)) end
+    if turn then f.art:SetRotation(turn) end  -- claims C8 and C9
+    f.art:SetShown(turn ~= nil and not solid)
+    if f.solid then f.solid:SetShown(solid) end
+end
+function Q.solidOn() return cfg().solid end
+function Q.toggleSolid() local a = cfg(); a.solid = not a.solid end
 
 local arrow
 
@@ -300,7 +393,7 @@ local function update()
     if leg and leg.riding then                    -- on board there is nothing to walk to: only the words
         Q.why = nil
         Q.applyOpacity(f)
-        f.art:SetShown(false)
+        Q.showPicture(f, nil)
         Q.showDistance(f, nil)
         Q.showLevel(f, nil)
         Q.setNote(f, leg.label .. "\nThen: " .. (stop.label or "?"))
@@ -321,7 +414,7 @@ local function update()
 
     Q.why = nil
     Q.applyOpacity(f)
-    f.art:SetRotation(turn)  -- claims C8 and C9
+    Q.showPicture(f, turn, way and way.slope)
     -- the numbers behind the arrow (DB.qarrow.debug, written at /reload or logout, printed by /ubf arrow)
     local d = a.debug or {}
     a.debug = d
@@ -329,6 +422,7 @@ local function update()
     d.px, d.py, d.ax, d.ay = pos.x, pos.y, stop.x, stop.y
     d.facing, d.bearing, d.turn, d.yards = face, angle, turn, yards
     d.label = stop.label
+    d.tilt = f.pitch
     local okR, applied = pcall(f.art.GetRotation, f.art)
     d.applied = (okR and type(applied) == "number") and applied or nil
     -- the stop after the one shown
@@ -338,7 +432,6 @@ local function update()
     local note = leg and leg.label or stop.label or ""
     if nextStop then note = note .. "\nThen: " .. (nextStop.label or "?") end
     Q.setNote(f, note)
-    f.art:SetShown(true)
     Q.showDistance(f, yards, false, level)
     Q.showLevel(f, level)
     if UF.QuestTrail then UF.try("QuestTrail.draw", UF.QuestTrail.draw, goal, spot) end

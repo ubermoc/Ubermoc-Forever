@@ -1988,7 +1988,7 @@ r = L("""function()
     UbermocForeverDB = saved
     return table.concat(out, ",")
 end""")()
-assert str(r) == "bars15/2,chat14/2,quests11/2,nameplates10/5,comfort17/3,tools11/3", r
+assert str(r) == "bars15/2,chat14/2,quests12/2,nameplates10/5,comfort17/3,tools11/3", r
 print("Pages: every line has a name and a value, switches and steps, and steps back to where it was: OK (%s)" % r)
 # Descriptions (Describe.lua): a title and text per button; the bottom panel follows the controller highlight, with a default
 # when nothing is highlighted or the highlighted button has none; the mouse tooltip uses the same words.
@@ -4617,6 +4617,45 @@ end""")()
 assert str(r) == ("straight | 0:220 | 0:124 | 90:117 | 90:28up | 7.2 | again 1 | straight | 20nilnilnil | straight | "
                   "28 yd, above you | 28 yd, below you | 28 yd | 0,1 | -1,0"), r
 print("Quest trail: follows the way, stops at corners, says above and below, puts the floor right, searches again when you leave it: OK")
+
+# The arrow in 3D: flat on level ground, its tip up where the way climbs and down where it drops
+r = L("""function()
+    local UF = UbermocForever
+    local T, Q = UF.QuestTrail, UF.QuestArrow
+    local out = {}
+    local saved = UF.DB().qarrow
+    UF.DB().qarrow = { on = true, px = 80, opacity = 50, place = {} }
+    local function deg(v) return ("%d"):format(math.floor(math.deg(v) + 0.5)) end
+    -- the slope of a trail: level, a stair 20 yards long and 12 up, a drop, no heights
+    local p = { { x = 0, y = 0, z = 0 }, { x = 50, y = 0, z = 1 }, { x = 70, y = 0, z = 13 }, { x = 120, y = 0, z = 13 }, { x = 121, y = 0, z = 3 }, { x = 160, y = 0, z = 3 } }
+    out[#out + 1] = deg(T.slope(p, 1, 0)) .. "," .. deg(T.slope(p, 1, 0.9)) .. "," .. deg(T.slope(p, 2, 0)) .. "," .. deg(T.slope(p, 3, 0.2)) .. "," .. deg(T.slope(p, 3, 0.9)) .. "," .. deg(T.slope(p, 5, 0.99))
+    out[#out + 1] = tostring(T.slope({ { x = 0, y = 0 }, { x = 9, y = 0 } }, 1, 0))
+    -- on the screen: where the tip is, straight ahead and to the left, for level, up and down
+    local function tip(turn, pitch) local x, y = Q.project(0, 1, 0, turn, pitch); return ("%d/%d"):format(math.floor(x * 100 + 0.5), math.floor(y * 100 + 0.5)) end
+    for _, turn in ipairs({ 0, math.pi / 2 }) do out[#out + 1] = tip(turn, 0) .. " " .. tip(turn, Q.UP) .. " " .. tip(turn, Q.DOWN) end
+    -- never seen from its edge or from below: the corners of the picture keep their order round, whatever the turn, when it goes ahead
+    local least = 9
+    for _, pitch in ipairs({ Q.UP, 0, Q.DOWN }) do
+        local x1, y1 = Q.project(-1, -1, 0, 0, pitch); local x2, y2 = Q.project(1, -1, 0, 0, pitch); local x3, y3 = Q.project(0, 1, 0, 0, pitch)
+        least = math.min(least, (x2 - x1) * (y3 - y1) - (x3 - x1) * (y2 - y1))
+    end
+    out[#out + 1] = tostring(least > 0.5)
+    -- drawn: every piece's four corners are set, only when something changed; off gives the flat picture back
+    local f, sets = Q.frame(), 0
+    f.solid, f.pitch, f.atPx = nil, nil, 80
+    Q.showPicture(f, 0.5, 0.6)
+    for _, c in ipairs(f.solid.cells) do rawset(c.art, "SetVertexOffset", function(_, i, x, y) assert(i >= 1 and i <= 4 and x == x and y == y); sets = sets + 1 end) end
+    for i = 1, 40 do Q.showPicture(f, 0.5, 0.6) end
+    out[#out + 1] = #f.solid.cells .. " " .. deg(f.pitch) .. " " .. tostring(f.solid:IsShown()) .. tostring(f.art:IsShown())
+    sets = 0; Q.showPicture(f, 0.5, 0.6); local still = sets; Q.showPicture(f, 0.7, 0.6)
+    out[#out + 1] = still .. " " .. sets
+    Q.showPicture(f, nil); out[#out + 1] = tostring(f.solid:IsShown()) .. tostring(f.art:IsShown())
+    Q.toggleSolid(); Q.showPicture(f, 0.5, 0.6); out[#out + 1] = tostring(f.solid:IsShown()) .. tostring(f.art:IsShown())
+    UF.DB().qarrow = saved
+    return table.concat(out, " | ")
+end""")()
+assert str(r) == ("0,26,40,0,-44,0 | nil | 0/54 0/95 0/19 | -100/0 -88/55 -80/-32 | true | 64 34 truefalse | 0 256 | falsefalse | falsetrue"), r
+print("Quest arrow in 3D: flat on level ground, up where the way climbs and down where it drops, redrawn only when it changes, and off is the flat arrow: OK")
 
 # Quest guide: the addon's own data (QuestData.lua, built from QuestieDB's Forever data) is loaded and readable
 r = L("""function()

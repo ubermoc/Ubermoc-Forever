@@ -134,6 +134,8 @@ local function questPreview(f)
     end
     local a = f:CreateTexture(nil, "ARTWORK")
     a:SetTexture(Q.ART)
+    local lying = CreateFrame("Frame", nil, f)          -- the arrow in 3D, going up a little
+    lying:SetPoint("CENTER", a, "CENTER")
     local yd = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     yd:SetPoint("TOP", a, "BOTTOM", 0, 2); yd:SetText("143 yd")
     function f.Refresh()
@@ -145,6 +147,12 @@ local function questPreview(f)
         a:SetPoint("CENTER", f, "BOTTOMLEFT", math.max(16, math.min(w - 16, p.fx * w)), math.max(56, math.min(h - 22, p.fy * h)))
         if a.SetRotation then a:SetRotation(-0.6) end
         a:SetAlpha(c.on and c.opacity / 100 or 0.15)
+        a:SetShown(not c.solid)
+        lying:SetShown(c.solid)
+        lying:SetSize(px, px)
+        lying:SetAlpha(c.on and c.opacity / 100 or 0.15)
+        lying.atPx = px
+        if c.solid then Q.drawSolid(lying, -0.6, 0.35) end
         yd:SetAlpha(c.on and c.opacity / 100 or 0.15)
     end
 end
@@ -166,6 +174,7 @@ function P.build.quests(parent, area)
         step("Size", Q.sizeName, Q.nextSize, "How wide the arrow is on the screen.", { enabled = on }),
         step("Place", Q.positionName, Q.nextPosition, "Where the arrow sits on the screen. You can also drag the arrow with a mouse or the trackpad; then it says Custom.", { enabled = on }),
         step("Opacity", Q.opacityName, function(dir) Q.nextOpacity(-dir) end, "How solid the arrow and its text are.", { enabled = on, share = function() return Q.cfg().opacity / 100 end }),
+        onOff("Arrow in 3D", Q.solidOn, Q.toggleSolid, "The arrow lies flat like something on the ground and tilts up where your way climbs and down where it drops. Off: the flat arrow, which only turns. The tilt needs the way on foot.", on),
         onOff("Follow the way on foot", T.enabled, T.toggle, "The arrow leads you along roads, through gates and up stairs instead of straight at the stop, and says when the stop is above or below you. Off: it points straight at it.", on),
         onOff("Dots on the maps", T.dotsOn, T.toggleDots, "Shows the way as a line of dots on the minimap and the world map.", function() return on() and T.enabled() end),
         onOff("Boats, zeppelins and the tram", X.enabled, X.toggle, "When the next stop is across the water, or a ride gets you there much sooner, the arrow leads you to the right dock and says what to take. The Darnassus portal counts too.", on),

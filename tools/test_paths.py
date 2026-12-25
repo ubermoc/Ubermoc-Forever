@@ -66,6 +66,7 @@ function frames() local n = 0; while #FRAMES > 0 do n = n + 1; table.remove(FRAM
 -- walks after the arrow's bearing, one step at a time, until the stop is within `reach` yards; what the arrow said on the way
 function walk(stop, reach, step, most)
     local said, r, moved, idle = {}, nil, 0, 0
+    TILT = {}
     for i = 1, most or 6000 do
         TIME = TIME + 0.25
         r = T.guide(stop, here()); frames()
@@ -73,6 +74,7 @@ function walk(stop, reach, step, most)
         local gx, gy = (stop.x - 0.5) * 100000, (stop.y - 0.5) * 100000
         local flat = math.sqrt((gx - ME.x) ^ 2 + (gy - ME.y) ^ 2)
         if r and r.level then said[#said + 1] = r.level end
+        if r and r.bearing and r.slope then TILT[#TILT + 1] = math.deg(math.max(-math.rad(28), math.min(math.rad(40), r.slope))) end
         if flat < reach and not (r and r.level) then return "there", moved, said end
         if r and r.bearing then
             local c = T.current()
@@ -100,6 +102,7 @@ def go(name, a, b, longest, z=None, reach=5):
     s = [round(v) for v in said.values()]
     straight = ((a[0]-b[0])**2 + (a[1]-b[1])**2) ** .5
     print("%s: %s after %.0f yd (straight %.0f), %.1f s of work; level %s" % (name, how, moved, straight, time.time() - t, (s[0], s[len(s)//2], s[-1], len(s)) if s else "never said"))
+    tilt = list(G.TILT.values()); print("   tilt: " + " ".join("%d" % v for v in tilt[::max(1, len(tilt) // 40)]))
     assert how == "there" and straight * 0.95 - reach <= moved <= longest, (name, how, moved)
     return s
 # Goldshire to Stormwind's flight master goes round by the gate (the places are the ones of Shortest Path Forever's own path_spec.lua)
@@ -107,7 +110,9 @@ s = go("Goldshire to Stormwind", (-9459, 43), (-8840.56, 489.7), 1350)
 s = go("Northshire to Goldshire", (-8914, -135), (-9459, 43), 800)
 # Undercity: from the Magic Quarter down to the canal below its ramp, and back up
 s = go("Undercity, down to the canal", (1773.47, 61.121, -46.321), (1747.3, 107.5), 400)
+assert min(tilt) < -20 and max(tilt) < 10, tilt      # the arrow tilts down the ramp
 s2 = go("Undercity, up again", (1747.3, 107.5, -62), (1773.47, 61.121), 400)
+assert max(tilt) > 30 and min(tilt) > -10, tilt      # and up it
 # Journeys: to the dock on foot, across, and on from the other side. The boat is faked: it takes you straight across at 30 yards a second.
 L.execute("""
 X = UbermocForever.Crossing
