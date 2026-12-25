@@ -1,5 +1,7 @@
 # WHERE THINGS STAND (read this first), newest entry on top
 
+**2026-12-25 (1.4.69, branch `ubermoc/demon-macros`, cut from `ubermoc/quest-item`; offline tests only):** the Voidwalker and Succubus macros (`UF.Demons`, in `Fear.lua`: a file of their own would need a full restart of the game).
+
 **2026-12-25 (1.4.68, branch `ubermoc/quest-item`, cut from `ubermoc/hearth-button`; offline tests only):** the button beside the arrow also carries the item of the quest you are at (`G.questItem`, `C.showStone` with an item). Which item: `GetQuestLogSpecialItemInfo`, else `D.U` in the quest data (`tools/build_questitems.py`, run after `build_questdata.sh`, from a released QuestieDB folder). In a fight it stays but only a click uses it.
 
 **2026-12-25 (1.4.67, branch `ubermoc/hearth-button`, cut from `ubermoc/tab-highlight`; offline tests only; the offer itself is confirmed in the game):** a secure button with the Hearthstone beside the arrow while it is offered (`C.showStone`, `Q.stone`). Never anchored to the arrow, or the arrow would be locked in a fight. Holding Start for half a second uses it (`UF.START_HOLD`, `Start.lua`): every other controller button has a bind.

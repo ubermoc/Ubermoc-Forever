@@ -243,6 +243,7 @@ end
 
 function P.build.comfort(parent, area)
     local C, A, L, V, B, HS, FE = UF.Cinematic, UF.Aim, UF.Loot, UF.Vendor, UF.FullBags, UF.Healthstone, UF.Fear
+    local VW, SU = UF.Demons.void, UF.Demons.succubus
     local showList
     local cine = C.enabled
     local aim = function() return A.cfg().on end
@@ -289,6 +290,10 @@ function P.build.comfort(parent, area)
             act("Put Healthstone on a button", HS.buttonText, HS.place, "This window closes. Then press the button you want the macro on, together with the paddles you hold for it. B cancels.", HS.canPlace),
             onOff("Fear macro", FE.enabled, FE.toggle, "Keeps a macro called Fear in your character's macros. It fears the enemy under the mouse or the pointer dot, and your target when there is none. Off: the macro stays as it is."),
             act("Put Fear on a button", FE.buttonText, FE.place, "This window closes. Then press the button you want the macro on, together with the paddles you hold for it. B cancels.", FE.canPlace),
+            onOff("Voidwalker macro", VW.enabled, VW.toggle, "Keeps a macro called Voidwalker in your character's macros. It summons your Voidwalker, and sacrifices it when it is out already. Your Voidwalker must know Sacrifice. Off: the macro stays as it is."),
+            act("Put Voidwalker on a button", VW.buttonText, VW.place, "This window closes. Then press the button you want the macro on, together with the paddles you hold for it. B cancels.", VW.canPlace),
+            onOff("Succubus macro", SU.enabled, SU.toggle, "Keeps a macro called Succubus in your character's macros. It summons your Succubus, and has it seduce your target when it is out already. Your Succubus must know Seduction. Off: the macro stays as it is."),
+            act("Put Succubus on a button", SU.buttonText, SU.place, "This window closes. Then press the button you want the macro on, together with the paddles you hold for it. B cancels.", SU.canPlace),
         }) do lines[#lines + 1] = l end
     end
     return UF.Rows.page(parent, area, lines)

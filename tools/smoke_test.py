@@ -1961,6 +1961,42 @@ assert str(r) == ("none low ; " + make + " true ; true ; #showtooltip|/use item:
                   "Fear #showtooltip Fear|/cast [@mouseover,harm,nodead][] Fear trueChoose button ; /cast Fear yours ; "
                   "5,30,64 ; 0wait ; 0 ; 1FearFearspellnilok ; 1deleted ; yours ; /cast Fearyours"), r
 print("Warlock macros: Healthstone uses the best, else makes one; Fear on the mouse-over, else the target; put on a button; back by itself when the game lost it: OK")
+# The demons' macros: summon, or the demon's ability while it is out; the demon's kind in the game's language once it was seen; yours are left alone
+r = L("""function()
+    local UF, out = UbermocForever, {}
+    local V, S = UF.Demons.void, UF.Demons.succubus
+    local names = { "UnitClass", "C_SpellBook", "C_Spell", "GetNumMacros", "GetMacroInfo", "CreateMacro", "EditMacro", "MacroFrame", "InCombatLockdown", "UnitGUID", "UnitCreatureFamily" }
+    local saved, spells, macros, pet, kind = {}, {}, {}, nil, nil
+    for _, n in ipairs(names) do saved[n] = _G[n] end
+    UnitClass = function() return "Warlock", "WARLOCK" end
+    UnitGUID = function(u) if u == "pet" then return pet end return "Player-test" end
+    UnitCreatureFamily = function() return kind end
+    InCombatLockdown = function() return false end
+    C_SpellBook = { IsSpellKnown = function(id) return spells[id] or false end }
+    C_Spell = { GetSpellName = function(id) return ({ [697] = "Summon Voidwalker", [712] = "Summon Succubus", [7812] = "Sacrifice", [6358] = "Seduction" })[id] end }
+    GetNumMacros = function() return 1, #macros end
+    GetMacroInfo = function(i) local m = macros[i - 120]; if m then return m.name, 1, m.body end end
+    CreateMacro = function(n, _, b) macros[#macros + 1] = { name = n, body = b }; return 120 + #macros end
+    EditMacro = function(i, _, _, b) macros[i - 120].body = b; return i end
+    MacroFrame = nil
+    UF.Macros._ready()
+    local function text(i) return macros[i] and macros[i].name .. ":" .. macros[i].body:gsub("\\n", "|") or "none" end
+    V.update(); S.update(); out[#out + 1] = #macros .. V.buttonText() .. S.buttonText()
+    spells[697] = true; V.update(); S.update(); out[#out + 1] = text(1) .. tostring(V.ours(macros[1].body)) .. #macros
+    spells[712] = true; S.update(); out[#out + 1] = text(2) .. tostring(S.ours(macros[2].body)) .. tostring(V.ours(macros[2].body))
+    pet, kind = "Pet-0-1-0-1-1860-0A", "Leerwandler"; V.update(); out[#out + 1] = text(1) .. V.state
+    pet, kind = "Pet-0-1-0-1-416-0A", "Wichtel"; V.update(); S.update(); out[#out + 1] = tostring(macros[1].body:find("Leerwandler") ~= nil) .. tostring(macros[2].body:find("Wichtel"))
+    macros[1].body = "/cast Summon Voidwalker"; V.update(); out[#out + 1] = macros[1].body .. V.state
+    local d = UF.DB()
+    d.demonKinds, d.voidMacroMade, d.voidMacroKept, d.succubusMacroMade, d.succubusMacroKept = nil, nil, nil, nil, nil
+    V.state, S.state = "wait", "wait"
+    for _, n in ipairs(names) do _G[n] = saved[n] end
+    return table.concat(out, " ; ")
+end""")()
+assert str(r) == ("0From level 10From level 20 ; Voidwalker:#showtooltip|/cast [pet:Voidwalker] Sacrifice; Summon Voidwalkertrue1 ; "
+    "Succubus:#showtooltip|/cast [pet:Succubus][pet:Incubus] Seduction; Summon Succubustruefalse ; "
+    "Voidwalker:#showtooltip|/cast [pet:Leerwandler] Sacrifice; Summon Voidwalkerok ; truenil ; /cast Summon Voidwalkeryours"), r
+print("Demon macros: summon, or Sacrifice and Seduction while the demon is out: OK")
 # Cinematic: the minimap is hidden for a talk (its marks do not fade), and parts with an opacity of their own go to 0 with the rest
 r = L("""function()
     local UF, out = UbermocForever, {}
@@ -2168,7 +2204,7 @@ r = L("""function()
     UbermocForeverDB, UnitClass, GetNumMacros = saved, class, macros
     return table.concat(out, ",")
 end""")()
-assert str(r) == "bars15/2,chat14/2,quests29/4,nameplates10/5,comfort20/4,tools13/3,comfort25/5,gear20/2", r
+assert str(r) == "bars15/2,chat14/2,quests29/4,nameplates10/5,comfort20/4,tools13/3,comfort29/5,gear20/2", r
 print("Pages: every line has a name and a value, switches and steps, and steps back to where it was: OK (%s)" % r)
 # Descriptions (Describe.lua): a title and text per button; the bottom panel follows the controller highlight, with a default
 # when nothing is highlighted or the highlighted button has none; the mouse tooltip uses the same words.
