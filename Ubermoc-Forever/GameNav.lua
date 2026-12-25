@@ -1623,7 +1623,7 @@ local function release()
     if entry and UF.diag then UF.diag("ours", "window buttons given back") end
     if entry then UF.Nav.Pop(entry); entry = nil end
     focus = nil
-    G.direct = nil
+    G.direct, G.popupFrom, G.under = nil, nil, nil
     drawAt(nil)
     if G.placing then G.endPlace(true) end
     UF.try("GameNav.tooltipHide", tooltipHide)
@@ -1861,13 +1861,30 @@ function G.update()
         elseif n > 0 then
             G.menuWait = nil
         end
+        -- A question of the game (this item binds when you equip it: OK?) takes the highlight, and the windows below it are not looked at
+        -- meanwhile. The spot the highlight was on is kept, for the Y menu the item it was opened on, and gets it back after the answer.
+        local itemMenu = _G.UbermocForeverItemMenu
+        if popup then
+            if focus and not G.popupFrom and not G.inside(focus, popup) then
+                G.popupFrom = G.restore or itemMenu and G.inside(focus, itemMenu) and UF.ItemMenu.from or focus
+            end
+        elseif G.popupFrom and wins[1] ~= itemMenu and not (G.popupFrom.IsVisible and G.popupFrom:IsVisible()) then
+            G.popupFrom = nil
+        end
         -- a window that has just opened (the letter you opened in the mail) takes the highlight
         local now, fresh = {}, nil
         for _, w in ipairs(wins) do
             now[w] = true
-            if not G.known[w] then fresh = w end
+            if not G.known[w] and not (G.popupFrom and G.under and G.under[w]) then fresh = w end
         end
         G.known = now
+        if not popup and n == 0 and wins[1] ~= itemMenu and wins[1] ~= _G.EquipmentFlyoutFrame then
+            G.under = now                                 -- the windows themselves, with nothing on top of them
+            if G.popupFrom then
+                if not fresh then G.restore = G.restore or G.popupFrom end
+                G.popupFrom = nil
+            end
+        end
         if fresh and not G.placing and not popup and not (wins[1] == _G.UbermocForeverItemMenu) then
             rescan()
             local best

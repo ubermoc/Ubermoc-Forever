@@ -1,3 +1,6 @@
+Ubermoc-Forever 1.4.40
+- Fixed: after you equip something from the Y menu and answer the game's question, the highlight goes back to the same spot in your bag instead of jumping to the key ring. The same goes for every other question of the game.
+
 Ubermoc-Forever 1.4.39
 - Fixed: the quest arrow's words no longer disappear in the Deeprun Tram. They say which city to ride to and where you go from there. The game gives no position in the tunnel, so the arrow itself comes back when you leave it.
 

@@ -1,5 +1,7 @@
 # WHERE THINGS STAND (read this first), newest entry on top
 
+**2026-12-24 (1.4.40, branch `ubermoc/keep-bag-spot` on top of `ubermoc/tram-words`; offline tests only, not confirmed in the game):** while a StaticPopup is up `G.windows` lists only the popup, so afterwards every window counted as freshly opened and the highlight went to a first button (the key ring). `G.update` now keeps the spot (`G.popupFrom`) and the windows below (`G.under`).
+
 **2026-12-24 (1.4.39, branch `ubermoc/tram-words` on top of `ubermoc/one-arrow`; offline tests only, not confirmed in the game):** in the Deeprun Tram the game gives no position, so the arrow vanished (Marcos). `Crossing.lua` `C.tram` picks the end to ride to for the last stop (`DB.qarrow.last`), and `QuestArrow.lua` shows only the words. The tunnel is told by its map id 369 from `GetInstanceInfo` (the id Shortest Path Forever's data has; not seen in the game by us).
 
 **2026-12-24 (1.4.38, branch `ubermoc/one-arrow` on top of `ubermoc/wax-disenchant`; offline tests only, not confirmed in the game):** the small floor arrow beside the quest arrow (`Q.showLevel`) is gone, on Marcos's word: the 3D arrow tilts. The words by the distance stay.

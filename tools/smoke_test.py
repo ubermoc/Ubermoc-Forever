@@ -4308,6 +4308,78 @@ end""")()
 assert str(r) == "true|Options/Options/true|nil/nil/false", r
 print("bar legend: the Y row shows for a bag item and goes when the slot is empty: OK")
 
+# GameNav: a question of the game (this item binds when you equip it) gives the highlight back to the bag item the Y menu was opened on
+r = L("""function()
+    local UF = UbermocForever
+    local G, M, Nav = UF.GameNav, UF.ItemMenu, UF.Nav
+    local saved = { G.windows, G.dialogAccept, G.dialogStart, GetTime, UbermocForeverItemMenu, M.from, C_Container }
+    for i = #Nav._stack, 1, -1 do Nav.Pop(Nav._stack[i]) end
+    G.update()
+    local t = 100
+    GetTime = function() return t end
+    C_Container = nil
+    local unpack = table.unpack or unpack
+    local function node(name, kind, x, y, w, h, kids)
+        local f = { on = true }
+        f.GetName = function() return name end
+        f.IsShown = function() return f.on end
+        f.IsVisible = function() local p = f; while p do if not p.on then return false end; p = p.up end; return true end
+        f.IsMouseEnabled = function() return true end
+        f.IsForbidden = function() return false end
+        f.IsObjectType = function(_, k) return k == kind end
+        f.GetCenter = function() return x, y end
+        f.GetWidth = function() return w end
+        f.GetHeight = function() return h end
+        f.GetEffectiveScale = function() return 1 end
+        f.GetParent = function() return f.up end
+        f.GetChildren = function() return unpack(kids or {}) end
+        for _, k in ipairs(kids or {}) do k.up = f end
+        return f
+    end
+    local item, other, key = node("T_Item", "Button", 900, 200, 30, 30), node("T_Other", "Button", 860, 200, 30, 30), node("T_Key", "Button", 700, 400, 30, 30)
+    local bagW, ring = node("T_Bag", "Frame", 880, 200, 200, 200, { other, item }), node("T_Ring", "Frame", 700, 400, 100, 60, { key })
+    local entryB = node("T_Entry", "Button", 1000, 200, 100, 20)
+    local menu = node("T_Menu", "Frame", 1000, 200, 120, 60, { entryB })
+    local yes = node("T_Yes", "Button", 640, 500, 80, 20)
+    local ask = node("T_Ask", "Frame", 640, 500, 300, 100, { yes })
+    local letterB = node("T_LetterB", "Button", 200, 300, 40, 20)
+    local letter = node("T_Letter", "Frame", 200, 300, 200, 200, { letterB })
+    menu.on, ask.on, letter.on = false, false, false
+    local entry1, quest, gossip = UbermocForeverItemMenuEntry1, rawget(_G, "QuestFrame"), rawget(_G, "GossipFrame")
+    local closed = { IsShown = function() return false end }
+    QuestFrame, GossipFrame = closed, closed
+    UbermocForeverItemMenu, UbermocForeverItemMenuEntry1 = menu, entryB
+    G.windows = function()
+        if ask.on then return { ask }, ask end
+        if menu.on then return { menu } end
+        local l = { bagW, ring }; if letter.on then l[3] = letter end
+        return l
+    end
+    G.dialogAccept, G.dialogStart = function() end, function() end
+    for _, k in ipairs({"direct", "restore", "menuFrom", "menuWait", "scrolled", "stickScrolled", "placing", "lastRect", "settle", "userMoved", "retry", "popupFrom", "under"}) do G[k] = nil end
+    local out = {}
+    local function tick() t = t + 5; G.update(); local f = G.focusFrame(); out[#out + 1] = f and f:GetName():sub(3) or "none" end
+    local function openMenu() menu.on, M.from = true, item; tick() end
+    local function closeMenu() menu.on, M.from, G.restore = false, nil, item end
+    tick(); G.testFocus(item); tick()
+    -- the question comes while the menu is still up; then the menu goes; then the answer
+    openMenu(); ask.on = true; tick(); closeMenu(); tick(); ask.on = false; tick(); tick()
+    -- both within one look; and no question at all
+    openMenu(); ask.on = true; closeMenu(); tick(); ask.on = false; tick()
+    openMenu(); closeMenu(); tick()
+    -- a question without the menu; one whose answer opens a window; and one after which the item's button is gone
+    ask.on = true; tick(); ask.on = false; tick()
+    ask.on = true; tick(); ask.on, letter.on = false, true; tick(); letter.on = false; tick(); G.testFocus(item)
+    ask.on = true; tick(); ask.on, item.on = false, false; tick()
+    G.windows = function() return {} end; G.update()
+    out[#out + 1] = tostring(G.popupFrom) .. tostring(G.under)
+    G.windows, G.dialogAccept, G.dialogStart, GetTime, UbermocForeverItemMenu, M.from, C_Container = saved[1], saved[2], saved[3], saved[4], saved[5], saved[6], saved[7]
+    G.restore, G.lastRect, UbermocForeverItemMenuEntry1, QuestFrame, GossipFrame = nil, nil, entry1, quest, gossip
+    return table.concat(out, " ")
+end""")()
+assert str(r) == "Key Item Entry Yes Yes Item Item Entry Yes Item Entry Item Yes Item Yes LetterB Key Yes Key nilnil", r
+print("Highlight: back on the bag item after the Y menu and the game's question, a new window still takes it: OK")
+
 # Nav (Nav.lua): nothing is taken in combat, and when combat ends an entry still on the stack gets its buttons
 # back on its own, with no key press (claim R13). FAKE(C54): the stub stands for InCombatLockdown (claim C54).
 r = L("""function()
