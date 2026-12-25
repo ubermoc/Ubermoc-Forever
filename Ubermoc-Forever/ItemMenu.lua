@@ -5,7 +5,7 @@
 --
 --   An item in a bag:  Use / equip (Sell at a vendor), "Use on <weapon>" for items that are used on another item (sharpening
 --                      stones, poisons, oils ...), Disenchant / Prospect / Mill when your professions allow it, Pick up /
---                      move, Delete, Sort bags.
+--                      move, Never destroy (FullBags.lua), Delete, Sort bags.
 --   A worn item:       Use, "Use <item from your bags> on this" for each such item you carry (weapons only), Pick up / move.
 --   A spell:           Bind to action bar (picks the spell up; GameNav's place mode drops it on a slot).
 --
@@ -824,6 +824,15 @@ local function openBag(btn)
     end
 
     add("Pick up / move", { type = "click", clickbutton = btn })
+    -- the list of what the full bags window never offers (FullBags.lua), for things it could offer
+    local FB = UF.FullBags
+    if not vendor and FB.enabled() and (FB.never(itemID) or FB.couldGo(bag, slot)) then
+        local never = FB.never(itemID)
+        add(never and "May be destroyed again" or "Never destroy", nil, function()
+            FB.setNever(itemID, info.itemName, not never)
+            say(itemName(info.hyperlink, "This item") .. (never and " may be offered again when your bags are full." or " will never be offered when your bags are full."))
+        end)
+    end
     local armed = false
     add("Delete", nil, function(self)
         if not armed then

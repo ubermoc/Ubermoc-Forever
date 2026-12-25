@@ -1988,7 +1988,7 @@ r = L("""function()
     UbermocForeverDB = saved
     return table.concat(out, ",")
 end""")()
-assert str(r) == "bars15/2,chat14/2,quests10/2,nameplates10/5,comfort14/3,tools11/3", r
+assert str(r) == "bars15/2,chat14/2,quests18/3,nameplates10/5,comfort17/3,tools11/3", r
 print("Pages: every line has a name and a value, switches and steps, and steps back to where it was: OK (%s)" % r)
 # Descriptions (Describe.lua): a title and text per button; the bottom panel follows the controller highlight, with a default
 # when nothing is highlighted or the highlighted button has none; the mouse tooltip uses the same words.
@@ -4618,6 +4618,101 @@ assert str(r) == ("straight | 0:220 | 0:124 | 90:117 | 90:28up | 7.2 | again 1 |
                   "28 yd, above you | 28 yd, below you | 28 yd | 0,1 | -1,0"), r
 print("Quest trail: follows the way, stops at corners, says above and below, puts the floor right, searches again when you leave it: OK")
 
+# The leveling guide in a made-up land of two zones; tools/test_leveling.py plays it from 1 to 60 on the real data
+r = L("""function()
+    local UF = UbermocForever
+    local V, G, D = UF.Leveling, UF.QuestGuide, UF.QuestData
+    local out, log, done = {}, {}, {}
+    local saved = { C_Map, CreateVector2D, C_QuestLog, C_SuperTrack, D.Q, D.N, D.Z, D.E, UnitLevel, UnitRace, UnitClass, UnitFactionGroup, UF.DB().leveling, UF.DB().levelingChars }
+    UF.DB().leveling, UF.DB().levelingChars = nil, nil
+    local level = 5
+    UnitLevel = function() return level end
+    UnitRace = function() return "Human", "Human", 1 end
+    UnitClass = function() return "Mage", "MAGE", 8 end
+    UnitFactionGroup = function() return "Alliance" end
+    CreateVector2D = function(x, y) return { x = x, y = y } end
+    -- zone 1 (map 100) and zone 2 (map 200), 5000 yards south of it; 1000 yards wide
+    local me = { map = 100, x = 0.5, y = 0.5 }
+    C_Map = { GetWorldPosFromMapPos = function(m, v) return 1, { x = (1 - v.y) * 1000 - (m == 200 and 5000 or 0), y = (1 - v.x) * 1000 } end,
+        GetBestMapForUnit = function() return me.map end, GetPlayerMapPosition = function() return { x = me.x, y = me.y } end, GetMapInfo = function(m) return { name = m == 100 and "Meadow" or "Hills" } end }
+    C_SuperTrack = { GetSuperTrackedQuestID = function() return 0 end }
+    C_QuestLog = { GetNumQuestLogEntries = function() return #log end, GetInfo = function(i) return log[i] end, ReadyForTurnIn = function(id) for _, q in ipairs(log) do if q.questID == id then return q.ready end end end,
+        IsComplete = function() return false end, IsQuestFlaggedCompleted = function(id) return done[id] end, IsOnQuest = function(id) for _, q in ipairs(log) do if q.questID == id then return true end end end }
+    D.Z, D.E = { [1] = 100, [2] = 200, [3] = 300 }, { [3] = { 1, 50, 50 } }
+    D.N = { [1] = { n = "Giver", s = "1:500,480" }, [2] = { n = "Wolf", s = "1:500,900" }, [3] = { n = "Hill giver", s = "2:500,500" }, [4] = { n = "Bear", s = "1:500,300" }, [5] = { n = "Ghost" } }
+    D.Q = { [11] = { n = "Wolves", l = 5, r = 1, s = { { 1 } }, f = { { 1 } }, c = { 2 }, z = 1 }, [12] = { n = "Bears", l = 6, r = 1, s = { { 1 } }, f = { { 1 } }, c = { 4 }, z = 1 },
+        [13] = { n = "Lost ghost", l = 5, r = 1, s = { { 1 } }, f = { { 5 } }, c = { 2 }, z = 1 },            -- nobody knows where to hand it in
+        [14] = { n = "Dark cave", l = 5, r = 1, s = { { 1 } }, f = { { 1 } }, c = { 2 }, z = 3 },             -- a dungeon's
+        [15] = { n = "Too hard", l = 9, r = 1, s = { { 1 } }, f = { { 1 } }, c = { 2 }, z = 1 } }
+    for i = 21, 30 do D.Q[i] = { n = "Hill " .. i, l = 12, r = 10, s = { { 3 } }, f = { { 3 } }, c = { 4 }, z = 2 } end
+    local function look() G.invalidate(); G.invalidateAvailable(); G.again(); V.forget(); local a = G.aim(); return a and (a.mode .. " " .. a.point.label .. " / " .. tostring(a.title)) or "nothing" end
+    out[#out + 1] = look()
+    log[1] = { questID = 11, suggestedGroup = 0 }; out[#out + 1] = look()                                -- the other quest of the same man first
+    log[2] = { questID = 12, suggestedGroup = 0 }; out[#out + 1] = look()                                -- then the nearer of the two
+    log[2].ready = true; me.y = 0.3; out[#out + 1] = look()                                               -- the bears are done: the wolves are 600 yards the other way, past the man
+    me.y = 0.48; out[#out + 1] = look()
+    local a = G.aim(); out[#out + 1] = tostring(G.showing(a) == a.point)                                    -- you stand at him: he stays the stop
+    done[12] = true; table.remove(log, 2); log[1].suggestedGroup = 3; out[#out + 1] = (look():gsub(" .*", ""))    -- a group quest is not the guide's
+    log = {}; done[11] = true; level = 12; out[#out + 1] = look()                                         -- nothing left here: the hills
+    out[#out + 1] = (V.routeText():gsub("\\n.*", ""))
+    V.skipZone(); out[#out + 1] = (look():gsub(" .*", "")) .. V.skipped() .. V.zoneText(); V.unskip()
+    look(); local before = G.aim().point.quest; V.skipStep(); local after = G.aim(); out[#out + 1] = tostring(after.point.quest ~= before) .. V.skipped(); V.unskip()
+    level = 60; out[#out + 1] = (look():gsub(" .*", "")); level = 12
+    V.toggle(); out[#out + 1] = (look():gsub(" .*", "")) .. V.stepsText(); V.toggle()
+    C_Map, CreateVector2D, C_QuestLog, C_SuperTrack, D.Q, D.N, D.Z, D.E = saved[1], saved[2], saved[3], saved[4], saved[5], saved[6], saved[7], saved[8]
+    UnitLevel, UnitRace, UnitClass, UnitFactionGroup = saved[9], saved[10], saved[11], saved[12]
+    UF.DB().leveling, UF.DB().levelingChars = saved[13], saved[14]
+    G.invalidate(); G.invalidateAvailable(); G.again(); V.forget()
+    return table.concat(out, " | ")
+end""")()
+assert str(r) == ("guide Pick up: Wolves (Giver, level 5) / Meadow, level 5 | guide Pick up: Bears (Giver, level 6) / Meadow, level 5 | guide Bears: Bear / Meadow, level 5 | guide Turn in: Bears (Giver) / Meadow, level 5 | guide Turn in: Bears (Giver) / Meadow, level 5 | true | nearest | guide Pick up: Too hard (Giver, level 9) / Hills, level 12 | 12 to 13: Hills | guide1Meadow | true1 | nothing | pickupThe leveling guide is off."), r
+print("Leveling guide: picks up what is there, does the nearest, hands in, leaves out what is too hard, for a group, a dungeon or nowhere, goes to the next zone, skips: OK")
+
+# The arrow in 3D: flat on level ground, its tip up where the way climbs and down where it drops
+r = L("""function()
+    local UF = UbermocForever
+    local T, Q = UF.QuestTrail, UF.QuestArrow
+    local out = {}
+    local saved = UF.DB().qarrow
+    UF.DB().qarrow = { on = true, px = 80, opacity = 50, place = {} }
+    local function deg(v) return ("%d"):format(math.floor(math.deg(v) + 0.5)) end
+    -- the slope of a trail: level, a stair 20 yards long and 12 up, a drop, no heights
+    local p = { { x = 0, y = 0, z = 0 }, { x = 50, y = 0, z = 1 }, { x = 70, y = 0, z = 13 }, { x = 120, y = 0, z = 13 }, { x = 121, y = 0, z = 3 }, { x = 160, y = 0, z = 3 } }
+    out[#out + 1] = deg(T.slope(p, 1, 0)) .. "," .. deg(T.slope(p, 1, 0.9)) .. "," .. deg(T.slope(p, 2, 0)) .. "," .. deg(T.slope(p, 3, 0.2)) .. "," .. deg(T.slope(p, 3, 0.9)) .. "," .. deg(T.slope(p, 5, 0.99))
+    out[#out + 1] = tostring(T.slope({ { x = 0, y = 0 }, { x = 9, y = 0 } }, 1, 0))
+    -- a gradual climb and its way down, one yard up in eight: hardly anything over the next yards, and still clearly tilted
+    local g = { { x = 0, y = 0, z = 0 }, { x = 200, y = 0, z = 25 }, { x = 400, y = 0, z = 0 } }
+    out[#out + 1] = tostring(math.deg(T.slope(g, 1, 0.3)) > 10) .. tostring(math.deg(T.slope(g, 2, 0.3)) < -10)
+    -- on the screen: where the tip is, straight ahead and to the left, for level, up and down
+    local function tip(turn, pitch) local x, y = Q.project(0, 1, 0, turn, pitch); return ("%d/%d"):format(math.floor(x * 100 + 0.5), math.floor(y * 100 + 0.5)) end
+    for _, turn in ipairs({ 0, math.pi / 2 }) do out[#out + 1] = tip(turn, 0) .. " " .. tip(turn, Q.UP) .. " " .. tip(turn, Q.DOWN) end
+    -- level and up cannot be mistaken for each other straight ahead: up is at least half as tall again
+    local function tall(pitch) local _, y1 = Q.project(0, 1, 0, 0, pitch); local _, y2 = Q.project(0, -1, 0, 0, pitch); return y1 - y2 end
+    out[#out + 1] = tostring(tall(Q.UP) > 1.5 * tall(0) and tall(Q.DOWN) < 0.7 * tall(0))
+    -- never seen from its edge or from below: the corners of the picture keep their order round, whatever the turn, when it goes ahead
+    local least = 9
+    for _, pitch in ipairs({ Q.UP, 0, Q.DOWN }) do
+        local x1, y1 = Q.project(-1, -1, 0, 0, pitch); local x2, y2 = Q.project(1, -1, 0, 0, pitch); local x3, y3 = Q.project(0, 1, 0, 0, pitch)
+        least = math.min(least, (x2 - x1) * (y3 - y1) - (x3 - x1) * (y2 - y1))
+    end
+    out[#out + 1] = tostring(least > 0.3)
+    -- drawn: every piece's four corners are set, only when something changed; off gives the flat picture back
+    local f, sets = Q.frame(), 0
+    f.solid, f.pitch, f.atPx = nil, nil, 80
+    Q.showPicture(f, 0.5, 0.6)
+    for _, c in ipairs(f.solid.cells) do rawset(c.art, "SetVertexOffset", function(_, i, x, y) assert(i >= 1 and i <= 4 and x == x and y == y); sets = sets + 1 end) end
+    for i = 1, 40 do Q.showPicture(f, 0.5, 0.6) end
+    out[#out + 1] = #f.solid.cells .. " " .. deg(f.pitch) .. " " .. tostring(f.solid:IsShown()) .. tostring(f.art:IsShown())
+    sets = 0; Q.showPicture(f, 0.5, 0.6); local still = sets; Q.showPicture(f, 0.7, 0.6)
+    out[#out + 1] = still .. " " .. sets
+    Q.showPicture(f, nil); out[#out + 1] = tostring(f.solid:IsShown()) .. tostring(f.art:IsShown())
+    Q.toggleSolid(); Q.showPicture(f, 0.5, 0.6); out[#out + 1] = tostring(f.solid:IsShown()) .. tostring(f.art:IsShown())
+    UF.DB().qarrow = saved
+    return table.concat(out, " | ")
+end""")()
+assert str(r) == ("0,26,40,0,-44,0 | nil | truetrue | 0/40 0/90 0/15 | -100/0 -83/70 -88/-27 | true | true | 64 34 truefalse | 0 256 | falsefalse | falsetrue"), r
+print("Quest arrow in 3D: flat on level ground, up where the way climbs and down where it drops, redrawn only when it changes, and off is the flat arrow: OK")
+
 # Quest guide: the addon's own data (QuestData.lua, built from QuestieDB's Forever data) is loaded and readable
 r = L("""function()
     local D = UbermocForever.QuestData
@@ -4939,7 +5034,7 @@ r = L("""function()
     out[#out + 1] = tostring(UF.Nameplates._frame.__events.UNIT_NAME_UPDATE)
     return table.concat(out, ",")
 end""")()
-assert str(r) == "waypoint200,pickup,pickup,stuck0,0quiet,true" or str(r) == "waypoint200,nothing,nothing,stuck0,0quiet,true", r
+assert str(r) == "waypoint200,guide,guide,stuck0,0quiet,true" or str(r) == "waypoint200,nothing,nothing,stuck0,0quiet,true", r
 gn, fp, ch = (open(ADDON + "/" + f, encoding="utf-8").read() for f in ("GameNav.lua", "FlightPaths.lua", "Chat.lua"))
 assert 'CreateFrame("Button", nil, canvas)' in fp and '"OnClick", onClick' in fp and "RegisterForClicks" in fp, "the map pins must be buttons"
 assert "f ~= _G.ChatFrame2" in ch, "the combat log must not count as a message"
@@ -5219,6 +5314,98 @@ end""")()
 assert str(r) == "macro/reload,nil,UbermocForeverReload,nil", r
 print("Options window: Select reloads the UI while it is open, and is given back when it closes: OK")
 
+# Boats and the like (Crossing.lua): a quest across the water leads to the dock; tools/test_paths.py makes whole journeys with the real lines
+r = L("""function()
+    local UF = UbermocForever
+    local X, G, Q, T = UF.Crossing, UF.QuestGuide, UF.QuestArrow, UF.QuestTrail
+    local names = { "world", "here", "logQuests", "targetsFor", "focused", "waypoint", "available", "pickupPoints", "data" }
+    local kept, saved = {}, { UF.Paths, GetTime, UF.DB().qarrow, UnitFactionGroup, GetPlayerFacing, C_Map }
+    for _, n in ipairs(names) do kept[n] = G[n] end
+    local t, me, side = 1000, { map = 10, x = 0.5, y = 0.5, cont = 0, wx = 0, wy = 0 }, "Alliance"
+    GetTime = function() return t end
+    UnitFactionGroup = function() return side end
+    GetPlayerFacing = function() return 0 end
+    C_Map = { GetBestMapForUnit = function() return 10 end, GetPlayerMapPosition = function() return { x = 0.5, y = 0.5 } end }
+    UF.DB().leveling = false
+    UF.DB().qarrow = { on = true, road = false, px = 56, opacity = 50, place = {} }
+    UF.Paths = { Docks = { { map = 0, x = 100, y = 0, z = 0 }, { map = 1, x = 0, y = 0, z = 0 } }, Portals = {},
+        Routes = { { kind = "boat", faction = "Alliance", period = 200000, stops = { { dock = 1, arrive = 0, depart = 60000 }, { dock = 2, arrive = 100000, depart = 160000 } } } } }
+    G.here = function() return me end
+    G.world = function(m, x, y) return m, x, y end                      -- FAKE: the map is the continent, the place is in yards
+    G.focused, G.waypoint = function() end, function() end
+    G.logQuests = function() return { 7 } end
+    G.targetsFor = function() return { { map = 1, x = 0, y = 500, label = "Far one", quest = 7 }, { map = 1, x = 0, y = 70, label = "Quest over there", quest = 7 } } end
+    G.available = function() return {} end
+    local function look() t = t + 5; G.invalidate(); X.forget(); return G.aim() end
+    local out = {}
+    local a = look()
+    out[#out + 1] = a.point.label .. ":" .. tostring(a.yards) .. ":" .. a.mode
+    out[#out + 1] = tostring(select(2, G.showing(a)))
+    local leg = X.guide(a.point, me)
+    out[#out + 1] = ("%s:%d:%d"):format(leg.label, leg.yards, leg.bearing)
+    -- the arrow itself: to the dock, then on board only the words, then a stop it cannot get you to
+    local f = Q.frame()
+    X.forget(); Q.update(); out[#out + 1] = f.text.__text .. "/" .. f.noteText:gsub("\\n", "/")
+    X.on.link, X.on.aboard, X.on.at = leg and X.first(a.point, me), true, t
+    Q.update(); out[#out + 1] = f.text.__text .. "/" .. f.noteText:gsub("\\n", "/")
+    X.forget()
+    side = "Horde"; out[#out + 1] = tostring((look()))                    -- not their boat
+    side = "Alliance"; X.toggle(); out[#out + 1] = tostring(X.enabled()) .. tostring((look())); X.toggle()
+    G.targetsFor = function() return { { map = 0, x = 0, y = 900, label = "Here", quest = 7 } } end
+    a = look(); out[#out + 1] = ("%s:%d:%s"):format(a.point.label, a.yards, tostring(X.guide(a.point, me)))      -- nothing to cross
+    for _, n in ipairs(names) do G[n] = kept[n] end
+    UF.DB().leveling = nil
+    UF.Paths, GetTime, UF.DB().qarrow, UnitFactionGroup, GetPlayerFacing, C_Map = saved[1], saved[2], saved[3], saved[4], saved[5], saved[6]
+    X.forget(); G.invalidate()
+    return table.concat(out, " | ")
+end""")()
+assert str(r) == "Quest over there:nil:nearest | nil | Boat to Booty Bay:100:0 | 100 yd/Boat to Booty Bay/Then: Quest over there | /On the boat to Booty Bay/Then: Quest over there | nil | falsenil | Here:900:nil", r
+print("Boats: a quest across the water leads to the dock, only for your side, and only while it is switched on: OK")
+
+# The dot catches what is near: the wider area on enemies only, given back, and only when the game allows it
+r = L("""function()
+    local UF = UbermocForever
+    local A = UF.Aim
+    local saved = { C_NamePlate, C_GamePad, UnitCanAttack, UF.DB().aim }
+    local pad, can, enemy = true, true, { nameplate1 = true, nameplate3 = true }
+    local plates = {}
+    local function plate(unit)
+        local p = { UnitFrame = { unit = unit, name = {}, HealthBarsContainer = { healthBar = {} } }, sets = 0 }
+        function p:Game() self.points = { { offsetX = -14 } } end                         -- the game gives a nameplate its own area with every unit
+        function p:CanChangeHitTestPoints() return can end
+        function p:GetHitTestPoints() error("Can't measure restricted regions") end       -- as the game answers an addon
+        function p:SetHitTestPoints(t) assert(can and #t == 2 and t[1].relativeTo and t[2].relativeTo); self.points = t; self.sets = self.sets + 1 end
+        p:Game()
+        plates[#plates + 1] = p
+        return p
+    end
+    local p1, p2, p3 = plate("nameplate1"), plate("nameplate2"), plate("nameplate3")
+    C_NamePlate = { GetNamePlates = function() return plates end, GetNamePlateForUnit = function(u) for _, p in ipairs(plates) do if p.UnitFrame.unit == u then return p end end end }
+    C_GamePad = { IsEnabled = function() return pad end }
+    UnitCanAttack = function(_, u) return enemy[u] end
+    UF.DB().aim = { pointer = true, on = true, v2 = true }
+    local bad = UF.failures()["Dot catches"]
+    bad = bad and bad.n or 0
+    local function x(p) return p.points[1].offsetX end
+    local out = { A.catchName() }
+    local fire = rawget(A._watch, "__scripts").OnEvent
+    fire(A._watch, "NAME_PLATE_UNIT_ADDED", "nameplate1"); out[#out + 1] = x(p1) .. "/" .. x(p3)
+    A.catchAll(); A.catchAll(); out[#out + 1] = x(p1) .. "/" .. x(p2) .. "/" .. x(p3) .. "/" .. p1.sets .. p2.sets .. p3.sets
+    p1:Game(); fire(A._watch, "NAME_PLATE_UNIT_ADDED", "nameplate1"); out[#out + 1] = x(p1)      -- the same nameplate for the next enemy
+    p1:Game(); fire(A._watch, "PLAYER_REGEN_ENABLED"); out[#out + 1] = x(p1)                    -- the game set its own in the fight
+    can = false; A.nextCatch(1); out[#out + 1] = A.catchName() .. x(p1)                         -- a fight: as it was
+    can = true; A.catchAll(); out[#out + 1] = x(p1)
+    enemy.nameplate1 = nil; p1:Game(); fire(A._watch, "NAME_PLATE_UNIT_ADDED", "nameplate1"); out[#out + 1] = x(p1)      -- the nameplate goes to a friend
+    enemy.nameplate1 = true; A.catchAll(); pad = false; A.catchAll(); out[#out + 1] = x(p1) .. "/" .. x(p3); pad = true
+    A.catchAll(); A.togglePointer(); out[#out + 1] = x(p1) .. "/" .. x(p3)
+    local f = UF.failures()["Dot catches"]
+    out[#out + 1] = (f and f.n or 0) - bad                                                        -- and nothing was refused
+    C_NamePlate, C_GamePad, UnitCanAttack, UF.DB().aim = saved[1], saved[2], saved[3], saved[4]
+    return table.concat(out, ",")
+end""")()
+assert str(r) == "Medium,-50/-14,-50/-14/-50/101,-50,-50,A lot-50,-90,-14,-14/-14,-14/-14,0", r
+print("The dot catches what is near: enemies only, without asking what the game refuses, and it is given back: OK")
+
 # Full bags: the cheapest thing in the bags against the best thing left in the loot, and nothing goes without a press on what is shown
 r = L("""function()
     local UF = UbermocForever
@@ -5287,13 +5474,49 @@ r = L("""function()
     fight = true; full(); run(); out[#out + 1] = tostring(win:IsShown()); fight = false
     FB.toggle(); full(); out[#out + 1] = #later .. tostring(win:IsShown()); FB.toggle()
     out[#out + 1] = deletes .. "/" .. (#UF.Nav._stack - stack)
+    -- the list: Y in the window takes the item off the offers for good and shows the next; with nothing left the window closes
+    bags[0][2] = it(2, "junk", 3, 0); corpse = { { "sword", 1, 2 } }
+    fire(FB._event, "LOOT_OPENED"); full(); run(); FB.neverThis(); win, items, at = FB._state()
+    out[#out + 1] = items[at].link .. #items .. tostring(FB.never(2)) .. tostring(FB.couldGo(0, 2)) .. tostring(FB.couldGo(0, 3))
+    FB.neverThis(); out[#out + 1] = tostring(win:IsShown()) .. #FB.cheapest() .. table.concat(FB.neverNames(), "+")
+    full(); run(); out[#out + 1] = tostring(win:IsShown())
+    -- the Y menu of a bag item: on the list, and off again
+    local btn = CreateFrame("Button", "FakeKeep", UIParent)
+    btn.GetBagID = function() return 0 end; btn.GetID = function() return 2 end
+    local instant = C_Item.GetItemInfoInstant
+    C_Item.GetItemInfoInstant = function(id) return id, "t", "s", "", 1, 15, 0 end
+    local function entry(press)
+        UF.ItemMenu.open(btn)
+        local text = "-"
+        for i = 1, 8 do local e = _G["UbermocForeverItemMenuEntry" .. i]
+            if e:IsShown() and (e:GetText() == "Never destroy" or e:GetText() == "May be destroyed again") then text = e:GetText(); if press then rawget(e, "__scripts").PreClick(e) end end end
+        UbermocForeverItemMenu:Hide()
+        return text
+    end
+    out[#out + 1] = entry(true) .. ">" .. entry(true) .. ">" .. entry() .. tostring(FB.never(2))
+    btn.GetID = function() return 5 end; out[#out + 1] = entry()                       -- a rare item is never offered: nothing to choose
+    FB.clearNever(); out[#out + 1] = FB.neverCount()
+    -- tools, reagents, poles and keys are on it from the start, can be taken off, and come back with Clear; what a quest asks for is never offered
+    local kinds = { [50] = { 5, 0 }, [51] = { 2, 20 }, [52] = { 13, 0 }, [53] = { 15, 1 }, [54] = { 2, 15 }, [55] = { 7, 5 } }
+    C_Item.GetItemInfoInstant = function(id) local c = kinds[id] or { 15, 0 }; return id, "", "", "", 1, c[1], c[2] end
+    local l = {}
+    for _, id in ipairs({ 7005, 6218, 285279, 50, 51, 52, 53, 54, 55 }) do l[#l + 1] = FB.never(id) and 1 or 0 end
+    out[#out + 1] = table.concat(l)
+    bags[0] = { it(7005, "cloth", 1, 1), it(55, "junk", 1, 0) }; out[#out + 1] = #FB.cheapest()
+    btn.GetID = function() return 1 end; out[#out + 1] = entry(true) .. #FB.cheapest() .. FB.neverCount() .. tostring(FB.changed())
+    FB.clearNever(); out[#out + 1] = #FB.cheapest()
+    local data, log = UF.QuestData, UF.QuestGuide.logQuests
+    UF.QuestData = { Q = { [9] = { i = { 55 } } } }; UF.QuestGuide.logQuests = function() return { 9 } end
+    out[#out + 1] = #FB.cheapest()
+    UF.QuestData, UF.QuestGuide.logQuests = data, log
+    C_Item.GetItemInfoInstant = instant
     for k, v in pairs({ C_Container = 1, C_Item = 1, C_Timer = 1, GetNumLootItems = 1, GetLootSlotLink = 1, GetLootSlotInfo = 1, GetCursorInfo = 1, CursorHasItem = 1, ClearCursor = 1, DeleteCursorItem = 1, LootSlot = 1, InCombatLockdown = 1, ERR_INV_FULL = 1 }) do _G[k] = G[k] end
     UF.say = say
     UF.DB().fullBags, UF.DB().fullBagsPlace = nil, nil
     rawset(UIParent, "GetWidth", nil); rawset(UIParent, "GetHeight", nil)
     return table.concat(out, ",")
 end""")()
-assert str(r) == "junk21/cloth50,0,1,truesword" + "junk10,cloth,false1false20,1nil,2nil1true,false,true,false,false,truetag,true,false,0false,2/0", r
+assert str(r) == "junk21/cloth50,0,1,truesword" + "junk10,cloth,false1false20,1nil,2nil1true,false,true,false,false,truetag,true,false,0false,2/0,cloth1truetruefalse,false0cloth+junk,false,May be destroyed again>Never destroy>May be destroyed againtrue,-,0,111111100,1,May be destroyed again20true,1,0", r
 print("Full bags: what may go, what is worth it, and nothing without a press on what is shown: OK")
 
 # Gamepad layout: bars that are off in the game are switched on (the others stay as they are), and only those go off again with the layout

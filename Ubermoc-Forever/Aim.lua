@@ -80,6 +80,59 @@ function A.apply()
     local step = A.DISTANCES[a.dist]
     if step and (a.on or a.pointer) then put("CursorCenteredYPos", string.format("%.2f", step.h)) else back("CursorCenteredYPos") end
     A.applyCast()
+    A.catchAll()
+end
+
+----------------------------------------------------------------------
+-- Near is enough (1.4.13): an enemy's nameplate takes the pointer in a wider area, round the name and down over the body, so the dot catches it
+-- without lying right on it. The area is the game's own (SetHitTestPoints on the nameplate). In a fight the game lets an addon change it only at
+-- the moment a nameplate gets its unit, so that is when it is set; the rest follow when the fight ends. Only enemies: a friend's wider area would
+-- get in the way of them. Where two areas overlap the game decides, by which nameplate lies on top.
+----------------------------------------------------------------------
+A.CATCHES = { { name = "Off", px = 0 }, { name = "A little", px = 25 }, { name = "Medium", px = 50 }, { name = "A lot", px = 90 } }
+local wide = setmetatable({}, { __mode = "k" })     -- nameplate -> the pixels ours has now
+local function catchPx()
+    local a = cfg()
+    if not a.pointer or not (C_GamePad and C_GamePad.IsEnabled and C_GamePad.IsEnabled()) then return 0 end
+    return (A.CATCHES[a.catch or 3] or A.CATCHES[3]).px
+end
+-- `new`: the nameplate just got this unit; `again`: set it even if it should be there (the game may have set its own meanwhile)
+function A.catch(unit, new, again)
+    local plate = C_NamePlate and C_NamePlate.GetNamePlateForUnit and C_NamePlate.GetNamePlateForUnit(unit)
+    local uf = plate and plate.UnitFrame
+    if not (uf and plate.SetHitTestPoints and plate.CanChangeHitTestPoints and plate:CanChangeHitTestPoints()) then return end
+    local ok, enemy = pcall(UnitCanAttack, "player", unit)
+    enemy = ok and not (issecretvalue and issecretvalue(enemy)) and enemy
+    -- What the nameplate has cannot be asked: GetHitTestPoints is refused to addons ("Can't measure restricted regions", 1.4.13 failed on it). It
+    -- need not be: the game sets its own each time a nameplate gets its unit (NamePlateBaseMixin:SetUnit), before we hear of it.
+    if new then wide[plate] = nil end
+    local px = enemy and catchPx() or 0
+    if px == (wide[plate] or 0) and not again then return end
+    if px == 0 then
+        -- back to the game's own (NamePlateUnitFrameMixin:UpdateHitTestArea): the name and the health bar, and a little round them
+        wide[plate] = nil
+        local bar = uf.HealthBarsContainer and uf.HealthBarsContainer.healthBar
+        if not (uf.name and bar) then return end
+        local o = _G.NamePlateSetupOptions
+        plate:SetHitTestPoints({
+            { point = "TOPLEFT", relativeTo = uf.name, relativePoint = "TOPLEFT", offsetX = -14, offsetY = 0 },
+            { point = "BOTTOMRIGHT", relativeTo = bar, relativePoint = "BOTTOMRIGHT", offsetX = 10, offsetY = -(o and o.healthBarHeight or 16) / 2 },
+        })
+        return
+    end
+    plate:SetHitTestPoints({
+        { point = "TOPLEFT", relativeTo = uf, relativePoint = "TOPLEFT", offsetX = -px, offsetY = px / 2 },
+        { point = "BOTTOMRIGHT", relativeTo = uf, relativePoint = "BOTTOMRIGHT", offsetX = px, offsetY = -px * 2 },
+    })
+    wide[plate] = px
+end
+function A.catchAll(again)
+    if not (C_NamePlate and C_NamePlate.GetNamePlates) then return end
+    local ok, plates = pcall(C_NamePlate.GetNamePlates)
+    for _, p in ipairs(ok and plates or {}) do
+        local unit = p.namePlateUnitToken or (p.UnitFrame and p.UnitFrame.unit)
+        if unit then UF.try("Dot catches", A.catch, unit, false, again) end
+    end
 end
 
 ----------------------------------------------------------------------
@@ -193,6 +246,8 @@ function A.toggle() local a = cfg(); a.on = not a.on; A.apply() end
 function A.togglePointer() local a = cfg(); a.pointer = not a.pointer; A.apply() end
 function A.castName() return A.CASTS[cfg().cast or 2] end
 function A.nextCast(dir) local a = cfg(); a.cast = UF.stepIndex(a.cast or 2, #A.CASTS, dir); A.applyCast() end
+function A.catchName() return (A.CATCHES[cfg().catch or 3] or A.CATCHES[3]).name end
+function A.nextCatch(dir) local a = cfg(); a.catch = UF.stepIndex(a.catch or 3, #A.CATCHES, dir); A.catchAll() end
 function A.nextDistance(dir)
     local a = cfg()
     a.dist = UF.stepIndex(a.dist, #A.DISTANCES, dir)
@@ -217,4 +272,10 @@ end)
 local watch = CreateFrame("Frame")
 watch:RegisterEvent("PLAYER_TARGET_CHANGED")
 watch:RegisterEvent("PLAYER_REGEN_ENABLED")
-watch:SetScript("OnEvent", function() if A.pointerOn() then A.applyCast() end end)
+watch:RegisterEvent("NAME_PLATE_UNIT_ADDED")
+watch:SetScript("OnEvent", function(_, event, unit)
+    if event == "NAME_PLATE_UNIT_ADDED" then UF.try("Dot catches", A.catch, unit, true); return end
+    if A.pointerOn() then A.applyCast() end
+    if event == "PLAYER_REGEN_ENABLED" then A.catchAll(true) end
+end)
+A._watch = watch      -- for the offline test

@@ -11,7 +11,8 @@ out="$here/Ubermoc-Forever-Paths"
 [ -f "$spf/Routing/Path.lua" ] || { echo "No Shortest Path Forever checkout at $spf (set UBF_SPF)"; exit 1; }
 mkdir -p "$out"; rm -rf "$out/Nav" "$out/Data" "$out/Routing"; mkdir -p "$out/Nav" "$out/Data" "$out/Routing"
 cp "$spf"/Nav/* "$out/Nav/"
-for f in RoadCells RoadEdges Heights IdleSpawns SpellTargets; do cp "$spf/Data/$f.lua" "$out/Data/"; done
+# Routes, Transports and Portals: the boats, zeppelins, the tram and the portals (Crossing.lua)
+for f in RoadCells RoadEdges Heights IdleSpawns SpellTargets Routes Transports Portals; do cp "$spf/Data/$f.lua" "$out/Data/"; done
 for f in PathCeiling PathGrid Path PathJobs Floor Band; do cp "$spf/Routing/$f.lua" "$out/Routing/"; done
 cp "$spf/Journey/MapPoint.lua" "$out/Routing/"
 cp "$spf/LICENSE" "$out/LICENSE"

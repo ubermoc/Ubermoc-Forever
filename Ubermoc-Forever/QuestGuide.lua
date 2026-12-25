@@ -3,6 +3,7 @@
 -- What it answers (the arrow, QuestArrow.lua, points at the first stop):
 --   * the quest you focused in the tracker: its nearest unfinished objective, or where it is turned in once it is complete
 --   * nothing focused, and a waypoint of your own on the map: that waypoint
+--   * nothing focused, and the leveling guide on: its next step (Leveling.lua)
 --   * nothing focused: the nearest unfinished objective or turn-in over every quest in your log
 --   * an empty log (or nothing on this continent): the nearest quest you can pick up that suits your level
 --   * the trail: the next few stops in closest-first order
@@ -196,30 +197,30 @@ function G.targetsFor(questID, complete, left, me)
     if complete then
         for _, id in ipairs(q.f[1] or {}) do
             local n = d.N[id]
-            if n and (not n.fr or n.fr:find(me.faction, 1, true)) then spawnsOf(n, "Turn in: " .. q.n .. " (" .. n.n .. ")", questID, "turnin", out) end
+            if n and (not n.fr or n.fr:find(me.faction, 1, true)) then spawnsOf(n, "Turn in: " .. q.n .. " (" .. (n.n or "?") .. ")", questID, "turnin", out) end
         end
         for _, id in ipairs(q.f[2] or {}) do
             local o = d.O[id]
-            if o then spawnsOf(o, "Turn in: " .. q.n .. " (" .. o.n .. ")", questID, "turnin", out) end
+            if o then spawnsOf(o, "Turn in: " .. q.n .. " (" .. (o.n or "?") .. ")", questID, "turnin", out) end
         end
         return out
     end
     local want = function(t) return (left == nil) or (left[t] or 0) > 0 end
     if want("monster") then
-        for _, id in ipairs(unfinishedIds(left, "monster", q.c, d.N)) do local n = d.N[id]; if n then spawnsOf(n, q.n .. ": " .. n.n, questID, "kill", out) end end
-        for _, id in ipairs(q.k or NONE) do local n = d.N[id]; if n then spawnsOf(n, q.n .. ": " .. n.n, questID, "kill", out) end end
+        for _, id in ipairs(unfinishedIds(left, "monster", q.c, d.N)) do local n = d.N[id]; if n then spawnsOf(n, q.n .. ": " .. (n.n or "?"), questID, "kill", out) end end
+        for _, id in ipairs(q.k or NONE) do local n = d.N[id]; if n then spawnsOf(n, q.n .. ": " .. (n.n or "?"), questID, "kill", out) end end
     end
     if want("item") then
         for _, id in ipairs(unfinishedIds(left, "item", q.i, d.I)) do
             local it = d.I[id]
             if it then
-                for _, nid in ipairs(it.d or {}) do local n = d.N[nid]; if n then spawnsOf(n, q.n .. ": " .. (it.n or "item") .. " from " .. n.n, questID, "loot", out) end end
-                for _, oid in ipairs(it.od or {}) do local o = d.O[oid]; if o then spawnsOf(o, q.n .. ": " .. (it.n or "item") .. " from " .. o.n, questID, "loot", out) end end
+                for _, nid in ipairs(it.d or {}) do local n = d.N[nid]; if n then spawnsOf(n, q.n .. ": " .. (it.n or "item") .. " from " .. (n.n or "?"), questID, "loot", out) end end
+                for _, oid in ipairs(it.od or {}) do local o = d.O[oid]; if o then spawnsOf(o, q.n .. ": " .. (it.n or "item") .. " from " .. (o.n or "?"), questID, "loot", out) end end
             end
         end
     end
     if want("object") then
-        for _, id in ipairs(unfinishedIds(left, "object", q.o, d.O)) do local o = d.O[id]; if o then spawnsOf(o, q.n .. ": " .. o.n, questID, "use", out) end end
+        for _, id in ipairs(unfinishedIds(left, "object", q.o, d.O)) do local o = d.O[id]; if o then spawnsOf(o, q.n .. ": " .. (o.n or "?"), questID, "use", out) end end
     end
     if (want("event") or want("log")) and q.t then
         for zone, pts in pairs(q.t[2]) do
@@ -286,6 +287,8 @@ local function questTargets()
     return targetCache
 end
 
+G.targets = questTargets
+
 function G.focused()
     if not (C_SuperTrack and C_SuperTrack.GetSuperTrackedQuestID) then return nil end
     local id = C_SuperTrack.GetSuperTrackedQuestID()
@@ -310,6 +313,7 @@ end
 
 -- ---------------------------------------------------------------------------------------------- quests you can pick up
 local function done(id) return C_QuestLog and C_QuestLog.IsQuestFlaggedCompleted and C_QuestLog.IsQuestFlaggedCompleted(id) end
+G.isDone = function(id) return done(id) and true or false end
 local function onQuest(id) return C_QuestLog and C_QuestLog.IsOnQuest and C_QuestLog.IsOnQuest(id) end
 
 function G.trivialBelow(level)
@@ -363,11 +367,11 @@ function G.pickupPoints(ids, me)
         local q = d.Q[id]
         for _, nid in ipairs(q.s[1] or {}) do
             local n = d.N[nid]
-            if n and (not n.fr or n.fr:find(me.faction, 1, true)) then spawnsOf(n, "Pick up: " .. q.n .. " (" .. n.n .. ", level " .. tostring(q.l) .. ")", id, "pickup", out) end
+            if n and (not n.fr or n.fr:find(me.faction, 1, true)) then spawnsOf(n, "Pick up: " .. q.n .. " (" .. (n.n or "?") .. ", level " .. tostring(q.l) .. ")", id, "pickup", out) end
         end
         for _, oid in ipairs(q.s[2] or {}) do
             local o = d.O[oid]
-            if o then spawnsOf(o, "Pick up: " .. q.n .. " (" .. o.n .. ", level " .. tostring(q.l) .. ")", id, "pickup", out) end
+            if o then spawnsOf(o, "Pick up: " .. q.n .. " (" .. (o.n or "?") .. ", level " .. tostring(q.l) .. ")", id, "pickup", out) end
         end
     end
     return out
@@ -432,13 +436,15 @@ end
 -- The search over every spawn runs at most twice a second (G.RESEARCH); in between only the distance and bearing to the chosen stop are
 -- measured again, so the arrow still turns smoothly every frame.
 G.RESEARCH = 0.5
+G.RESEARCH_ACROSS = 2      -- a stop on another continent is no matter of half a second
 local lastAim, lastAt, lastWhy = nil, -1, nil
 function G.aim()
     local now = GetTime and GetTime() or 0
     if not lastAim and lastWhy and cacheValid and now > lastAt and now - lastAt < G.RESEARCH then return nil, lastWhy end      -- nothing to point at: not searched every time either
-    if lastAim and cacheValid and now - lastAt < G.RESEARCH then
+    if lastAim and cacheValid and now - lastAt < (lastAim.across and G.RESEARCH_ACROSS or G.RESEARCH) then
         local here = G.here()
         if not here then return nil, "the game does not give your position here" end
+        if lastAim.across == here.cont then return lastAim end
         local _, y, b = G.nearest(here, { lastAim.point })
         if y then lastAim.yards, lastAim.bearing = y, b; return lastAim end
     end
@@ -446,6 +452,15 @@ function G.aim()
     lastAim, lastAt, lastWhy = a, now, why
     return a, why
 end
+
+-- nothing of `points` on this continent: the one a boat, a zeppelin or the like brings you to first (Crossing.lua), without yards and bearing
+local function across(here, points, mode)
+    if not (UF.Crossing and points) then return nil end
+    local ok, pt = UF.try("Crossing.across", UF.Crossing.across, here, points)
+    if ok and pt then return { point = pt, mode = mode, trail = { pt }, across = here.cont } end
+end
+G.across = across
+function G.again() lastAim, lastWhy = nil, nil end      -- something about the choice was changed: search now
 
 function G.search()
     local d = D()
@@ -458,6 +473,8 @@ function G.search()
     if way then
         local pt, y, b = G.nearest(here, { way })
         if pt then return { point = pt, yards = y, bearing = b, mode = "waypoint", trail = { pt } } end
+        local over = across(here, { way }, "waypoint")
+        if over then return over end
         if not (d and d.Q) then return nil, G.noData() end
     end
     local per = questTargets()
@@ -467,6 +484,12 @@ function G.search()
             pt.yards = y
             return { point = pt, yards = y, bearing = b, mode = "focused", trail = G.trail(here, per, nil, pt) }
         end
+        local over = across(here, per[focus], "focused")
+        if over then return over end
+    end
+    if UF.Leveling and not focus then
+        local ok, a = UF.try("Leveling.search", UF.Leveling.search, here, per, player())
+        if ok and a then return a end
     end
     local trail = G.trail(here, per)
     if trail[1] then
@@ -474,6 +497,10 @@ function G.search()
         local _, y, b = G.nearest(here, { pt })
         return { point = pt, yards = y, bearing = b, mode = "nearest", trail = trail }
     end
+    local all = {}
+    for _, pts in pairs(per) do for _, p in ipairs(pts) do all[#all + 1] = p end end
+    local over = across(here, all, "nearest")                  -- your quests across the water come before new ones here
+    if over then return over end
     local me = player()
     local ids = G.available(me)
     if pickupFor ~= ids then pickupPts, pickupFor = G.pickupPoints(ids, me), ids end   -- built once per list of suitable quests, not twice a second
@@ -485,6 +512,8 @@ end
 -- what to show for an aim: the stop, its yards and its bearing. Closer than G.ARRIVE to the aim's own stop, the next one of the trail is taken,
 -- measured from where you stand (kept at the first one when the game cannot measure the next).
 function G.showing(a)
+    -- the leveling guide sends you to people: they are not done with until you spoke to them
+    if a.mode == "guide" and (a.point.kind == "pickup" or a.point.kind == "turnin") then return a.point, a.yards, a.bearing end
     if a.yards and a.yards < G.ARRIVE and a.trail and a.trail[2] then
         local here = G.here()
         if here and not (UF.QuestTrail and UF.QuestTrail.apart(a.point, here)) then      -- right above or below it is not there yet
@@ -499,7 +528,7 @@ end
 function G.report()
     local a, why = G.aim()
     if not a then UF.say("Quest guide: " .. tostring(why)) else
-        UF.say(string.format("Quest guide (%s): %s, %.0f yd", a.mode, a.point.label or "?", a.yards or 0))
+        UF.say(("Quest guide (%s): %s, "):format(a.mode, a.point.label or "?") .. (a.across and "on another continent" or ("%.0f yd"):format(a.yards or 0)))
         for i, s in ipairs(a.trail or {}) do
             if i > 1 then UF.say(string.format("  then %s, %.0f yd from the stop before", s.label or "?", s.yards or 0)) end
         end

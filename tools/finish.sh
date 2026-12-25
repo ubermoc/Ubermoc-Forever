@@ -18,10 +18,15 @@ bash tools/sync-main.sh || { echo "FAILED: could not bring the branch up to date
 PY="${UBF_PYTHON:-${UBF_RESEARCH:-$root/Project Support/Ubermoc-Forever - WoW Research and Tools}/.venv/bin/python}"
 [ -x "$PY" ] || { echo "FAILED: no Python with lupa at $PY. Run: bash tools/doctor.sh"; exit 1; }
 echo "== 2/4 offline test"
-out=$("$PY" tools/smoke_test.py 2>&1 | tail -3); echo "$out" | tail -1
+# the three tests run side by side
+tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
+"$PY" tools/smoke_test.py > "$tmp/smoke" 2>&1 & "$PY" tools/test_paths.py > "$tmp/paths" 2>&1 & "$PY" tools/test_leveling.py > "$tmp/leveling" 2>&1 & wait
+out=$(tail -3 "$tmp/smoke"); echo "$out" | tail -1
 echo "$out" | grep -q "ALL TESTS PASSED" || { echo "FAILED: the offline test did not pass."; exit 1; }
-out=$("$PY" tools/test_paths.py 2>&1 | tail -3); echo "$out" | tail -1
+out=$(tail -3 "$tmp/paths"); echo "$out" | tail -1
 echo "$out" | grep -q "PATHS TEST PASSED" || { echo "FAILED: the quest trail's test did not pass (tools/test_paths.py)."; exit 1; }
+out=$(tail -3 "$tmp/leveling"); echo "$out" | tail -1
+echo "$out" | grep -q "LEVELING TEST PASSED" || { echo "FAILED: the leveling guide's test did not pass (tools/test_leveling.py)."; exit 1; }
 echo "== 3/4 Lua 5.1 checker"
 bad=0; for f in Ubermoc-Forever/*.lua Ubermoc-Forever-Paths/*.lua; do python3 tools/check_lua.py "$f" 2>&1 | tail -1 | grep -q PASSED || { echo "check_lua FAILED on $f"; bad=1; }; done
 [ "$bad" = 0 ] || exit 1
