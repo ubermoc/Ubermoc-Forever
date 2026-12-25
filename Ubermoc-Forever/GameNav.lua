@@ -798,7 +798,7 @@ function G.beginPlace(from, spell)
     G.scrolled = nil
     if G.applyMap then G.applyMap() end
     if G.setCapture then G.setCapture(true) end
-    UF.say("Hold your buttons and press the one to put this spell on (a back button that Steam Input turns into a key works too). B cancels.")
+    UF.say("Hold your buttons and press the one to put this " .. (spell and spell.macro and "macro" or "spell") .. " on (a back button that Steam Input turns into a key works too). B cancels.")
 end
 
 function G.endPlace(cancel)
@@ -844,6 +844,15 @@ G.slotOf = slotOf
 -- Put the spell being placed into an action slot. Returns true when the slot now holds it.
 local function placeSpell(slot, spell)
     local sp = spell or (G.placing and G.placing.spell)
+    if sp and sp.macro then              -- a macro (its number is asked for now: the list may have changed)
+        local index = sp.macro()
+        if index and PickupMacro then UF.try("GameNav.pickupMacro", PickupMacro, index) end
+        if not (GetCursorInfo and GetCursorInfo() == "macro") then UF.say("The macro could not be picked up."); return false end
+        local ok, err = pcall(C_ActionBar.PutActionInSlot, slot)
+        if not ok then UF.check("Place the macro in slot " .. slot, false, tostring(err)) end
+        if ClearCursor then UF.try("GameNav.clearCursor", ClearCursor) end
+        return (ok and GetActionInfo and GetActionInfo(slot)) and true or false
+    end
     if not (sp and C_SpellBook and C_SpellBook.PickupSpellBookItem and C_ActionBar and C_ActionBar.PutActionInSlot) then
         UF.say("This game version cannot place a spell from here.")
         return false
@@ -885,8 +894,8 @@ function G.placeKey(key)
     if not G.placing or InCombatLockdown() then return end
     local slot, action = G.slotForKey(key)
     if slot then
-        if placeSpell(slot) then UF.say(("Spell placed on the slot that %s triggers (slot %d)."):format(key, slot))
-        else UF.say(("The spell was not placed in slot %d. /ubf check shows why."):format(slot)) end
+        if placeSpell(slot) then UF.say(("Placed on the slot that %s triggers (slot %d)."):format(key, slot))
+        else UF.say(("It was not placed in slot %d. /ubf check shows why."):format(slot)) end
         G.endPlace(false)
         return
     end
@@ -918,18 +927,18 @@ function G.bindToFree(key, spell)
     end
     if placeSpell(free, spell) then
         if UF.setBind and UF.setBind(key, bind) then
-            UF.say(("Spell placed on %s (slot %d) and %s is now bound to it."):format(frameName, free, key))
+            UF.say(("Placed on %s (slot %d) and %s is now bound to it."):format(frameName, free, key))
         else
-            UF.say(("Spell placed on %s (slot %d), but %s could not be bound to it."):format(frameName, free, key))
+            UF.say(("Placed on %s (slot %d), but %s could not be bound to it."):format(frameName, free, key))
         end
     else
-        UF.say(("The spell was not placed in slot %d. /ubf check shows why."):format(free))
+        UF.say(("It was not placed in slot %d. /ubf check shows why."):format(free))
     end
     if G.placing then G.endPlace(false) end
 end
 
 StaticPopupDialogs["UBERMOCFOREVER_REPLACEBIND"] = {
-    text = "%s is already used for %s.\n\nReplace it with this spell?",
+    text = "%s is already used for %s.\n\nReplace it with what you are placing?",
     button1 = "Replace",
     button2 = "Keep it",
     OnAccept = function()
@@ -1830,14 +1839,13 @@ function G.update()
     if G.enabled() and not InCombatLockdown() then
         wins, popup = G.windows()
         local others = UF.Nav.CountOthers(entry)   -- a shared entry (B cancels a target wait) does not make GameNav step aside
-        want = #wins > 0 and others == 0
+        want = (#wins > 0 or G.placing ~= nil) and others == 0      -- placing a macro from the options: no window is open then
     end
     if want and not entry then
         engage()
         G.known = {}
         for _, w in ipairs(wins) do G.known[w] = true end
-        rescan()
-        startFocus()
+        if not G.placing then rescan(); startFocus() end
         G.settle, G.userMoved = (GetTime and GetTime() or 0) + 2.5, false
         UF.try("GameNav.updateBar", updateBar)
     elseif not want and entry then

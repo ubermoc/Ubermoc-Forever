@@ -223,12 +223,12 @@ function P.build.nameplates(parent, area)
 end
 
 function P.build.comfort(parent, area)
-    local C, A, L, V, B = UF.Cinematic, UF.Aim, UF.Loot, UF.Vendor, UF.FullBags
+    local C, A, L, V, B, HS = UF.Cinematic, UF.Aim, UF.Loot, UF.Vendor, UF.FullBags, UF.Healthstone
     local showList
     local cine = C.enabled
     local aim = function() return A.cfg().on end
     local dot = function() return A.cfg().on or A.pointerOn() end
-    return UF.Rows.page(parent, area, {
+    local lines = {
         { head = "Talking to people" },
         onOff("Cinematic mode", C.enabled, function()
             local d = UF.DB()
@@ -257,7 +257,15 @@ function P.build.comfort(parent, area)
             return "Items the full bags window never offers. On it from the start: profession tools such as skinning knives, mining picks and enchanting rods, fishing poles, reagents and keys. To add your own, press Y on an item in your bags and choose Never destroy, or press Y in the window itself. The same menu takes it off again."
         end, B.enabled),
         act("Clear that list", function() return B.changed() and "Clear" or "Nothing to clear" end, B.clearNever, "Takes off what you added. Tools you took off go back on.", B.changed),
-    })
+    }
+    if HS.warlock() then       -- nothing for the other classes to see here
+        for _, l in ipairs({
+            { head = "Warlock" },
+            onOff("Healthstone macro", HS.enabled, HS.toggle, "Keeps a macro called Healthstone in your character's macros. It uses the best Healthstone you can make if you carry one, and makes one if you do not. It follows your highest rank by itself. Off: the macro stays as it is."),
+            act("Put it on a button", HS.buttonText, HS.place, "This window closes. Then press the button you want the macro on, together with the paddles you hold for it. B cancels.", HS.canPlace),
+        }) do lines[#lines + 1] = l end
+    end
+    return UF.Rows.page(parent, area, lines)
 end
 
 local function confirm(text, run)

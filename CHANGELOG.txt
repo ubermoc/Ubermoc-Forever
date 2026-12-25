@@ -1,3 +1,6 @@
+Ubermoc-Forever 1.4.27
+- Added: a Healthstone macro for warlocks. It uses the best Healthstone you can make if you carry one, and makes one if you do not. It follows your highest rank by itself. Comfort page: "Healthstone macro", and "Put it on a button".
+
 Ubermoc-Forever 1.4.26
 - Added: when a quest lets you choose a reward, a gold coin marks the one that sells for the most. Switch: Quests page, "Coin on the best seller".
 - Changed: in quest and conversation windows the controller buttons are part of the window. A and B stand on the window's own buttons, the rest on its bottom bar, and nothing hangs below it.

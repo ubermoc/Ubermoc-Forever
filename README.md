@@ -1,6 +1,6 @@
 # Ubermoc-Forever
 
-Current version: 1.4.26. Made for World of Warcraft: Forever only.
+Current version: 1.4.27. Made for World of Warcraft: Forever only.
 
 A default look for World of Warcraft: Forever that works 100% with a controller. It is designed for the **Steam Deck** and the **Steam Controller** and also works with PlayStation 5, Xbox and Nintendo Switch controllers. It uses only Blizzard's own art, frames and button pictures, so it looks like it has always been part of the game.
 
@@ -79,6 +79,7 @@ A default look for World of Warcraft: Forever that works 100% with a controller.
 - Detects your controller and offers to set the default key binds the first time you play.
 - Default binds in four layers (nothing held, Shift button held, Ctrl button held, both). Steam Deck and Steam Controller hold R4 and R5; every other controller holds the triggers. Bumpers target the nearest enemy and friend; Select is the map (with Shift the character panel, with Ctrl the spellbook, with both the talents); Start closes what is open and then opens the game menu (with Shift all bags, with Ctrl the professions, with both the group finder); interact and jump are on the back buttons.
 - Cinematic camera while you talk to a quest giver or gossip NPC: the camera moves in and turns to the NPC, black bars (thickness adjustable) and dark cloudy edges (how far they come in adjustable) come in, nameplates and everything else except the dialog and tooltips are hidden, while the game's own quest window stays exactly as it is. Everything is put back when the talk ends. Cinematic mode on the Comfort page turns it off.
+- Warlocks get a Healthstone macro that keeps itself up to date: it uses the best Healthstone you can make when you carry one, and makes one when you do not. Put it on a button from the Comfort page; the switch is there too.
 - Quest and gossip windows show the A or B picture on the game's own Accept, Decline and Goodbye buttons, which keep their normal look. They are part of cinematic mode: switching it off on the Comfort page hides them.
 - An NPC with exactly one quest and nothing else to say opens that quest's Accept / Decline page by itself (part of cinematic mode). The game's "experimental feature" warning that a camera change would raise is closed for you while a talk starts.
 - Chat lines that fade out by themselves a few seconds after they appear (starting at 5 seconds, then a 3 second fade), with the time settable in the options window. A Chat page of its own holds these settings and the opacity of each chat part (window, tabs, edit box, buttons); a faded chat window and edit box appear while a line arrives or you type, then fade back the same way. Every chat part (window, tabs, edit box, buttons) can hide itself until you use the chat and fade out a few seconds after; only the chat window shows on a new message.

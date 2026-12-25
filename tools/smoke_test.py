@@ -1874,6 +1874,58 @@ r = L("""function()
 end""")()
 assert str(r) == "011,1nil", r
 print("Cinematic: nameplates wait for the end of combat: OK")
+# The warlock's Healthstone macro: uses the best stone, makes one without it, and leaves changed and deleted macros alone
+r = L("""function()
+    local UF, out = UbermocForever, {}
+    local H, G = UF.Healthstone, UF.GameNav
+    local names = { "UnitClass", "C_SpellBook", "C_Item", "C_Spell", "GetNumMacros", "GetMacroInfo", "CreateMacro", "EditMacro", "MacroFrame", "InCombatLockdown",
+                    "PickupMacro", "GetCursorInfo", "C_ActionBar", "GetActionInfo", "UnitGUID" }
+    local saved = {}
+    for _, n in ipairs(names) do saved[n] = _G[n] end
+    local bags, spells, macros, fight = {}, {}, {}, false
+    UnitClass = function() return "Warlock", "WARLOCK" end
+    UnitGUID = function() return "Player-test" end
+    InCombatLockdown = function() return fight end
+    C_SpellBook = { IsSpellKnown = function(id) return spells[id] or false end }
+    C_Spell = { GetSpellName = function() return "Create Healthstone" end }
+    C_Item = { GetItemCount = function(id) return bags[id] or 0 end, GetItemInfo = function(id) return id == 5511 and "Lesser Healthstone" or nil end }
+    GetNumMacros = function() return 1, #macros end
+    GetMacroInfo = function(i) local m = macros[i - 120]; if m then return m.name, 1, m.body end end
+    CreateMacro = function(n, _, b, own) macros[#macros + 1] = { name = n, body = b, own = own }; return 120 + #macros end
+    EditMacro = function(i, _, _, b) macros[i - 120].body = b; return i end
+    MacroFrame = nil
+    local d = UF.DB()
+    local function now() H.update(); return #macros == 0 and "none" or (macros[1].body:gsub("\\n", "|")) end
+    H._ready()
+    out[#out + 1] = now() .. " " .. H.state                                  -- no rank yet
+    spells[6201], spells[6202] = true, true
+    out[#out + 1] = now() .. " " .. tostring(macros[1].own)                   -- nothing carried: it makes one
+    bags[5512] = 1; out[#out + 1] = tostring(now():find("/cast") ~= nil)       -- only a lower one: still makes the best
+    bags[19007] = 1; out[#out + 1] = now()                                    -- the talent's version of the best
+    fight = true; bags[19007] = nil; out[#out + 1] = tostring(now():find("19007") ~= nil); fight = false      -- not in a fight
+    bags[9421] = 1; out[#out + 1] = now()                                     -- a better one from somebody else
+    macros[1].body = "/dance"; out[#out + 1] = now() .. " " .. H.state        -- yours now
+    macros[1] = nil; out[#out + 1] = now() .. " " .. H.state                  -- deleted: not made again
+    H.toggle(); H.toggle(); out[#out + 1] = now() .. " " .. H.state           -- off and on: made again
+    -- putting it on a button
+    local cursor, slots = nil, {}
+    PickupMacro = function(i) cursor = i end
+    GetCursorInfo = function() if cursor then return "macro", cursor end end
+    C_ActionBar = { PutActionInSlot = function(s) slots[s] = cursor; cursor = nil end }
+    GetActionInfo = function(s) return slots[s] and "macro" end
+    local slotFor = G.slotForKey
+    G.slotForKey = function() return 27 end
+    H.place(); out[#out + 1] = tostring(G.placing ~= nil)
+    G.placeKey("CTRL-PAD1"); out[#out + 1] = tostring(slots[27]) .. tostring(G.placing)
+    G.slotForKey = slotFor
+    d.healthstone, d.healthstoneMade = nil, nil
+    for _, n in ipairs(names) do _G[n] = saved[n] end
+    return table.concat(out, " ; ")
+end""")()
+make = "#showtooltip Create Healthstone|/use [combat] Lesser Healthstone|/cast Create Healthstone"
+assert str(r) == ("none low ; " + make + " true ; true ; #showtooltip|/use item:19007 ; true ; #showtooltip|/use item:9421 ; /dance yours ; none deleted ; "
+                  "#showtooltip|/use item:9421 ok ; true ; 121nil"), r
+print("Healthstone macro: uses the best, else makes one; put on a button: OK")
 # Cinematic: the minimap is hidden for a talk (its marks do not fade), and parts with an opacity of their own go to 0 with the rest
 r = L("""function()
     local UF, out = UbermocForever, {}
