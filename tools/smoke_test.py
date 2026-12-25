@@ -2141,7 +2141,7 @@ r = L("""function()
     UbermocForeverDB, UnitClass, GetNumMacros = saved, class, macros
     return table.concat(out, ",")
 end""")()
-assert str(r) == "bars15/2,chat14/2,quests23/4,nameplates10/5,comfort18/3,tools11/3,comfort22/4,gear20/2", r
+assert str(r) == "bars15/2,chat14/2,quests23/4,nameplates10/5,comfort19/4,tools11/3,comfort23/5,gear20/2", r
 print("Pages: every line has a name and a value, switches and steps, and steps back to where it was: OK (%s)" % r)
 # Descriptions (Describe.lua): a title and text per button; the bottom panel follows the controller highlight, with a default
 # when nothing is highlighted or the highlighted button has none; the mouse tooltip uses the same words.
@@ -2294,6 +2294,7 @@ r = L("""function()
     press("PADRSHOULDER"); out[#out + 1] = Nav.focus.label.__text                 -- the bumpers go from heading to heading, round
     press("PADRSHOULDER"); out[#out + 1] = Nav.focus.label.__text
     press("PADRSHOULDER"); out[#out + 1] = Nav.focus.label.__text
+    press("PADRSHOULDER"); out[#out + 1] = Nav.focus.label.__text
     press("PADLSHOULDER"); press("PADDDOWN"); press("PADDDOWN")
     out[#out + 1] = Nav.focus.label.__text
     local before = UF.Vendor.cfg().sell
@@ -2312,7 +2313,7 @@ r = L("""function()
     w.showPage(1)
     return table.concat(out, ",")
 end""")()
-assert str(r) == "1of9,Tools,Binds,Cinematic mode,Aim dot,Fast loot,Cinematic mode,Sell grey items,true,true,true,1", r
+assert str(r) == "1of9,Tools,Binds,Cinematic mode,Aim dot,Zoom out,Fast loot,Cinematic mode,Sell grey items,true,true,true,1", r
 print("Options: tabs, headings, left and right change values, the highlight follows the page: OK")
 # Fading: the lines of a part, B back to the part, X undoes, Y hides; presets keep your own settings
 r = L("""function()
@@ -3677,6 +3678,39 @@ want = ("|nameplateMaxDistance=45,nameplatePlayerMaxDistance=45"
 assert str(r) == want, (r, want)
 print("Plate range: On writes 45 to both distance CVars, keeps and gives back the player's values, defers in combat, "
       "survives a nil or raising GetCVar, applies an On setting at login, drops an old saved distance: OK")
+
+# The camera's zoom limit: on from the start at the furthest, the player's own is kept and given back, a game that takes less gets less
+r = L("""function()
+    local Z = UbermocForever.Zoom
+    local savedDB, oldGet, oldSet = UbermocForeverDB, GetCVar, SetCVar
+    local cv, most, wrote, mode = "1", 99, {}, "refuse"
+    GetCVar = function(k) if k == Z.CVAR then return cv end end
+    SetCVar = function(k, v)                         -- FAKE: a game that refuses, or cuts down, what is over its most
+        wrote[#wrote + 1] = v
+        if tonumber(v) <= most then cv = v elseif mode == "cut" then cv = tostring(most) end
+    end
+    local out = {}
+    local function login() rawget(Z._frame, "__scripts").OnEvent(Z._frame, "PLAYER_ENTERING_WORLD") end
+    local function note(s) out[#out + 1] = s .. ":" .. tostring(cv) .. ":" .. table.concat(wrote, ","); wrote = {} end
+    UbermocForeverDB = {}
+    login(); note(Z.name())                          -- the first login
+    login(); note("again")                           -- nothing to write the second time
+    Z.next(1); note(Z.name())                        -- round to the game's own: the 1 is back
+    login(); note("off")                             -- and stays
+    Z.next(1); note(Z.name())
+    Z.next(1); note(Z.name())
+    most, cv, UbermocForeverDB = 2.6, "1.5", {}; login(); note("refuses")
+    Z.next(1); note("own")
+    mode, UbermocForeverDB = "cut", {}; login(); note("cuts")
+    cv, most, UbermocForeverDB = "4", 99, {}         -- the addon's settings were reset: our own 4 is not the player's
+    login(); Z.next(1); note("reset")
+    cv, UbermocForeverDB = nil, {}; login(); note("none")
+    UbermocForeverDB, GetCVar, SetCVar = savedDB, oldGet, oldSet
+    return table.concat(out, "|")
+end""")()
+assert str(r).split("|") == ["As far as it goes:4:4", "again:4:", "The game's own:1:1", "off:1:", "2 times as far:2:2", "3 times as far:3:3",
+    "refuses:2.6:4,3.4,3,2.6", "own:1.5:1.5", "cuts:2.6:4,3.4,3", "reset:1:1", "none:nil:"], r
+print("Zoom: the furthest from the start, the player's own given back, less when the game takes less, nothing written twice: OK")
 
 # 1.3.144: a brand-new install defaults to On (the author's setting, UF.SEED), so login applies it.
 r = L("""function()
@@ -5427,6 +5461,20 @@ r = L("""function()
     G.invalidate()
     a = G.search()
     out[#out + 1] = a.mode .. ":" .. #a.trail .. a.trail[1].label .. "," .. a.trail[2].label .. "," .. a.trail[3].label
+    -- something to pick up or to use, 10 yards away: it stays the stop until its objective is finished, then the next quest comes
+    C_SuperTrack = nil
+    log = { 1, 2 }
+    UbermocForever.QuestData.N[64] = { n = "Cow", s = at(50, 49) }
+    UbermocForever.QuestData.I[72] = { n = "Milk", d = { 64 } }
+    UbermocForever.QuestData.O[80] = { n = "Lever", s = at(50, 49) }
+    UbermocForever.QuestData.Q[1] = { n = "Treats", i = { 72 }, o = { 80 } }
+    local function shown() G.invalidate(); local s, y = G.showing(G.search()); return string.format("%s,%.0f", s.label, y) end
+    objs[1] = { { type = "item", finished = false, text = "Milk: 0/1" }, { type = "object", finished = true, text = "Lever: 1/1" } }
+    out[#out + 1] = shown()
+    objs[1] = { { type = "item", finished = true, text = "Milk: 1/1" }, { type = "object", finished = false, text = "Lever: 0/1" } }
+    out[#out + 1] = shown()
+    objs[1][2].finished = true
+    out[#out + 1] = shown()
     UbermocForever.QuestData, C_Map, CreateVector2D, C_QuestLog, C_SuperTrack, UnitFactionGroup = saved[1], saved[2], saved[3], saved[4], saved[5], saved[6]
     G.invalidate(); G.invalidateAvailable()
     return table.concat(out, "|")
@@ -5439,6 +5487,9 @@ assert parts[3] == "falsetrue", parts
 assert parts[4] == "Errand: Rat,300,272", parts                  # 300 yd east (270), a touch north
 assert parts[5] == "Militia: Trapper,210", parts
 assert parts[6] in ("focused:3Errand: Rat,Militia: Trapper,Near: Bat", "focused:3Errand: Rat,Near: Bat,Militia: Trapper"), parts
+assert parts[7] == "Treats: Milk from Cow,10" and parts[8] == "Treats: Lever,10", parts       # not the next quest 300 yards away
+assert parts[9] == "Errand: Rat,300", parts
+print("Quest guide: an item or a thing to use stays the stop until you have it: OK")
 print("Quest guide: a finished kill or item is no target, the arrow's words, yards and direction are one stop, a focused quest starts the trail: OK")
 
 # The rest of the 2026-12-22 audit

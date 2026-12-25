@@ -1,3 +1,9 @@
+Ubermoc-Forever 1.4.44
+- Added: you can zoom the camera out further than the game's own settings allow. It is on from the start; "Zoom out" on the Comfort page changes how far, or gives the game's own distance back.
+
+Ubermoc-Forever 1.4.43
+- Fixed: the quest arrow stays on an item you have to collect, or a thing you have to use, until you have it. It went on to the next quest as soon as you came within 15 yards.
+
 Ubermoc-Forever 1.4.42
 - Improved: the dots of the quest arrow's way are easier to see. They have a black edge on both maps and are bigger, on the world map most of all.
 
