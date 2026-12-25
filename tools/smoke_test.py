@@ -4608,6 +4608,31 @@ r = L("""function()
     Q.showDistance(f, 28, false, 12); out[#out + 1] = f.text.__text
     Q.showDistance(f, 28, false, -12); out[#out + 1] = f.text.__text
     Q.showDistance(f, 28, false); out[#out + 1] = f.text.__text
+    -- the big map: the dots are drawn over the pictures of the areas you have explored (a frame at level 2005 here), under the icons
+    do
+        local realFrame, realMap, realC, realV = CreateFrame, WorldMapFrame, C_Map, CreateVector2D
+        local dots, level, shown = {}, 1, true
+        local function tex() local d = {}; setmetatable(d, { __index = function(_, k)
+            if k == "Show" then return function() d.on = true end elseif k == "Hide" then return function() d.on = false end
+            elseif k == "SetPoint" then return function(_, _, _, _, x, y) d.x, d.y = x, y end end
+            return function() end end }); return d end
+        CreateFrame = function() return { SetAllPoints = function() end, EnableMouse = function() end, SetFrameLevel = function(_, l) level = l end, GetFrameLevel = function() return level end,
+            CreateMaskTexture = tex, CreateTexture = function() local d = tex(); dots[#dots + 1] = d; return d end } end
+        local canvas = { GetFrameLevel = function() return 3 end, GetSize = function() return 1000, 500 end }
+        local layers = { PIN_FRAME_LEVEL_MAP_EXPLORATION = 2005, PIN_FRAME_LEVEL_MAP_HIGHLIGHT = 2012, PIN_FRAME_LEVEL_AREA_POI = 2030 }
+        WorldMapFrame = { IsShown = function() return shown end, GetCanvas = function() return canvas end, GetMapID = function() return 7 end, GetCanvasScale = function() return 1 end,
+            GetPinFrameLevelsManager = function() return { GetValidFrameLevel = function(_, k) return layers[k] or 2000 end } end }
+        CreateVector2D = function(x, y) return { x = x, y = y } end
+        C_Map = { GetMapPosFromWorldPos = function(_, p, map) return map, { x = 0.5 - p.y / 1000, y = 0.5 - p.x / 1000 } end }
+        local here = { cont = 0, wx = 0, wy = 0 }
+        at(0, 0); if found then found(way, 220) end; at(0, 0)
+        T.draw(stop, here)
+        local n = 0; for _, d in ipairs(dots) do if d.on then n = n + 1 end end
+        out[#out + 1] = ("map %s %s %.0f,%.0f"):format(tostring(n > 5), tostring(level > layers.PIN_FRAME_LEVEL_MAP_EXPLORATION and level < layers.PIN_FRAME_LEVEL_AREA_POI), dots[1] and dots[1].x or -1, dots[1] and dots[1].y or -1)
+        T.draw(); n = 0; for _, d in ipairs(dots) do if d.on then n = n + 1 end end; out[#out + 1] = "gone " .. n
+        out[#out + 1] = tostring(T.mapLevel({}, canvas) > 2050)
+        CreateFrame, WorldMapFrame, C_Map, CreateVector2D = realFrame, realMap, realC, realV
+    end
     local u, v = T.onMinimap(10, 0, 10, 0); out[#out + 1] = ("%.0f,%.0f"):format(u, v)      -- north is up
     u, v = T.onMinimap(0, 10, 10, 0); out[#out + 1] = ("%.0f,%.0f"):format(u, v)            -- west is left
     T.forget()
@@ -4615,8 +4640,8 @@ r = L("""function()
     return table.concat(out, " | ")
 end""")()
 assert str(r) == ("straight | 0:220 | 0:124 | 90:117 | 90:28up | 7.2 | again 1 | straight | 20nilnilnil | straight | "
-                  "28 yd, above you | 28 yd, below you | 28 yd | 0,1 | -1,0"), r
-print("Quest trail: follows the way, stops at corners, says above and below, puts the floor right, searches again when you leave it: OK")
+                  "28 yd, above you | 28 yd, below you | 28 yd | map true true 500,-250 | gone 0 | true | 0,1 | -1,0"), r
+print("Quest trail: follows the way, stops at corners, says above and below, puts the floor right, searches again when you leave it, its dots lie over the explored map: OK")
 
 # The leveling guide in a made-up land of two zones; tools/test_leveling.py plays it from 1 to 60 on the real data
 r = L("""function()

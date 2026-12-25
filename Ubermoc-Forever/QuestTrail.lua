@@ -402,6 +402,14 @@ local function onMap(cont, x, y, map)
     if pos.GetXY then return pos:GetXY() end
     return pos.x, pos.y
 end
+-- The map's own order of layers: the pictures of the areas you have explored are a frame at level 2000 and up (Blizzard's
+-- MapCanvas_PinFrameLevelsManager.lua, "PIN_FRAME_LEVEL_MAP_EXPLORATION"), so anything lower only shows where you have not been.
+-- The dots go above those and the quest areas, and below the icons.
+function T.mapLevel(map, canvas)
+    local m = map.GetPinFrameLevelsManager and map:GetPinFrameLevelsManager()
+    local level = m and m.GetValidFrameLevel and m:GetValidFrameLevel("PIN_FRAME_LEVEL_MAP_HIGHLIGHT")
+    return type(level) == "number" and level or canvas:GetFrameLevel() + 2100
+end
 local function drawMap(r)
     local map = _G.WorldMapFrame
     if not (map and map:IsShown() and map.GetCanvas) then return end
@@ -409,10 +417,11 @@ local function drawMap(r)
     if not big then
         big, bigDots = CreateFrame("Frame", nil, canvas), {}
         big:SetAllPoints(canvas)
-        big:SetFrameLevel(canvas:GetFrameLevel() + 100)
         big:EnableMouse(false)
     end
     if not r then hideFrom(bigDots, 1); bigFor.version = nil; return end
+    local level = T.mapLevel(map, canvas)
+    if big:GetFrameLevel() ~= level then big:SetFrameLevel(level) end
     local id, scale = map:GetMapID(), map:GetCanvasScale()
     local w, h = canvas:GetSize()
     if bigFor.version == r.version and bigFor.id == id and bigFor.scale == scale and bigFor.at == r.at then return end

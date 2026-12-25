@@ -1,5 +1,7 @@
 # WHERE THINGS STAND (read this first), newest entry on top
 
+**2026-12-24 (1.4.22, branch `ubermoc/map-dots`; offline tests only, not confirmed in the game):** the dots on the world map were under the pictures of the explored areas, which the game draws in a frame at level 2000 and up. `QuestTrail.lua` `T.mapLevel` asks the map for its own layer number (above the quest areas, below the icons). Anything else drawn on the world map must do the same. 1.4.13 to 1.4.21 were released on 2026-12-24 (GitHub, and uploaded to CurseForge).
+
 **2026-12-24 (1.4.21, branch `ubermoc/leveling-guide`, which has 1.4.13 to 1.4.20 in it; offline tests only, not confirmed in the game):** the leveling guide, `Leveling.lua` (`UF.Leveling`), worked out from the quest data, no text guide (why, and what is not known: `docs/RESEARCH-LEVELING.md`). `QuestGuide.lua` `G.search` asks it when no quest is focused and there is no waypoint; it answers like the guide's own answers (mode `guide`, with a `title`). Settings `leveling`, and per character `levelingChars` (zone, skipped zones and quests). To see in the game: elite quests before they are taken, and a short hitch when the zone is chosen (about 50 to 100 ms in the test).
 
 **2026-12-24 (1.4.20, same branch; offline tests only):** gradual climbs tilt the arrow too: `T.slope` also looks 35 yards ahead (`T.SLOPE_LONG`) and takes the steeper of the two.
