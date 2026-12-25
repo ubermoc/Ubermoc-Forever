@@ -54,7 +54,7 @@ UF.SEED = {
     cinemaEdges = 3,
     cinemaBars = 3,
     chat = { auto = { chat = true, chatbtns = true, chatedit = true, chattabs = true, quickjoin = true }, fade = 3, on = true, reveal = true, visible = 5, editTop = false },
-    plates = { enemy = true, friendly = true, health = true, percent = true, quest = true, questText = true, friendlyLevel = true, kill = true },
+    plates = { enemy = true, friendly = true, health = true, percent = true, quest = true, questText = true, friendlyLevel = true, kill = true, rare = true },
     vendor = { repair = true, sell = true, guild = true },
     platerange = { on = true, backup = {} },
     fade = {

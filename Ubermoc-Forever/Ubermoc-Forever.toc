@@ -35,6 +35,7 @@ NameHealth.lua
 PlateQuest.lua
 PlateLevel.lua
 PlateRange.lua
+PlateRare.lua
 PlateKill.lua
 QuestGuide.lua
 QuestArrow.lua

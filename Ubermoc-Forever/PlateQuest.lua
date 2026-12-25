@@ -139,7 +139,9 @@ function PQ.show(uf, unit)
     if not o then return end
     -- beside the level text we draw on friendly player plates (PlateLevel.lua), else beside the name
     local lv = UF.PlateLevel and UF.PlateLevel.piece(uf)
-    local anchor = (lv and lv.fs and lv.fs.IsShown and lv.fs:IsShown()) and lv.fs or uf.name
+    local PR = UF.PlateRare
+    if PR then UF.try("PlateRare.show", PR.show, uf, unit) end      -- a rare's star stands next to the name, and the mark to the left of it
+    local anchor = (lv and lv.fs and lv.fs.IsShown and lv.fs:IsShown()) and lv.fs or (PR and PR.piece(uf)) or uf.name
     if anchor then
         pcall(o.icon.ClearAllPoints, o.icon)
         pcall(o.icon.SetPoint, o.icon, "RIGHT", anchor, "LEFT", -2, 0)

@@ -1935,7 +1935,7 @@ r = L("""function()
     UbermocForeverDB = saved
     return table.concat(out, ",")
 end""")()
-assert str(r) == "bars15/2,chat14/2,quests8/2,nameplates9/4,comfort11/3,tools11/3", r
+assert str(r) == "bars15/2,chat14/2,quests8/2,nameplates10/5,comfort11/3,tools11/3", r
 print("Pages: every line has a name and a value, switches and steps, and steps back to where it was: OK (%s)" % r)
 # Descriptions (Describe.lua): a title and text per button; the bottom panel follows the controller highlight, with a default
 # when nothing is highlighted or the highlighted button has none; the mouse tooltip uses the same words.
@@ -2462,6 +2462,56 @@ src = open(ADDON + "/PlateQuest.lua", encoding="utf-8").read()
 for bad in ["hooksecurefunc", "OnUpdate", "SetAlpha", "UnitHealth", "UnitName", "GetText", "GetStringWidth"]:
     assert bad not in src, "PlateQuest.lua contains " + bad
 print("PlateQuest: no hook, no update loop, nothing read back, nothing written on a game frame: OK")
+# PlateRare: the star beside a rare's name. FAKE: UnitClassification and the plate's frames.
+r = L("""function()
+    local UF, out = UbermocForever, {}
+    local PR, N, PQ = UF.PlateRare, UF.Nameplates, UF.PlateQuest
+    local saved = { UnitClassification, issecretvalue, UbermocForeverDB.plates, PR.make, PQ.make, PQ.state, C_NamePlate }
+    issecretvalue = function(v) return v == "secret" end
+    UbermocForeverDB.plates = nil
+    local kind = "rare"
+    UnitClassification = function(u) if kind == "raise" then error("no") end return kind end
+    local function pic()
+        local t = { points = 0 }
+        function t:SetAtlas(a) self.atlas = a end
+        function t:Show() self.shown = true end
+        function t:Hide() self.shown = false end
+        function t:IsShown() return self.shown end
+        function t:ClearAllPoints() end
+        function t:SetPoint(_, to) self.to = to end
+        function t:SetText(s) self.text = s end
+        return t
+    end
+    local made = 0
+    PR.make = function() made = made + 1; return { icon = pic() } end
+    local mark = { icon = pic(), text = pic() }
+    PQ.make = function() return mark end
+    PQ.state = function() return { text = "3/8" } end
+    local game = { a = 0.7 }
+    function game:GetAlpha() return self.a end
+    function game:SetAlpha(v) self.a = v end
+    local uf = { unit = "nameplate1", name = {}, ClassificationFrame = game }
+    local plate = { namePlateUnitToken = "nameplate1", UnitFrame = uf }
+    C_NamePlate = { GetNamePlateForUnit = function() return plate end, GetNamePlates = function() return { plate } end }
+    N.style(plate)
+    local star = PR.piece(uf)
+    out[#out + 1] = tostring(star and star.shown) .. "/" .. tostring(star and star.atlas == PR.ART.rare) .. "/" .. game.a
+    PQ.show(uf, "nameplate1")
+    out[#out + 1] = tostring(mark.icon.to == star)                                   -- the quest mark goes left of the star
+    kind = "rareelite"; N.style(plate); out[#out + 1] = tostring(star.atlas == PR.ART.rareelite) .. "/" .. made
+    for _, k in ipairs({ "normal", "elite", "worldboss", "secret", "raise" }) do      -- the same plate, now something else
+        kind = "rare"; N.style(plate); kind = k; N.style(plate)
+        out[#out + 1] = tostring(PR.piece(uf)) .. "/" .. tostring(star.shown) .. "/" .. game.a
+    end
+    PQ.show(uf, "nameplate1"); out[#out + 1] = tostring(mark.icon.to == uf.name)
+    kind = "rare"; N.style(plate); PR.toggle(); out[#out + 1] = tostring(star.shown) .. "/" .. game.a .. "/" .. tostring(PR.enabled())
+    PR.toggle(); out[#out + 1] = tostring(star.shown) .. "/" .. game.a
+    N._frame.__scripts.OnEvent(N._frame, "NAME_PLATE_UNIT_REMOVED", "nameplate1"); out[#out + 1] = tostring(star.shown) .. "/" .. game.a
+    UnitClassification, issecretvalue, UbermocForeverDB.plates, PR.make, PQ.make, PQ.state, C_NamePlate = saved[1], saved[2], saved[3], saved[4], saved[5], saved[6], saved[7]
+    return table.concat(out, "|")
+end""")()
+assert str(r) == "true/true/0|true|true/1|" + "nil/false/0.7|" * 5 + "true|false/0.7/false|true/0|false/0.7", r
+print("PlateRare: rares and rare elites get their picture beside the name, the quest mark moves over, the game's own comes back, reused plates are cleared: OK")
 # PlateKill: the option and its class-specific description. The fake UnitClass
 # returns the same className/classFilename shape as UnitDocumentation.lua:911-927.
 r = L("""function()

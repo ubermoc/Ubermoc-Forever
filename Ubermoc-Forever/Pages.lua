@@ -188,6 +188,8 @@ function P.build.nameplates(parent, area)
         { head = "Quests" },
         onOff("Mark quest mobs", PQ.enabled, function() PQ.toggle("quest") end, "A small quest mark beside the name of everything one of your quests still needs."),
         onOff("Quest progress", PQ.textEnabled, function() PQ.toggle("text") end, "Writes how far you are beside the mark, for example 3/8.", PQ.enabled),
+        { head = "Rares" },
+        onOff("Rare marker", UF.PlateRare.enabled, UF.PlateRare.toggle, "A silver star beside the name of a rare enemy, and a silver dragon for a rare elite."),
         { head = "Kills" },
         onOff("Kill marker", PK.enabled, PK.toggle, PK.description),
         { head = "Distance" },
