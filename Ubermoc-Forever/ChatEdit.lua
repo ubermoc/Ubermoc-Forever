@@ -1,5 +1,5 @@
 ----------------------------------------------------------------------
--- Ubermoc Forever: the chat edit box above the chat window (UF.ChatEdit), 1.3.122. One setting on the Chat page, Off by default.
+-- Ubermoc Forever: the chat edit box above the chat window (UF.ChatEdit), 1.3.122. One setting on the Bars and chat page, Off by default.
 --
 -- Where the game puts it: every chat window has an edit box anchored ONCE, in the XML, under the window:
 --   TOPLEFT to the window's BOTTOMLEFT (-5, -2) and RIGHT to the scroll bar's RIGHT (+8)   (Blizzard_ChatFrameBase/Mainline/

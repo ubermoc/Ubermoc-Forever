@@ -169,7 +169,7 @@ function UF.DB()
     return d
 end
 
--- Reset all settings (Tools page). Only what is on the options pages goes back to what a new install has. Everything else stays: the binds and what
+-- Reset all settings (Game page). Only what is on the options pages goes back to what a new install has. Everything else stays: the binds and what
 -- is known about them, the controller chosen, the questions already answered, what was learned, and the game's own values we keep to give back
 -- (they are the only copy: plates.prevOnlyName and platerange.backup sit inside a setting, so they are carried over).
 UF.SETTINGS = { "menuSide", "fadeMouse", "fadeMouseBy", "fadeMouseOff", "fade", "fadeOwn", "fadePreset", "gbar", "aim", "qarrow", "qarrowWaypoint", "arrowOnly",

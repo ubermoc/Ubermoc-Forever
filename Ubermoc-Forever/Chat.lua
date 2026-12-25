@@ -75,7 +75,7 @@ function Ch.fadeName() return cfg().fade .. " s" end
 -- A new line reveals a chat window that is faded on the Fading page; the edit box in use keeps the chat and itself shown until the
 -- message is sent (or given up), then they wait the same "visible" time and fade over the same fade-out time. Elements with no fading
 -- setting are left alone. Source: ChatFrameUtil.ActivateChat/DeactivateChat set ACTIVE_CHAT_EDIT_BOX (Blizzard_ChatFrameBase/Shared/ChatFrameUtil.lua).
-local SHOWN = { "chat" }   -- the tabs are not touched: they follow only their own setting on the Chat page
+local SHOWN = { "chat" }   -- the tabs are not touched: they follow only their own setting on the Bars and chat page
 local function onLine()
     local c = cfg()
     local F = UF.Fade
@@ -119,7 +119,7 @@ drv:SetScript("OnUpdate", function(_, dt)
     Ch.pollTyping()
 end)
 
--- (the Chat page of the options window sets all of this: Pages.lua)
+-- (the Bars and chat page of the options window sets all of this: Pages.lua)
 -- A part with "Fade by itself" On is hidden (0) until the chat is used and has no value of its own for the situation that is on:
 -- the chat window also shows on a new message (above), every part while you type (below), then waits and fades.
 function Ch.registerAuto()

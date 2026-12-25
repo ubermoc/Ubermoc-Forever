@@ -1751,7 +1751,7 @@ r = L("""function()
     out[#out + 1] = tostring(B.padKey(1, 1)) .. "," .. tostring(B.padKey(2, 1)) .. "," .. tostring((B.padKey(3, 1)))
     GetBindingKey = nil
     -- the Bars page: one setting per line, changed through the lines themselves
-    local page = UF.Pages.build.bars(UIParent, UIParent)
+    local page = UF.Pages.build.screen(UIParent, UIParent)
     out[#out + 1] = #page.lines .. "," .. #page.starts
     local before = B.cfg().size
     page.lines[2].ufStep(1); page.lines[2].ufBack()
@@ -1759,7 +1759,7 @@ r = L("""function()
     UbermocForeverDB.gbar = nil
     return table.concat(out, ",")
 end""")()
-assert str(r) == "0.0,0.8,0.0,nil,PAD3,PADLSTICK,nil,16,2,true44 px", r
+assert str(r) == "0.0,0.8,0.0,nil,PAD3,PADLSTICK,nil,31,4,true44 px", r
 print("Gamepad layout 2: forced art no mouse-over, Edit Mode suspends, bound buttons, Bars page: OK")
 # Gamepad layout: a button of bars 5 to 8 joins the row through Other binds and goes back to the game when it leaves (it stayed on every layer)
 r = L("""function()
@@ -2169,7 +2169,7 @@ r = L("""function()
     end end
     return tostring(page ~= nil) .. "," .. cards .. "," .. boxes .. "," .. (#rows - 1 - boxes - lines) .. "," .. lines
 end""")()
-assert str(r) == "true,4,9,12,11", r
+assert str(r) == "true,4,9,12,6", r
 print("Fading page builds: presets, picture, groups and lines: OK")
 # Every page of settings builds, has a value on every line, and every line can be used without an error
 r = L("""function()
@@ -2177,8 +2177,8 @@ r = L("""function()
     local saved = UbermocForeverDB
     local out = {}
     local class, macros = UnitClass, GetNumMacros
-    for n, key in ipairs({ "bars", "chat", "quests", "nameplates", "comfort", "tools", "comfort", "gear" }) do
-        if n == 7 then      -- once more as a warlock, who has the macros on it
+    for n, key in ipairs({ "screen", "quests", "combat", "bags", "game", "combat", "bags" }) do
+        if n == 6 then      -- once more as a warlock, who has the macros on it
             UnitClass, GetNumMacros = function() return "Warlock", "WARLOCK" end, function() return 0, 0 end
         end
         UbermocForeverDB = { seedChecked = true }
@@ -2204,7 +2204,7 @@ r = L("""function()
     UbermocForeverDB, UnitClass, GetNumMacros = saved, class, macros
     return table.concat(out, ",")
 end""")()
-assert str(r) == "bars16/2,chat15/2,quests31/5,nameplates10/5,comfort21/5,tools16/4,comfort30/6,gear20/2", r
+assert str(r) == "screen31/4,quests31/5,combat16/3,bags30/4,game21/5,combat24/4,bags31/4", r
 print("Pages: every line has a name and a value, switches and steps, and steps back to where it was: OK (%s)" % r)
 # Descriptions (Describe.lua): a title and text per button; the bottom panel follows the controller highlight, with a default
 # when nothing is highlighted or the highlighted button has none; the mouse tooltip uses the same words.
@@ -2352,32 +2352,34 @@ r = L("""function()
         local f = Nav.focus
         assert(f and f:IsVisible() and D.of(f), "page " .. pages[UF.optionsPage()].name .. " starts with no highlight or no words")
     end
-    w.showPage(7)                                                                  -- Comfort
-    out[#out + 1] = Nav.focus.label.__text
-    press("PADRSHOULDER"); out[#out + 1] = Nav.focus.label.__text                 -- the bumpers go from heading to heading, round
-    press("PADRSHOULDER"); out[#out + 1] = Nav.focus.label.__text
-    press("PADRSHOULDER"); out[#out + 1] = Nav.focus.label.__text
-    press("PADRSHOULDER"); out[#out + 1] = Nav.focus.label.__text
-    press("PADRSHOULDER"); out[#out + 1] = Nav.focus.label.__text
-    press("PADLSHOULDER"); press("PADDDOWN"); press("PADDDOWN")
-    out[#out + 1] = Nav.focus.label.__text
+    UF.DB().optPlace = nil
+    w.showPage(6)                                                                  -- Bags and gear: a list of closed headings
+    local function here() return Nav.focus.label.__text end
+    local function count() return #pages[UF.optionsPage()].built.navRows() end
+    out[#out + 1] = here() .. count()
+    press("PADRSHOULDER"); out[#out + 1] = here() .. count()                       -- the bumpers open a section, on its first line
+    press("PADRSHOULDER"); out[#out + 1] = here() .. count()                       -- the next one, and the one before closes
+    press("PADLSHOULDER"); press("PADDDOWN"); press("PADDDOWN"); out[#out + 1] = here()
     local before = UF.Vendor.cfg().sell
     press("PAD1"); out[#out + 1] = tostring(UF.Vendor.cfg().sell ~= before)        -- A switches
     press("PADDLEFT"); out[#out + 1] = tostring(UF.Vendor.cfg().sell == before)    -- so do left and right
+    w:Hide(); w:Show(); out[#out + 1] = here()                                     -- closed and opened: the same line
+    w.showPage(7); w.showPage(6); out[#out + 1] = here()
+    for _ = 1, 3 do press("PADDUP") end; out[#out + 1] = here(); press("PAD1"); out[#out + 1] = here() .. count(); press("PADDRIGHT"); out[#out + 1] = count(); press("PADDLEFT"); out[#out + 1] = count()
     UF.GamepadBar.cfg().on = false
-    w.showPage(2)                                                                  -- Bars
-    press("PADDDOWN")
-    local off = UF.GamepadBar.cfg().size
-    press("PADDRIGHT"); out[#out + 1] = tostring(UF.GamepadBar.cfg().size == off)  -- a greyed-out line does nothing
-    UF.GamepadBar.cfg().on = true
+    w.showPage(2); press("PAD1")                                                   -- Bars and chat: with the bar off its lines are left out
+    press("PADDDOWN"); press("PADDDOWN"); out[#out + 1] = here()
+    press("PADDUP"); press("PAD1"); press("PADDDOWN"); out[#out + 1] = here()      -- switched on: they are there
     local size = UF.GamepadBar.cfg().size
     press("PADDRIGHT"); press("PADDRIGHT"); press("PAD3"); out[#out + 1] = tostring(UF.GamepadBar.cfg().size - size)   -- up, up, X down
     press("PADDLEFT")
-    UF.DB().gbar = nil
+    -- the line under the highlight goes away: the one before it takes the highlight
+    UF.GamepadBar.cfg().on = false; UF.RefreshOptions(); out[#out + 1] = here()
+    UF.DB().gbar, UF.DB().optPlace = nil, nil
     w.showPage(1)
     return table.concat(out, ",")
 end""")()
-assert str(r) == "1of9,Tools,Binds,Cinematic mode,Aim dot,Zoom out,Hide the talent popup,Fast loot,Cinematic mode,Sell grey items,true,true,true,1", r
+assert str(r) == "1of7,Game,Binds,Loot and vendors4,Fast loot9,Full bags: make room8,Sell grey items,true,true,Sell grey items,Sell grey items,Loot and vendors,Loot and vendors4,9,4,Move the bars,Button size,1,Gamepad bar", r
 print("Options: tabs, headings, left and right change values, the highlight follows the page: OK")
 # Fading: the lines of a part, B back to the part, X undoes, Y hides; presets keep your own settings
 r = L("""function()
@@ -2855,7 +2857,7 @@ r = L("""function()
     -- The actual page row uses the dynamic description and the setting toggles both ways.
     issecretvalue = function() return false end
     UnitClass = function() return "Warrior", "WARRIOR", 1 end
-    local page = UF.Pages.build.nameplates(UIParent, UIParent)
+    local page = UF.Pages.build.combat(UIParent, UIParent)
     local found = false
     for _, b in ipairs(page.lines) do
         if b.spec.label == "Kill marker" then
@@ -4153,7 +4155,13 @@ r = L("""function()
     P.build(UIParent, UIParent)
     local function count() local n = 0; for _, row in ipairs(P.navRows()) do n = n + 1 end; return n end
     UF.Fade.forced.bar2 = nil
+    P.refresh()
     local before = count()
+    -- the lines used least are under More
+    local more
+    for _, row in ipairs(P.navRows()) do if row[1].spec and row[1].spec.label == "More" then more = row[1] end end
+    more:Click(); local open = count(); more:Click()
+    assert(open >= before + 4 and count() == before, "More: " .. before .. " " .. open .. " " .. count())
     UF.Fade.forced.bar2 = function() return true end
     P.refresh()
     local after = count()

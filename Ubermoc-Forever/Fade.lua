@@ -172,7 +172,7 @@ F.CATEGORIES = {
     } },
 }
 
--- The chat parts are set on the Chat page of the options window (Pages.lua), not on the Fading page: they are not in F.CATEGORIES.
+-- The chat parts are set on the Bars and chat page of the options window (Pages.lua), not on the Fading page: they are not in F.CATEGORIES.
 F.CHAT = {
     E("chat", "Chat windows", { "ChatFrame1", "ChatFrame2", "ChatFrame3", "ChatFrame4" }),
     E("chattabs", "Chat tabs", { "GeneralDockManager", "ChatFrame1Tab", "ChatFrame2Tab", "ChatFrame3Tab", "ChatFrame4Tab" }),
@@ -189,9 +189,9 @@ local function plain(v)
 end
 
 F._plain = plain   -- for the offline test
--- The gamepad bar (GamepadBar.lua) has its own opacity, set on the Bars page, not on the Fading page: it is not in F.CATEGORIES.
+-- The gamepad bar (GamepadBar.lua) has its own opacity, set on the Bars and chat page, not on the Fading page: it is not in F.CATEGORIES.
 -- Its frame is our own root frame: the buttons follow its opacity because GamepadBar multiplies by it.
--- The micro menu, bags and XP bar live here too (not in F.CATEGORIES): their fading is set on the Bars page only, so no setting is in two places.
+-- The micro menu, bags and XP bar live here too (not in F.CATEGORIES): their fading is set on the Bars and chat page only, so no setting is in two places.
 F.GBAR = {
     E("gbar", "Gamepad bar", { "UbermocForeverGamepadBar" }),
     E("micro", "Micro menu", { "MicroMenuContainer" }),
@@ -234,7 +234,7 @@ local function store()
             end
         end
     end
-    if not d.fadeNoParts then   -- 1.3.95: parts of the bags and the XP bars were removed (they sat inside the Bars page's elements and fought them)
+    if not d.fadeNoParts then   -- 1.3.95: parts of the bags and the XP bars were removed (they sat inside the Bars and chat page's elements and fought them)
         d.fadeNoParts = true
         d.fade.bagtoggle, d.fade.xpmain, d.fade.xpsecond = nil, nil, nil
         -- the frames those settings had made independent of their parent are given back by apply() when the key is no longer known (not needed: nothing applies to them now)
@@ -312,7 +312,7 @@ end
 -- One universal setting: the opacity any element that has a setting goes to while the mouse is over it (never lower than its own value).
 -- nil = off. Elements set to Hide for good stay hidden.
 -- The mouse-over opacity of all faded elements: 100% to start with (a faded element comes back fully while the mouse is over it); "Off" is remembered.
--- 1.3.120: a part can have a mouse-over opacity of its own (the Chat page): a number, false for Off, nil to follow the universal one.
+-- 1.3.120: a part can have a mouse-over opacity of its own (the Bars and chat page): a number, false for Off, nil to follow the universal one.
 function F.mouseOwn(key)
     local d = UF.DB()
     return d.fadeMouseBy and key and d.fadeMouseBy[key]

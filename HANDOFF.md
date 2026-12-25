@@ -1,5 +1,7 @@
 # WHERE THINGS STAND (read this first), newest entry on top
 
+**2026-12-25 (1.4.81, branch `ubermoc/options-tidy`, cut from `ubermoc/level-outline`; offline tests only):** the options regrouped (the author's wish: Quests and Fading were cluttered). Pages: Binds, Bars and chat, Fading (still page 3, `Options.lua` counts on it), Quests, Combat, Bags and gear, Game. `Rows.page` draws headings that open and close, one at a time; a line whose `enabled` says no is hidden instead of greyed (`R.usable`), and `R.keepFocus` moves the highlight off a line that goes away. Which page, section and line: `DB.optPlace`. `Pages.lua`: each `S.<name>` gives the lines about one thing, and `pageOf` at the end of the file says which share a page: a new option goes into an `S` list, a new page there and in `PAGES`.
+
 **2026-12-25 (1.4.80, branch `ubermoc/level-outline`, cut from `ubermoc/drop-marks`; offline tests only):** the level on friendly players' nameplates uses the game's outlined nameplate font.
 
 **2026-12-25 (1.4.79, branch `ubermoc/drop-marks`, cut from `ubermoc/graphics-button`; offline tests only):** quest marks on creatures that only drop a quest item. The game's `UnitIsRelatedToActiveQuest` says no for them (seen: Young Goretusk with Goretusk Liver Pie and Westfall Stew), so `PQ.state` also asks our quest data (`G.questMobs`, by the id in the GUID). Only while the quest data is loaded, so not with the quest arrow off.

@@ -5,10 +5,10 @@
 -- always shows what the buttons under your thumbs do right now, and each button shows the controller button it is bound to (the game's own
 -- button pictures, UF.glyph). The game's bottom art is hidden for good while the layout is on (end caps, bar art, page arrows, bars 2 to 4:
 -- through the Fading engine's forced list, Fade.lua: no mouse-over brings it back), except the experience bar, the micro menu and the bags,
--- which stay and have their own fading on the Bars page. Where they sit to start with: the micro menu in the bottom right corner, the bags
+-- which stay and have their own fading on the Bars and chat page. Where they sit to start with: the micro menu in the bottom right corner, the bags
 -- just above it, the experience bar flush against the top of the screen; only while the game still has them at their default position,
 -- so the game's Edit Mode (the Move bars button) can put them anywhere else. Cooldowns use the game's own countdown numbers with a bright
--- edge line sweeping round instead of the dark swipe; an ability out of range gets a red hue on its button picture. Everything that the layout changes is set on the Bars page,
+-- edge line sweeping round instead of the dark swipe; an ability out of range gets a red hue on its button picture. Everything that the layout changes is set on the Bars and chat page,
 -- and the game's Edit Mode (a button there) moves the parts that are the game's. Buttons with nothing on them are removed and the rest are
 -- centred and spaced evenly (Hide empty buttons).
 --
@@ -30,7 +30,7 @@ local BAR_BUTTONS = { "ActionButton", "MultiBarBottomLeftButton", "MultiBarBotto
 local PREFIXES = { "", "SHIFT-", "CTRL-", "CTRL-SHIFT-" }   -- same order as UF.LAYERS
 local PER_BAR = 12
 -- The game's bottom art, as Fade.lua element keys (frames: Fade.lua F.CATEGORIES). FORCED: hidden for good while the layout is on.
--- (The experience bar, micro menu and bags are not in this list: they stay, with their own fading on the Bars page, the same settings as the Fading page's.)
+-- (The experience bar, micro menu and bags are not in this list: they stay, with their own fading on the Bars and chat page, the same settings as the Fading page's.)
 local FORCED_KEYS = { "mainbar", "bar2", "bar3", "bar4", "mb_leftcap", "mb_rightcap", "mb_border", "mb_page" }
 B.FORCED_KEYS = FORCED_KEYS
 -- The binding commands of the four layers (Binds.lua MAIN_BARS), to find which controller button a game button is bound to.
@@ -393,7 +393,7 @@ function B.refresh()
     if not c.on or not root or #layers == 0 then return end
     if talking() then drawn.layers = nil; return end   -- the cinematic camera hides everything that ignores the fade, these buttons included
     local held = heldLayer()
-    -- the bar's own fading (Bars page, element "gbar") is the opacity of our root frame; the game's buttons ignore their parent's opacity, so
+    -- the bar's own fading (Bars and chat page, element "gbar") is the opacity of our root frame; the game's buttons ignore their parent's opacity, so
     -- it is multiplied in here (the labels are children of the root frame and follow it by themselves)
     -- the highest frame level among our root and the game's bar frames: the buttons go above all of them
     barTop = root:GetFrameLevel() or 1

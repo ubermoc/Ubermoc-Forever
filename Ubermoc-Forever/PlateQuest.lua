@@ -1,7 +1,7 @@
 ----------------------------------------------------------------------
 -- Ubermoc Forever: a quest mark and the quest progress on nameplates (UF.PlateQuest), 1.3.129.
 -- A unit that one of your active quests is about gets a small quest icon beside its name, and the progress of its objective
--- ("3/8", "45%") is written next to the icon. Two settings on the Nameplates page, both on by default.
+-- ("3/8", "45%") is written next to the icon. Two settings on the Combat page, both on by default.
 --
 -- Where the answers come from (Blizzard_APIDocumentationGenerated):
 --   * C_QuestLog.UnitIsRelatedToActiveQuest(unit) -> bool (QuestLogDocumentation.lua:1287-1299): is this unit part of an active quest.

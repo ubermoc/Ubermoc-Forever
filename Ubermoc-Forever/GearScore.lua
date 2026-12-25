@@ -1,7 +1,7 @@
 ----------------------------------------------------------------------
 -- Ubermoc Forever: what a piece of gear is worth to you (UF.GearScore), 1.4.34. For the upgrade window (GearUp.lua).
 -- An item's worth is its stats times your weights, added up. The weights start with ours for your class and what you do (damage, tank, healing)
--- and are yours to change on the Gear page; what you change is kept per class and role.
+-- and are yours to change on the Bags and gear page; what you change is kept per class and role.
 --   * A weight is for one point as the item carries it. Hit, crit and the like are ratings in Forever (about 10 to 14 points are 1%), though the
 --     tooltip writes percent: so a point of them is worth about as much as a point of a main stat.
 --   * Our weights are for leveling, on a scale where the main stat (or spell power, or healing) is 1. They are our own estimates.

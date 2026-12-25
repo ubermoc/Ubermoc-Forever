@@ -423,7 +423,7 @@ local function getCursor()
 end
 
 -- The pointer of the game's own controller mode, at the left of what is highlighted and moving a little: its picture, place, size and movement
--- (SmartNavigation.xml: SmartNavigationPointerTemplate, 32 wide with 10 of it over the button). On by default, a line on the Tools page.
+-- (SmartNavigation.xml: SmartNavigationPointerTemplate, 32 wide with 10 of it over the button). On by default, a line on the Game page.
 function G.pointerOn() return UF.DB().navPointer ~= false end
 function G.togglePointer() UF.DB().navPointer = not G.pointerOn(); if cursor and cursor.pointer then cursor.pointer:SetShown(G.pointerOn()) end end
 function G.buildPointer(c)

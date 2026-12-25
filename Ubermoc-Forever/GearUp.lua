@@ -135,7 +135,7 @@ local function scan()
     end)
     return again
 end
--- The upgrades among them, the biggest first. `all`: everything in the bags, for the button on the Gear page.
+-- The upgrades among them, the biggest first. `all`: everything in the bags, for the button on the Bags and gear page.
 function U.list(all)
     local out = {}
     eachGear(function(bag, slot, i, key)
@@ -331,7 +331,7 @@ function U.accept()
     U.soon(1)
     return true
 end
--- The button on the Gear page: everything in the bags, also what you said no to. Returns whether there was something.
+-- The button on the Bags and gear page: everything in the bags, also what you said no to. Returns whether there was something.
 function U.lookNow()
     if InCombatLockdown() then return false end
     every = {}

@@ -101,7 +101,7 @@ UF._promptFrame = ev      -- for the offline test
 -- not moved by the layout itself; the game's Edit Mode does it).
 ----------------------------------------------------------------------
 StaticPopupDialogs["UBERMOCFOREVER_MOVEPARTS"] = {
-    text = "Gamepad layout is on. The micro menu, bags and experience bar stay where the game puts them.\n\nOpen the game's Edit Mode now to move them? You can do it any time with Move bars on the Bars page.",
+    text = "Gamepad layout is on. The micro menu, bags and experience bar stay where the game puts them.\n\nOpen the game's Edit Mode now to move them? You can do it any time with Move bars on the Bars and chat page.",
     button1 = YES,
     button2 = NO,
     OnAccept = function() if UF.GamepadBar and UF.GamepadBar.openEditMode then UF.GamepadBar.openEditMode() end end,

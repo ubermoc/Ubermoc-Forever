@@ -21,14 +21,12 @@ local pageNo = 1
 local undoBtn, tabs
 local PAGES = {
     { name = "Binds", text = "What every controller button does, on each of the four layers." },
-    { key = "bars", name = "Bars", text = "The gamepad bar: size, place and what it shows, and how visible it, the experience bar, the micro menu and the bags are." },
+    { key = "screen", name = "Bars and chat", text = "The gamepad bar and the chat: size, place, what they show, and how visible they are." },
     { name = "Fading", text = "How visible each part of the screen is in a fight, out of a fight and on a flight path." },
-    { key = "chat", name = "Chat", text = "How long messages stay and when the chat hides itself." },
-    { key = "quests", name = "Quests", text = "The quest arrow, and what the map shows." },
-    { key = "nameplates", name = "Nameplates", text = "What the nameplates of enemies and friends show." },
-    { key = "comfort", name = "Comfort", text = "The cinematic camera, the aim dot, fast loot, and selling and repairing at vendors." },
-    { key = "gear", name = "Gear", text = "Better gear you pick up, and what each stat is worth to you." },
-    { key = "tools", name = "Tools", text = "How the controller moves through the game's windows, and what to do when something is wrong." },
+    { key = "quests", name = "Quests", text = "The quest arrow, the leveling guide, your quest log and the map." },
+    { key = "combat", name = "Combat", text = "What nameplates show, the dot in the middle, and macros for your class." },
+    { key = "bags", name = "Bags and gear", text = "Loot, vendors, full bags, and better gear you pick up." },
+    { key = "game", name = "Game", text = "The controller in the game's windows, the camera, graphics, and what to do when something is wrong." },
 }
 function UF.optionsLayer() return layer end
 function UF.optionsPage() return pageNo end   -- for the offline test
@@ -597,12 +595,21 @@ local function build()
         if PAGES[n].built then return PAGES[n].built.first() end
         for _, r in ipairs(rows) do if r:IsShown() then return r.btn end end
     end
+    -- the page, its open section and the line you are on: the window opens there next time, also after a reload
+    local function remember()
+        local built = PAGES[pageNo].built
+        if built and win:IsShown() then built.remember() end
+    end
     local function showPage(n)
         local onTab
         for _, b in ipairs(tabs) do if Nav.focus == b then onTab = true end end
+        remember()
         if pickerOpen() then picker:Hide() end      -- a tab clicked with the mouse while the list of actions was up: it lay over the new page
         frameOf(n)
         pageNo = n
+        local d = UF.DB()
+        d.optPlace = d.optPlace or {}
+        d.optPlace.page = n
         for _, f in ipairs(one) do f:SetShown(n == 1) end
         for i, p in ipairs(PAGES) do
             local f = (i == 3 and UF.FadePage.frame()) or (p.built and p.built.frame)
@@ -647,7 +654,7 @@ local function build()
         local key = pageNo .. kind .. tostring(onLine) .. part
         if key == legendKey then return end
         legendKey = key
-        local t = { PAD1 = kind == "step" and "Next" or kind == "toggle" and "Switch" or "Select", PAD2 = onLine and "Back to the part" or "Close", PADLTRIGGER = "", PADRTRIGGER = "Page", PADBACK = "Reload UI" }
+        local t = { PAD1 = kind == "head" and "Open or close" or kind == "step" and "Next" or kind == "toggle" and "Switch" or "Select", PAD2 = onLine and "Back to the part" or "Close", PADLTRIGGER = "", PADRTRIGGER = "Page", PADBACK = "Reload UI" }
         if kind == "step" then t.PAD3 = "Previous" end
         if pageNo == 1 then
             t.PADLSHOULDER, t.PADRSHOULDER = "", "Layer"
@@ -658,7 +665,7 @@ local function build()
             if onLine or part ~= "" then t.PAD4 = "Hide for good" end
             if part ~= "" then t.PAD1 = "Change" end
         else
-            t.PADLSHOULDER, t.PADRSHOULDER = "", "Heading"
+            t.PADLSHOULDER, t.PADRSHOULDER = "", "Section"
         end
         legend:SetMaxWidth(WIN_W - 24 - (pageNo == 1 and 250 or 0), true)      -- one row, shrinking if it must
         legend:Set(t)
@@ -735,17 +742,21 @@ local function build()
         end,
     }
     -- after every controller press the legend follows the highlighted button, and the words on the right the value
-    for k, fn in pairs(navMap) do navMap[k] = function(...) fn(...); D.refresh(); win.updateLegend() end end
-    local navToken
+    for k, fn in pairs(navMap) do navMap[k] = function(...) fn(...); remember(); D.refresh(); win.updateLegend() end end
+    local navToken, opened
     win:SetScript("OnShow", function()
         UF.try("Options.detect", UF.detect)
         if legend then legend:Refresh() end   -- measured again now that the text exists, so it fits
         if CanAutoSetGamePadCursorControl and CanAutoSetGamePadCursorControl(true) then SetGamePadCursorControl(true) end
         navToken = Nav.Push(navMap, { PADBACK = { UF.RELOAD_BUTTON, "LeftButton" } })
         navToken.focusPress = true      -- A on a line with a secure button of its own (Nav.pressKey)
-        showPage(pageNo)      -- the page it was closed on, with its first line highlighted
+        local last = not opened and UF.DB().optPlace and UF.DB().optPlace.page      -- after a reload: the page from before it
+        opened = true
+        showPage(last and PAGES[last] and last or pageNo)      -- the page it was closed on, on the line it was left
     end)
     win:SetScript("OnHide", function()
+        local built = PAGES[pageNo].built
+        if built then built.remember() end
         picker:Hide()
         if navToken then Nav.Pop(navToken); navToken = nil end
         Nav.ClearFocus()

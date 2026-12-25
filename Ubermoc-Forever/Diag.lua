@@ -34,7 +34,7 @@ function D.log(kind, a, b)
     L[#L + 1] = { t = GetTime and GetTime() or 0, k = kind, a = text(a), b = text(b) }
     while #L > D.MAX do table.remove(L, 1) end
 end
--- Off by default since 1.3.183 (it ran for every player and said so in chat): switched on the Tools page, DB.diag.
+-- Off by default since 1.3.183 (it ran for every player and said so in chat): switched on the Game page, DB.diag.
 function D.enabled() return UF.DB().diag == true end
 -- the other modules write down what they do through this
 function UF.diag(kind, a, b) if D.enabled() then D.log(kind, a, b) end end
@@ -110,7 +110,7 @@ local function finishIncident()
     while #d.stealthIncidents > 12 do table.remove(d.stealthIncidents, 1) end
     local since = inc.sinceFight and string.format("%.1f s after the fight ended", inc.sinceFight)
         or inc.sinceTalk and string.format("%.1f s after the talk ended", inc.sinceTalk) or "with no recent fight or talk"
-    UF.say(string.format("Stealth refused %s. In combat: %s. The game said: %s. (Tools page, Combat report, has the timeline.)", since, inc.inCombat and "yes" or "no", inc.text or "nothing"))
+    UF.say(string.format("Stealth refused %s. In combat: %s. The game said: %s. (Game page, Combat report, has the timeline.)", since, inc.inCombat and "yes" or "no", inc.text or "nothing"))
 end
 
 D.finishIncident = finishIncident      -- for the test
@@ -191,7 +191,7 @@ function D.report()
         UF.say(string.format("  in combat %s, %s, the game said: %s", last.inCombat and "yes" or "no",
             last.sinceFight and string.format("%.1f s after a fight", last.sinceFight) or last.sinceTalk and string.format("%.1f s after a talk", last.sinceTalk) or "no recent fight or talk", tostring(last.text)))
     end
-    if not D.enabled() then UF.say("The stealth and combat recorder is off. Switch it on on the Tools page.") end
+    if not D.enabled() then UF.say("The stealth and combat recorder is off. Switch it on on the Game page.") end
     local L = store()
     if #L == 0 then UF.say("Nothing recorded yet: kill something, try Stealth, then /ubf combat."); return end
     local base

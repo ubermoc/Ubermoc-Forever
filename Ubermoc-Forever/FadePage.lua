@@ -13,7 +13,7 @@ local ROW = 24
 local COLW = 262
 local PIC_H = 150
 local page, scroll, listChild, headers, items, openCat, sel
-local cards, picture, boxes, lines, titleFS, foundFS
+local cards, picture, boxes, lines, titleFS, foundFS, moreOpen
 local byKey = UF.Fade.byKey
 
 -- A line of the list, in the look of the game's Settings (Look.lua)
@@ -147,6 +147,7 @@ function P.refresh()
     if sel then found, total = F.found(sel) end
     foundFS:SetText(found == 0 and "Not in this game" or (found < total and ("Found " .. found .. " of " .. total .. " pieces") or ""))
     for _, l in ipairs(lines) do l:Refresh() end
+    P.layoutLines()
     UF.Describe.refresh()
 end
 
@@ -268,23 +269,39 @@ function P.build(parent, inset)
     local function group() return categoryOf(sel) and F.CATEGORIES[categoryOf(sel)] end
     add({ label = "Hide for good", kind = "toggle", get = function() return F.hidden(sel.key) end, set = function() F.toggleHide(sel.key) end,
         desc = function() return "Keeps the " .. name() .. " invisible all the time, whatever happens and wherever the mouse is." end })
+    add({ label = "Reset this part", kind = "action", text = "Reset", run = function() F.reset(sel.key) end, enabled = function() return F.get(sel.key) ~= nil end,
+        desc = function() return "Removes every opacity setting of the " .. name() .. ", so it looks the way the game has it." end })
+    add(UF.Pages.undoLine())
+    add({ label = "More", kind = "action", text = function() return moreOpen and "Close" or "Open" end, run = function() moreOpen = not moreOpen end,
+        desc = "Copy these settings to other parts, how visible parts get under the mouse, and a reset of everything here." })
+    local few = #spec
     add({ label = "Copy", kind = "action", text = function() return F.hasClipboard() and ("Copied: " .. tostring(F.clipboardFrom())) or "Copy" end, run = function() F.copy(sel.key) end,
         desc = "Remembers these settings, so you can put them on another part with Paste." })
     add({ label = "Paste", kind = "action", text = "Paste", run = function() F.paste(sel.key) end, enabled = F.hasClipboard, desc = "Puts the settings you copied on this part." })
     add({ label = "Use on the whole group", kind = "action", text = "Apply", run = function() F.applyToList(sel.key) end, enabled = function() return group() ~= nil end,
         desc = function() local g = group(); return "Gives every other part in " .. (g and g.name or "the group") .. " the same settings as this one." end })
-    add({ label = "Reset this part", kind = "action", text = "Reset", run = function() F.reset(sel.key) end, enabled = function() return F.get(sel.key) ~= nil end,
-        desc = function() return "Removes every opacity setting of the " .. name() .. ", so it looks the way the game has it." end })
-    add(UF.Pages.undoLine())
     add({ label = "Mouse over (all)", kind = "step", text = function() return F.mouse() == nil and "Off" or F.percentText(F.mouse()) end, share = function() return F.mouse() end, step = F.turnMouse,
         desc = "How visible a faded part gets while the mouse is over it, never less than its own value. Off: the mouse changes nothing. A part hidden for good stays hidden." })
     add({ label = "Reset all fading", kind = "action", text = "Reset", run = F.resetAll,
-        desc = "Removes the settings of every part on this page, so nothing here fades. The Bars and Chat pages keep theirs. While a preset is on, My own keeps your own settings. Undo brings everything back." })
+        desc = "Removes the settings of every part on this page, so nothing here fades. The Bars and chat page keeps its own. While a preset is on, My own keeps your own settings. Undo brings everything back." })
     lines = {}
     for i, s in ipairs(spec) do
         local b = R.line(page, 316, s, P.refresh)
-        b:SetPoint("TOPLEFT", page, "TOPLEFT", LX, -76 - (i - 1) * R.H)
+        b.more = i > few
         lines[i] = b
+    end
+    function P.layoutLines()      -- only what can be used now, one under the other
+        local n = 0
+        for _, b in ipairs(lines) do
+            local on = R.usable(b.spec) and (moreOpen or not b.more)
+            if on then
+                b:ClearAllPoints()
+                b:SetPoint("TOPLEFT", page, "TOPLEFT", LX, -76 - n * R.H)
+                n = n + 1
+            end
+            b:SetShown(on)
+        end
+        R.keepFocus(lines)
     end
     P.refresh()
     return page
@@ -306,7 +323,7 @@ function P.navRows()
             end
         end
     end
-    for _, l in ipairs(lines) do out[#out + 1] = { l } end
+    for _, l in ipairs(lines) do if l:IsShown() then out[#out + 1] = { l } end end
     return out
 end
 
@@ -330,11 +347,12 @@ function P.pick(cands, fx, fy, dir)
 end
 
 local function lineAt(b) for i, l in ipairs(lines or {}) do if l == b then return i end end end
+local function lineFrom(i, dir) while lines[i] do if lines[i]:IsShown() then return lines[i] end i = i + dir end end
 P.onLine = function() return lineAt(UF.Nav.focus) ~= nil end
 
 -- A on a part: to its first line; B there: back to the part.
 local cameFrom
-function P.edit(from) cameFrom = from; if UF.Nav.focus == from then UF.Nav.SetFocus(lines[1]) end end
+function P.edit(from) cameFrom = from; if UF.Nav.focus == from then UF.Nav.SetFocus(lineFrom(1, 1)) end end
 function P.back()
     if not P.onLine() then return false end
     local b = cameFrom and cameFrom:IsVisible() and cameFrom or P.firstElement()
@@ -355,8 +373,8 @@ function P.move(dir, extra)
     local focus = Nav.focus
     local i = lineAt(focus)
     if i then      -- in the lines: up and down only; left and right change the value (Options.lua)
-        if dir == "UP" then if i > 1 then Nav.SetFocus(lines[i - 1]) else Nav.SetFocus(cards[3]) end
-        elseif dir == "DOWN" and lines[i + 1] then Nav.SetFocus(lines[i + 1])
+        if dir == "UP" then Nav.SetFocus(lineFrom(i - 1, -1) or cards[3])
+        elseif dir == "DOWN" then Nav.SetFocus(lineFrom(i + 1, 1))
         elseif dir == "LEFT" then P.back() end
         return true
     end

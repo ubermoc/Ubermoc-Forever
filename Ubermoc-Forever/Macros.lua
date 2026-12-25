@@ -120,7 +120,7 @@ function M.new(def)
                 UF.say(("Your %s macro was gone from the game: it is back."):format(def.name))
                 return
             end
-            UF.say(('Your %s macro is ready. To use it: the options, Comfort page, "Put %s on a button".'):format(def.name, def.name))
+            UF.say(('Your %s macro is ready. To use it: the options, Combat page, "Put %s on a button".'):format(def.name, def.name))
             return
         end
         local k = kept()
