@@ -260,4 +260,25 @@ cost = L.eval("""(function()
     return ("%.2f ms each, %.2f ms at worst"):format((clock_ms() - t0) / 50, worst)
 end)()""")
 print("the choice with every flight point found:", cost)
+# The Hearthstone, by the real ways: out of Stormwind it is twice the straight line (the author's report, 1.4.70)
+L.execute("""
+function GetBindLocation() return "Inn" end
+C_Item = { GetItemCount = function() return 1 end, GetItemCooldown = function() return 0, 0, true end }
+function offered(cont, x, y, ix, iy, gx, gy)
+    T.forget(); X.forget(); KNOWN = {}; UbermocForever.FlightPaths.version = UbermocForever.FlightPaths.version + 1
+    ME.cont, ME.x, ME.y, GOALCONT = cont, x, y, cont
+    UbermocForever.DB().hearthPlaces = { g = { name = "Inn", cont = cont, x = ix, y = iy } }
+    local stop, said = stopAt(gx, gy), nil
+    for i = 1, 200 do TIME = TIME + 0.1; frames(); T.guide(stop, here()); said = X.offer(stop, here()) end
+    return tostring(said)
+end
+""")
+farley, allison = (-9464.3, 16.7), (-8868.0, 673.2)
+for name, me, inn, goal, want in (
+        ("the Mage Quarter to Deputy Rainer, inn in Goldshire", (-8932.7, 976.0), farley, (-9663.9, 695.3), "Or use your Hearthstone to Inn: about 1 min quicker"),
+        ("Goldshire to the Mage Quarter, inn in Stormwind", (-9460.3, 88.0), allison, (-8982.6, 1041.7), "Or use your Hearthstone to Inn: about 2 min quicker"),
+        ("Goldshire to Northshire, inn in Goldshire", (-9459, 43), farley, (-8914, -135), "nil")):
+    got = G.offered(0, *me, *inn, *goal)
+    print("Hearthstone,", name + ":", got)
+    assert got == want, (name, got)
 print("PATHS TEST PASSED")

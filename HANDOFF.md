@@ -1,5 +1,7 @@
 # WHERE THINGS STAND (read this first), newest entry on top
 
+**2026-12-25 (1.4.70, branch `ubermoc/hearth-real-way`, cut from `ubermoc/demon-macros`; offline tests only):** the author's report: in Stormwind, bound to Goldshire, with a turn-in at the Elwynn garrison the stone was not offered. Walks were guessed as the straight line and a bit: 145 seconds, really 206. Now the arrow's own way counts, and the way from the inn is searched once (`T.between`).
+
 **2026-12-25 (1.4.69, branch `ubermoc/demon-macros`, cut from `ubermoc/quest-item`; offline tests only):** the Voidwalker and Succubus macros (`UF.Demons`, in `Fear.lua`: a file of their own would need a full restart of the game).
 
 **2026-12-25 (1.4.68, branch `ubermoc/quest-item`, cut from `ubermoc/hearth-button`; offline tests only):** the button beside the arrow also carries the item of the quest you are at (`G.questItem`, `C.showStone` with an item). Which item: `GetQuestLogSpecialItemInfo`, else `D.U` in the quest data (`tools/build_questitems.py`, run after `build_questdata.sh`, from a released QuestieDB folder). In a fight it stays but only a click uses it.

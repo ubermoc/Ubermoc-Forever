@@ -446,6 +446,26 @@ function T.left(stop)
     return r.left[r.at + 1] + (1 - r.along) * (r.left[r.at] - r.left[r.at + 1])
 end
 
+-- the yards on foot from a place { cont, x, y } to a stop, for the Hearthstone (Crossing.lua). nil when it is not known, and then true while it is
+-- being looked for. It waits until the arrow has its own way, and every pair is looked for once.
+local between = {}
+function T.between(from, stop)
+    local P = T.enabled() and UF.Paths
+    if not (P and P.Path and P.Path.HasData(from.cont)) then return nil end
+    local key = from.cont .. ":" .. from.x .. ":" .. from.y .. ">" .. keyOf(stop)
+    local known = between[key]
+    if known ~= nil then return known or nil end
+    local goal = goalOf(P, stop, keyOf(stop))
+    if not goal or goal.map ~= from.cont then return nil end
+    if job or between.busy then return nil, true end
+    between.busy = true
+    P.Path.Find(from.cont, { x = from.x, y = from.y, z = P.SpawnHeight(from.cont, from.x, from.y, 12) }, goal, function(points)
+        between.busy = nil
+        between[key] = points and #points >= 2 and measure(points)[1] or false
+    end, nil, T.costs({}, {}), true)
+    return nil, true
+end
+
 -- Is this stop on another floor than you? QuestGuide.lua asks before it counts a stop as reached: standing under it is not there yet.
 function T.apart(stop, here)
     local P = T.enabled() and UF.Paths

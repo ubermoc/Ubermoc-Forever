@@ -1,3 +1,6 @@
+Ubermoc-Forever 1.4.70
+- Fixed: the quest arrow measures the real way on foot before it offers your Hearthstone, not the straight line. Leaving Stormwind it was not offered when it was quicker.
+
 Ubermoc-Forever 1.4.69
 - Added: two warlock macros. Voidwalker summons it, or sacrifices it when it is out. Succubus summons it, or seduces your target when it is out. On the Comfort page.
 

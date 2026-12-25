@@ -295,11 +295,20 @@ local function fromHome()
     inn = h
     return innField, h
 end
-local function hearth(goal)          -- seconds to `goal` with the stone, your inn; endless when it is not to be had
+-- seconds to the stop with the stone, and your inn; endless when it is not to be had, or when it can never beat `other`. On foot the real way counts
+-- (QuestTrail.between), not only the straight line: out of Stormwind it is twice that. nil while that way is looked for.
+-- Without `other` (many stops to choose from, C.across) the straight line has to do.
+local function hearth(goal, stop, other)
     local f, h
     if C.hearthOn() and C.stoneReady() then f, h = fromHome() end
     if not f then return math.huge end
-    return C.HEARTH + math.min(walk(f.me, goal), (ride(f, goal))), h
+    local foot, rides = walk(f.me, goal), (ride(f, goal))
+    if other and foot < math.huge and C.HEARTH + math.min(foot / C.DETOUR, rides) + C.HEARTH_SAVES < other then
+        local yards, busy = UF.QuestTrail.between(h, stop)
+        if busy then return nil end
+        if yards then foot = yards / C.WALK end
+    end
+    return C.HEARTH + math.min(foot, rides), h
 end
 -- the words for the arrow when the stone gets you to `stop` much sooner, else nil
 local offerFor, offerAt, offer
@@ -310,10 +319,12 @@ function C.offer(stop, here)
     offerFor, offerAt, offer = stop, t, nil
     local goal = goalOf(stop)
     if not goal then return nil end
-    local secs, h = hearth(goal)
-    if not h or secs == math.huge then return nil end
     local f = reach(here)
-    local other = math.min(walk(f.me, goal), (ride(f, goal)))
+    local foot, left = walk(f.me, goal), UF.QuestTrail.left(stop)
+    if left > 0 then foot = left / C.WALK end          -- the way you are on
+    local other = math.min(foot, (ride(f, goal)))
+    local secs, h = hearth(goal, stop, other)
+    if not h or secs == math.huge then return nil end
     if other == math.huge then offer = "Use your Hearthstone to " .. h.name
     elseif secs + C.HEARTH_SAVES < other then
         offer = ("Or use your Hearthstone to %s: about %d min quicker"):format(h.name, math.floor((other - secs) / 60 + 0.5))
