@@ -855,3 +855,30 @@ UF.OnLogin(function()
     B.layoutSoon()
     C_Timer.After(12, B.barsOn)
 end)
+
+----------------------------------------------------------------------
+-- The row shows action bar 1. The game can turn that bar to another page (its own binds: Shift with 1 to 6, the up and down keys or the mouse wheel), and
+-- the page number is hidden with the gamepad bar: it then looks as if every button was cleared (the author's report, 1.4.73). So it is kept on
+-- page 1: turned back at once, or after the fight. The last flips are kept (DB.pageFlips) to find out what turned it.
+----------------------------------------------------------------------
+function B.keepPage() return cfg().freePages ~= true end
+local function checkPage(event)
+    if not (cfg().on and B.keepPage() and C_ActionBar and C_ActionBar.GetActionBarPage and C_ActionBar.SetActionBarPage) then return end
+    local page = C_ActionBar.GetActionBarPage()
+    if type(page) ~= "number" or (issecretvalue and issecretvalue(page)) or page == 1 then return end
+    if event ~= "PLAYER_REGEN_ENABLED" then
+        local d = UF.DB()
+        d.pageFlips = d.pageFlips or {}
+        table.insert(d.pageFlips, 1, { at = date and date("%Y-%m-%d %H:%M:%S") or "", page = page, event = event, fight = InCombatLockdown() and true or false,
+            shift = IsShiftKeyDown and IsShiftKeyDown() and true or false, placing = UF.GameNav and UF.GameNav.placing and true or false })
+        d.pageFlips[11] = nil
+    end
+    if InCombatLockdown() then return end
+    C_ActionBar.SetActionBarPage(1)
+    UF.say(("Your main action bar was on page %d. It is back on page 1."):format(page))
+end
+B._checkPage = checkPage          -- for the offline test
+function B.toggleKeepPage() local c = cfg(); c.freePages = not c.freePages or nil; checkPage("option") end
+local pager = CreateFrame("Frame")
+for _, e in ipairs({ "PLAYER_ENTERING_WORLD", "ACTIONBAR_PAGE_CHANGED", "PLAYER_REGEN_ENABLED" }) do pager:RegisterEvent(e) end
+pager:SetScript("OnEvent", function(_, e) UF.try("Main bar on page 1", checkPage, e) end)

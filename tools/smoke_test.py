@@ -1759,7 +1759,7 @@ r = L("""function()
     UbermocForeverDB.gbar = nil
     return table.concat(out, ",")
 end""")()
-assert str(r) == "0.0,0.8,0.0,nil,PAD3,PADLSTICK,nil,15,2,true44 px", r
+assert str(r) == "0.0,0.8,0.0,nil,PAD3,PADLSTICK,nil,16,2,true44 px", r
 print("Gamepad layout 2: forced art no mouse-over, Edit Mode suspends, bound buttons, Bars page: OK")
 # Gamepad layout: a button of bars 5 to 8 joins the row through Other binds and goes back to the game when it leaves (it stayed on every layer)
 r = L("""function()
@@ -2204,7 +2204,7 @@ r = L("""function()
     UbermocForeverDB, UnitClass, GetNumMacros = saved, class, macros
     return table.concat(out, ",")
 end""")()
-assert str(r) == "bars15/2,chat14/2,quests29/4,nameplates10/5,comfort20/4,tools13/3,comfort29/5,gear20/2", r
+assert str(r) == "bars16/2,chat14/2,quests29/4,nameplates10/5,comfort20/4,tools13/3,comfort29/5,gear20/2", r
 print("Pages: every line has a name and a value, switches and steps, and steps back to where it was: OK (%s)" % r)
 # Descriptions (Describe.lua): a title and text per button; the bottom panel follows the controller highlight, with a default
 # when nothing is highlighted or the highlighted button has none; the mouse tooltip uses the same words.
@@ -6335,6 +6335,27 @@ end""")()
 assert str(r) == "Quest over there:nil:nearest | nil | Boat to Booty Bay:100:0 | 100 yd/Boat to Booty Bay/Then: Quest over there | /On the boat to Booty Bay/Then: Quest over there | /Take the tram to Ironforge/Then: Turn in,/Take the tram to Stormwind/Then: Turn in | /Take the tram to Ironforge/Then: Turn in | hidden | hidden | nil | falsenil | Here:900:nil | 0 yd/Wolves/true/none/0 | true | 0/48 | 0 yd/Wolves/true/none/0 | 90 yd/Wolves/nil/dots/1 | 400 yd/Wolves/nil/dots/1 | 90 yd/Wolves/nil/dots/1 | 90 yd/Wolves/nil/dots/1 | 90 yd/Wolves/nil/dots/1", r
 print("Boats: a quest across the water leads to the dock, only for your side, and only while it is switched on: OK")
 print("Quest arrow: in the quest's blue area it points down at 0 yards and the words stay: OK")
+
+# The main bar stays on page 1 (GamepadBar.lua): turned back at once, after a fight, not when switched off or without the gamepad bar
+r = L("""function()
+    local UF = UbermocForever
+    local B, out, d = UF.GamepadBar, {}, UF.DB()
+    local bar, lock, flips, on, page, fight = C_ActionBar, InCombatLockdown, d.pageFlips, B.cfg().on, 2, false
+    d.pageFlips = nil
+    C_ActionBar = { GetActionBarPage = function() return page end, SetActionBarPage = function(p) page = p end }
+    InCombatLockdown = function() return fight end
+    B.cfg().on = true
+    local function go(e) B._checkPage(e); out[#out + 1] = page .. "/" .. (d.pageFlips and #d.pageFlips or 0) end
+    go("ACTIONBAR_PAGE_CHANGED"); go("ACTIONBAR_PAGE_CHANGED")
+    page, fight = 3, true; go("ACTIONBAR_PAGE_CHANGED"); fight = false; go("PLAYER_REGEN_ENABLED")
+    out[#out + 1] = tostring(d.pageFlips[1].fight) .. d.pageFlips[1].page .. tostring(B.keepPage())
+    B.toggleKeepPage(); page = 2; go("ACTIONBAR_PAGE_CHANGED"); B.toggleKeepPage(); out[#out + 1] = tostring(page)
+    B.cfg().on = false; page = 2; go("ACTIONBAR_PAGE_CHANGED")
+    C_ActionBar, InCombatLockdown, d.pageFlips, B.cfg().on = bar, lock, flips, on
+    return table.concat(out, ",")
+end""")()
+assert str(r) == "1/1,1/1,3/2,1/2,true3true,2/2,1,2/3", r
+print("Gamepad bar: the main bar stays on page 1: OK")
 
 # The item of a quest (QuestGuide.questItem): at the stop or in the area, only when carried and usable; on the button, used by a long press on Start
 r = L("""function()

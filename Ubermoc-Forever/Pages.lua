@@ -77,6 +77,7 @@ function P.build.bars(parent, area)
         step("Gap", function() return B.cfg().gap .. " px" end, B.nextGap, "The space between the buttons.", { enabled = on }),
         step("Height", function() return B.cfg().raise .. " px" end, B.nextRaise, "How far the row sits above the bottom edge of the screen.", { enabled = on }),
         onOff("Hide empty buttons", function() return B.cfg().hideEmpty end, B.toggleEmpty, "Buttons with nothing on them are left out and the rest are spaced evenly in the middle. In a fight the change waits until the fight is over.", on),
+        onOff("Stay on page 1", B.keepPage, B.toggleKeepPage, "The game can turn action bar 1 to another page, and then it looks as if your buttons were cleared. On turns it back to page 1 at once, or after a fight. Off lets you use the other pages.", on),
         onOff("Colored face buttons", function() return B.cfg().faceColor end, B.toggleColor, "On uses the game's colored A, B, X and Y pictures. Off draws them in black and white, to match the rest of the screen.", on),
         onOff("Other binds", function() return B.cfg().extras end, B.toggleExtras, "Shows the other things your controller buttons do for the modifiers you hold (jump, interact, map and so on) at the end of the row.", on),
         editModeLine,

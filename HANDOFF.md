@@ -1,5 +1,7 @@
 # WHERE THINGS STAND (read this first), newest entry on top
 
+**2026-12-25 (1.4.73, branch `ubermoc/bar-page-one`, cut from `ubermoc/stone-opacity`; offline tests only):** the author's report: after putting the Voidwalker macro on a button the main row was empty but for that. Probably action bar 1 on another page (not confirmed): no code of ours empties slots, and the binds file was intact. Now kept on page 1 (`B.keepPage`); `DB.pageFlips` tells what turned it.
+
 **2026-12-25 (1.4.72, branch `ubermoc/stone-opacity`, cut from `ubermoc/hearth-both-times`; offline tests only):** the button beside the arrow takes the arrow's opacity (`C.fadeStone`); the stone is offered from 30 seconds saved. The button following the arrow when it is moved is confirmed in the game.
 
 **2026-12-25 (1.4.71, branch `ubermoc/hearth-both-times`, cut from `ubermoc/hearth-real-way`; offline tests only):** the Hearthstone line gives both times ("about 2 min instead of 3"); the minutes saved were read as the length of the run.
