@@ -5427,6 +5427,20 @@ r = L("""function()
     G.invalidate()
     a = G.search()
     out[#out + 1] = a.mode .. ":" .. #a.trail .. a.trail[1].label .. "," .. a.trail[2].label .. "," .. a.trail[3].label
+    -- something to pick up or to use, 10 yards away: it stays the stop until its objective is finished, then the next quest comes
+    C_SuperTrack = nil
+    log = { 1, 2 }
+    UbermocForever.QuestData.N[64] = { n = "Cow", s = at(50, 49) }
+    UbermocForever.QuestData.I[72] = { n = "Milk", d = { 64 } }
+    UbermocForever.QuestData.O[80] = { n = "Lever", s = at(50, 49) }
+    UbermocForever.QuestData.Q[1] = { n = "Treats", i = { 72 }, o = { 80 } }
+    local function shown() G.invalidate(); local s, y = G.showing(G.search()); return string.format("%s,%.0f", s.label, y) end
+    objs[1] = { { type = "item", finished = false, text = "Milk: 0/1" }, { type = "object", finished = true, text = "Lever: 1/1" } }
+    out[#out + 1] = shown()
+    objs[1] = { { type = "item", finished = true, text = "Milk: 1/1" }, { type = "object", finished = false, text = "Lever: 0/1" } }
+    out[#out + 1] = shown()
+    objs[1][2].finished = true
+    out[#out + 1] = shown()
     UbermocForever.QuestData, C_Map, CreateVector2D, C_QuestLog, C_SuperTrack, UnitFactionGroup = saved[1], saved[2], saved[3], saved[4], saved[5], saved[6]
     G.invalidate(); G.invalidateAvailable()
     return table.concat(out, "|")
@@ -5439,6 +5453,9 @@ assert parts[3] == "falsetrue", parts
 assert parts[4] == "Errand: Rat,300,272", parts                  # 300 yd east (270), a touch north
 assert parts[5] == "Militia: Trapper,210", parts
 assert parts[6] in ("focused:3Errand: Rat,Militia: Trapper,Near: Bat", "focused:3Errand: Rat,Near: Bat,Militia: Trapper"), parts
+assert parts[7] == "Treats: Milk from Cow,10" and parts[8] == "Treats: Lever,10", parts       # not the next quest 300 yards away
+assert parts[9] == "Errand: Rat,300", parts
+print("Quest guide: an item or a thing to use stays the stop until you have it: OK")
 print("Quest guide: a finished kill or item is no target, the arrow's words, yards and direction are one stop, a focused quest starts the trail: OK")
 
 # The rest of the 2026-12-22 audit

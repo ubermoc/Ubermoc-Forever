@@ -1,5 +1,7 @@
 # WHERE THINGS STAND (read this first), newest entry on top
 
+**2026-12-25 (1.4.43, branch `ubermoc/arrow-stays`; offline tests only, not confirmed in the game):** `G.showing` in `QuestGuide.lua` keeps a stop of the kinds in `G.STAY` (loot, use) until its objective is finished; seen in the game in Stormwind: Barrel of Milk at 18 yards, then at once the next quest 690 yards away. Kills, turn-ins and pick-ups outside the leveling guide still go on at 15 yards. Not handled: a barrel somebody else emptied stays the stop until another one is nearer.
+
 **2026-12-24 (1.4.42, branch `ubermoc/dots-outlined` on top of `ubermoc/one-look`, which holds everything since 1.4.21; offline tests only, not confirmed in the game):** the dots on the maps have a black edge (a second round texture a layer lower) and are bigger; sizes are `T.MINI_*` and `T.MAP_*` in `QuestTrail.lua`. The older branch `ubermoc/dot-outline` (1.4.35) is the same change and is not needed any more.
 
 **2026-12-24 (1.4.41, branch `ubermoc/one-look` on top of `ubermoc/keep-bag-spot`; offline tests only, not seen in the game):** `Look.lua` (`UF.Look`) is the one place for the look of our windows: `dialog`, `header`, `well`, `itemPlate`, `bar`, `divider`, `art`, each with a plain stand-in. A new window uses it and never sets a backdrop of its own (the smoke test checks that). To see in the game: `/ubf check` lists the art, the title plate over long item names, how the chosen line reads on `Options_List_Active`.

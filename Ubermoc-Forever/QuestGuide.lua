@@ -16,7 +16,8 @@ local G = {}
 UF.QuestGuide = G
 
 G.TRAIL = 5              -- stops shown in the trail
-G.ARRIVE = 15            -- yards: closer than this to a stop and the next one is taken
+G.ARRIVE = 15            -- yards: closer than this to a stop and the next one is taken, except for the kinds in G.STAY
+G.STAY = { loot = true, use = true }      -- something to pick up or to use: it stays the stop until you have it (the objective is finished)
 G.PICKUP_ABOVE = 3       -- a quest up to this many levels above you still counts as suitable
 
 -- The data (11 MB in the game's memory) is an addon folder of its own, Ubermoc-Forever-QuestData, that the game loads only when it is asked for:
@@ -518,11 +519,13 @@ function G.search()
     return nil, "nothing to do on this continent: no quest in your log has a place here and no suitable quest starts here"
 end
 
--- what to show for an aim: the stop, its yards and its bearing. Closer than G.ARRIVE to the aim's own stop, the next one of the trail is taken,
+-- what to show for an aim: the stop, its yards and its bearing. An item or a thing to use is shown until you have it (G.STAY). Closer than
+-- G.ARRIVE to any other stop, the next one of the trail is taken,
 -- measured from where you stand (kept at the first one when the game cannot measure the next).
 function G.showing(a)
     -- the leveling guide sends you to people: they are not done with until you spoke to them
     if a.mode == "guide" and (a.point.kind == "pickup" or a.point.kind == "turnin") then return a.point, a.yards, a.bearing end
+    if G.STAY[a.point.kind] then return a.point, a.yards, a.bearing end
     if a.yards and a.yards < G.ARRIVE and a.trail and a.trail[2] then
         local here = G.here()
         if here and not (UF.QuestTrail and UF.QuestTrail.apart(a.point, here)) then      -- right above or below it is not there yet
