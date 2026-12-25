@@ -1,3 +1,6 @@
+Ubermoc-Forever 1.4.82
+- Added: a target frame rate for Find my best graphics, from 30 to 165. It finds the best picture that holds the one you choose, and says so when it cannot be reached.
+
 Ubermoc-Forever 1.4.81
 - Changed: the options are shorter and quicker to get through. 7 pages instead of 9; each is a list of sections that open and close, one at a time, and the bumpers go from one to the next. Lines that do nothing right now are left out, and the window opens again on the line you left. On the Fading page the lines used least are under More.
 

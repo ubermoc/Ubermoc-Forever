@@ -1,5 +1,7 @@
 # WHERE THINGS STAND (read this first), newest entry on top
 
+**2026-12-25 (1.4.82, branch `ubermoc/graphics-target`, cut from `ubermoc/options-tidy`; offline tests only):** Find my best graphics aims for the frame rate chosen on the Game page (`DB.graphics.target`, 60 to start with): everything starts at its best level and steps down where that gives the most speed for the least picture. When every level runs the same and slower than asked (`r.held`: vertical sync, a limit outside the game, the processor), nothing is given up for it.
+
 **2026-12-25 (1.4.81, branch `ubermoc/options-tidy`, cut from `ubermoc/level-outline`; offline tests only):** the options regrouped (the author's wish: Quests and Fading were cluttered). Pages: Binds, Bars and chat, Fading (still page 3, `Options.lua` counts on it), Quests, Combat, Bags and gear, Game. `Rows.page` draws headings that open and close, one at a time; a line whose `enabled` says no is hidden instead of greyed (`R.usable`), and `R.keepFocus` moves the highlight off a line that goes away. Which page, section and line: `DB.optPlace`. `Pages.lua`: each `S.<name>` gives the lines about one thing, and `pageOf` at the end of the file says which share a page: a new option goes into an `S` list, a new page there and in `PAGES`.
 
 **2026-12-25 (1.4.80, branch `ubermoc/level-outline`, cut from `ubermoc/drop-marks`; offline tests only):** the level on friendly players' nameplates uses the game's outlined nameplate font.

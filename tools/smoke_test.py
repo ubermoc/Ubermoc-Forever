@@ -2204,7 +2204,7 @@ r = L("""function()
     UbermocForeverDB, UnitClass, GetNumMacros = saved, class, macros
     return table.concat(out, ",")
 end""")()
-assert str(r) == "screen31/4,quests31/5,combat16/3,bags30/4,game21/5,combat24/4,bags31/4", r
+assert str(r) == "screen31/4,quests31/5,combat16/3,bags30/4,game22/5,combat24/4,bags31/4", r
 print("Pages: every line has a name and a value, switches and steps, and steps back to where it was: OK (%s)" % r)
 # Descriptions (Describe.lua): a title and text per button; the bottom panel follows the controller highlight, with a default
 # when nothing is highlighted or the highlighted button has none; the mouse tooltip uses the same words.
@@ -6590,7 +6590,7 @@ r2 = L("""function()
     C_Timer = nil
     StaticPopup_Show = function(n, text) shown = { n, text } end
     StaticPopup_Hide = function() end
-    UF.DB().graphics = nil
+    UF.DB().graphics = { target = 90 }
     -- milliseconds each step up costs; shadows get dear at the top, light is dear at the end, the rest is nearly free
     local cost = { graphicsShadowQuality = { 0, 0.1, 0.2, 0.3, 2.5 }, graphicsLightMode = { 0, 0.1, 0.2, 3 } }
     local base = 10
@@ -6608,8 +6608,12 @@ r2 = L("""function()
     out[#out + 1] = tostring(shown[2]:find("Shadows: High, was Medium", 1, true) ~= nil) .. tostring(shown[2]:find("View distance", 1, true)) .. UF.DB().graphics.fps[2]
     -- a second run: the undo still knows the first
     X.start(); run(); out[#out + 1] = tostring(X.canUndo()) .. tostring(X.undo()) .. isFirst() .. tostring(X.canUndo())
+    -- 60 is enough: everything at its best fits
+    X.nextTarget(-1); X.nextTarget(-1); out[#out + 1] = X.target(); X.start(); run(); out[#out + 1] = "S" .. cv.graphicsShadowQuality .. "L" .. cv.graphicsLightMode; X.undo()
+    -- something else holds the frame rate at 50: the picture is not given up for nothing, and it says so
+    base = 0; local real = cost; cost = {}; base = 20; X.start(); run(); out[#out + 1] = "S" .. cv.graphicsShadowQuality .. tostring(shown[2]:find("holds it at about 50", 1, true) ~= nil); X.undo(); cost = real
     -- a slow computer: more of the picture goes, and a fight, walking on, or stopping puts everything back
-    base = 17; cost.graphicsShadowQuality = { 0, 0.6, 1.2, 1.8, 2.5 }; X.start(); run(); out[#out + 1] = "S" .. cv.graphicsShadowQuality; X.undo()
+    base = 20; cost.graphicsShadowQuality = { 0, 0.6, 1.2, 1.8, 2.5 }; X.start(); run(); out[#out + 1] = "S" .. cv.graphicsShadowQuality .. "W" .. cv.graphicsLiquidDetail .. tostring(shown[2]:find("60 is not possible", 1, true) ~= nil); X.undo()
     X.start(); for _ = 1, 900 do X.tick(frame()) end; fight = true; X.tick(0.01); out[#out + 1] = tostring(X.run) .. isFirst(); out[#out + 1] = tostring(X.start()); fight = false
     X.start(); for _ = 1, 900 do X.tick(frame()) end; speed = 7; for _ = 1, 100 do X.tick(0.1) end; out[#out + 1] = tostring(X.run ~= nil); for _ = 1, 110 do X.tick(0.1) end; out[#out + 1] = tostring(X.run) .. isFirst(); speed = 0
     X.start(); for _ = 1, 900 do X.tick(frame()) end; StaticPopupDialogs.UBERMOCFOREVER_GRAPHICSRUN.OnAccept(); out[#out + 1] = isFirst() .. tostring(X.canUndo())
@@ -6621,7 +6625,7 @@ r2 = L("""function()
     for _, n in ipairs(names) do rawset(_G, n, old[n]) end
     return table.concat(out, " ")
 end""")()
-assert str(r2) == "GRAPHICSRUN0true trueGRAPHICSDONE S3L2A2V9C1nil truenil95 truetruesamefalse S1 nilsame false true nilsame samefalse false samenil", r2
+assert str(r2) == "GRAPHICSRUN0true trueGRAPHICSDONE S3L2A2V9C1nil truenil95 truetruesamefalse 60 S4L3 S4true S0W3true nilsame false true nilsame samefalse false samenil", r2
 print("Graphics: measured, chosen, put back after a fight, walking off, a stop or a crash: OK")
 
 # A creature that only drops something for a quest: the game does not call it related, our quest data does (PlateQuest.fromData, QuestGuide.questMobs)

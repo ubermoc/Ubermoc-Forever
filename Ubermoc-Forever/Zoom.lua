@@ -68,23 +68,23 @@ f:SetScript("OnEvent", function() UF.try("Zoom.sync", Z.sync) end)
 
 ----------------------------------------------------------------------
 -- Find my best graphics (UF.Graphics): one press measures what each graphics setting costs on this computer, at this spot, and keeps the
--- levels that are worth it. Then nothing changes any more by itself. (In this file because a new one would need a full restart of the game.)
+-- best picture that holds the frame rate you chose. Then nothing changes any more by itself. (In this file because a new one would need a full restart of the game.)
 --
 -- The settings are the game's own quality CVars (Blizzard_SettingsDefinitions_Shared/Graphics.lua and Mainline/GraphicsOverrides.lua); they carry
 -- the flag Apply only, so no restart of the graphics. Each level is set alone, the rest at a middle level, and the frame time is measured against
 -- that middle level just before and after (weather and people passing by change it slowly). What looks good cannot be measured: `worth` is our own
--- ranking, in percent of the frame time a level may cost. Left alone: what shows spells and warnings on the ground (nothing of it is on the screen
--- while you stand still), textures (memory, not speed), and the render scale and vertical sync.
+-- ranking of what you notice: where speed is needed, the step that gives the most speed for the least worth goes first. Left alone: what shows
+-- spells and warnings on the ground (nothing of it is on the screen while you stand still), textures (memory, not speed), and the render scale and vertical sync.
 ----------------------------------------------------------------------
 local X = {}
 UF.Graphics = X
 
 X.SETTLE, X.SAMPLE = 1.2, 2.2      -- seconds: let the picture settle, then measure
-X.GOAL = 1 / 60                    -- under 60 frames per second it gives up more of the picture
+X.TARGETS = { 30, 40, 45, 50, 60, 75, 90, 100, 120, 144, 165 }
 local QUALITY = { "Low", "Fair", "Medium", "High", "Ultra" }
 local OFFLOW = { "Off", "Low", "Medium", "High" }
 local OF10 = { "3 of 10", "5 of 10", "7 of 10", "10 of 10" }
--- at: the levels tried, worth: what each may cost in all, mid: which of them the others are measured with
+-- at: the levels tried, worth: how much each is worth to the eye, mid: which of them the others are measured with
 X.LIST = {
     { cvar = "graphicsShadowQuality", name = "Shadows", at = { 0, 1, 2, 3, 4 }, say = QUALITY, worth = { 0, 6, 10, 12.5, 14 }, mid = 4 },
     { cvar = "graphicsLightMode", name = "Lighting", at = { 0, 1, 2, 3 }, say = { "Fair", "Medium", "High", "Ultra" }, worth = { 0, 3, 6, 7 }, mid = 3 },
@@ -108,6 +108,15 @@ end
 local function put(values) for k, v in pairs(values) do if cvar(k) ~= v then pcall(SetCVar, k, v) end end end
 local function same(a, b) for k, v in pairs(a) do if tonumber(b[k]) ~= tonumber(v) then return false end end return true end
 local function store() local d = UF.DB(); d.graphics = d.graphics or {}; return d.graphics end
+
+-- the frame rate it aims for
+function X.target() return store().target or 60 end
+function X.targetName() return X.target() .. " per second" end
+function X.nextTarget(dir)
+    local at = 5
+    for i, v in ipairs(X.TARGETS) do if v == X.target() then at = i end end
+    store().target = X.TARGETS[UF.stepIndex(at, #X.TARGETS, dir)]
+end
 
 -- the settings this game has, each with the levels it supports here
 local function usable()
@@ -135,17 +144,11 @@ local function levelName(s, v)
     return s.cvar == "graphicsShadowQuality" and "Ultra High" or "Ultra"
 end
 
--- Which level of each setting: the most worth for its cost; then, while it would run under 60 frames per second, the step down that gives the most
--- speed for the least picture. Never to the bottom level that way.
+-- Which level of each setting: all of them at their best, and then down, one step at a time, until the frame rate holds.
 function X.choose(list)
     for _, s in ipairs(list) do
-        local best, floor = 1, nil
-        for i = 1, #s.at do
-            floor = math.max(floor or s.cost[i], s.cost[i])       -- a higher level is never cheaper: that is the measuring
-            s.cost[i] = floor
-            if s.worth[i] - s.cost[i] >= s.worth[best] - s.cost[best] then best = i end
-        end
-        s.pick = best
+        for i = 2, #s.at do s.cost[i] = math.max(s.cost[i], s.cost[i - 1]) end       -- a higher level is never cheaper: that is the measuring
+        s.pick = #s.at
     end
 end
 function X.predict(list, base)
@@ -153,13 +156,14 @@ function X.predict(list, base)
     for _, s in ipairs(list) do t = t + base * (s.cost[s.pick] - s.cost[s.mid]) / 100 end
     return t
 end
-function X.lower(list)
+-- The step down that gives the most speed for what it is worth. blind: nothing measured helps any more and it is nearly there, so the one that is missed least, down to the middle level.
+function X.lower(list, blind)
     local best, ratio
     for _, s in ipairs(list) do
-        if s.pick > 2 then
-            local gain = s.cost[s.pick] - s.cost[s.pick - 1]
-            local r = (s.worth[s.pick] - s.worth[s.pick - 1]) / math.max(gain, 0.01)
-            if gain > 0.5 and (not ratio or r < ratio) then best, ratio = s, r end
+        if s.pick > (blind and s.mid or 1) then
+            local gain, worth = s.cost[s.pick] - s.cost[s.pick - 1], s.worth[s.pick] - s.worth[s.pick - 1]
+            local r = blind and worth or worth / math.max(gain, 0.01)
+            if (blind or gain > 0.5) and (not ratio or r < ratio) then best, ratio = s, r end
         end
     end
     if best then best.pick = best.pick - 1 end
@@ -232,6 +236,8 @@ local function finish(time)
     d.fps = { math.floor(1 / r.before + 0.5), math.floor(1 / time + 0.5) }
     if StaticPopup_Hide then StaticPopup_Hide("UBERMOCFOREVER_GRAPHICSRUN") end
     local text = ("Frames per second here: %d, was %d."):format(d.fps[2], d.fps[1])
+    if r.held then text = text .. "\n" .. ("Something other than the graphics holds it at about %d here, like vertical sync or a limit in Steam."):format(math.floor(1 / r.quick + 0.5))
+    elseif time > r.goal * 1.05 then text = text .. "\n" .. ("%d is not possible here: this is as close as it gets."):format(X.target()) end
     text = text .. "\n\n" .. (#lines > 0 and table.concat(lines, "\n") or "Your settings were already the best ones.")
     if r.slowest > r.fastest * 1.15 then text = text .. "\n\nA lot changed around you while it was measuring. Somewhere quieter it is more exact." end
     X.result = text
@@ -248,6 +254,7 @@ local function average(frames)
 end
 local function measured(time)
     local r, step = X.run, X.run.step
+    r.quick, r.slow = math.min(r.quick or time, time), math.max(r.slow or time, time)
     if step.before then r.before = time
     elseif step.mid then
         r.slowest, r.fastest = math.max(r.slowest or time, time), math.min(r.fastest or time, time)
@@ -265,9 +272,11 @@ local function measured(time)
         local base = 0
         for _, t in ipairs(r.mids) do base = base + t / #r.mids end
         X.choose(r.list)
-        while X.predict(r.list, base) > X.GOAL and X.lower(r.list) do end
+        -- every level ran the same, and slower than asked: it is not the graphics that are slow, and giving them up would help nothing
+        if r.quick > r.goal and r.slow < r.quick * 1.04 then r.held, r.goal = true, r.quick * 1.02 end
+        while X.predict(r.list, base) > r.goal * 0.98 and X.lower(r.list) do end
         setStep({ pick = true })
-    elseif time > X.GOAL * 1.05 and r.tries < 6 and X.lower(r.list) then
+    elseif time > r.goal * 1.02 and r.tries < 10 and (X.lower(r.list) or time < r.goal * 1.08 and X.lower(r.list, true)) then
         r.tries = r.tries + 1
         setStep({ pick = true })
     else finish(time) end
@@ -309,7 +318,7 @@ function X.start()
     local own, caps, list = {}, {}, usable()
     for _, s in ipairs(list) do own[s.cvar] = cvar(s.cvar) end
     for _, c in ipairs(X.CAPS) do caps[c] = cvar(c) end
-    X.run = { list = list, own = own, caps = caps, steps = plan(list), n = 1, mids = {}, wait = {}, tries = 0, away = 0 }
+    X.run = { list = list, own = own, caps = caps, steps = plan(list), n = 1, mids = {}, wait = {}, tries = 0, away = 0, goal = 1 / X.target() }
     store().testing = { own = own, caps = caps }             -- for the next login, should the game end in the middle of it
     StaticPopup_Show("UBERMOCFOREVER_GRAPHICSRUN")
     setStep(X.run.steps[1])
@@ -320,7 +329,7 @@ function X.ask()
     local why = X.why()
     if why then UF.say(why); return end
     if _G.UbermocForeverOptions then _G.UbermocForeverOptions:Hide() end
-    StaticPopup_Show("UBERMOCFOREVER_GRAPHICS", X.minutes())
+    StaticPopup_Show("UBERMOCFOREVER_GRAPHICS", X.target(), X.minutes())
 end
 
 function X.canUndo() return store().own ~= nil and not X.run end
@@ -349,7 +358,7 @@ local function popup(t)
     return t
 end
 StaticPopupDialogs["UBERMOCFOREVER_GRAPHICS"] = popup({
-    text = "Find your best graphics?\n\nStand somewhere you often are, and stand still for about %s minutes. The picture changes while it measures.",
+    text = "Find the best graphics for %s frames per second?\n\nStand somewhere you often are, and stand still for about %s minutes. The picture changes while it measures.",
     button1 = "Start", button2 = CANCEL or "Cancel", OnAccept = function() later(X.start) end,
 })
 StaticPopupDialogs["UBERMOCFOREVER_GRAPHICSRUN"] = popup({

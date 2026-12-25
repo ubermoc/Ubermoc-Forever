@@ -404,7 +404,8 @@ function S.tools()
     end
     return {
         { head = "Graphics" },
-        act("Find my best graphics", "Start", UF.Graphics.ask, function() return (UF.Graphics.result and UF.Graphics.result .. "\n\n" or "") .. "Measures what each graphics setting costs on your computer, and keeps the ones that look good for little. It takes a few minutes, standing still. Nothing changes by itself after that." end),
+        step("Target frame rate", UF.Graphics.targetName, UF.Graphics.nextTarget, "The frames per second you want. The next line finds the best picture that still holds this. A lower number gives a nicer picture, a higher one a smoother game."),
+        act("Find my best graphics", "Start", UF.Graphics.ask, function() return (UF.Graphics.result and UF.Graphics.result .. "\n\n" or "") .. "Measures what each graphics setting costs on your computer, and sets the best picture that holds the frame rate above. It takes a few minutes, standing still. Nothing changes by itself after that." end),
         act("Put my old graphics back", function() return UF.Graphics.canUndo() and "Put back" or "Nothing to put back" end, UF.Graphics.undo, "Brings back the graphics settings you had before the test.", UF.Graphics.canUndo),
         { head = "Reload and reset" },
         act("Reload UI", "Reload", UF.reload, "Does what typing /reload does: the game loads its windows and addons again. Use it after an update, or when something looks stuck. The Select button does it too while this window is open. Not in a fight."),
