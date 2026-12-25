@@ -1,5 +1,7 @@
 # WHERE THINGS STAND (read this first), newest entry on top
 
+**2026-12-24 (1.4.39, branch `ubermoc/tram-words` on top of `ubermoc/one-arrow`; offline tests only, not confirmed in the game):** in the Deeprun Tram the game gives no position, so the arrow vanished (Marcos). `Crossing.lua` `C.tram` picks the end to ride to for the last stop (`DB.qarrow.last`), and `QuestArrow.lua` shows only the words. The tunnel is told by its map id 369 from `GetInstanceInfo` (the id Shortest Path Forever's data has; not seen in the game by us).
+
 **2026-12-24 (1.4.38, branch `ubermoc/one-arrow` on top of `ubermoc/wax-disenchant`; offline tests only, not confirmed in the game):** the small floor arrow beside the quest arrow (`Q.showLevel`) is gone, on Marcos's word: the 3D arrow tilts. The words by the distance stay.
 
 **2026-12-24 (1.4.37, branch `ubermoc/wax-disenchant` on top of `ubermoc/best-dungeon`; offline tests only, not confirmed in the game):** Marcos had no Disenchant entry on a Crude Wax Effigy. It is item 247883 (uncommon trade goods); a database marks it "Cannot be disenchanted" although its text says Disenchanting works, and our code obeyed that line first. That the game's tooltip shows the line is an inference, not seen. Now known by its id, the line only counts for gear, and whoever has the Enchanting skill line counts as knowing Disenchant.

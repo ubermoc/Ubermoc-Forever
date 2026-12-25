@@ -335,6 +335,33 @@ function Q.setNote(f, text)
     end
 end
 
+-- no direction to show: only what to do now and where it goes from there
+local function onlyWords(f, label, stop)
+    Q.why = nil
+    Q.applyOpacity(f)
+    Q.showPicture(f, nil)
+    Q.showDistance(f, nil)
+    Q.showFinding(f, nil)
+    Q.setNote(f, label .. "\nThen: " .. (stop.label or "?"))
+    if UF.QuestTrail then UF.try("QuestTrail.draw", UF.QuestTrail.draw) end
+    if not f:IsShown() then f:Show() end
+end
+-- Where you were going is kept for the tram, also over a /reload in there.
+local function keepStop(a, stop)
+    local l = a.last
+    if l and l.map == stop.map and l.x == stop.x and l.y == stop.y and l.label == stop.label and l.who == UF.guid() then return end
+    if type(stop.map) == "number" then a.last = { map = stop.map, x = stop.x, y = stop.y, label = stop.label, who = UF.guid() } end
+end
+-- in the tram's tunnel, where the game gives no position; true when it showed something
+local function inTram(f, a)
+    local X = UF.Crossing
+    if not (X and a.last and a.last.who == UF.guid() and X.inTram()) then return false end
+    local _, label = UF.try("Crossing.tram", X.tram, a.last)
+    if type(label) ~= "string" then return false end
+    onlyWords(f, label, a.last)
+    return true
+end
+
 local acc = 0
 local drv = CreateFrame("Frame")
 
@@ -366,6 +393,7 @@ local function update()
         local ok, m = pcall(C_Map.GetBestMapForUnit, "player")  -- claim C13
         if ok then here = m end
     end
+    if not here and inTram(f, a) then return end
     if not here then Q.why = "the game does not say which map you are on"; hide(); return end
 
     local pos
@@ -373,6 +401,7 @@ local function update()
         local ok, v = pcall(C_Map.GetPlayerMapPosition, here, "player")  -- claim C14
         if ok then pos = v end
     end
+    if (not pos or not pos.x or not pos.y) and inTram(f, a) then return end
     if not pos or not pos.x or not pos.y then Q.why = "the game does not give your position on this map"; hide(); return end
     if issecretvalue and (issecretvalue(pos.x) or issecretvalue(pos.y)) then hide(); return end
 
@@ -387,6 +416,7 @@ local function update()
     -- a stop reached: the next one in the trail is shown (the guide picks it again as objectives finish), and the distance and the direction are
     -- the shown stop's own, so the words and the arrow always speak of the same place
     local stop, yards, angle = UF.QuestGuide.showing(g)
+    keepStop(a, stop)
     -- the way on foot (QuestTrail.lua): the arrow follows it, and without one it points straight at the stop
     local way, spot, _ = nil, UF.QuestGuide.here(), nil
     -- a boat, a zeppelin, the tram or a portal first (Crossing.lua): the arrow then leads to that
@@ -397,14 +427,7 @@ local function update()
         if leg then goal, yards, angle = leg.stop, leg.yards, leg.bearing end
     end
     if leg and leg.riding then                    -- on board there is nothing to walk to: only the words
-        Q.why = nil
-        Q.applyOpacity(f)
-        Q.showPicture(f, nil)
-        Q.showDistance(f, nil)
-        Q.showFinding(f, nil)
-        Q.setNote(f, leg.label .. "\nThen: " .. (stop.label or "?"))
-        if UF.QuestTrail then UF.try("QuestTrail.draw", UF.QuestTrail.draw) end
-        if not f:IsShown() then f:Show() end
+        onlyWords(f, leg.label, stop)
         return
     end
     if not angle then Q.why = "the stop is on another continent"; hide(); return end

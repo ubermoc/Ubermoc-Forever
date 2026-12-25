@@ -5764,6 +5764,22 @@ r = L("""function()
     X.on.link, X.on.aboard, X.on.at = leg and X.first(a.point, me), true, t
     Q.update(); out[#out + 1] = f.text.__text .. "/" .. f.noteText:gsub("\\n", "/")
     X.forget()
+    -- in the tram's tunnel: no position, but the words stay and name the right end; elsewhere without a position the arrow goes
+    local map, inst, boats = C_Map, GetInstanceInfo, UF.Paths
+    local id = 369
+    GetInstanceInfo = function() return "Deeprun Tram", "none", 0, "", 0, 0, false, id end
+    UF.Paths = { Docks = { [1101] = { map = 0, x = 0, y = 0, z = 0 }, [1102] = { map = 0, x = 4000, y = 0, z = 0 } }, Portals = {},
+        Routes = { { kind = "tram", period = 120000, stops = { { dock = 1101, arrive = 0, depart = 20000 }, { dock = 1102, arrive = 60000, depart = 80000 } } } } }
+    local function tunnel(x)
+        UF.DB().qarrow.last = { map = 0, x = x, y = 100, label = "Turn in", who = UF.guid() }
+        Q.update()
+        return f:IsShown() and (f.text.__text .. "/" .. f.noteText:gsub("\\n", "/")) or "hidden"
+    end
+    C_Map = { GetBestMapForUnit = function() return nil end, GetPlayerMapPosition = function() return nil end }
+    out[#out + 1] = tunnel(500) .. "," .. tunnel(3800)
+    C_Map.GetBestMapForUnit = function() return 10 end; out[#out + 1] = tunnel(500)
+    X.toggle(); out[#out + 1] = tunnel(500); X.toggle(); id = 36; out[#out + 1] = tunnel(500)
+    C_Map, GetInstanceInfo, UF.Paths = map, inst, boats; X.forget(); G.invalidate()
     side = "Horde"; out[#out + 1] = tostring((look()))                    -- not their boat
     side = "Alliance"; X.toggle(); out[#out + 1] = tostring(X.enabled()) .. tostring((look())); X.toggle()
     G.targetsFor = function() return { { map = 0, x = 0, y = 900, label = "Here", quest = 7 } } end
@@ -5774,7 +5790,7 @@ r = L("""function()
     X.forget(); G.invalidate()
     return table.concat(out, " | ")
 end""")()
-assert str(r) == "Quest over there:nil:nearest | nil | Boat to Booty Bay:100:0 | 100 yd/Boat to Booty Bay/Then: Quest over there | /On the boat to Booty Bay/Then: Quest over there | nil | falsenil | Here:900:nil", r
+assert str(r) == "Quest over there:nil:nearest | nil | Boat to Booty Bay:100:0 | 100 yd/Boat to Booty Bay/Then: Quest over there | /On the boat to Booty Bay/Then: Quest over there | /Take the tram to Ironforge/Then: Turn in,/Take the tram to Stormwind/Then: Turn in | /Take the tram to Ironforge/Then: Turn in | hidden | hidden | nil | falsenil | Here:900:nil", r
 print("Boats: a quest across the water leads to the dock, only for your side, and only while it is switched on: OK")
 
 # The dot catches what is near: the wider area on enemies only, given back, and only when the game allows it
