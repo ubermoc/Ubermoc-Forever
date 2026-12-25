@@ -230,7 +230,7 @@ C.on = on                -- for the offline test
 ---------------------------------------------------------------- your Hearthstone
 C.STONE = 6948
 C.HEARTH = 20          -- seconds: the cast and the loading screen
-C.HEARTH_SAVES = 60    -- seconds it must save, as for a ride. It was 180 (1.4.62): Goldshire to Stormwind's Mage Quarter, 2 minutes quicker, was then not offered
+C.HEARTH_SAVES = 30    -- seconds it must save (the author's choice; it was 180, then 60)
 -- What the game calls the home of each innkeeper our quest data has (npc id). Another inn, or a game in another language: known once you bind there
 -- or land there. A name that is not in here offers nothing, so a wrong place is never shown.
 C.INNS = { ["goldshire"] = 295, ["lion's pride inn"] = 295, ["kharanos"] = 1247, ["thunderbrew distillery"] = 1247, ["ironforge"] = 5111,
@@ -310,7 +310,14 @@ local function hearth(goal, stop, other)
     end
     return C.HEARTH + math.min(foot, rides), h
 end
--- the words for the arrow when the stone gets you to `stop` much sooner, else nil
+-- "2 min instead of 3"; with the seconds, to the nearest ten, when the minutes are the same
+function C.bothTimes(a, b)
+    local x, y = math.max(1, math.floor(a / 60 + 0.5)), math.max(1, math.floor(b / 60 + 0.5))
+    if x ~= y then return ("%d min instead of %d"):format(x, y) end
+    local function clock(s) s = math.floor(s / 10 + 0.5) * 10; return ("%d:%02d"):format(math.floor(s / 60), s % 60) end
+    return clock(a) .. " min instead of " .. clock(b)
+end
+-- the words for the arrow when the stone gets you to `stop` sooner, else nil
 local offerFor, offerAt, offer
 function C.offer(stop, here)
     if not (C.hearthOn() and stop and here) or on.aboard or UnitOnTaxi and UnitOnTaxi("player") then return nil end
@@ -328,7 +335,7 @@ function C.offer(stop, here)
     if other == math.huge then offer = "Use your Hearthstone to " .. h.name
     elseif secs + C.HEARTH_SAVES < other then
         -- both times: "about 2 min quicker" was read as the length of the run (1.4.71)
-        offer = ("Or use your Hearthstone to %s: about %d min instead of %d"):format(h.name, math.max(1, math.floor(secs / 60 + 0.5)), math.floor(other / 60 + 0.5))
+        offer = ("Or use your Hearthstone to %s: about %s"):format(h.name, C.bothTimes(secs, other))
     end
     return offer
 end
@@ -364,6 +371,10 @@ local function buildStone()
     return b
 end
 function C.stoneItem() return stone and stone.item end
+-- as see-through as the arrow (that may change in a fight too)
+function C.fadeStone(a)
+    if stone and type(a) == "number" and stone.alpha ~= a then stone.alpha = a; stone:SetAlpha(a) end
+end
 local function cooling()          -- a quest's item can need a pause
     if not (stone and stone.item and stone:IsShown() and C_Item.GetItemCooldown) then return end
     local from, long = C_Item.GetItemCooldown(stone.item)

@@ -510,6 +510,7 @@ local function updateStone()
     if not UF.Crossing then return end
     local s = arrow and arrow:IsShown() and Q.stone
     if s then UF.Crossing.showStone(s[1], s[2], s[3], s[4]) else UF.Crossing.showStone(nil) end
+    if s then UF.Crossing.fadeStone(arrow:GetAlpha()) end
 end
 Q.update, Q.updateStone = update, updateStone      -- for the offline test
 drv:RegisterEvent("PLAYER_REGEN_DISABLED")         -- comes just before the lock of a fight: the button can still go

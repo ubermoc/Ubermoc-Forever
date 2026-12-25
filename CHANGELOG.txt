@@ -1,3 +1,6 @@
+Ubermoc-Forever 1.4.72
+- Changed: the Hearthstone is offered from 30 seconds saved, and the icon beside the quest arrow is as see-through as the arrow.
+
 Ubermoc-Forever 1.4.71
 - Changed: the Hearthstone line under the quest arrow says how long both ways take.
 

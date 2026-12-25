@@ -6426,6 +6426,14 @@ r = L("""function()
         Q.updateStone(); b[#b + 1] = tostring(X.stoneShown())
         local s = _G[X.STONE_BUTTON]
         b[#b + 1] = s:GetAttribute("type") .. " " .. s:GetAttribute("item")
+        do      -- as see-through as the arrow
+            local f, seen, real = Q.frame(), nil, rawget(Q.frame(), "GetAlpha")
+            rawset(s, "SetAlpha", function(_, a) seen = a end)
+            rawset(f, "GetAlpha", function() return 0.35 end); Q.updateStone()
+            assert(seen == 0.35, tostring(seen))
+            rawset(f, "GetAlpha", real); rawset(s, "SetAlpha", nil)
+            assert(X.bothTimes(127, 206) == "2 min instead of 3" and X.bothTimes(95, 131) == "1:40 min instead of 2:10" and X.HEARTH_SAVES == 30)
+        end
         b[#b + 1] = tostring(s.words:find("^Hold ") ~= nil)
         b[#b + 1] = press(0.6) == "item" and start:GetAttribute("item") or "no"
         b[#b + 1] = tostring(press(0.1) ~= "item")

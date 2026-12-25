@@ -1,5 +1,7 @@
 # WHERE THINGS STAND (read this first), newest entry on top
 
+**2026-12-25 (1.4.72, branch `ubermoc/stone-opacity`, cut from `ubermoc/hearth-both-times`; offline tests only):** the button beside the arrow takes the arrow's opacity (`C.fadeStone`); the stone is offered from 30 seconds saved. The button following the arrow when it is moved is confirmed in the game.
+
 **2026-12-25 (1.4.71, branch `ubermoc/hearth-both-times`, cut from `ubermoc/hearth-real-way`; offline tests only):** the Hearthstone line gives both times ("about 2 min instead of 3"); the minutes saved were read as the length of the run.
 
 **2026-12-25 (1.4.70, branch `ubermoc/hearth-real-way`, cut from `ubermoc/demon-macros`; offline tests only):** the author's report: in Stormwind, bound to Goldshire, with a turn-in at the Elwynn garrison the stone was not offered. Walks were guessed as the straight line and a bit: 145 seconds, really 206. Now the arrow's own way counts, and the way from the inn is searched once (`T.between`).
