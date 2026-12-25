@@ -17,7 +17,7 @@ ADDON="Ubermoc-Forever"
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 WORK="$(cd "$HERE/.." && pwd -P)"    # the project folder this script belongs to: a worker copy, or main
 SRC="${UBF_SRC:-$WORK/$ADDON}"        # what gets copied into the game
-DATA="Ubermoc-Forever-QuestData"      # the quest data, an addon folder of its own beside it (the game loads it only when the quest arrow asks)
+EXTRA="Ubermoc-Forever-QuestData Ubermoc-Forever-Paths"   # the quest data and the walking maps, addon folders of their own beside it (the game loads them only when the quest arrow asks)
 
 MODE="copy"
 EXPLICIT="${WOW_ADDONS:-}"
@@ -161,14 +161,16 @@ for dest in "${FOUND[@]}"; do
       fi
       ;;
   esac
-  # the quest data folder goes the same way
+  # the folders beside it go the same way
+  for DATA in $EXTRA; do
   dtarget="$dest/$DATA"; dsrc="$(dirname "$SRC")/$DATA"
   if [ -e "$dtarget" ] || [ -L "$dtarget" ]; then rm -rf "$dtarget"; fi
   if [ "$MODE" != "uninstall" ]; then
-    if [ ! -f "$dsrc/$DATA.toc" ]; then echo "Note: no $DATA folder beside $SRC, so the quest arrow will have no quest data."
+    if [ ! -f "$dsrc/$DATA.toc" ]; then echo "Note: no $DATA folder beside $SRC, so the quest arrow does without it."
     elif [ "$MODE" = "link" ]; then ln -s "$(cd "$dsrc" && pwd -P)" "$dtarget"; echo "linked    $dtarget"
     else cp -a "$dsrc" "$dtarget" && diff -rq "$dsrc" "$dtarget" >/dev/null || { echo "Could not copy $DATA into $dest"; exit 1; }; echo "installed $dtarget"; fi
   fi
+  done
 done
 
 if [ "$MODE" != "uninstall" ]; then

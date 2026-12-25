@@ -1,3 +1,11 @@
+Ubermoc-Forever 1.4.9
+- New: the quest arrow follows the way on foot: along roads, through gates, round the hill and up the stairs, instead of straight at the stop. The distance is the distance you walk.
+- New: when the stop is above or below you, the arrow says so, with the game's own floor arrow beside it. A stop right over or under you no longer counts as reached.
+- New: gold dots show the way on the minimap and the world map.
+- New: two switches on the Quests page, "Follow the way on foot" and "Dots on the maps", both on. Without a way (another continent, an island, a dungeon) the arrow points straight at the stop as before. Boats, zeppelins, flights and lifts are not part of the way yet.
+- New: a third folder, Ubermoc-Forever-Paths, with the walking maps and route finder of Shortest Path Forever by cjber (GPL-3.0-or-later). It loads only when the arrow needs it. The download is about 25 MB because of it.
+- Tests: a case for the trail, and tools/test_paths.py, which walks after the arrow on the real maps.
+
 Ubermoc-Forever 1.4.8
 - New: Reload UI, on the Tools page: what typing /reload does, with one press. Not in a fight.
 - New: the Select button reloads the UI while the options window is open. Everywhere else it does what you bound it to.

@@ -1935,7 +1935,7 @@ r = L("""function()
     UbermocForeverDB = saved
     return table.concat(out, ",")
 end""")()
-assert str(r) == "bars15/2,chat14/2,quests8/2,nameplates10/5,comfort11/3,tools11/3", r
+assert str(r) == "bars15/2,chat14/2,quests10/2,nameplates10/5,comfort11/3,tools11/3", r
 print("Pages: every line has a name and a value, switches and steps, and steps back to where it was: OK (%s)" % r)
 # Descriptions (Describe.lua): a title and text per button; the bottom panel follows the controller highlight, with a default
 # when nothing is highlighted or the highlighted button has none; the mouse tooltip uses the same words.
@@ -4513,6 +4513,51 @@ r = L("""function()
 end""")()
 assert str(r) == "true,true,1,named", r
 print("Quest data: loaded on the first question and once only: OK")
+ptoc = open(ADDON + "-Paths/Ubermoc-Forever-Paths.toc").read()
+assert ver(ptoc) == ver(mtoc), "the paths .toc has another version"
+assert "## LoadOnDemand: 1" in ptoc and "## Dependencies: Ubermoc-Forever" in ptoc and "-Paths" not in mtoc
+# Quest trail (QuestTrail.lua) on a made-up trail; tools/test_paths.py walks it on the real maps
+r = L("""function()
+    local UF = UbermocForever
+    local T, Q = UF.QuestTrail, UF.QuestArrow
+    local saved = { UF.Paths, GetTime, InCombatLockdown, UF.DB().qarrow }
+    local t, floor, found, searches = 100, 0, nil, 0
+    GetTime = function() return t end
+    -- 100 yards north on the ground, 100 west, then 20 more up a stair to a stop 12 yards up
+    local way = { { x = 0, y = 0, z = 0 }, { x = 100, y = 0, z = 0 }, { x = 100, y = 100, z = 0 }, { x = 100, y = 120, z = 12 } }
+    UF.Paths = { charDB = {}, NavVersion = function() return "test" end, SpawnHeight = function() return nil end,
+        WorldPoint = function(m, x, y) return { map = 0, x = x, y = y } end,
+        Path = { HasData = function(c) return c == 0 end, Cancel = function() end, Find = function(_, _, _, done) searches = searches + 1; found = done; return searches end },
+        Floor = { Forget = function() end, Height = function() return floor end, Split = function() return false end, Sample = function() local f = UF.Paths.charDB.floor; if f then floor = f.z end end } }
+    T.forget()
+    local out, stop = {}, { map = 1, x = 100, y = 120 }
+    local function at(x, y) t = t + 1; return T.guide(stop, { cont = 0, wx = x, wy = y }) end
+    local function say(r) out[#out + 1] = r and r.bearing and ("%.0f:%.0f%s"):format(math.deg(r.bearing) % 360, r.yards, r.level and (r.level > 0 and "up" or "down") or "") or "straight" end
+    say(at(0, 0)); found(way, 220)
+    say(at(0, 0))                              -- along the first leg, not at the stop
+    say(at(96, 0))                             -- not through the corner
+    say(at(100, 3))                            -- round it; the stop is not near enough to speak of its floor
+    say(at(100, 92))                           -- 28 yards off and 12 up
+    at(100, 112); t = t + 2; at(100, 112); at(100, 112)      -- on the stair the floor worked out stays behind: the trail puts it right
+    out[#out + 1] = ("%.1f"):format(floor)
+    local n = searches; at(300, 300); t = t + 10; at(300, 300)
+    out[#out + 1] = "again " .. (searches - n)
+    say(T.guide(stop, { cont = 1, wx = 0, wy = 0 }))      -- another continent
+    out[#out + 1] = tostring(T.levelOf(20, 0, 10)) .. tostring(T.levelOf(3, 0, 10)) .. tostring(T.levelOf(20, 0, 200)) .. tostring(T.levelOf(20, nil, 10))
+    T.toggle(); say(at(0, 0)); T.toggle()
+    local f = Q.frame()
+    Q.showDistance(f, 28, false, 12); out[#out + 1] = f.text.__text
+    Q.showDistance(f, 28, false, -12); out[#out + 1] = f.text.__text
+    Q.showDistance(f, 28, false); out[#out + 1] = f.text.__text
+    local u, v = T.onMinimap(10, 0, 10, 0); out[#out + 1] = ("%.0f,%.0f"):format(u, v)      -- north is up
+    u, v = T.onMinimap(0, 10, 10, 0); out[#out + 1] = ("%.0f,%.0f"):format(u, v)            -- west is left
+    T.forget()
+    UF.Paths, GetTime, InCombatLockdown, UF.DB().qarrow = saved[1], saved[2], saved[3], saved[4]
+    return table.concat(out, " | ")
+end""")()
+assert str(r) == ("straight | 0:220 | 0:124 | 90:117 | 90:28up | 7.2 | again 1 | straight | 20nilnilnil | straight | "
+                  "28 yd, above you | 28 yd, below you | 28 yd | 0,1 | -1,0"), r
+print("Quest trail: follows the way, stops at corners, says above and below, puts the floor right, searches again when you leave it: OK")
 
 # Quest guide: the addon's own data (QuestData.lua, built from QuestieDB's Forever data) is loaded and readable
 r = L("""function()

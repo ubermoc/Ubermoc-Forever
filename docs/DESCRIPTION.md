@@ -1,6 +1,6 @@
 # Ubermoc Forever
 
-Current version: 1.4.8. Made for World of Warcraft: Forever only.
+Current version: 1.4.9. Made for World of Warcraft: Forever only.
 
 A default look for World of Warcraft: Forever that works 100% with a controller. It is designed for the Steam Deck and the Steam Controller and also works with PlayStation 5, Xbox and Nintendo Switch controllers.
 
@@ -32,6 +32,7 @@ It uses only Blizzard's own art, frames and button pictures, so it looks like it
 - A white aim dot for ground spells (Heroic Leap, Blizzard, Rain of Fire), shown only while you aim one, with its start distance and size on the Comfort page of the options window.
 - Flight paths you have not found, on the world map: with "Flight paths I have not found" on the Quests page, the world map shows the flight masters of your faction that you have not found yet as pins, using the game's own flight master icons. A pin goes away when you find the flight path (open its flight map or talk to the master). The D-pad reaches the pins: X on a pin (or a right-click) hides just that one, the switch hides them all, and "Hidden flight pins" on the Quests page brings hidden ones back. A on a pin (or a click) puts the game's map waypoint on it if you want to go there; the quest arrow then points at that waypoint when no quest is selected. It learns which ones you already have from the flight map and from finding them, so at first it may show some you already have.
 - Quest guide and arrow: the addon carries its own quest data for Forever (6087 quests, who gives and takes each one, what each objective needs, which creatures and objects drop quest items, and where they all are). A small arrow points at the next stop, with the distance and the stop under it and the stop after that: the nearest unfinished objective of the quest you focused in the tracker (the closest creature you still need, the closest one that drops an item you still need, the closest object), or where it is turned in once it is complete; with nothing focused, your own map waypoint if you have set one, else the closest unfinished objective or turn-in over your whole quest log; with an empty log, the nearest quest you can pick up that suits your level, race and class. The Quests page lists the zones with the most quests that suit your level. The arrow turns by the direction of the stop minus the direction your character faces (it points up when you face it). It is the old minimap quest arrow. The Quests page sets the size (16 to 128 pixels), the opacity (100 down to 10 percent) and the place (six places, or drag it with a mouse or the trackpad; kept per character). Off by default: switch it on on the Quests page. The Tools page says why the arrow is hidden when it is. The quest data comes from QuestieDB (GPL-3.0), so this addon is GPL-3.0 too.
+- The way on foot: the quest arrow leads you along roads, through gates and up stairs instead of straight at the stop, and says when the stop is above or below you. Gold dots show the way on the minimap and the world map. Both have a switch on the Quests page. Where there is no way on foot (another continent, an island, a dungeon) the arrow points straight at the stop. Boats, zeppelins, flights and lifts are not part of the way yet. The walking maps and the route finder are those of Shortest Path Forever by cjber (GPL-3.0-or-later).
 - Y on a bag in your bags puts it in one of your bag slots, showing on each slot how many more or fewer slots you would have. With your bags open, the highlight also reaches the bag bar: Y on a bag slot (on the bag bar, or in the bag window with a controller) lists the bags you carry that fit it, each with the slots it gains in green or loses in red; A swaps it in.
 - Y on a locked box in your bags offers Pick Lock when your rogue knows it, with the Lockpicking skill it needs.
 - Fast loot: with the game's Auto Loot on, everything is taken the moment the loot opens; the loot window only shows if something is left. Not while you are the master looter. It is on the Comfort page, where Loot speed chooses how the loot is taken: "All at once" takes everything at once, "One by one" (the default) takes it one slot at a time, 0.033 seconds apart, newest first — a short note under the row says what the two do.
@@ -65,7 +66,7 @@ Four projects made to be used together, so you can play World of Warcraft from t
 
 ## Install
 
-Install it with the Ubermoc Warcraft Mod Updater, or copy both folders, `Ubermoc-Forever` and `Ubermoc-Forever-QuestData`, into your Forever `Interface/AddOns` folder.
+Install it with the Ubermoc Warcraft Mod Updater, or copy the three folders, `Ubermoc-Forever`, `Ubermoc-Forever-QuestData` and `Ubermoc-Forever-Paths`, into your Forever `Interface/AddOns` folder.
 
 Source: https://github.com/ubermoc/Ubermoc-Forever
 
@@ -80,4 +81,4 @@ Ubermoc Forever is free. If you'd like to say thanks, donations are optional and
 Made by Marcos ([Ubermoc](https://github.com/ubermoc)).
 
 ## Licence
-GNU General Public License version 3. The quest guide's data comes from [QuestieDB](https://github.com/Questie/QuestieDB) (GPL-3.0); see THIRD-PARTY.md in the source. Versions before 1.3.180 were MIT.
+GNU General Public License version 3. The quest guide's data comes from [QuestieDB](https://github.com/Questie/QuestieDB) (GPL-3.0), the walking maps and the route finder from [Shortest Path Forever](https://github.com/cjber/shortest-path-forever) (GPL-3.0-or-later); see THIRD-PARTY.md in the source. Versions before 1.3.180 were MIT.

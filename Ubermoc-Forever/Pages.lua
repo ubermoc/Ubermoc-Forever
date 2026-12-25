@@ -150,7 +150,7 @@ local function questPreview(f)
 end
 
 function P.build.quests(parent, area)
-    local Q, G, FP = UF.QuestArrow, UF.QuestGuide, UF.FlightPaths
+    local Q, G, FP, T = UF.QuestArrow, UF.QuestGuide, UF.FlightPaths, UF.QuestTrail
     local on = function() return Q.cfg().on end
     local zones
     local function zonesText()
@@ -166,6 +166,8 @@ function P.build.quests(parent, area)
         step("Size", Q.sizeName, Q.nextSize, "How wide the arrow is on the screen.", { enabled = on }),
         step("Place", Q.positionName, Q.nextPosition, "Where the arrow sits on the screen. You can also drag the arrow with a mouse or the trackpad; then it says Custom.", { enabled = on }),
         step("Opacity", Q.opacityName, function(dir) Q.nextOpacity(-dir) end, "How solid the arrow and its text are.", { enabled = on, share = function() return Q.cfg().opacity / 100 end }),
+        onOff("Follow the way on foot", T.enabled, T.toggle, "The arrow leads you along roads, through gates and up stairs instead of straight at the stop, and says when the stop is above or below you. Off: it points straight at it.", on),
+        onOff("Dots on the maps", T.dotsOn, T.toggleDots, "Shows the way as a line of dots on the minimap and the world map.", function() return on() and T.enabled() end),
         onOff("Point at my map waypoint", G.waypointOn, G.toggleWaypoint, "When you put a waypoint on the map and no quest is focused, the arrow points at the waypoint.", on),
         { head = "Map" },
         onOff("Flight paths I have not found", function() return FP.cfg().on end, FP.togglePins, "Shows the flight masters of your faction that you have not found yet as pins on the world map. On a pin, A puts your waypoint there and X hides the pin. A pin goes away once you have found that flight path."),

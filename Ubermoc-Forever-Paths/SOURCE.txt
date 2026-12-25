@@ -1,0 +1,5 @@
+The files in Nav, Data and Routing are from Shortest Path Forever by cjber and contributors:
+https://github.com/cjber/shortest-path-forever, commit f88d047750f59e987f0d601faa60bdb7fca61142 (chore: release 1.61.0 (#1811)).
+License: GNU General Public License, version 3 or later (LICENSE in this folder). What it was built from is listed in its THIRD_PARTY.md.
+Changed for Ubermoc Forever by tools/build_paths.sh: the global ShortestPathForeverPathData is called UbermocForeverPathData.
+Start.lua, Finish.lua and the .toc are Ubermoc Forever's own.

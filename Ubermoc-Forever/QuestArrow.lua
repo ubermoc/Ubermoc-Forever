@@ -169,6 +169,10 @@ local function build()
     arrow.art = arrow:CreateTexture(nil, "OVERLAY")
     arrow.art:SetPoint("CENTER", arrow, "CENTER", 0, 0)   -- a texture with no point is never drawn
     arrow.art:SetTexture(Q.ART)
+    arrow.level = arrow:CreateTexture(nil, "OVERLAY")
+    arrow.level:SetSize(20, 21.5)                         -- the picture is 13 by 14
+    arrow.level:SetPoint("LEFT", arrow, "RIGHT", 2, 0)
+    arrow.level:Hide()
     -- the games own distance font (claim C39), under the arrow like Blizzard's
     arrow.text = arrow:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     arrow.text:SetPoint("TOP", arrow, "BOTTOM", 0, 4)
@@ -196,16 +200,27 @@ function Q.frame() return build() end
 
 local function hide()
     if arrow and arrow:IsShown() then arrow:Hide() end
+    if UF.QuestTrail then UF.QuestTrail.draw() end       -- no arrow, no dots
 end
 
 -- the distance line, as the game writes it (claims C39, C40, C41); cross-map yards are approximate
-function Q.showDistance(f, yards, approximate)
+-- `level`: yards the stop is above you, or below you when negative; nil when it is on your level or that is not known
+function Q.showDistance(f, yards, approximate, level)
     if not f.text then return end
     if not yards then
         f.text:SetText("")
         return
     end
-    f.text:SetText((approximate and "~" or "") .. tostring(math.floor(yards + 0.5)) .. " yd")
+    f.text:SetText((approximate and "~" or "") .. tostring(math.floor(yards + 0.5)) .. " yd" .. (level and (level > 0 and ", above you" or ", below you") or ""))
+end
+
+-- the game's own floor arrow (the one its map puts on a door that leads up or down) beside ours
+function Q.showLevel(f, level)
+    if not f.level then return end
+    local want = level and (level > 0 and "poi-door-arrow-up" or "poi-door-arrow-down") or nil
+    if f.levelArt == want then return end
+    f.levelArt = want
+    if want then f.level:SetAtlas(want); f.level:Show() else f.level:Hide() end
 end
 
 -- the line under the distance: the stop and the one after it, put away when there is nothing to say
@@ -273,6 +288,14 @@ local function update()
     -- a stop reached: the next one in the trail is shown (the guide picks it again as objectives finish), and the distance and the direction are
     -- the shown stop's own, so the words and the arrow always speak of the same place
     local stop, yards, angle = UF.QuestGuide.showing(g)
+    -- the way on foot (QuestTrail.lua): the arrow follows it, and without one it points straight at the stop
+    local way, spot, _ = nil, UF.QuestGuide.here(), nil
+    if UF.QuestTrail and spot then
+        _, way = UF.try("QuestTrail.guide", UF.QuestTrail.guide, stop, spot)
+        if type(way) ~= "table" then way = nil end
+        if way and way.bearing then angle, yards = way.bearing, way.yards end
+    end
+    local level = way and way.level
     local turn = Q.rotation(angle, face)
     Q.last = { here = here, target = stop.map, source = g.mode, quest = stop.quest }
     f.source = g.mode
@@ -296,7 +319,9 @@ local function update()
     if nextStop then note = note .. "\nThen: " .. (nextStop.label or "?") end
     Q.setNote(f, note)
     f.art:SetShown(true)
-    Q.showDistance(f, yards, false)
+    Q.showDistance(f, yards, false, level)
+    Q.showLevel(f, level)
+    if UF.QuestTrail then UF.try("QuestTrail.draw", UF.QuestTrail.draw, stop, spot) end
     if not f:IsShown() then f:Show() end
 end
 
@@ -312,6 +337,7 @@ function Q.report()
     local a = cfg()
     UF.say("Quest arrow: " .. (a.on and "on" or "off") .. ", aims at the quest guide's next stop (/ubf guide lists the trail)")
     if Q.why then UF.say("The arrow is hidden: " .. Q.why .. ".") end
+    if UF.QuestTrail then UF.QuestTrail.report() end
     local d = cfg().debug
     if d and d.facing then
         local function deg(r) return string.format("%.0f", (r or 0) * 180 / math.pi) end
@@ -327,5 +353,5 @@ function Q.report()
 end
 
 -- Settings buttons (the options window calls these).
-function Q.toggle() local a = cfg(); a.on = not a.on end
+function Q.toggle() local a = cfg(); a.on = not a.on; if not a.on then hide() end end
 function Q.name() return cfg().on and "On" or "Off" end
