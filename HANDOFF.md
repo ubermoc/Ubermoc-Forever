@@ -1,5 +1,7 @@
 # WHERE THINGS STAND (read this first), newest entry on top
 
+**2026-12-24 (1.4.28, branch `ubermoc/fear-macro` on top of `ubermoc/healthstone-macro`; offline tests only, not confirmed in the game):** `Macros.lua` (`UF.Macros.new`) now holds what writes and keeps a class macro; `Healthstone.lua` and `Fear.lua` only say what the text is. Every macro starts with `#showtooltip` (the user's rule).
+
 **2026-12-24 (1.4.27, branch `ubermoc/healthstone-macro` on top of `ubermoc/quest-window`; offline tests only, not confirmed in the game):** `Healthstone.lua` writes a character macro "Healthstone" out of combat: `/use item:<stone>` with the best stone in the bags, else `/cast Create Healthstone`. Only a text of ours is written to; a changed or deleted one is left alone. `G.beginPlace(nil, { macro = fn })` puts a macro on a button without a window open.
 
 **2026-12-24 (1.4.26, branch `ubermoc/quest-window` on top of `ubermoc/legend-look`; offline tests only, not confirmed in the game):** the quest window. `Cinematic.lua` hides `Minimap` for a talk (the game draws its marks at full strength on a faded map) and `C.hiding()` makes `Fade.lua` hold parts with their own opacity at 0 (they ignore the screen's fade and were set back twice a second: the quest tracker). `DialogButtons.lua` is new inside: pictures and prompts are children of the window (under UIParent they faded out and were never seen), `D.takes` keeps GameNav's bar away. `BestReward.lua` puts the coin on the reward that sells for the most.

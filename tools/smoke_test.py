@@ -1896,7 +1896,7 @@ r = L("""function()
     MacroFrame = nil
     local d = UF.DB()
     local function now() H.update(); return #macros == 0 and "none" or (macros[1].body:gsub("\\n", "|")) end
-    H._ready()
+    UF.Macros._ready()
     out[#out + 1] = now() .. " " .. H.state                                  -- no rank yet
     spells[6201], spells[6202] = true, true
     out[#out + 1] = now() .. " " .. tostring(macros[1].own)                   -- nothing carried: it makes one
@@ -1918,14 +1918,22 @@ r = L("""function()
     H.place(); out[#out + 1] = tostring(G.placing ~= nil)
     G.placeKey("CTRL-PAD1"); out[#out + 1] = tostring(slots[27]) .. tostring(G.placing)
     G.slotForKey = slotFor
-    d.healthstone, d.healthstoneMade = nil, nil
+    -- Fear: the mouse-over first, else the target; its tooltip always; a changed one is left alone
+    macros = {}
+    UF.Fear.update(); out[#out + 1] = #macros .. UF.Fear.buttonText()
+    spells[5782] = true
+    C_Spell = { GetSpellName = function() return "Fear" end }
+    UF.Fear.update(); out[#out + 1] = macros[1].name .. " " .. macros[1].body:gsub("\\n", "|") .. " " .. tostring(UF.Fear.ours(macros[1].body)) .. UF.Fear.buttonText()
+    macros[1].body = "/cast Fear"; UF.Fear.update(); out[#out + 1] = macros[1].body .. " " .. UF.Fear.state
+    d.healthstone, d.healthstoneMade, d.fearMacro, d.fearMacroMade = nil, nil, nil, nil
     for _, n in ipairs(names) do _G[n] = saved[n] end
     return table.concat(out, " ; ")
 end""")()
 make = "#showtooltip Create Healthstone|/use [combat] Lesser Healthstone|/cast Create Healthstone"
 assert str(r) == ("none low ; " + make + " true ; true ; #showtooltip|/use item:19007 ; true ; #showtooltip|/use item:9421 ; /dance yours ; none deleted ; "
-                  "#showtooltip|/use item:9421 ok ; true ; 121nil"), r
-print("Healthstone macro: uses the best, else makes one; put on a button: OK")
+                  "#showtooltip|/use item:9421 ok ; true ; 121nil ; 0From level 8 ; "
+                  "Fear #showtooltip Fear|/cast [@mouseover,harm,nodead][] Fear trueChoose button ; /cast Fear yours"), r
+print("Warlock macros: Healthstone uses the best, else makes one; Fear on the mouse-over, else the target; put on a button: OK")
 # Cinematic: the minimap is hidden for a talk (its marks do not fade), and parts with an opacity of their own go to 0 with the rest
 r = L("""function()
     local UF, out = UbermocForever, {}
@@ -2105,7 +2113,11 @@ r = L("""function()
     local UF = UbermocForever
     local saved = UbermocForeverDB
     local out = {}
-    for _, key in ipairs({ "bars", "chat", "quests", "nameplates", "comfort", "tools" }) do
+    local class, macros = UnitClass, GetNumMacros
+    for n, key in ipairs({ "bars", "chat", "quests", "nameplates", "comfort", "tools", "comfort" }) do
+        if n == 7 then      -- once more as a warlock, who has the macros on it
+            UnitClass, GetNumMacros = function() return "Warlock", "WARLOCK" end, function() return 0, 0 end
+        end
         UbermocForeverDB = { seedChecked = true }
         local p = UF.Pages.build[key](UIParent, UIParent)
         p.refresh()
@@ -2126,10 +2138,10 @@ r = L("""function()
         end
         out[#out + 1] = key .. #p.lines .. "/" .. #p.starts
     end
-    UbermocForeverDB = saved
+    UbermocForeverDB, UnitClass, GetNumMacros = saved, class, macros
     return table.concat(out, ",")
 end""")()
-assert str(r) == "bars15/2,chat14/2,quests20/4,nameplates10/5,comfort17/3,tools11/3", r
+assert str(r) == "bars15/2,chat14/2,quests20/4,nameplates10/5,comfort17/3,tools11/3,comfort21/4", r
 print("Pages: every line has a name and a value, switches and steps, and steps back to where it was: OK (%s)" % r)
 # Descriptions (Describe.lua): a title and text per button; the bottom panel follows the controller highlight, with a default
 # when nothing is highlighted or the highlighted button has none; the mouse tooltip uses the same words.
