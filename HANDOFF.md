@@ -1,5 +1,7 @@
 # WHERE THINGS STAND (read this first), newest entry on top
 
+**2026-12-24 (1.4.20, same branch; offline tests only):** gradual climbs tilt the arrow too: `T.slope` also looks 35 yards ahead (`T.SLOPE_LONG`) and takes the steeper of the two.
+
 **2026-12-24 (1.4.19, same branch; offline tests only):** the 3D arrow is seen from 32 degrees above the ground instead of 42 (`Q.EYE`), tilts from 45 up to 20 down.
 
 **2026-12-24 (1.4.18, branch `ubermoc/arrow-3d`, which has 1.4.13 to 1.4.17 in it; offline tests only, not confirmed in the game):** the quest arrow in 3D (`QuestArrow.lua` `Q.project`, `Q.drawSolid`): the same picture in 4 x 4 pieces whose corners are moved with `SetVertexOffset`, four layers (shadow, two for the thickness, the picture). The tilt is the rise of the next 15 yards of the trail (`QuestTrail.lua` `T.slope`), so without a way on foot it stays flat, or tilts by `level` near the stop. Setting `qarrow.solid`. To see in the game: that the pieces join without gaps, and how it looks at 50 percent opacity.

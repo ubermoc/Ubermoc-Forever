@@ -32,6 +32,8 @@ T.LEVEL_NEAR = 80      -- and only this close to the stop
 T.SLOPE_RUN = 15       -- yards of the trail ahead whose rise or drop tilts the arrow
 T.SLOPE_FLAT = 1.5     -- yards up or down over that which are still flat (the maps know heights to 2 yards)
 T.SLOPE_MORE = 1.5     -- the arrow tilts this much more than the ground does, so a hill can be seen
+T.SLOPE_LONG, T.SLOPE_LONG_MORE = 35, 2.5      -- the same two for a gradual climb
+T.SLOPE_GENTLE = math.rad(20)                  -- and no more than this from there: a stair further on tilts it fully once you are near
 
 local function cfg()
     local a = UF.QuestArrow.cfg()
@@ -160,27 +162,37 @@ function T.ahead(points, i, t, yards)
     return e.x, e.y, true
 end
 
--- how steep the next yards of the trail are, for the tilt of the arrow: radians, up is more than 0; nil when no height is known
-function T.slope(points, i, t)
+-- how much the trail rises (more than 0) or drops over the next `most` yards, and over how many yards that is; nil when no height is known
+function T.rise(points, i, t, most)
     local from = T.heightAt(points, i, t)
     if not from then return nil end
     local run, to = 0, from
-    while i < #points and run < T.SLOPE_RUN do
+    while i < #points and run < most do
         local a, b = points[i], points[i + 1]
         local len = math.sqrt((b.x - a.x) ^ 2 + (b.y - a.y) ^ 2)
         local rest = len * (1 - t)
-        if run + rest > T.SLOPE_RUN then
-            to, run = T.heightAt(points, i, t + (T.SLOPE_RUN - run) / len) or to, T.SLOPE_RUN
+        if run + rest > most then
+            to, run = T.heightAt(points, i, t + (most - run) / len) or to, most
         else
             to, run, i, t = T.heightAt(points, i, 1) or to, run + rest, i + 1, 0
         end
     end
-    return T.tilt(to - from, run)
+    return to - from, run
 end
-function T.tilt(dz, run)
+function T.tilt(dz, run, more)
     if math.abs(dz) <= T.SLOPE_FLAT then return 0 end
     dz = dz - (dz > 0 and T.SLOPE_FLAT or -T.SLOPE_FLAT)
-    return math.atan2(dz, math.max(run, T.SLOPE_RUN / 2)) * T.SLOPE_MORE
+    return math.atan2(dz, math.max(run, T.SLOPE_RUN / 2)) * (more or T.SLOPE_MORE)
+end
+-- The tilt of the arrow, in radians, up is more than 0. A stair or a ramp shows in the next yards; a gradual climb only over more of them, so
+-- the steeper of the two is taken, but the next yards decide whether it is up or down.
+function T.slope(points, i, t)
+    local dz, run = T.rise(points, i, t, T.SLOPE_RUN)
+    if not dz then return nil end
+    local near = T.tilt(dz, run)
+    dz, run = T.rise(points, i, t, T.SLOPE_LONG)
+    local far = math.max(-T.SLOPE_GENTLE, math.min(T.SLOPE_GENTLE, T.tilt(dz, run, T.SLOPE_LONG_MORE)))
+    return (near * far < 0 or math.abs(near) >= math.abs(far)) and near or far
 end
 
 -- where the arrow points: T.AHEAD yards on, or the next bend when that comes first, so it does not lead you through a corner

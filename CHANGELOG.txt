@@ -1,3 +1,7 @@
+Ubermoc-Forever 1.4.20
+- Changed: the 3D quest arrow also tilts on gradual climbs and slopes, not only on stairs and steep hills.
+- Tests: a case for that.
+
 Ubermoc-Forever 1.4.19
 - Changed: the 3D quest arrow is seen from lower down, so pointing straight ahead and going up look clearly different.
 - Tests: a case for that.

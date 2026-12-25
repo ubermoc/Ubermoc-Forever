@@ -4630,6 +4630,9 @@ r = L("""function()
     local p = { { x = 0, y = 0, z = 0 }, { x = 50, y = 0, z = 1 }, { x = 70, y = 0, z = 13 }, { x = 120, y = 0, z = 13 }, { x = 121, y = 0, z = 3 }, { x = 160, y = 0, z = 3 } }
     out[#out + 1] = deg(T.slope(p, 1, 0)) .. "," .. deg(T.slope(p, 1, 0.9)) .. "," .. deg(T.slope(p, 2, 0)) .. "," .. deg(T.slope(p, 3, 0.2)) .. "," .. deg(T.slope(p, 3, 0.9)) .. "," .. deg(T.slope(p, 5, 0.99))
     out[#out + 1] = tostring(T.slope({ { x = 0, y = 0 }, { x = 9, y = 0 } }, 1, 0))
+    -- a gradual climb and its way down, one yard up in eight: hardly anything over the next yards, and still clearly tilted
+    local g = { { x = 0, y = 0, z = 0 }, { x = 200, y = 0, z = 25 }, { x = 400, y = 0, z = 0 } }
+    out[#out + 1] = tostring(math.deg(T.slope(g, 1, 0.3)) > 10) .. tostring(math.deg(T.slope(g, 2, 0.3)) < -10)
     -- on the screen: where the tip is, straight ahead and to the left, for level, up and down
     local function tip(turn, pitch) local x, y = Q.project(0, 1, 0, turn, pitch); return ("%d/%d"):format(math.floor(x * 100 + 0.5), math.floor(y * 100 + 0.5)) end
     for _, turn in ipairs({ 0, math.pi / 2 }) do out[#out + 1] = tip(turn, 0) .. " " .. tip(turn, Q.UP) .. " " .. tip(turn, Q.DOWN) end
@@ -4657,7 +4660,7 @@ r = L("""function()
     UF.DB().qarrow = saved
     return table.concat(out, " | ")
 end""")()
-assert str(r) == ("0,26,40,0,-44,0 | nil | 0/40 0/90 0/15 | -100/0 -83/70 -88/-27 | true | true | 64 34 truefalse | 0 256 | falsefalse | falsetrue"), r
+assert str(r) == ("0,26,40,0,-44,0 | nil | truetrue | 0/40 0/90 0/15 | -100/0 -83/70 -88/-27 | true | true | 64 34 truefalse | 0 256 | falsefalse | falsetrue"), r
 print("Quest arrow in 3D: flat on level ground, up where the way climbs and down where it drops, redrawn only when it changes, and off is the flat arrow: OK")
 
 # Quest guide: the addon's own data (QuestData.lua, built from QuestieDB's Forever data) is loaded and readable
