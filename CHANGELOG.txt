@@ -1,3 +1,6 @@
+Ubermoc-Forever 1.4.48
+- Added: once you are in the blue area of a quest, the quest arrow points down at 0 yards and its words stay (Quests page, Point down in the quest area).
+
 Ubermoc-Forever 1.4.47
 - Changed: on the Gear page, what a stat is worth always goes up and down by 0.1.
 

@@ -2166,7 +2166,7 @@ r = L("""function()
     UbermocForeverDB, UnitClass, GetNumMacros = saved, class, macros
     return table.concat(out, ",")
 end""")()
-assert str(r) == "bars15/2,chat14/2,quests23/4,nameplates10/5,comfort19/4,tools11/3,comfort23/5,gear20/2", r
+assert str(r) == "bars15/2,chat14/2,quests24/4,nameplates10/5,comfort19/4,tools11/3,comfort23/5,gear20/2", r
 print("Pages: every line has a name and a value, switches and steps, and steps back to where it was: OK (%s)" % r)
 # Descriptions (Describe.lua): a title and text per button; the bottom panel follows the controller highlight, with a default
 # when nothing is highlighted or the highlighted button has none; the mouse tooltip uses the same words.
@@ -6017,14 +6017,39 @@ r = L("""function()
     side = "Alliance"; X.toggle(); out[#out + 1] = tostring(X.enabled()) .. tostring((look())); X.toggle()
     G.targetsFor = function() return { { map = 0, x = 0, y = 900, label = "Here", quest = 7 } } end
     a = look(); out[#out + 1] = ("%s:%d:%s"):format(a.point.label, a.yards, tostring(X.guide(a.point, me)))      -- nothing to cross
+    -- in the quest's blue area: down, 0 yards, the words stay, no way to follow; not for another area of it, a person, another floor, or switched off
+    local mini, blob, floor, drawn, guided = C_Minimap, true, T.apart, "", 0
+    local draw, guide, pics = T.draw, T.guide, Q.showPicture
+    C_Minimap = { IsInsideQuestBlob = function(id) return id == 7 and blob end }
+    T.draw = function(s) drawn = s and "dots" or "none" end
+    T.guide = function() guided = guided + 1 end
+    local down; Q.showPicture = function(fr, turn, slope, d) down = d; return pics(fr, turn, slope, d) end
+    local far, kind = 90, "kill"
+    G.targetsFor = function() return { { map = 0, x = 0, y = far, label = "Wolves", quest = 7, kind = kind } } end
+    local function area() guided = 0; look(); Q.update(); return f.text.__text .. "/" .. f.noteText .. "/" .. tostring(down) .. "/" .. drawn .. "/" .. guided end
+    out[#out + 1] = area()
+    local low, high = 9, -9
+    for _, v in ipairs({ -1, 1 }) do local _, y = Q.project(0, v, 0, math.pi, -math.pi / 2); if v == 1 then low = y else high = y end end
+    out[#out + 1] = tostring(low < -0.6 and high > 0.6)                    -- its tip is at the bottom
+    local shadow, face = 0, 0
+    for _, c in ipairs(f.solid and f.solid.cells or {}) do if c.art:IsShown() then if c.layer.ground then shadow = shadow + 1 else face = face + 1 end end end
+    out[#out + 1] = shadow .. "/" .. face
+    far = 10; out[#out + 1] = area(); far = 90
+    blob = false; out[#out + 1] = area(); blob = true
+    far = 400; out[#out + 1] = area(); far = 90
+    kind = "turnin"; out[#out + 1] = area(); kind = "kill"
+    T.apart = function() return true end; out[#out + 1] = area(); T.apart = floor
+    G.toggleArea(); out[#out + 1] = area(); G.toggleArea(); UF.DB().arrowArea = nil
+    C_Minimap, T.draw, T.guide, Q.showPicture = mini, draw, guide, pics
     for _, n in ipairs(names) do G[n] = kept[n] end
     UF.DB().leveling = nil
     UF.Paths, GetTime, UF.DB().qarrow, UnitFactionGroup, GetPlayerFacing, C_Map = saved[1], saved[2], saved[3], saved[4], saved[5], saved[6]
     X.forget(); G.invalidate()
     return table.concat(out, " | ")
 end""")()
-assert str(r) == "Quest over there:nil:nearest | nil | Boat to Booty Bay:100:0 | 100 yd/Boat to Booty Bay/Then: Quest over there | /On the boat to Booty Bay/Then: Quest over there | /Take the tram to Ironforge/Then: Turn in,/Take the tram to Stormwind/Then: Turn in | /Take the tram to Ironforge/Then: Turn in | hidden | hidden | nil | falsenil | Here:900:nil", r
+assert str(r) == "Quest over there:nil:nearest | nil | Boat to Booty Bay:100:0 | 100 yd/Boat to Booty Bay/Then: Quest over there | /On the boat to Booty Bay/Then: Quest over there | /Take the tram to Ironforge/Then: Turn in,/Take the tram to Stormwind/Then: Turn in | /Take the tram to Ironforge/Then: Turn in | hidden | hidden | nil | falsenil | Here:900:nil | 0 yd/Wolves/true/none/0 | true | 0/48 | 0 yd/Wolves/true/none/0 | 90 yd/Wolves/nil/dots/1 | 400 yd/Wolves/nil/dots/1 | 90 yd/Wolves/nil/dots/1 | 90 yd/Wolves/nil/dots/1 | 90 yd/Wolves/nil/dots/1", r
 print("Boats: a quest across the water leads to the dock, only for your side, and only while it is switched on: OK")
+print("Quest arrow: in the quest's blue area it points down at 0 yards and the words stay: OK")
 
 # The dot catches what is near: the wider area on enemies only, given back, and only when the game allows it
 r = L("""function()

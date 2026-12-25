@@ -519,12 +519,28 @@ function G.search()
     return nil, "nothing to do on this continent: no quest in your log has a place here and no suitable quest starts here"
 end
 
--- what to show for an aim: the stop, its yards and its bearing. An item or a thing to use is shown until you have it (G.STAY). Closer than
+-- Are you in the blue area the game draws on the map for this stop's quest? Only for what is done in an area (not for people you talk to). An area is
+-- flat: under or above the stop is not there yet, and neither is another area of the same quest, further off than G.AREA.
+-- C_Minimap.IsInsideQuestBlob is what the game's own quest list asks (Blizzard_ObjectiveTrackerShared.lua:133).
+G.AREA = 150
+G.IN_AREA = { kill = true, loot = true, use = true, go = true }
+function G.areaOn() return UF.DB().arrowArea ~= false end
+function G.toggleArea() UF.DB().arrowArea = not G.areaOn() end
+function G.inArea(pt, yards)
+    if not (G.areaOn() and pt and pt.quest and G.IN_AREA[pt.kind] and yards and yards < G.AREA and C_Minimap and C_Minimap.IsInsideQuestBlob) then return false end
+    local ok, inside = pcall(C_Minimap.IsInsideQuestBlob, pt.quest)
+    if not ok or (issecretvalue and issecretvalue(inside)) or not inside then return false end
+    local here = G.here()
+    return not (here and UF.QuestTrail and UF.QuestTrail.apart(pt, here))
+end
+
+-- what to show for an aim: the stop, its yards, its bearing, and whether you are in its area already. An item or a thing to use is shown until you have it (G.STAY). Closer than
 -- G.ARRIVE to any other stop, the next one of the trail is taken,
 -- measured from where you stand (kept at the first one when the game cannot measure the next).
 function G.showing(a)
     -- the leveling guide sends you to people: they are not done with until you spoke to them
     if a.mode == "guide" and (a.point.kind == "pickup" or a.point.kind == "turnin") then return a.point, a.yards, a.bearing end
+    if G.inArea(a.point, a.yards) then return a.point, a.yards, a.bearing, true end
     if G.STAY[a.point.kind] then return a.point, a.yards, a.bearing end
     if a.yards and a.yards < G.ARRIVE and a.trail and a.trail[2] then
         local here = G.here()

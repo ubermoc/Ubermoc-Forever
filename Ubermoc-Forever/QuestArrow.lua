@@ -208,7 +208,7 @@ local function buildSolid(f)
 end
 
 local CORNERS = { { 0, 0 }, { 0, 1 }, { 1, 0 }, { 1, 1 } }      -- the game's order: upper left, lower left, upper right, lower right
-function Q.drawSolid(f, turn, pitch)
+function Q.drawSolid(f, turn, pitch, down)
     local s = f.solid or buildSolid(f)
     local n, px, half, solid = Q.CELLS, f.atPx or Q.sizePx(), (f.atPx or Q.sizePx()) / 2, cfg().opacity / 100
     if s.px ~= px or s.opacity ~= solid then
@@ -220,6 +220,10 @@ function Q.drawSolid(f, turn, pitch)
             c.art:SetVertexColor(l.r, l.g, l.b, l.a or (l.under and solid) or 1)      -- see-through: what lies under it must not show much
         end
         s.px, s.opacity, s.turn = px, solid, nil
+    end
+    if s.down ~= down then      -- standing on its tip it has no shadow
+        s.down = down
+        for _, c in ipairs(s.cells) do if c.layer.ground then c.art:SetShown(not down) end end
     end
     if s.turn and math.abs(s.turn - turn) < 0.004 and math.abs(s.pitch - pitch) < 0.004 then return end
     s.turn, s.pitch = turn, pitch
@@ -240,10 +244,12 @@ function Q.tilt(f, slope)
     return f.pitch
 end
 
--- the arrow's picture, in 3D or flat on the screen; no turn: put away
-function Q.showPicture(f, turn, slope)
+-- the arrow's picture, in 3D or flat on the screen; no turn: put away; down: you are there, it stands on its tip and points at the ground
+function Q.showPicture(f, turn, slope, down)
+    if down then turn = math.pi end
     local solid = turn and cfg().solid and f.art.SetVertexOffset and true or false
-    if solid then Q.drawSolid(f, turn, Q.tilt(f, slope)) end
+    if solid and down then f.pitch = nil; Q.drawSolid(f, turn, -math.pi / 2, true)
+    elseif solid then Q.drawSolid(f, turn, Q.tilt(f, slope)) end
     if turn then f.art:SetRotation(turn) end  -- claims C8 and C9
     f.art:SetShown(turn ~= nil and not solid)
     if f.solid then f.solid:SetShown(solid) end
@@ -415,13 +421,14 @@ local function update()
     if not face then Q.why = "the game does not give the direction you face"; hide(); return end
     -- a stop reached: the next one in the trail is shown (the guide picks it again as objectives finish), and the distance and the direction are
     -- the shown stop's own, so the words and the arrow always speak of the same place
-    local stop, yards, angle = UF.QuestGuide.showing(g)
+    -- there: in the blue area of its quest already. The words stay, the arrow points down at 0 yards, and there is no way to follow (1.4.48).
+    local stop, yards, angle, there = UF.QuestGuide.showing(g)
     keepStop(a, stop)
     -- the way on foot (QuestTrail.lua): the arrow follows it, and without one it points straight at the stop
     local way, spot, _ = nil, UF.QuestGuide.here(), nil
     -- a boat, a zeppelin, the tram or a portal first (Crossing.lua): the arrow then leads to that
     local leg, goal = nil, stop
-    if UF.Crossing and spot then
+    if UF.Crossing and spot and not there then
         _, leg = UF.try("Crossing.guide", UF.Crossing.guide, stop, spot)
         if type(leg) ~= "table" then leg = nil end
         if leg then goal, yards, angle = leg.stop, leg.yards, leg.bearing end
@@ -431,7 +438,8 @@ local function update()
         return
     end
     if not angle then Q.why = "the stop is on another continent"; hide(); return end
-    if UF.QuestTrail and spot then
+    if there then yards = 0 end
+    if UF.QuestTrail and spot and not there then
         _, way = UF.try("QuestTrail.guide", UF.QuestTrail.guide, goal, spot)
         if type(way) ~= "table" then way = nil end
         if way and way.bearing then angle, yards = way.bearing, way.yards end
@@ -443,14 +451,14 @@ local function update()
 
     Q.why = nil
     Q.applyOpacity(f)
-    Q.showPicture(f, turn, way and way.slope)
+    Q.showPicture(f, turn, way and way.slope, there)
     -- the numbers behind the arrow (DB.qarrow.debug, written at /reload or logout, printed by /ubf arrow)
     local d = a.debug or {}
     a.debug = d
     d.mode, d.quest, d.here, d.aimMap = g.mode, stop.quest, here, stop.map
     d.px, d.py, d.ax, d.ay = pos.x, pos.y, stop.x, stop.y
     d.facing, d.bearing, d.turn, d.yards = face, angle, turn, yards
-    d.label = stop.label
+    d.label, d.there = stop.label, there
     d.tilt = f.pitch
     local okR, applied = pcall(f.art.GetRotation, f.art)
     d.applied = (okR and type(applied) == "number") and applied or nil
@@ -465,7 +473,7 @@ local function update()
     if words then note = "|cffffd100" .. words .. "|r\n" .. note end
     Q.setNote(f, note)
     Q.showDistance(f, yards, false, level)
-    if UF.QuestTrail then UF.try("QuestTrail.draw", UF.QuestTrail.draw, goal, spot) end
+    if UF.QuestTrail then UF.try("QuestTrail.draw", UF.QuestTrail.draw, not there and goal or nil, spot) end
     if not f:IsShown() then f:Show() end
 end
 
