@@ -1,3 +1,8 @@
+Ubermoc-Forever 1.4.16
+- New: the never-destroy list starts with things that are cheap but needed: profession tools (skinning knives, mining picks, hammers, enchanting rods and the like), fishing poles, reagents and keys. Y on one in your bags takes it off.
+- Changed: the full bags window no longer offers items a quest in your log asks for, such as cloth. Quest items were never offered.
+- Tests: cases for both.
+
 Ubermoc-Forever 1.4.15
 - New: your own list of items the full bags window never offers to destroy. Press Y in that window, or Y on an item in your bags and choose "Never destroy"; the same menu takes it off again. The Comfort page shows the list and can clear it.
 - Tests: a case for it.

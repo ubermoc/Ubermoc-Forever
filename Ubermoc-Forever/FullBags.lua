@@ -4,7 +4,8 @@
 -- in the loot is compared with the cheapest stack in the bags. If the loot is worth more, a window shows both, with the game's own tooltips and
 -- what a vendor pays for them. A destroys the bag item and takes the loot, X shows the next cheapest, B keeps everything. The D-pad (or the mouse)
 -- moves the window, and it opens there the next time. Not in combat.
---   * Never offered: what is on your own list (Y in the window, or "Never destroy" in the Y menu of a bag item; 1.4.15), quest items, locked items, items no vendor buys (soul shards, the hearthstone), rare or better ones, items whose price the
+--   * Never offered: what is on your own list (Y in the window, or "Never destroy" in the Y menu of a bag item; 1.4.15), which starts with
+--     tools, reagents and keys, quest items and what a quest in your log asks for, locked items, items no vendor buys (soul shards, the hearthstone), rare or better ones, items whose price the
 --     game does not know yet, and what is in a bag for one kind of item (a quiver, a soul bag): that room is no use for the loot.
 --   * Destroying is what the game's own question does on Yes (Blizzard_StaticPopup_Game/Mainline/GameDialogDefs.lua, DELETE_ITEM): the item on the
 --     cursor, then DeleteCursorItem. It needs a real press, so it is done straight from the press on A or the button and nowhere else. What is in
@@ -34,25 +35,66 @@ end
 ----------------------------------------------------------------------
 -- What to compare
 ----------------------------------------------------------------------
--- Your own list of what is never offered, for all your characters: item id -> its name. Not a setting: a reset leaves it alone.
+-- On the list from the start (1.4.16): worth little, but you need them. Ids checked against ForeverPlusPlus's and Profession Planner's item data,
+-- but for the ones marked Classic, which are Classic's and not seen in Forever yet.
+FB.TOOLS = {
+    [7005] = true, [2901] = true, [5956] = true, [6219] = true,                       -- Skinning Knife, Mining Pick, Blacksmith Hammer, Arclight Spanner
+    [285279] = true, [285280] = true, [285281] = true,                               -- Cracked, Mithril and Arcanite Blacksmith Hammer (Forever)
+    [6218] = true, [6339] = true, [11130] = true, [11145] = true, [16207] = true,      -- Runed Copper, Silver, Golden, Truesilver and Arcanite Rod
+    [10498] = true, [260811] = true,                                                 -- Gyromatic Micro-Adjustor, Gnomish Army Knife
+    [9149] = true, [15846] = true, [4471] = true,                                     -- Philosopher's Stone, Salt Shaker, Flint and Tinder
+    [7996] = true, [19972] = true, [19969] = true,                                    -- fishing hats and boots
+    [5060] = true, [5175] = true, [5176] = true, [5177] = true, [5178] = true,          -- Classic: Thieves' Tools; a shaman's Earth, Fire, Water and Air Totem
+}
+-- and by the kind the game gives an item (Enum.ItemClass and its subclasses, ItemConstantsDocumentation.lua): reagents for spells, keys, profession
+-- gear, fishing poles
+local function useful(id)
+    if FB.TOOLS[id] then return true end
+    if not (C_Item and C_Item.GetItemInfoInstant) then return false end
+    local _, _, _, _, _, class, sub = C_Item.GetItemInfoInstant(id)
+    return class == 5 or class == 13 or class == 19 or (class == 2 and sub == 20) or (class == 15 and sub == 1)
+end
+
+-- Your own changes to that, for all your characters: item id -> its name (put on the list) or false (a tool you took off it). Not a setting: a
+-- reset leaves it alone.
 local function list()
     local d = UF.DB()
     d.fullBagsNever = d.fullBagsNever or {}
     return d.fullBagsNever
 end
-function FB.never(id) return id ~= nil and list()[id] ~= nil end
+function FB.never(id)
+    if id == nil then return false end
+    local mine = list()[id]
+    if mine ~= nil then return mine ~= false end
+    return useful(id)
+end
 function FB.setNever(id, name, on)
     if not id then return end
-    if not on then list()[id] = nil else list()[id] = name and plain(name) and name or ("item " .. id) end
+    if useful(id) then                                        -- on the list anyway: only that you took it off is kept
+        if on then list()[id] = nil else list()[id] = false end
+    elseif not on then list()[id] = nil
+    else list()[id] = name and plain(name) and name or ("item " .. id) end
 end
-function FB.neverCount() local n = 0; for _ in pairs(list()) do n = n + 1 end return n end
+function FB.neverCount() local n = 0; for _, v in pairs(list()) do if v then n = n + 1 end end return n end
 function FB.neverNames()
     local out = {}
-    for _, name in pairs(list()) do out[#out + 1] = name end
+    for _, name in pairs(list()) do if name then out[#out + 1] = name end end
     table.sort(out)
     return out
 end
+function FB.changed() return next(list()) ~= nil end
 function FB.clearNever() UF.DB().fullBagsNever = nil end
+
+-- Does a quest in your log ask for this item? Cloth and the like are no quest items to the game. Only when the quest data is loaded (the quest arrow).
+function FB.wanted(id)
+    local d, G = UF.QuestData, UF.QuestGuide
+    if not (d and d.Q and G) then return false end
+    for _, quest in ipairs(G.logQuests()) do
+        local q = d.Q[quest]
+        for _, item in ipairs(q and q.i or {}) do if item == id then return true end end
+    end
+    return false
+end
 
 -- What is in this slot, if it could be offered (the list aside): { bag, slot, link, id, name, icon, count, quality, value }
 local function offer(bag, slot)
@@ -65,7 +107,7 @@ local function offer(bag, slot)
     local price, class = priceOf(i.hyperlink)
     if not price or price <= 0 or class == QUEST_CLASS then return nil end
     local q = C.GetContainerItemQuestInfo and C.GetContainerItemQuestInfo(bag, slot)
-    if q and (q.isQuestItem or q.questID) then return nil end
+    if q and (q.isQuestItem or q.questID) or FB.wanted(i.itemID) then return nil end
     local n = i.stackCount or 1
     return { bag = bag, slot = slot, link = i.hyperlink, id = i.itemID, name = i.itemName, icon = i.iconFileID, count = n, quality = i.quality or 0, value = price * n }
 end

@@ -230,11 +230,11 @@ function P.build.comfort(parent, area)
         onOff("Repair", function() return V.cfg().repair end, V.toggleRepair, "Repairs all your gear when you open a vendor that repairs, and says what it cost."),
         onOff("Guild bank pays first", function() return V.cfg().guild end, V.toggleGuild, "Uses the guild bank for repairs when your guild allows it and it covers the whole cost. Otherwise you pay.", function() return V.cfg().repair end),
         onOff("Full bags: make room", UF.FullBags.enabled, UF.FullBags.toggle, "When loot does not fit and is worth more than something in your bags, a window shows both and offers to destroy the cheapest. Nothing goes without your press. Never quest items or rare ones. The D-pad moves the window."),
-        act("Never destroy", function() local n = B.neverCount(); return n > 0 and ("Show " .. n) or "None yet" end, function() showList = true end, function()
-            if showList and B.neverCount() > 0 then return "Never offered: " .. table.concat(B.neverNames(), ", ") .. "." end
-            return "Your own list of items the full bags window never offers. Press Y on an item in your bags and choose Never destroy, or press Y in the window itself. The same menu takes it off again."
+        act("Never destroy", function() local n = B.neverCount(); return n > 0 and ("Show " .. n) or "Tools only" end, function() showList = true end, function()
+            if showList and B.neverCount() > 0 then return "Added by you: " .. table.concat(B.neverNames(), ", ") .. "." end
+            return "Items the full bags window never offers. On it from the start: profession tools such as skinning knives, mining picks and enchanting rods, fishing poles, reagents and keys. To add your own, press Y on an item in your bags and choose Never destroy, or press Y in the window itself. The same menu takes it off again."
         end, B.enabled),
-        act("Clear that list", function() return B.neverCount() > 0 and "Clear" or "Empty" end, B.clearNever, "Takes everything off your list of items that are never destroyed.", function() return B.neverCount() > 0 end),
+        act("Clear that list", function() return B.changed() and "Clear" or "Nothing to clear" end, B.clearNever, "Takes off what you added. Tools you took off go back on.", B.changed),
     })
 end
 

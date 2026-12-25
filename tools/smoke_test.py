@@ -5394,6 +5394,19 @@ r = L("""function()
     out[#out + 1] = entry(true) .. ">" .. entry(true) .. ">" .. entry() .. tostring(FB.never(2))
     btn.GetID = function() return 5 end; out[#out + 1] = entry()                       -- a rare item is never offered: nothing to choose
     FB.clearNever(); out[#out + 1] = FB.neverCount()
+    -- tools, reagents, poles and keys are on it from the start, can be taken off, and come back with Clear; what a quest asks for is never offered
+    local kinds = { [50] = { 5, 0 }, [51] = { 2, 20 }, [52] = { 13, 0 }, [53] = { 15, 1 }, [54] = { 2, 15 }, [55] = { 7, 5 } }
+    C_Item.GetItemInfoInstant = function(id) local c = kinds[id] or { 15, 0 }; return id, "", "", "", 1, c[1], c[2] end
+    local l = {}
+    for _, id in ipairs({ 7005, 6218, 285279, 50, 51, 52, 53, 54, 55 }) do l[#l + 1] = FB.never(id) and 1 or 0 end
+    out[#out + 1] = table.concat(l)
+    bags[0] = { it(7005, "cloth", 1, 1), it(55, "junk", 1, 0) }; out[#out + 1] = #FB.cheapest()
+    btn.GetID = function() return 1 end; out[#out + 1] = entry(true) .. #FB.cheapest() .. FB.neverCount() .. tostring(FB.changed())
+    FB.clearNever(); out[#out + 1] = #FB.cheapest()
+    local data, log = UF.QuestData, UF.QuestGuide.logQuests
+    UF.QuestData = { Q = { [9] = { i = { 55 } } } }; UF.QuestGuide.logQuests = function() return { 9 } end
+    out[#out + 1] = #FB.cheapest()
+    UF.QuestData, UF.QuestGuide.logQuests = data, log
     C_Item.GetItemInfoInstant = instant
     for k, v in pairs({ C_Container = 1, C_Item = 1, C_Timer = 1, GetNumLootItems = 1, GetLootSlotLink = 1, GetLootSlotInfo = 1, GetCursorInfo = 1, CursorHasItem = 1, ClearCursor = 1, DeleteCursorItem = 1, LootSlot = 1, InCombatLockdown = 1, ERR_INV_FULL = 1 }) do _G[k] = G[k] end
     UF.say = say
@@ -5401,7 +5414,7 @@ r = L("""function()
     rawset(UIParent, "GetWidth", nil); rawset(UIParent, "GetHeight", nil)
     return table.concat(out, ",")
 end""")()
-assert str(r) == "junk21/cloth50,0,1,truesword" + "junk10,cloth,false1false20,1nil,2nil1true,false,true,false,false,truetag,true,false,0false,2/0,cloth1truetruefalse,false0cloth+junk,false,May be destroyed again>Never destroy>May be destroyed againtrue,-,0", r
+assert str(r) == "junk21/cloth50,0,1,truesword" + "junk10,cloth,false1false20,1nil,2nil1true,false,true,false,false,truetag,true,false,0false,2/0,cloth1truetruefalse,false0cloth+junk,false,May be destroyed again>Never destroy>May be destroyed againtrue,-,0,111111100,1,May be destroyed again20true,1,0", r
 print("Full bags: what may go, what is worth it, and nothing without a press on what is shown: OK")
 
 # Gamepad layout: bars that are off in the game are switched on (the others stay as they are), and only those go off again with the layout
