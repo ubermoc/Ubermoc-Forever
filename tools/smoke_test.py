@@ -5735,7 +5735,23 @@ r = L("""function()
         C_SuperTrack = { GetSuperTrackedQuestID = function() return 1 end }; out[#out + 1] = look()
         -- the focused quest's turn-in is further away than another one: the closest first, and the focused one after that is handed in
         finished[2] = true; UbermocForever.QuestData.N[66] = { n = "Clerk", s = at(50, 52) }; UbermocForever.QuestData.Q[2].f = { { 66 } }
-        out[#out + 1] = look(); log = { 1 }; out[#out + 1] = look(); log = { 1, 2 }; finished[2] = nil; C_SuperTrack = nil
+        out[#out + 1] = look()
+        -- focused by you, it comes first, then the closest; not when the game did it on accepting a quest, and not after another focus or none
+        do
+            local UF, clock, now = UbermocForever, GetTime, 50
+            local picks = UF.DB().arrowPick
+            GetTime = function() return now end
+            UF.DB().arrowPick = nil
+            G.onFocus(1); assert(look() == "focused:Turn in: Treats (Mayor)2", look())
+            assert(G.search().trail[2].label == "Turn in: Errand (Clerk)")
+            now = 60; G.onAutoFocus(1); assert(G.picked() and look():find("^focused"))          -- it was yours before
+            G.onFocus(1); G.onAutoFocus(1); assert(not G.picked() and look() == "turnins:Turn in: Errand (Clerk)2")
+            G.onFocus(2); assert(not G.picked())                                                 -- the game has another one focused by now
+            G.onFocus(1); G.onFocus(0); assert(not G.picked() and look() == "turnins:Turn in: Errand (Clerk)2")
+            G.onFocus(1); finished[1], objs[1][2].finished = false, false; assert(look():find("^focused:Treats"), look())      -- also one that is not ready yet
+            finished[1], objs[1][2].finished = true, true; UF.DB().arrowPick, GetTime = picks, clock
+        end
+        log = { 1 }; out[#out + 1] = look(); log = { 1, 2 }; finished[2] = nil; C_SuperTrack = nil
         finished[1] = false; objs[1][2].finished = false; out[#out + 1] = look()
         finished[1], finished[2] = true, true; UbermocForever.QuestData.Q[2].f = { { 65 } }; G.nextOnly(-1); out[#out + 1] = look()
         G.nextOnly(-1); out[#out + 1] = G.onlyName()

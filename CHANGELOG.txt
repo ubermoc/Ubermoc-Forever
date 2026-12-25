@@ -1,3 +1,6 @@
+Ubermoc-Forever 1.4.64
+- Added: a quest you focus yourself comes first for the quest arrow whatever "Arrow goes to" says, until you have handed it in. Then it goes on with the closest one.
+
 Ubermoc-Forever 1.4.63
 - Added: the quest arrow takes flights too: when flying is quicker it leads you to the flight master and says where to fly (Quests page, Flights when they are quicker).
 - Fixed: the flight paths you have not found show on the map again. Opening a flight master's map marked all of them as found. What you have found is now kept for each character: open the map of a flight master once.

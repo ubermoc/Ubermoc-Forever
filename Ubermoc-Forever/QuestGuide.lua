@@ -297,6 +297,31 @@ function G.focused()
     if type(id) == "number" and id > 0 then return id end
 end
 
+-- Was the focused quest focused by you? The game does it by itself when you accept a quest with nothing focused (QuestUtil.CheckAutoSuperTrackQuest);
+-- every other call is a press of yours: the tracker, the quest log, the map. Kept for each character, as the game keeps the focus itself.
+local function picks() local d = UF.DB(); d.arrowPick = d.arrowPick or {}; return d.arrowPick, UF.guid() or "?" end
+local pickedAt
+function G.onFocus(id)
+    local p, me = picks()
+    p[me] = type(id) == "number" and id > 0 and id or nil
+    pickedAt = GetTime()
+    G.again()
+end
+function G.onAutoFocus(id)
+    local p, me = picks()
+    if p[me] == id and pickedAt == GetTime() then p[me] = nil; G.again() end
+end
+function G.picked()
+    local p, me = picks()
+    return p[me] ~= nil and p[me] == G.focused()
+end
+if hooksecurefunc and C_SuperTrack and C_SuperTrack.SetSuperTrackedQuestID then
+    hooksecurefunc(C_SuperTrack, "SetSuperTrackedQuestID", function(id) UF.try("QuestGuide.onFocus", G.onFocus, id) end)
+    if QuestUtil and QuestUtil.CheckAutoSuperTrackQuest then
+        hooksecurefunc(QuestUtil, "CheckAutoSuperTrackQuest", function(id) UF.try("QuestGuide.onAutoFocus", G.onAutoFocus, id) end)
+    end
+end
+
 -- your own map waypoint (C_Map.GetUserWaypoint: a UiMapPoint with uiMapID and position), unless the option is off
 function G.waypointOn() return UF.DB().qarrowWaypoint ~= false end
 function G.toggleWaypoint() UF.DB().qarrowWaypoint = not G.waypointOn(); G.invalidate() end
@@ -469,8 +494,8 @@ G.across = across
 function G.again() lastAim, lastWhy, pickupFor = nil, nil, nil end      -- something about the choice was changed: search now
 
 -- What the arrow goes to: nil for everything as described at the top, "open" for quests you still have to finish, "ready" for those ready to turn in.
--- With one of these it is always the closest one, then the next closest: the leveling guide and new quests are left out, and the quest focused in the
--- tracker counts like any other (the game focuses quests by itself, and the arrow then passed a turn-in close by: the author's screen, 1.4.59).
+-- With one of these it is always the closest one, then the next closest: the leveling guide and new quests are left out. A quest YOU focused comes first
+-- until it is handed in (1.4.64); one the game focused by itself counts like any other (the arrow then passed a turn-in close by, 1.4.59).
 -- "openlow" and "readylow" are the same two with the lowest quest level first, and the closest among those of one level (1.4.60).
 G.ONLY = { "all", "open", "ready", "openlow", "readylow" }
 G.ONLY_NAMES = { all = "Everything", open = "Quests to finish", ready = "Ready to turn in", openlow = "Finish lowest level", readylow = "Turn in lowest level" }
@@ -520,18 +545,19 @@ function G.search()
         per = rest
     end
     local only = G.only()
+    local first = focus and (not only or G.picked()) and per[focus] or nil
     if only then
         local kept = {}
         for id, pts in pairs(per) do if pts[1] and (pts[1].kind == "turnin") == (only == "ready") then kept[id] = pts end end
-        per, focus = kept, nil
+        per = kept
     end
-    if focus and per[focus] and #per[focus] > 0 then
-        local pt, y, b = G.nearest(here, per[focus])
+    if first and #first > 0 then
+        local pt, y, b = G.nearest(here, first)
         if pt then
             pt.yards = y
             return { point = pt, yards = y, bearing = b, mode = "focused", trail = G.trail(here, per, nil, pt) }
         end
-        local over = across(here, per[focus], "focused")
+        local over = across(here, first, "focused")
         if over then return over end
     end
     if UF.Leveling and not focus and not only then
