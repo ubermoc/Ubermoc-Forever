@@ -406,11 +406,11 @@ function PK.description() return PK.descriptionFor(PK.classToken()) end
 ---------------------------------------------------------------- the marker
 local objs = setmetatable({}, { __mode = "k" })   -- plate unit frame -> { dots = piece, press = piece }
 
--- Where the skull goes: the next free place in the plate's row of debuff icons, a little bigger than them. The icons fill the row from its bottom left corner to
+-- Where the skull goes: the next free place in the plate's row of debuff icons, in their size. The icons fill the row from its bottom left corner to
 -- the right and then a line up (NamePlateAuraListTemplate, NamePlateAurasMixin:RefreshList and UpdateAuraScale), each 25 x the aura scale
 -- (NamePlateConstants.AURA_ITEM_HEIGHT). Only shown icons are counted: what they are is secret. nil when the plate has no such row on screen.
 PK.ICON, PK.STRIDE = 25, 8
-PK.BIGGER = 1.35      -- the skull against a debuff icon; it grows up and to the right, so it covers neither the icons nor the name
+PK.EDGE_X, PK.EDGE_Y = 6, 5      -- how far the border reaches past an icon of 25 (NameplateAuraItemTemplate, Blizzard_NamePlateAuras.xml)
 function PK.slot(uf)
     local auras = uf.AurasFrame
     local list = type(auras) == "table" and auras.DebuffListFrame
@@ -429,11 +429,19 @@ local function place(o, uf)
     local list, x, y, size = PK.slot(uf)
     if o.placed and o.list == list and o.x == x and o.y == y and o.size == size then return end
     o.placed, o.list, o.x, o.y, o.size = true, list, x, y, size
+    size = size or PK.ICON
+    local mx, my = PK.EDGE_X * size / PK.ICON, PK.EDGE_Y * size / PK.ICON
     for _, p in ipairs({ o.dots, o.press }) do
+        -- the bar is the icon with its border around it: what sticks out of the bar is cut off
         p.bar:ClearAllPoints()
-        p.bar:SetSize((size or 26) * PK.BIGGER, (size or 26) * PK.BIGGER)
-        if list then p.bar:SetPoint("BOTTOMLEFT", list, "BOTTOMLEFT", x, y)
-        else p.bar:SetPoint("BOTTOM", uf.name or uf, "TOP", 0, 2) end
+        p.bar:SetSize(size + 2 * mx, size + 2 * my)
+        if list then p.bar:SetPoint("BOTTOMLEFT", list, "BOTTOMLEFT", x - mx, y - my)
+        else p.bar:SetPoint("BOTTOM", uf.name or uf, "TOP", 0, 2 - my) end
+        for _, r in ipairs(p.inner) do
+            r:ClearAllPoints()
+            r:SetPoint("TOPLEFT", p.bar, "TOPLEFT", mx, -my)
+            r:SetPoint("BOTTOMRIGHT", p.bar, "BOTTOMRIGHT", -mx, my)
+        end
     end
 end
 
@@ -446,12 +454,24 @@ local function piece(uf, level, red)
     clip:SetFrameLevel(uf:GetFrameLevel() + level)
     clip:SetPoint("TOPLEFT", fill, "TOPRIGHT", 0, 0)
     clip:SetPoint("BOTTOMRIGHT", bar, "BOTTOMRIGHT", 0, 0)
-    local skull = clip:CreateTexture(nil, "OVERLAY")
+    -- drawn like the game's own debuff icon (NameplateAuraItemTemplate): a square with the same rounded corners and the same border
+    local back = clip:CreateTexture(nil, "ARTWORK", nil, 0)
+    back:SetColorTexture(0.07, 0.07, 0.07, 1)
+    local skull = clip:CreateTexture(nil, "ARTWORK", nil, 1)
     skull:SetAtlas(PK.SKULL_ATLAS)
-    skull:SetAllPoints(bar)
+    local edge = clip:CreateTexture(nil, "OVERLAY")
+    edge:SetAtlas("UI-HUD-CoolDownManager-IconOverlay")
+    edge:SetAllPoints(bar)
+    local inner = { back, skull }
+    local mask = clip.CreateMaskTexture and clip:CreateMaskTexture()
+    if mask then
+        mask:SetAtlas("UI-HUD-CoolDownManager-Mask")
+        back:AddMaskTexture(mask); skull:AddMaskTexture(mask)
+        inner[3] = mask
+    end
     if red then skull:SetDesaturated(true); skull:SetVertexColor(1, 0.15, 0.1) end
     bar:Hide(); clip:Hide()
-    return { bar = bar, clip = clip, skull = skull }
+    return { bar = bar, clip = clip, skull = skull, inner = inner }
 end
 function PK.make(uf)
     return { press = piece(uf, 5, true), dots = piece(uf, 6, false) }     -- the plain skull covers the red one

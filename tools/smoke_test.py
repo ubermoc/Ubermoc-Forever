@@ -2680,14 +2680,14 @@ r = L("""function()
     local function obj()
         local o = {}
         return setmetatable(o, { __index = function(_, k)
-            if k == "SetPoint" then return function(_, p, to, _, x, y) moves = moves + 1; o.at = p .. (to == list and " row " or to == name and " name " or " ? ") .. tostring(x) .. " " .. tostring(y) end
+            if k == "SetPoint" then return function(_, p, to, _, x, y) moves = moves + 1; o.at = p .. (to == list and " row " or to == name and " name " or " ? ") .. string.format("%.1f %.1f", x, y) end
             elseif k == "SetSize" then return function(_, w) o.w = w end
             elseif k == "CreateTexture" or k == "GetStatusBarTexture" then return function() return obj() end end
             return function() end
         end })
     end
     CreateFrame = function(kind) local o = obj(); if kind == "StatusBar" then bars[#bars + 1] = o end; return o end
-    local function look() PK.show(uf, "nameplate1", 10, 0); out[#out + 1] = bars[1].at .. " " .. string.format("%.0f", bars[1].w) .. (bars[2].at == bars[1].at and "" or " APART") end
+    local function look() PK.show(uf, "nameplate1", 10, 0); out[#out + 1] = bars[1].at .. " " .. string.format("%.1f", bars[1].w) .. (bars[2].at == bars[1].at and "" or " APART") end
     look()                          -- no debuff icon: the first place
     shown = 2; look()               -- after two icons
     local before = moves; look(); out[#out + 1] = moves - before     -- nothing changed: not moved again
@@ -2696,7 +2696,7 @@ r = L("""function()
     CreateFrame = realCreate
     return table.concat(out, "|")
 end""")()
-want = "BOTTOMLEFT row 0.0 0.0 27|BOTTOMLEFT row 40.0 0.0 27|BOTTOMLEFT row 40.0 0.0 27|0|BOTTOMLEFT row 0.0 20.0 27|BOTTOM name 0 2 35"
+want = "BOTTOMLEFT row -4.8 -4.0 29.6|BOTTOMLEFT row 35.2 -4.0 29.6|BOTTOMLEFT row 35.2 -4.0 29.6|0|BOTTOMLEFT row -4.8 16.0 29.6|BOTTOM name 0.0 -3.0 37.0"
 assert str(r) == want, "\n" + str(r) + "\n" + want
 print("PlateKill: the skull takes the next free place in the row of debuffs, above the name when there is no row: OK")
 src = open(ADDON + "/PlateKill.lua", encoding="utf-8").read()
