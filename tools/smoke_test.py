@@ -5000,5 +5000,16 @@ end""")()
 assert str(r) == "false0,nil30.4nilniltrue1,steamsteam1true1041,0.4nil,false10.1quietfalse141false2", r
 print("Reset all settings: back to a new install, the binds and the game's own values stay, it can be undone, not in a fight: OK")
 
+r = L("""function()
+    local UF, real = UbermocForever, C_AddOns
+    local none = UF.windowTitle()
+    C_AddOns = { GetAddOnMetadata = function(name, field) return name == "Ubermoc-Forever" and field == "Version" and "9.8.7" or nil end }
+    local with = UF.windowTitle()
+    C_AddOns = real
+    return none .. "," .. with
+end""")()
+assert str(r) == "Ubermoc Forever,Ubermoc Forever 9.8.7", r
+print("Options window: the version is in the title: OK")
+
 print("VERSION", L("UbermocForever").getVersion())
 print("ALL TESTS PASSED")

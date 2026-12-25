@@ -333,7 +333,7 @@ local function makeWindow()
     local ok = pcall(function() f = CreateFrame("Frame", "UbermocForeverOptions", UIParent, "ButtonFrameTemplate") end)
     if ok and f then
         if ButtonFrameTemplate_HidePortrait then pcall(ButtonFrameTemplate_HidePortrait, f) end
-        if f.SetTitle then UF.try("Options.title", f.SetTitle, f, UF.title) end
+        if f.SetTitle then UF.try("Options.title", f.SetTitle, f, UF.windowTitle()) end
     else
         f = CreateFrame("Frame", "UbermocForeverOptions", UIParent, "BackdropTemplate")
         f:SetBackdrop({ bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background",
@@ -341,7 +341,7 @@ local function makeWindow()
             insets = { left = 11, right = 12, top = 12, bottom = 11 } })
         local t = f:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
         t:SetPoint("TOP", 0, -16)
-        t:SetText(UF.title)
+        t:SetText(UF.windowTitle())
         local x = CreateFrame("Button", nil, f, "UIPanelCloseButton")
         x:SetPoint("TOPRIGHT", -4, -4)
     end

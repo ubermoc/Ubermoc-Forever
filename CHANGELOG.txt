@@ -1,7 +1,8 @@
 Ubermoc-Forever 1.4.8
 - New: Reload UI, on the Tools page: what typing /reload does, with one press. Not in a fight.
+- New: the version is in the title of the options window, on every page.
 - New: Reset all settings, on the Tools page. Every setting goes back to how a new install has it; your controller binds and the flight paths you found stay. It asks first, and Undo the reset brings your settings back.
-- Tests: a case for the reset and its undo.
+- Tests: cases for the reset, its undo and the version in the title.
 
 Ubermoc-Forever 1.4.7
 - Fixed: Reset all on the Fading page, while a preset was on, also threw away your own settings behind My own. It clears the page now and My own is kept.

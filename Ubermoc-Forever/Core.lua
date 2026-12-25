@@ -209,6 +209,11 @@ function UF.getVersion()
     local ok, v = pcall(function() return C_AddOns and C_AddOns.GetAddOnMetadata and C_AddOns.GetAddOnMetadata("Ubermoc-Forever", "Version") end)
     return (ok and v) or "?"
 end
+-- The title of the options window: the name with the version that is loaded, so it shows on every page.
+function UF.windowTitle()
+    local v = UF.getVersion()
+    return v == "?" and UF.title or (UF.title .. " " .. v)
+end
 
 function UF.guid()
     return UnitGUID and UnitGUID("player") or nil
