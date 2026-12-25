@@ -18,7 +18,7 @@ UF.QuestGuide = G
 
 G.TRAIL = 5              -- stops shown in the trail
 G.ARRIVE = 15            -- yards: closer than this to a stop and the next one is taken, except for the kinds in G.STAY
-G.STAY = { loot = true, use = true }      -- something to pick up or to use: it stays the stop until you have it (the objective is finished)
+G.STAY = { loot = true, use = true, turnin = true, pickup = true }      -- something to pick up or to use, and people: the stop until it is done
 G.PICKUP_ABOVE = 3       -- a quest up to this many levels above you still counts as suitable
 
 -- The data (11 MB in the game's memory) is an addon folder of its own, Ubermoc-Forever-QuestData, that the game loads only when it is asked for:
@@ -576,14 +576,13 @@ function G.inArea(pt, yards)
     return not (here and UF.QuestTrail and UF.QuestTrail.apart(pt, here))
 end
 
--- what to show for an aim: the stop, its yards, its bearing, and whether you are in its area already. An item or a thing to use is shown until you have it (G.STAY). Closer than
+-- what to show for an aim: the stop, its yards, its bearing, and whether you are in its area already. A stop of G.STAY, a focused quest and the narrow choices stay until they are done. Closer than
 -- G.ARRIVE to any other stop, the next one of the trail is taken,
 -- measured from where you stand (kept at the first one when the game cannot measure the next).
 function G.showing(a)
-    -- the leveling guide and "Ready to turn in" send you to people: they are not done with until you spoke to them
-    if (a.mode == "guide" or a.mode == "turnins") and (a.point.kind == "pickup" or a.point.kind == "turnin") then return a.point, a.yards, a.bearing end
     if G.inArea(a.point, a.yards) then return a.point, a.yards, a.bearing, true end
-    if G.STAY[a.point.kind] then return a.point, a.yards, a.bearing end
+    -- a quest you focused, or one of a kind you chose, is not left before it is done (the author's report: at the turn-in the arrow went on, 1.4.61)
+    if G.STAY[a.point.kind] or a.mode == "focused" or G.only() then return a.point, a.yards, a.bearing end
     if a.yards and a.yards < G.ARRIVE and a.trail and a.trail[2] then
         local here = G.here()
         if here and not (UF.QuestTrail and UF.QuestTrail.apart(a.point, here)) then      -- right above or below it is not there yet

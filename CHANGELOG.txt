@@ -1,3 +1,6 @@
+Ubermoc-Forever 1.4.61
+- Fixed: the quest arrow stays on the person you turn a quest in to, and on a quest you focused, until it is done. It went on to the next quest when you came close.
+
 Ubermoc-Forever 1.4.60
 - Added: the quest arrow can also take the lowest level quest first, to finish or to turn in (Quests page, Arrow goes to).
 

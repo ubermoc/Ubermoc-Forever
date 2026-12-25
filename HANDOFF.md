@@ -1,5 +1,7 @@
 # WHERE THINGS STAND (read this first), newest entry on top
 
+**2026-12-25 (1.4.61, same branch as 1.4.58; offline tests only):** the author's report: standing at a focused quest's turn-in the arrow went on to the next quest. `G.showing` now stays on people (turn-ins and pick-ups), on a focused quest and with the narrow choices, until it is done. Only kills and places to go to, with nothing focused, still go on at 15 yards.
+
 **2026-12-25 (1.4.60, same branch as 1.4.58; offline tests only):** two more choices in "Arrow goes to": Finish lowest level and Turn in lowest level (`G.lowestFirst`, `G.questLevel`: the quest log's level). Quests on this continent come first, whatever their level.
 
 **2026-12-25 (1.4.59, same branch as 1.4.58; offline tests only):** the two narrow choices ignore the focused quest. Seen in the game: Manhunt was focused, 1125 yards away, and the arrow passed a turn-in close by.

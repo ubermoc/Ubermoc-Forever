@@ -5683,6 +5683,19 @@ r = L("""function()
     G.invalidate()
     a = G.search()
     out[#out + 1] = a.mode .. ":" .. #a.trail .. a.trail[1].label .. "," .. a.trail[2].label .. "," .. a.trail[3].label
+    -- a focused quest 10 yards away stays the stop, for a kill and for its turn-in; and so does a turn-in that is only the nearest thing
+    do
+        local complete, q1 = C_QuestLog.IsComplete, UbermocForever.QuestData.Q[1]
+        local first = q1.f
+        C_SuperTrack = { GetSuperTrackedQuestID = function() return 1 end }
+        local function near() G.invalidate(); local a = G.search(); local s, y = G.showing(a); return ("%s:%s:%.0f:%d"):format(a.mode, s.label, y, #a.trail) end
+        local stay = { near() }
+        UbermocForever.QuestData.N[67] = { n = "Smith", s = at(50, 49) }; q1.f = { { 67 } }
+        C_QuestLog.IsComplete = function(id) return id == 1 end
+        stay[2] = near(); C_SuperTrack = nil; stay[3] = near()
+        q1.f, C_QuestLog.IsComplete = first, complete
+        out.stay = table.concat(stay, "/")
+    end
     -- something to pick up or to use, 10 yards away: it stays the stop until its objective is finished, then the next quest comes
     C_SuperTrack = nil
     log = { 1, 2 }
@@ -5729,9 +5742,11 @@ r = L("""function()
     end
     UbermocForever.QuestData, C_Map, CreateVector2D, C_QuestLog, C_SuperTrack, UnitFactionGroup = saved[1], saved[2], saved[3], saved[4], saved[5], saved[6]
     G.invalidate(); G.invalidateAvailable()
-    return table.concat(out, "|")
+    return table.concat(out, "|") .. "|" .. out.stay
 end""")()
 parts = str(r).split("|")
+stay = parts.pop()
+assert stay == "focused:Militia: Trapper:10:3/focused:Turn in: Militia (Smith):10:3/guide:Turn in: Militia (Smith):10:3", stay
 assert parts[0] == "Militia: Smuggler", parts
 assert parts[1] == "Militia: Trapper+Militia: Smuggler", parts
 assert parts[2] == "Militia: Fang from Bat", parts
