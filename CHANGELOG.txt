@@ -1,3 +1,6 @@
+Ubermoc-Forever 1.4.80
+- Changed: the level beside friendly players' names has an outline, like the names.
+
 Ubermoc-Forever 1.4.79
 - Fixed: creatures that only drop something for one of your quests, like the Young Goretusk in Westfall, now get the quest mark and the count on their nameplate as well.
 

@@ -1,5 +1,7 @@
 # WHERE THINGS STAND (read this first), newest entry on top
 
+**2026-12-25 (1.4.80, branch `ubermoc/level-outline`, cut from `ubermoc/drop-marks`; offline tests only):** the level on friendly players' nameplates uses the game's outlined nameplate font.
+
 **2026-12-25 (1.4.79, branch `ubermoc/drop-marks`, cut from `ubermoc/graphics-button`; offline tests only):** quest marks on creatures that only drop a quest item. The game's `UnitIsRelatedToActiveQuest` says no for them (seen: Young Goretusk with Goretusk Liver Pie and Westfall Stew), so `PQ.state` also asks our quest data (`G.questMobs`, by the id in the GUID). Only while the quest data is loaded, so not with the quest arrow off.
 
 **2026-12-25 (1.4.78, branch `ubermoc/graphics-button`, cut from `ubermoc/enchant-x`; offline tests only):** Find my best graphics (`UF.Graphics`, at the end of `Zoom.lua`; Tools page; `DB.graphics`). Measures each level of ten of the game's quality CVars by frame time against a middle level, picks the most worth (`X.LIST` worth, our own ranking) for its cost, and gives up more under 60 frames per second. A fight, walking off, Stop, logging out or a crash puts everything back. Not verified in the game: that every CVar takes effect at once, and that 1.2 seconds is enough to settle. The author chose the one-time run, not a target frame rate that keeps adjusting (Forever Smart Graphics and Adaptive Graphics Forever do that; both MIT, nothing was copied from them).

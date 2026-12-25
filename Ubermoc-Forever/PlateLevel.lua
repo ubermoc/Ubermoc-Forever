@@ -59,7 +59,7 @@ function PL.make(uf)
     local okF, holder = pcall(CreateFrame, "Frame", nil, uf)
     if not okF or not holder then return nil end
     local o = { holder = holder }
-    o.fs = holder:CreateFontString(nil, "OVERLAY", "SystemFont_NamePlate")
+    o.fs = holder:CreateFontString(nil, "OVERLAY", "SystemFont_NamePlate_Outlined")      -- the game's outlined one, as on the names (Blizzard_NamePlateUnitFrame.lua:15-26)
     if uf.name then
         pcall(o.fs.SetPoint, o.fs, "RIGHT", uf.name, "LEFT", -4, 0)
     else
