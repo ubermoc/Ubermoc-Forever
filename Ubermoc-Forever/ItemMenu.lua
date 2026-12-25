@@ -434,7 +434,7 @@ end
 function M.professionFor(spellId, itemID, count, lines)
     local classID, subClassID = instant(itemID)
     if spellId == 13262 then
-        return UF.Professions.canDisenchant(classID, quality(itemID), lines, spellName(spellId))
+        return UF.Professions.canDisenchant(classID, quality(itemID), lines, spellName(spellId), itemID)
     elseif spellId == 31252 then   -- Prospecting: five or more ore (trade goods, metal and stone)
         return classID == CLASS.tradegoods and subClassID == 7 and (count or 1) >= 5
     elseif spellId == 51005 then   -- Milling: five or more herbs (trade goods, herb)

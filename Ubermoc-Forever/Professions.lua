@@ -15,13 +15,24 @@ UF.Professions = P
 P.DISENCHANT, P.PROSPECT, P.MILL, P.PICK_LOCK = 13262, 31252, 51005, 1804
 P.KEYS = { { id = 15869, skill = 100 }, { id = 15870, skill = 150 }, { id = 15871, skill = 200 }, { id = 15872, skill = 275 } }   -- the weakest first
 local WEAPON, ARMOR, RECIPE = 2, 4, 9
-local WAX = "Crude Wax Effigy"            -- disenchanted for the quest An Enchanting Lesson (91753); its item id is not known yet, so by its English name
+-- Things that are no gear and are there to be disenchanted: the Crude Wax Effigy (uncommon trade goods) for the quest An Enchanting Lesson (91753).
+P.TO_DISENCHANT = { [247883] = true }
+local ENCHANTING = 333      -- the skill line; whoever has it can disenchant
 local SLICE = 40            -- recipes read per frame
 
 function P.enabled() return UF.DB().itemProfessions ~= false end
 function P.toggle() UF.DB().itemProfessions = not P.enabled() end
 
+local function enchanter()
+    if not (_G.GetProfessions and _G.GetProfessionInfo) then return false end
+    local a, b = _G.GetProfessions()
+    for _, i in ipairs({ a or 0, b or 0 }) do
+        if i ~= 0 and select(7, _G.GetProfessionInfo(i)) == ENCHANTING then return true end
+    end
+    return false
+end
 function P.known(id)
+    if id == P.DISENCHANT and enchanter() then return true end
     if C_SpellBook and C_SpellBook.IsSpellKnown and C_SpellBook.IsSpellKnown(id) then return true end
     if IsPlayerSpell and IsPlayerSpell(id) then return true end
     return _G.IsSpellKnown and _G.IsSpellKnown(id) and true or false
@@ -33,19 +44,22 @@ local function pattern(text)
 end
 
 -- Whether the item can be disenchanted, and the skill it needs when yours is too low. The item's own tooltip decides where it says something;
--- otherwise green to epic weapons and armor. Things that are neither (quest items too) count when their tooltip speaks of disenchanting.
-function P.canDisenchant(classID, quality, lines, word)
+-- otherwise green to epic weapons and armor. Things that are neither (quest items too) count when their tooltip speaks of disenchanting. For those
+-- "Cannot be disenchanted" does not count: databases have that mark on the wax effigy, whose own text says that Disenchanting works on it (1.4.37).
+function P.canDisenchant(classID, quality, lines, word, itemID)
     local gear = (classID == WEAPON or classID == ARMOR) and quality ~= nil and quality >= 2 and quality <= 4
     local never = _G.ITEM_DISENCHANT_NOT_DISENCHANTABLE
     local skill = _G.ITEM_DISENCHANT_MIN_SKILL and pattern(_G.ITEM_DISENCHANT_MIN_SKILL)
-    local named, need = false, nil
+    local named, need = itemID ~= nil and P.TO_DISENCHANT[itemID] == true, nil
     word = (word or "Disenchant"):lower()
     for i, l in ipairs(lines or {}) do
         local t = l.leftText
-        if i == 1 and t == WAX then named = true end
         if i > 1 and type(t) == "string" then
-            if never and t == never then return false end
-            if t:lower():find(word, 1, true) then named = true end
+            if never and t == never then
+                if gear then return false end
+            elseif t:lower():find(word, 1, true) then
+                named = true
+            end
             local n = skill and t:match(skill)
             local c = l.leftColor
             if n and c and c.r and c.r > 0.9 and c.g < 0.3 and c.b < 0.3 then need = tonumber(n) end

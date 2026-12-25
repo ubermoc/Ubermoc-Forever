@@ -1,3 +1,6 @@
+Ubermoc-Forever 1.4.37
+- Fixed: Disenchant in the Y menu for Crude Wax Effigies, and for other things that are there to be disenchanted.
+
 Ubermoc-Forever 1.4.36
 - Added: the window with grinding spots now starts with the best dungeons for your level: the quests you have left there, where the entrance is, and A to put your waypoint on it. Forever's nine new dungeons are in it.
 

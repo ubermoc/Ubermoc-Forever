@@ -6048,7 +6048,8 @@ r = L("""function()
     out[#out + 1] = de(4, 2, tip("Soulbound")) .. de(4, 1, tip("Soulbound")) .. de(4, 5) .. de(2, 3) .. de(4, 2, tip("Cannot be disenchanted"))
         .. de(4, 3, tip({ leftText = "Disenchanting requires Enchanting (225)", leftColor = red })) .. de(4, 3, tip({ leftText = "Disenchanting requires Enchanting (25)", leftColor = white }))
         .. de(15, 1, tip("Can be disenchanted.")) .. de(12, 1, tip("An enchanter could disenchant this.")) .. de(9, 1, tip("Teaches you to disenchant.")) .. de(15, 1, tip("Junk"))
-        .. de(12, 1, { { leftText = "Crude Wax Effigy" } })
+        .. de(7, 2, tip("Cannot be disenchanted"), nil, 247883) .. de(7, 2, nil, nil, 247883) .. de(7, 2, tip("The faint magic within can be extracted with the Disenchanting skill.", "Cannot be disenchanted"))
+        .. de(7, 2, tip("Cannot be disenchanted"))
     -- an enchanter and tailor who is a rogue and carries skeleton keys
     local known = { [13262] = true, [1804] = true }
     C_SpellBook = { IsSpellKnown = function(id) return known[id] or false end,
@@ -6108,7 +6109,7 @@ r = L("""function()
     UF.DB().professionItems, UF.DB().itemProfessions = nil, nil
     return table.concat(out, ",")
 end""")()
-assert str(r) == ("ynnyny225yyynny,1,Tailoring2:3908/Tailoring1:3908/,Tailoring2:3908,"
+assert str(r) == ("ynnyny225yyynnyyyn,1,Tailoring2:3908/Tailoring1:3908/,Tailoring2:3908,"
     "[Disenchant=13262@1.7][Tailoring (2 recipes)=3908@nil.nil][Pick Lock (needs 125)=1804@1.7+Open with a skeleton key=item:15870@1.7],[],[],15870nil15869"), r
 print("Professions in the Y menu: disenchant by the tooltip, locked boxes, and the professions that use the item: OK")
 
