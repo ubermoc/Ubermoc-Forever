@@ -158,8 +158,9 @@ local function questPreview(f)
 end
 
 function P.build.quests(parent, area)
-    local Q, G, FP, T, X, V = UF.QuestArrow, UF.QuestGuide, UF.FlightPaths, UF.QuestTrail, UF.Crossing, UF.Leveling
-    local route, steps
+    local Q, G, FP, T, X, V, W = UF.QuestArrow, UF.QuestGuide, UF.FlightPaths, UF.QuestTrail, UF.Crossing, UF.Leveling, UF.Ways
+    local GR = UF.Grind
+    local route, steps, nextUp
     local leveling = function() return Q.cfg().on and V.enabled() end
     local on = function() return Q.cfg().on end
     local zones
@@ -178,6 +179,9 @@ function P.build.quests(parent, area)
         step("Opacity", Q.opacityName, function(dir) Q.nextOpacity(-dir) end, "How solid the arrow and its text are.", { enabled = on, share = function() return Q.cfg().opacity / 100 end }),
         onOff("Arrow in 3D", Q.solidOn, Q.toggleSolid, "The arrow lies flat like something on the ground and tilts up where your way climbs and down where it drops. Off: the flat arrow, which only turns. The tilt needs the way on foot.", on),
         onOff("Follow the way on foot", T.enabled, T.toggle, "The arrow leads you along roads, through gates and up stairs instead of straight at the stop, and says when the stop is above or below you. Off: it points straight at it.", on),
+        onOff("Keep to the roads", T.roadsOn, T.toggleRoads, "The way follows roads and paths where that is not much further. Off: the shortest way across country. Hills too steep to walk up are gone round either way.", function() return on() and T.enabled() end),
+        onOff("Learn from my walking", W.enabled, W.toggle, "When you run against something the maps do not know, the arrow remembers the spot and leads you round it from then on. It also remembers steep slopes you did get up.", function() return on() and T.enabled() end),
+        act("Learned places", W.text, function() StaticPopup_Show("UBERMOCFOREVER_FORGETWAYS") end, "How many places the arrow has learned from your walking, on all your characters. Press to forget them.", function() local a, b = W.count(); return a + b > 0 end),
         onOff("Dots on the maps", T.dotsOn, T.toggleDots, "Shows the way as a line of dots on the minimap and the world map.", function() return on() and T.enabled() end),
         onOff("Boats, zeppelins and the tram", X.enabled, X.toggle, "When the next stop is across the water, or a ride gets you there much sooner, the arrow leads you to the right dock and says what to take. The Darnassus portal counts too.", on),
         onOff("Point at my map waypoint", G.waypointOn, G.toggleWaypoint, "When you put a waypoint on the map and no quest is focused, the arrow points at the waypoint.", on),
@@ -185,13 +189,26 @@ function P.build.quests(parent, area)
         onOff("Leveling guide", V.enabled, function() route, steps = nil, nil; V.toggle() end, "Leads you from level 1 to 60: the arrow takes you to the quests worth doing in one zone, hands them in, and then goes on to the next zone. It is worked out for your level, race and class from the quests you have not done yet. A quest you focus in the tracker still comes first. Off: the arrow takes whatever quest is nearest.", on),
         act("My next steps", "Show", function() steps = V.stepsText() end, function() return steps or "Lists the next things to do, here in this panel." end, leveling),
         act("My way to 60", "Show", function() route = V.routeText() end, function() return route or "Lists the zones from your level to 60, here in this panel. It is an estimate and changes with what you do." end, leveling),
-        act("Skip this quest", "Skip", function() steps = nil; V.skipStep() end, "The guide leaves out the quest the arrow points at now and goes on with the next one.", leveling),
+        act("Skip this quest", function() nextUp = leveling() and V.next() or nil; return nextUp and nextUp.name or "None" end, function()
+            if not nextUp then return end
+            V.skipStep(nextUp.id)
+            steps = steps and V.stepsText()
+        end, function()
+            if not nextUp then return "Leaves out the quest the guide has for you now and goes on with the next one. There is none to skip right now." end
+            return "Now: " .. nextUp.label .. ".\n\nPress to skip " .. nextUp.name .. ". The next quest then stands here, so you can go on skipping." ..
+                (nextUp.arrow and "" or " The arrow itself follows the quest you focused or your waypoint.")
+        end, leveling),
         act("Skip this zone", V.zoneText, function() route, steps = nil, nil; V.skipZone() end, "The guide leaves out the zone you are leveling in and picks another one.", function() return leveling() and V.mine().map ~= nil end),
-        act("Skipped", function() local n = V.skipped(); return n > 0 and ("Bring back " .. n) or "None" end, V.unskip, "Brings back the quests and zones you told the guide to skip.", function() return V.skipped() > 0 end),
+        act("Skipped", function() local n = V.skipped(); return n > 0 and ("Bring back " .. n) or "None" end, V.unskip, function()
+            return "Brings back the quests and zones you told the guide to skip." .. (V.skipped() > 0 and " Skipped: " .. table.concat(V.skippedNames(), ", ") .. "." or "")
+        end, function() return V.skipped() > 0 end),
+        { head = "Quest rewards" },
+        onOff("Coin on the best seller", UF.BestReward.enabled, UF.BestReward.toggle, "When a quest lets you choose a reward, a gold coin sits on the one a vendor pays the most for."),
         { head = "Map" },
         onOff("Flight paths I have not found", function() return FP.cfg().on end, FP.togglePins, "Shows the flight masters of your faction that you have not found yet as pins on the world map. On a pin, A puts your waypoint there and X hides the pin. A pin goes away once you have found that flight path."),
         act("Hidden flight pins", function() local n = FP.hiddenCount(); return n > 0 and ("Bring back " .. n) or "None" end, FP.unhideAll, "Brings back the flight path pins you have hidden on the map.", function() return FP.hiddenCount() > 0 end),
         act("Best zones for my level", "Show list", function() zones = zonesText() end, function() return zones or "Lists the zones with the most quests that suit your level, race and class, here in this panel." end),
+        act("Dungeons and grinding spots", "Open", GR.open, "Opens a window with the best dungeons and the best places to grind at your level: the quests you have left in each dungeon, the mobs and their levels at each spot, and where it is on the map. A puts your waypoint on one, and the bumpers show other levels."),
     }
     return UF.Rows.page(parent, area, items, { preview = questPreview })
 end
@@ -219,12 +236,12 @@ function P.build.nameplates(parent, area)
 end
 
 function P.build.comfort(parent, area)
-    local C, A, L, V, B = UF.Cinematic, UF.Aim, UF.Loot, UF.Vendor, UF.FullBags
+    local C, A, L, V, B, HS, FE = UF.Cinematic, UF.Aim, UF.Loot, UF.Vendor, UF.FullBags, UF.Healthstone, UF.Fear
     local showList
     local cine = C.enabled
     local aim = function() return A.cfg().on end
     local dot = function() return A.cfg().on or A.pointerOn() end
-    return UF.Rows.page(parent, area, {
+    local lines = {
         { head = "Talking to people" },
         onOff("Cinematic mode", C.enabled, function()
             local d = UF.DB()
@@ -248,12 +265,48 @@ function P.build.comfort(parent, area)
         onOff("Repair", function() return V.cfg().repair end, V.toggleRepair, "Repairs all your gear when you open a vendor that repairs, and says what it cost."),
         onOff("Guild bank pays first", function() return V.cfg().guild end, V.toggleGuild, "Uses the guild bank for repairs when your guild allows it and it covers the whole cost. Otherwise you pay.", function() return V.cfg().repair end),
         onOff("Full bags: make room", UF.FullBags.enabled, UF.FullBags.toggle, "When loot does not fit and is worth more than something in your bags, a window shows both and offers to destroy the cheapest. Nothing goes without your press. Never quest items or rare ones. The D-pad moves the window."),
+        onOff("Professions in the Y menu", UF.Professions.enabled, UF.Professions.toggle, "Y on an item in your bags also offers what your professions can do with it: disenchant it, open a locked box, or open the profession whose recipes use it. Open each profession window once so its recipes are known."),
         act("Never destroy", function() local n = B.neverCount(); return n > 0 and ("Show " .. n) or "Tools only" end, function() showList = true end, function()
             if showList and B.neverCount() > 0 then return "Added by you: " .. table.concat(B.neverNames(), ", ") .. "." end
             return "Items the full bags window never offers. On it from the start: profession tools such as skinning knives, mining picks and enchanting rods, fishing poles, reagents and keys. To add your own, press Y on an item in your bags and choose Never destroy, or press Y in the window itself. The same menu takes it off again."
         end, B.enabled),
         act("Clear that list", function() return B.changed() and "Clear" or "Nothing to clear" end, B.clearNever, "Takes off what you added. Tools you took off go back on.", B.changed),
-    })
+    }
+    if HS.mine() then       -- nothing for the other classes to see here
+        for _, l in ipairs({
+            { head = "Warlock" },
+            onOff("Healthstone macro", HS.enabled, HS.toggle, "Keeps a macro called Healthstone in your character's macros. It uses the best Healthstone you can make if you carry one, and makes one if you do not. It follows your highest rank by itself. Off: the macro stays as it is."),
+            act("Put Healthstone on a button", HS.buttonText, HS.place, "This window closes. Then press the button you want the macro on, together with the paddles you hold for it. B cancels.", HS.canPlace),
+            onOff("Fear macro", FE.enabled, FE.toggle, "Keeps a macro called Fear in your character's macros. It fears the enemy under the mouse or the pointer dot, and your target when there is none. Off: the macro stays as it is."),
+            act("Put Fear on a button", FE.buttonText, FE.place, "This window closes. Then press the button you want the macro on, together with the paddles you hold for it. B cancels.", FE.canPlace),
+        }) do lines[#lines + 1] = l end
+    end
+    return UF.Rows.page(parent, area, lines)
+end
+
+----------------------------------------------------------------------
+-- Gear: the upgrade window, and what each stat is worth to you
+----------------------------------------------------------------------
+function P.build.gear(parent, area)
+    local U, S = UF.GearUp, UF.GearScore
+    local looked
+    local lines = {
+        { head = "Better gear" },
+        onOff("Suggest upgrades", U.enabled, U.toggle, "When you pick up something you can wear that is worth more to you than what you have on, a window shows both and what changes. A puts it on, B leaves it. In a fight it waits until the fight is over. The D-pad moves the window."),
+        step("How much better", U.minText, U.nextMin, "How much more an item has to be worth before it is suggested. The worth is each stat times its weight below, added up.", { enabled = U.enabled }),
+        act("Look through my bags", "Look now", function() looked = U.lookNow() and "Something was found." or "Nothing in your bags is better than what you wear." end,
+            function() return (looked and looked .. "\n\n" or "") .. "Checks everything in your bags right now, also what you said no to. Handy after changing a weight. Not in a fight." end),
+        { head = "What a stat is worth" },
+    }
+    if S.roleCount() > 1 then
+        lines[#lines + 1] = step("What you do", S.roleName, S.nextRole, "Each has weights of its own. This is kept for each of your characters.")
+    end
+    for _, s in ipairs(S.STATS) do
+        lines[#lines + 1] = step(s.name, function() return S.weightText(s.key) end, function(dir) S.nextWeight(s.key, dir) end,
+            "What one point is worth to you. 1 is a point of your main stat, 0 does not count." .. (s.more and " " .. s.more or "") .. " The weights are kept per class, and we start you with ones for leveling.")
+    end
+    lines[#lines + 1] = act("Back to the suggested weights", function() return S.changed() and "Put back" or "Nothing changed" end, S.reset, "Puts all the weights above back to the ones you started with.", S.changed)
+    return UF.Rows.page(parent, area, lines)
 end
 
 local function confirm(text, run)
@@ -271,6 +324,13 @@ local function confirm(text, run)
         timeout = 0, whileDead = 1, hideOnEscape = 1, preferredIndex = 3,
     }
 end
+StaticPopupDialogs["UBERMOCFOREVER_FORGETWAYS"] = {
+    text = "Forget all the places the arrow has learned from your walking?", button1 = YES, button2 = NO,
+    OnAccept = function() UF.Ways.clear() end,
+    OnShow = function(self) UF.Nav.TakePopup(self) end,
+    OnHide = function(self) UF.Nav.ReleasePopup(self) end,
+    timeout = 0, whileDead = 1, hideOnEscape = 1, preferredIndex = 3,
+}
 StaticPopupDialogs["UBERMOCFOREVER_RESETALL"] = confirm("Set every setting of Ubermoc Forever back to how a new install has it?\n\nYour controller binds stay. The UI reloads.", UF.resetSettings)
 StaticPopupDialogs["UBERMOCFOREVER_UNDORESET"] = confirm("Bring back the settings you had before the reset?\n\nWhat you changed since then is lost. The UI reloads.", UF.undoReset)
 

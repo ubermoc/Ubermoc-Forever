@@ -3,7 +3,8 @@
 -- A page is a list of lines (Pages.lua): headings, switches (the game's check box), values that step (the game's page arrows, with a bar when
 -- the value is a share of something) and things to do. Up and down go from line to line, left and right change the value, A steps forward
 -- (or switches, or does it), X steps back. Every line says what it does in the description panel (Describe.lua).
--- Only the game's own art: UI-CheckBox-Up / -Check and UI-SpellbookIcon-Prev/NextPage-Up (Interface\Buttons), plain colours for the rest.
+-- The check box, the arrows, the highlight and the line under a heading are those of the game's Settings window (Look.lua); without them the older
+-- UI-CheckBox-Up / -Check and UI-SpellbookIcon-Prev/NextPage-Up (Interface\Buttons).
 ----------------------------------------------------------------------
 local ADDON, UF = ...
 local R = {}
@@ -12,6 +13,7 @@ UF.Rows = R
 R.H = 30            -- a line
 R.HEAD = 32         -- a heading
 local GOLD = { 1, 0.82, 0.12 }
+local SLIDER = { [-1] = "Minimal_SliderBar_Button_Left", [1] = "Minimal_SliderBar_Button_Right" }      -- the arrows of the game's Settings
 local ARROW = { [-1] = "Interface\\Buttons\\UI-SpellbookIcon-PrevPage-Up", [1] = "Interface\\Buttons\\UI-SpellbookIcon-NextPage-Up" }
 
 local function color(parent, layer, r, g, b, a)
@@ -36,14 +38,26 @@ function R.box(f, fill, edge, w)
     return f
 end
 
--- The highlight of a line: a warm fill and a gold outline of our own, shown by Nav while the line has it (b.ufFocus).
+-- The highlight of a line: the game's own for a chosen line of its Settings, with a thin gold edge so it is seen from a couch. Shown by Nav while the line has it (b.ufFocus).
 function R.focusBox(b)
     local h = CreateFrame("Frame", nil, b)
     h:SetAllPoints(b)
     h:EnableMouse(false)
-    R.box(h, { 1, 0.75, 0.2, 0.14 }, { GOLD[1], GOLD[2], GOLD[3], 0.95 }, 2)
+    local back
+    if UF.Look.has("Options_List_Active") then
+        back = b:CreateTexture(nil, "BACKGROUND", nil, 2)       -- on the line itself, so it stays behind the words
+        back:SetAllPoints(b)
+        back:SetAtlas("Options_List_Active")
+        back:Hide()
+        R.box(h, { 1, 0.75, 0.2, 0.08 }, { GOLD[1], GOLD[2], GOLD[3], 0.7 }, 1)
+    else
+        R.box(h, { 1, 0.75, 0.2, 0.14 }, { GOLD[1], GOLD[2], GOLD[3], 0.95 }, 2)
+    end
     h:Hide()
-    b.ufFocus = function(_, on) h:SetShown(on and true or false) end
+    b.ufFocus = function(_, on)
+        h:SetShown(on and true or false)
+        if back then back:SetShown(on and true or false) end
+    end
     b.focusFrame = h
     return h
 end
@@ -65,8 +79,7 @@ function R.line(parent, width, spec, after)
     if b.RegisterForClicks then b:RegisterForClicks("LeftButtonUp", "RightButtonUp") end
     local rule = color(b, "BACKGROUND", 1, 1, 1, 0.07)
     rule:SetPoint("BOTTOMLEFT", 4, 0); rule:SetPoint("BOTTOMRIGHT", -4, 0); rule:SetHeight(1)
-    local over = color(b, "HIGHLIGHT", 1, 1, 1, 0.06)
-    over:SetAllPoints(b)
+    UF.Look.art(b, "HIGHLIGHT", "Options_List_Hover", 1, 1, 1, 0.06)
     R.focusBox(b)
     b.label = text(b, "GameFontHighlight")
     b.label:SetPoint("LEFT", 12, 0)
@@ -76,9 +89,14 @@ function R.line(parent, width, spec, after)
     local function done() if after then after() end end
     if spec.kind == "toggle" then
         local box = b:CreateTexture(nil, "ARTWORK")
-        box:SetTexture("Interface\\Buttons\\UI-CheckBox-Up"); box:SetSize(24, 24); box:SetPoint("RIGHT", -8, 0)
+        box:SetSize(24, 24); box:SetPoint("RIGHT", -8, 0)
         b.tick = b:CreateTexture(nil, "OVERLAY")
-        b.tick:SetTexture("Interface\\Buttons\\UI-CheckBox-Check"); b.tick:SetSize(24, 24); b.tick:SetPoint("CENTER", box, "CENTER", 0, 0)
+        b.tick:SetSize(24, 24); b.tick:SetPoint("CENTER", box, "CENTER", 0, 0)
+        if UF.Look.has("checkbox-minimal") and UF.Look.has("checkmark-minimal") then
+            box:SetAtlas("checkbox-minimal"); b.tick:SetAtlas("checkmark-minimal")
+        else
+            box:SetTexture("Interface\\Buttons\\UI-CheckBox-Up"); b.tick:SetTexture("Interface\\Buttons\\UI-CheckBox-Check")
+        end
         b.value:SetPoint("RIGHT", box, "LEFT", -4, 0)
         b.ufStep = function() if val(spec.enabled) ~= false then spec.set(); done() end end
         b:SetScript("OnClick", b.ufStep)
@@ -88,7 +106,11 @@ function R.line(parent, width, spec, after)
             local a = CreateFrame("Button", nil, b)
             a:SetSize(24, 24)
             local t = a:CreateTexture(nil, "ARTWORK")
-            t:SetAllPoints(a); t:SetTexture(ARROW[dir])
+            if UF.Look.has(SLIDER[dir]) then
+                t:SetPoint("CENTER"); t:SetSize(11, 19); t:SetAtlas(SLIDER[dir])
+            else
+                t:SetAllPoints(a); t:SetTexture(ARROW[dir])
+            end
             a:SetScript("OnClick", function() b.ufStep(dir) end)
             return a
         end
@@ -175,6 +197,7 @@ function R.page(parent, area, items, opts)
             h:SetText(it.head)
             if y > 0 then y = y + 10 end
             h:SetPoint("TOPLEFT", child, "TOPLEFT", 4, -y - 4)
+            UF.Look.divider(child, width - 8):SetPoint("TOPLEFT", child, "TOPLEFT", 4, -y - 26)
             P.heads[#P.heads + 1] = h
             y = y + R.HEAD
             startNext = true

@@ -1,3 +1,86 @@
+Ubermoc-Forever 1.4.42
+- Improved: the dots of the quest arrow's way are easier to see. They have a black edge on both maps and are bigger, on the world map most of all.
+
+Ubermoc-Forever 1.4.41
+- Changed: every window of the addon has the look of the game's own. The Y menu, the upgrade window, the full bags window and the "are you sure" question have the frame and title plate of the game menu, and items stand on the name plate of the quest rewards.
+- Changed: the options have the check boxes, arrows, highlight and headings of the game's Settings window, and the lists of the Fading page and of the key binds open and close with its bars.
+
+Ubermoc-Forever 1.4.40
+- Fixed: after you equip something from the Y menu and answer the game's question, the highlight goes back to the same spot in your bag instead of jumping to the key ring. The same goes for every other question of the game.
+
+Ubermoc-Forever 1.4.39
+- Fixed: the quest arrow's words no longer disappear in the Deeprun Tram. They say which city to ride to and where you go from there. The game gives no position in the tunnel, so the arrow itself comes back when you leave it.
+
+Ubermoc-Forever 1.4.38
+- Removed: the small up or down arrow beside the quest arrow. The quest arrow itself tilts up and down, and the words "above you" and "below you" stay.
+
+Ubermoc-Forever 1.4.37
+- Fixed: Disenchant in the Y menu for Crude Wax Effigies, and for other things that are there to be disenchanted.
+
+Ubermoc-Forever 1.4.36
+- Added: the window with grinding spots now starts with the best dungeons for your level: the quests you have left there, where the entrance is, and A to put your waypoint on it. Forever's nine new dungeons are in it.
+
+Ubermoc-Forever 1.4.34
+- Added: a window for better gear. When you pick up something you can wear that is worth more to you than what you have on, it shows both and what changes: A puts it on, B leaves it. In a fight it waits.
+- Added: a Gear page in the options, with a switch for it (on by default), how much better an item has to be, and the weight of every stat for your class and what you do.
+
+Ubermoc-Forever 1.4.33
+- Improved: "Skip this quest" on the Quests page names the quest, and shows the next one as soon as you skip it, so you can go through them. "Skipped" lists what you left out.
+- Fixed: a skipped quest could still be the arrow's next stop when the leveling guide had nothing else.
+
+Ubermoc-Forever 1.4.32
+- Added: Y on an item in your bags shows more of what your professions can do with it. A profession whose recipes use the item can be opened from there (open each profession window once so its recipes are known), and blacksmiths can open a locked box with a skeleton key. Comfort page: "Professions in the Y menu" (on by default).
+- Improved: Disenchant follows the item's own tooltip: not on items that cannot be disenchanted, also on Crude Wax Effigies and other items that say they can, and it says which skill is needed when yours is too low.
+- Changed: Disenchant and Pick Lock no longer equip or use the item when the cast is refused, and are not offered at a vendor.
+
+Ubermoc-Forever 1.4.31
+- Added: while the quest arrow works out the way, on a new map for example, a loading ring turns beside it and it says "Finding the way...". Until then it points straight at the stop.
+- Improved: the first way is found about twice as fast.
+
+Ubermoc-Forever 1.4.30
+- Added: the quest arrow learns from your walking. Where you run against something the maps do not know, it leads you round it, and remembers it for every later trip. Steep slopes you did get up are remembered too. Quests page: "Learn from my walking" (on by default) and "Learned places".
+- Fixed: "Reset all settings" now covers the warlock macros too.
+
+Ubermoc-Forever 1.4.29
+- Fixed: the quest arrow led over hills and up slopes too steep to walk, such as the hill beside Northshire's gate. It now goes round them.
+- Added: the way keeps to roads and paths where that is not much further. Quests page: "Keep to the roads" (on by default).
+
+Ubermoc-Forever 1.4.28
+- Added: a Fear macro for warlocks. It fears the enemy under the mouse or the pointer dot, and your target when there is none. Comfort page: "Fear macro", and "Put Fear on a button".
+- Changed: "Put it on a button" for the Healthstone macro is now called "Put Healthstone on a button".
+
+Ubermoc-Forever 1.4.27
+- Added: a Healthstone macro for warlocks. It uses the best Healthstone you can make if you carry one, and makes one if you do not. It follows your highest rank by itself. Comfort page: "Healthstone macro", and "Put it on a button".
+
+Ubermoc-Forever 1.4.26
+- Added: when a quest lets you choose a reward, a gold coin marks the one that sells for the most. Switch: Quests page, "Coin on the best seller".
+- Changed: in quest and conversation windows the controller buttons are part of the window. A and B stand on the window's own buttons, the rest on its bottom bar, and nothing hangs below it.
+- Fixed: the quest tracker stayed on the screen while talking to an NPC when its parts had an opacity of their own on the Fading page.
+- Fixed: your arrow and other marks of the minimap stayed on the screen while talking to an NPC.
+- Fixed: the A and B pictures on Accept and Decline could not be seen while the rest of the screen was faded.
+
+Ubermoc-Forever 1.4.25
+- Changed: the button legend under the game's windows has the look of the game's own controller legend: its footer frame, gold labels and larger button pictures, instead of a black box.
+- Changed: two buttons that do one thing stand together, "LB / RB Tab" instead of "Prev tab" and "Next tab", so the legend mostly fits on one row.
+- Fixed: the legend covered the tabs at the bottom of a window (Send Mail in the mailbox); it now hangs under them.
+- Changed: the legends in the options window and the grinding window have the same labels and pictures.
+
+Ubermoc-Forever 1.4.24
+- New: a window for the grinding spots ("Grinding spots for my level" on the Quests page). The list on the left; on the right the zone's map with the spot on it, the area and every mob worth killing there with its own level.
+- New: A puts your waypoint on a spot, the bumpers show the spots of other levels.
+- Changed: every spot now says which area it is in, and lists up to six mobs instead of a family name.
+- New: more than 50 spots added, among them beasts to skin; the window says where players timed their experience, where it respawns fast and where it is often crowded.
+- Removed: the line "Take me to a grinding spot"; the window does it.
+
+Ubermoc-Forever 1.4.23
+- New: "Grinding spots for my level" on the Quests page, under the best zones: the zone, the place, the mobs and their levels, the near ones first. 172 spots for levels 5 to 60, Forever's new zones included.
+- New: "Take me to a grinding spot" puts your waypoint on the first one and the quest arrow leads you there; press again for the next.
+- Tests: every level of both sides gets a full list.
+
+Ubermoc-Forever 1.4.22
+- Fixed: the gold dots that show your way were hidden on the world map wherever you had already explored. They now lie on top of the map, under its icons.
+- Tests: a case for it.
+
 Ubermoc-Forever 1.4.21
 - New: a leveling guide from 1 to 60, for every race. The quest arrow takes you to the quests worth doing in one zone, hands them in and then goes on to the next zone. It is worked out for your level, race and class from the quests you have not done yet. A quest you focus in the tracker still comes first.
 - New: on the Quests page, your next steps, your way to 60, and skipping a quest or a zone. /ubf route says the same in the chat.

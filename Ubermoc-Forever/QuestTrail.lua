@@ -1,6 +1,7 @@
 ----------------------------------------------------------------------
 -- Ubermoc Forever: the quest trail (UF.QuestTrail), 1.4.9. The way on foot to the quest arrow's stop: round the lake, through the gate and
--- up the stairs, not straight through the hill. The arrow follows it, dots show it on the minimap and the world map, and near the stop the
+-- up the stairs, not straight through the hill; along the roads and round the hills where that
+-- is not much further (1.4.29). The arrow follows it, dots show it on the minimap and the world map, and near the stop the
 -- arrow says whether it is above or below you.
 -- The walking maps and the search are Shortest Path Forever's (cjber, GPL-3.0-or-later), in the folder Ubermoc-Forever-Paths, which the game
 -- loads only when this asks for it. The search works in small slices, 2.5 ms a frame, and not in a fight; until it has an answer (or when
@@ -35,14 +36,27 @@ T.SLOPE_MORE = 1.5     -- the arrow tilts this much more than the ground does, s
 T.SLOPE_LONG, T.SLOPE_LONG_MORE = 35, 2.5      -- the same two for a gradual climb
 T.SLOPE_GENTLE = math.rad(20)                  -- and no more than this from there: a stair further on tilts it fully once you are near
 
+-- What going up is worth going round for. HILL and FACE are slopes (yards up for each yard on; 1 is 45 degrees, the game walks up to 50, and the maps
+-- know heights to 2 yards), each with the yards up from which it counts and the yards of walking each yard up counts as.
+T.HILL, T.HILL_MIN, T.HILL_COST = 0.6, 8, 8
+T.FACE, T.FACE_MIN, T.FACE_COST = 1, 5, 40
+T.CLIMB_COST = 8       -- a yard near a climb counts as this many while the next way is searched
+T.ROUNDS = 5           -- searches for one way, at most
+T.PATIENCE = 4         -- seconds after which no better way is searched for
+T.QUIET = 0.4          -- seconds without a way before the arrow says that it is being worked out
+T.OFFROAD = 1.5        -- a yard off the road counts as this many (the maps' roads are worked out for this number)
+
 local function cfg()
     local a = UF.QuestArrow.cfg()
     if a.road == nil then a.road = true end
     if a.dots == nil then a.dots = true end
+    if a.roads == nil then a.roads = true end
     return a
 end
 function T.enabled() return cfg().road end
 function T.toggle() local a = cfg(); a.road = not a.road; if not a.road then T.forget() end end
+function T.roadsOn() return cfg().roads end
+function T.toggleRoads() local a = cfg(); a.roads = not a.roads; T.forget() end
 function T.dotsOn() return cfg().dots end
 function T.toggleDots() local a = cfg(); a.dots = not a.dots end
 
@@ -72,12 +86,13 @@ local route, job, jobKey       -- the trail walked now; the search under way and
 local failed, goals = {}, {}   -- stop -> when it had no way; stop -> its place in the world
 local wantKey, wantSince       -- the stop asked for last, and since when
 local searchedAt, sampledAt = -math.huge, -math.huge
+local waitSince                -- since when the arrow has no way and one is looked for
 
 local function cancel()
     if job and UF.Paths then UF.Paths.Path.Cancel(job) end
     job, jobKey = nil, nil
 end
-function T.forget() cancel(); route = nil end
+function T.forget() cancel(); route, waitSince = nil, nil end
 function T.current() return route end
 
 local function keyOf(stop) return stop.map .. ":" .. stop.x .. ":" .. stop.y end
@@ -92,30 +107,131 @@ local function goalOf(P, stop, key)
     return g or nil
 end
 
-local function search(P, here, goal, key)
+-- The shortest way goes over the hill beside Northshire's gate, up faces the game slides you off, where the road through the gate is 70 yards
+-- further. So a way that was found is looked over, its climbs are made expensive, and it is searched again, until none is left or nothing new comes
+-- of it; the best of those ways is taken. Down a hill is as good as any way. Returns the climbs (where, how wide, yards up) and what they cost.
+function T.climbs(points, cont)
+    local out, cost, i = {}, 0, 1
+    while i < #points do
+        local a, run, hit = points[i], 0, nil
+        if a.z then
+            for k = i + 1, #points do
+                local b, c = points[k], points[k - 1]
+                if not (b.z and c.z) or b.jump or c.jump or b.z <= c.z then break end
+                run = run + math.sqrt((b.x - c.x) ^ 2 + (b.y - c.y) ^ 2)
+                local up = b.z - a.z
+                local face = up >= T.FACE_MIN and up > run * T.FACE
+                if face and cont and UF.Ways.climbed(cont, (a.x + b.x) / 2, (a.y + b.y) / 2) then face = false end      -- you got up there
+                if face or up >= T.HILL_MIN and up > run * T.HILL then
+                    hit, cost = k, cost + up * (face and T.FACE_COST or T.HILL_COST)
+                    out[#out + 1] = { x = (a.x + b.x) / 2, y = (a.y + b.y) / 2, r = run / 2 + 8, up = up, face = face }
+                    break
+                end
+            end
+        end
+        i = hit or i + 1
+    end
+    return out, cost
+end
+-- adds what is new to the climbs already charged for; false when nothing is
+function T.learn(known, climbs)
+    local new = false
+    for _, c in ipairs(climbs) do
+        local old = false
+        for _, k in ipairs(known) do if (c.x - k.x) ^ 2 + (c.y - k.y) ^ 2 < k.r * k.r / 4 then old = true end end
+        if not old then known[#known + 1] = c; new = true end
+    end
+    return new
+end
+
+-- what the search charges for (the shape Path.lua asks for, Shortest Path Forever's Journey/Hazards.lua): places where you were held
+-- before, climbs, and the ground off the roads
+local costs = 0
+function T.costs(known, list)
+    costs = costs + 1
+    local climbs = {}                                 -- its own copy: more are found later
+    for _, c in ipairs(known) do climbs[#climbs + 1] = c end
+    for _, c in ipairs(list) do climbs[#climbs + 1] = c end
+    local h = { key = "ubf" .. (#climbs > 0 and costs or 0) }
+    if cfg().roads then h.roads, h.roadFactor = true, T.OFFROAD end
+    -- a climb costs the same all over; a place you were held at costs the most in its middle, so that from beside it the way leads away from it
+    local function at(c, d2)
+        if d2 >= c.r * c.r then return 1 end
+        return c.cost and 1 + c.cost * (1 - math.sqrt(d2) / c.r) or T.CLIMB_COST
+    end
+    function h.Point(_, x, y)
+        local most = 1
+        for _, c in ipairs(climbs) do most = math.max(most, at(c, (c.x - x) ^ 2 + (c.y - y) ^ 2)) end
+        return most
+    end
+    function h.Charged(_, x0, y0, x1, y1)
+        for _, c in ipairs(climbs) do if c.x + c.r > x0 and c.x - c.r < x1 and c.y + c.r > y0 and c.y - c.r < y1 then return true end end
+        return false
+    end
+    h.Near = h.Charged
+    function h.Chord(_, ax, ay, bx, by)
+        local dx, dy = bx - ax, by - ay
+        local len2, most = dx * dx + dy * dy, 1
+        for _, c in ipairs(climbs) do
+            local t = len2 > 0 and math.max(0, math.min(1, ((c.x - ax) * dx + (c.y - ay) * dy) / len2)) or 0
+            most = math.max(most, at(c, (ax + t * dx - c.x) ^ 2 + (ay + t * dy - c.y) ^ 2))
+        end
+        return most
+    end
+    return h
+end
+
+-- yards from each point to the end, along the trail
+local function measure(points)
+    local left = { [#points] = 0 }
+    for i = #points - 1, 1, -1 do
+        local a, b = points[i], points[i + 1]
+        left[i] = left[i + 1] + math.sqrt((b.x - a.x) ^ 2 + (b.y - a.y) ^ 2)
+    end
+    return left
+end
+
+local avoid = {}               -- the climbs found on the ways to the stop searched last: a new way to it starts with them
+local function search(P, here, goal, key, bx, by)          -- bx, by: go back there first
     cancel()
     searchedAt = now()
-    local mine
-    mine = P.Path.Find(here.cont, { x = here.wx, y = here.wy, z = P.Floor.Height(here.cont, here.wx, here.wy) }, goal, function(points, cost)
-        if job ~= mine then return end
-        job, jobKey = nil, nil
-        if not points or #points < 2 then
-            failed[key] = now()
-            T.why = "no way on foot was found (" .. tostring(cost) .. ")"
-            if route and route.key == key then route = nil end
-            return
-        end
-        -- yards from each point to the end, along the trail
-        local left = { [#points] = 0 }
-        for i = #points - 1, 1, -1 do
-            local a, b = points[i], points[i + 1]
-            left[i] = left[i + 1] + math.sqrt((b.x - a.x) ^ 2 + (b.y - a.y) ^ 2)
-        end
-        T.why = nil
+    if avoid.key ~= key then avoid = { key = key } end
+    local known = UF.Ways.round(here.cont, { x = here.wx, y = here.wy }, goal)      -- where you could not go on before
+    local z = P.Floor.Height(here.cont, here.wx, here.wy)
+    local from, best = { x = bx or here.wx, y = by or here.wy, z = z }, nil
+    local function take()
+        if route and route.points == best.points then return end
         T.version = (T.version or 0) + 1
-        route = { points = points, left = left, key = key, goal = goal, at = 1, along = 0, version = T.version }
-    end, nil, nil, true)
-    job, jobKey = mine, key
+        route = { points = best.points, left = best.left, key = key, goal = goal, at = 1, along = 0, version = T.version, climbs = best.climbs }
+    end
+    local function look(round)
+        local mine
+        mine = P.Path.Find(here.cont, from, goal, function(points, cost)
+            if job ~= mine then return end
+            job, jobKey = nil, nil
+            if points and #points >= 2 then
+                if bx then points[1].back = true; table.insert(points, 1, { x = here.wx, y = here.wy, z = z }) end
+                local left, climbs, cost = measure(points), T.climbs(points, here.cont)
+                cost = cost + left[1]
+                if not best or cost < best.cost then best = { points = points, left = left, cost = cost, climbs = climbs } end
+                if round < T.ROUNDS and now() - searchedAt < T.PATIENCE and T.learn(avoid, climbs) then
+                    if round == 1 then T.why = nil; take() end         -- walked until there is a better one
+                    look(round + 1)
+                    return
+                end
+            end
+            if not best then
+                failed[key] = now()
+                T.why = "no way on foot was found (" .. tostring(cost) .. ")"
+                if route and route.key == key then route = nil end
+                return
+            end
+            T.why = nil
+            take()
+        end, nil, T.costs(known, avoid), true)
+        job, jobKey = mine, key
+    end
+    look(1)
 end
 
 -- how far along piece i of the trail you are (0-1), and yards from it
@@ -222,7 +338,7 @@ local function locate(r, x, y, z, now)
         local close = math.sqrt((joint.x - x) ^ 2 + (joint.y - y) ^ 2) < T.PASS
         -- on your floor, or a stair that starts on it
         local mine = not T.otherFloor(points, i + 1, t2, z) or not T.otherFloor(points, i + 1, 0, z)
-        if not (close or (d2 <= d and t2 > 0 and mine)) then break end
+        if not (close or (d2 <= d and t2 > 0 and mine and not joint.back)) then break end      -- back means all the way back
         i, t, d = i + 1, t2, d2
         if joint.jump then r.fallen = now end                     -- the trail drops off a ledge here
     end
@@ -260,11 +376,23 @@ function T.levelOf(goalZ, myZ, flat)
 end
 local function endHeight(r, goal) return goal.z or (r and r.points[#r.points].z) end
 
+-- Is the way still being worked out? "search", or "fight" when that has to wait for the end of a fight; nil when there is one, or none to be had.
+-- Said only after T.QUIET seconds: most ways are there sooner, and it should not flash up.
+local function finding(key, t)
+    if job == nil and failed[key] and t - failed[key] < T.RETRY then waitSince = nil; return nil end
+    waitSince = waitSince or t
+    if t - waitSince < T.QUIET then return nil end
+    return InCombatLockdown() and "fight" or "search"
+end
+function T.waiting() return waitSince ~= nil end
+
 -- For the arrow, twenty times a second: { bearing, yards, level, slope } along the trail to `stop`, or nil (point straight at it).
+-- Without a bearing it points straight at the stop, and `finding` says whether a way is on its way.
 function T.guide(stop, here)
     if not (T.enabled() and stop and here) then return nil end
     if UnitOnTaxi and UnitOnTaxi("player") then return nil end
     local P = T.paths()
+    if not P and not asked and InCombatLockdown() then return { finding = "fight" } end      -- the maps are loaded after it
     if not (P and P.Path.HasData(here.cont)) then return nil end
     local key = keyOf(stop)
     local goal = goalOf(P, stop, key)
@@ -296,7 +424,8 @@ function T.guide(stop, here)
     end
     local flat = math.sqrt((goal.x - x) ^ 2 + (goal.y - y) ^ 2)
     local level = T.levelOf(endHeight(mine and route, goal), z, flat)
-    if not (mine and on) then return { level = level, slope = level and T.tilt(level, flat) } end
+    if not (mine and on) then return { level = level, slope = level and T.tilt(level, flat), finding = finding(key, t) } end
+    waitSince = nil
     local r = route
     local ax, ay, last = T.aim(r.points, r.at, r.along)
     local a, b = r.points[r.at], r.points[r.at + 1]
@@ -305,7 +434,9 @@ function T.guide(stop, here)
         if yards < 5 then ax, ay = goal.x, goal.y end
         yards = math.max(yards, flat)
     end
-    return { bearing = UF.QuestGuide.bearing(ax - x, ay - y), yards = yards, level = level, slope = T.slope(r.points, r.at, r.along) }
+    local bearing = UF.QuestGuide.bearing(ax - x, ay - y)
+    if UF.Ways.feed(here.cont, x, y, bearing, r, t) and jobKey ~= key then search(P, here, goal, key, UF.Ways.back(x, y)) end      -- blocked: round it
+    return { bearing = bearing, yards = yards, level = level, slope = T.slope(r.points, r.at, r.along) }
 end
 
 -- the yards left on the trail to this stop, 0 when that is not the trail walked now
@@ -325,31 +456,39 @@ function T.apart(stop, here)
 end
 
 ---------------------------------------------------------------- the dots
--- Round gold dots from two of the game's own textures (a white square under the round portrait mask).
+-- Round gold dots with a black edge, from two of the game's own textures (a white square under the round portrait mask).
+local function round(parent, layer, r, g, b)
+    local d = parent:CreateTexture(nil, layer)
+    d:SetTexture("Interface\\Buttons\\WHITE8x8")
+    d:SetVertexColor(r, g, b)
+    local mask = parent:CreateMaskTexture()
+    mask:SetTexture("Interface\\CharacterFrame\\TempPortraitAlphaMask", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+    mask:SetAllPoints(d)
+    d:AddMaskTexture(mask)
+    return d
+end
 local function dot(pool, parent, i)
     local d = pool[i]
     if not d then
-        d = parent:CreateTexture(nil, "OVERLAY")
-        d:SetTexture("Interface\\Buttons\\WHITE8x8")
-        d:SetVertexColor(1, 0.82, 0)
-        local mask = parent:CreateMaskTexture()
-        mask:SetTexture("Interface\\CharacterFrame\\TempPortraitAlphaMask", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
-        mask:SetAllPoints(d)
-        d:AddMaskTexture(mask)
+        d = round(parent, "OVERLAY", 1, 0.9, 0.1)
+        d.edge = round(parent, "ARTWORK", 0, 0, 0)          -- a layer lower, so no edge covers the dot beside it
+        d.edge:SetPoint("CENTER", d, "CENTER", 0, 0)
         pool[i] = d
     end
     return d
 end
 local function hideFrom(pool, n)
-    for i = n, pool.shown or 0 do pool[i]:Hide() end
+    for i = n, pool.shown or 0 do pool[i]:Hide(); pool[i].edge:Hide() end
     pool.shown = n - 1
 end
-local function put(pool, parent, i, x, y, size, corner)
+local function put(pool, parent, i, x, y, size, corner, edge)
     local d = dot(pool, parent, i)
     d:ClearAllPoints()
     d:SetPoint("CENTER", parent, corner, x, y)
     d:SetSize(size, size)
+    d.edge:SetSize(size + 2 * edge, size + 2 * edge)
     d:Show()
+    d.edge:Show()
 end
 
 -- a point on the minimap: to the right and up from its middle, in shares of its radius. `turn` is the way you face when the minimap turns.
@@ -358,7 +497,7 @@ function T.onMinimap(dx, dy, radius, turn)
     return (dx * s - dy * c) / radius, (dx * c + dy * s) / radius
 end
 
-T.MINI_GAP, T.MINI_SIZE = 9, 4        -- pixels between two dots on the minimap, and their size
+T.MINI_GAP, T.MINI_SIZE, T.MINI_EDGE = 10, 5, 1.5        -- pixels between two dots on the minimap, their size and the width of their black edge
 local mini, miniDots
 local function drawMinimap(r, here)
     if not (r and Minimap and C_Minimap and C_Minimap.GetViewRadius) then
@@ -387,20 +526,28 @@ local function drawMinimap(r, here)
         if square then out = math.max(math.abs(u), math.abs(v)) > 0.95 else out = u * u + v * v > 0.9 end
         if not out then
             n = n + 1
-            put(miniDots, mini, n, u * half, v * half, T.MINI_SIZE, "CENTER")
+            put(miniDots, mini, n, u * half, v * half, T.MINI_SIZE, "CENTER", T.MINI_EDGE)
         end
         if last then break end
     end
     hideFrom(miniDots, n + 1)
 end
 
-T.MAP_GAP, T.MAP_SIZE, T.MAP_MOST = 14, 7, 160    -- the same for the world map, in pixels of the screen, and the most dots there
+T.MAP_GAP, T.MAP_SIZE, T.MAP_EDGE, T.MAP_MOST = 20, 11, 2.5, 160    -- the same for the world map, in pixels of the screen, and the most dots there
 local big, bigDots, bigFor = nil, nil, {}
 local function onMap(cont, x, y, map)
     local id, pos = C_Map.GetMapPosFromWorldPos(cont, CreateVector2D(x, y), map)
     if id ~= map or not pos then return nil end
     if pos.GetXY then return pos:GetXY() end
     return pos.x, pos.y
+end
+-- The map's own order of layers: the pictures of the areas you have explored are a frame at level 2000 and up (Blizzard's
+-- MapCanvas_PinFrameLevelsManager.lua, "PIN_FRAME_LEVEL_MAP_EXPLORATION"), so anything lower only shows where you have not been.
+-- The dots go above those and the quest areas, and below the icons.
+function T.mapLevel(map, canvas)
+    local m = map.GetPinFrameLevelsManager and map:GetPinFrameLevelsManager()
+    local level = m and m.GetValidFrameLevel and m:GetValidFrameLevel("PIN_FRAME_LEVEL_MAP_HIGHLIGHT")
+    return type(level) == "number" and level or canvas:GetFrameLevel() + 2100
 end
 local function drawMap(r)
     local map = _G.WorldMapFrame
@@ -409,10 +556,11 @@ local function drawMap(r)
     if not big then
         big, bigDots = CreateFrame("Frame", nil, canvas), {}
         big:SetAllPoints(canvas)
-        big:SetFrameLevel(canvas:GetFrameLevel() + 100)
         big:EnableMouse(false)
     end
     if not r then hideFrom(bigDots, 1); bigFor.version = nil; return end
+    local level = T.mapLevel(map, canvas)
+    if big:GetFrameLevel() ~= level then big:SetFrameLevel(level) end
     local id, scale = map:GetMapID(), map:GetCanvasScale()
     local w, h = canvas:GetSize()
     if bigFor.version == r.version and bigFor.id == id and bigFor.scale == scale and bigFor.at == r.at then return end
@@ -428,7 +576,7 @@ local function drawMap(r)
             while carry <= len and len > 0 and n < T.MAP_MOST do
                 local u = carry / len
                 n = n + 1
-                put(bigDots, big, n, lx + u * (x - lx), -(ly + u * (y - ly)), size, "TOPLEFT")
+                put(bigDots, big, n, lx + u * (x - lx), -(ly + u * (y - ly)), size, "TOPLEFT", T.MAP_EDGE / scale)
                 carry = carry + gap
             end
             carry = carry - len
@@ -450,6 +598,6 @@ end
 function T.report()
     if not T.enabled() then UF.say("Quest trail: off"); return end
     local r = route
-    if r then UF.say(("Quest trail: %d points, %.0f yd in all, you are at point %d"):format(#r.points, r.left[1], r.at))
+    if r then UF.say(("Quest trail: %d points, %.0f yd in all, you are at point %d, %d climbs"):format(#r.points, r.left[1], r.at, #r.climbs))
     else UF.say("Quest trail: " .. (job and "searching" or T.why or "none yet")) end
 end

@@ -174,7 +174,7 @@ end
 -- (they are the only copy: plates.prevOnlyName and platerange.backup sit inside a setting, so they are carried over).
 UF.SETTINGS = { "menuSide", "fadeMouse", "fadeMouseBy", "fadeMouseOff", "fade", "fadeOwn", "fadePreset", "gbar", "aim", "qarrow", "qarrowWaypoint",
     "flightPins", "cinema", "cinemaEdges", "cinemaBars", "chat", "plates", "platerange", "vendor", "fastLoot", "fastLootLoop", "fullBags", "fullBagsPlace", "gameNav", "stickFlip",
-    "targetMenu", "diag" }
+    "targetMenu", "diag", "healthstone", "fearMacro", "itemProfessions", "gearUp", "gearWeights", "gearRole" }
 local function putSettings(from)
     local d = UF.DB()
     local onlyName, range = d.plates and d.plates.prevOnlyName, d.platerange and d.platerange.backup
@@ -245,7 +245,9 @@ function UF.runChecks()
     for _, e in ipairs(startErrors) do check("Error while starting", false, e) end
     check("Gamepad API (C_GamePad)", C_GamePad ~= nil)
     check("Gamepad device list", C_GamePad ~= nil and C_GamePad.GetAllDeviceIDs ~= nil)
-    for _, a in ipairs({ "Gamepad_Ltr_A_64", "Gamepad_Shp_Cross_64", "Gamepad_Rev_B_64", "Gamepad_Gen_Paddle1_64" }) do
+    for _, a in ipairs({ "Gamepad_Ltr_A_64", "Gamepad_Shp_Cross_64", "Gamepad_Rev_B_64", "Gamepad_Gen_Paddle1_64", "gamepad-footer-slot-bg", "gamepad-footer-slot-frameneutral",
+        "UI-Frame-DiamondMetal-CornerTopLeft", "_UI-Frame-DiamondMetal-Header-Tile", "Options_List_Active", "Options_List_Hover", "Options_ListExpand_Left",
+        "Options_HorizontalDivider", "checkbox-minimal", "checkmark-minimal", "Minimal_SliderBar_Button_Right" }) do
         local e = atlasExists(a)
         check("Game art: " .. a, e == true, e == nil and "atlas lookup not available" or nil)
     end

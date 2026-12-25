@@ -27,6 +27,7 @@ local PAGES = {
     { key = "quests", name = "Quests", text = "The quest arrow, and what the map shows." },
     { key = "nameplates", name = "Nameplates", text = "What the nameplates of enemies and friends show." },
     { key = "comfort", name = "Comfort", text = "The cinematic camera, the aim dot, fast loot, and selling and repairing at vendors." },
+    { key = "gear", name = "Gear", text = "Better gear you pick up, and what each stat is worth to you." },
     { key = "tools", name = "Tools", text = "How the controller moves through the game's windows, and what to do when something is wrong." },
 }
 function UF.optionsLayer() return layer end
@@ -143,7 +144,6 @@ local function collectGroups()
 end
 
 local HEAD_H, ITEM_H = 28, 26
-local PLUS, MINUS = "Interface\\Buttons\\UI-PlusButton-Up", "Interface\\Buttons\\UI-MinusButton-Up"   -- the game's own expand / collapse art
 
 local function buildPicker()
     -- The game's own inset (marble background and border) laid exactly over the window's inset, so it covers the list
@@ -189,9 +189,8 @@ local function buildPicker()
         b:SetFontString(t)
         b.label = t
         b.navScroll = sf
-        local hl = b:CreateTexture(nil, "HIGHLIGHT")
-        hl:SetAllPoints()
-        hl:SetColorTexture(1, 1, 1, 0.12)
+        UF.Look.art(b, "HIGHLIGHT", "Options_List_Hover", 1, 1, 1, 0.12)
+        UF.Rows.focusBox(b)
         return b
     end
 
@@ -208,7 +207,7 @@ local function buildPicker()
         for _, g in ipairs(picker.groups) do
             g.header:ClearAllPoints()
             g.header:SetPoint("TOPLEFT", 8, -y)
-            g.header.icon:SetTexture(g.open and MINUS or PLUS)
+            g.header:SetOpen(g.open)
             y = y + HEAD_H
             for _, b in ipairs(g.items) do
                 if g.open then
@@ -240,7 +239,7 @@ local function buildPicker()
         picker.groups = {}
 
         -- Exit first, so it is there even if the categories cannot be built
-        local exit = newLine(list, ITEM_H, "GameFontHighlight", 28)
+        local exit = newLine(list, ITEM_H, "GameFontHighlight", 12)
         exit.label:SetText("Exit / game menu (Start)")
         exit:SetScript("OnClick", function()
             if UF.setBind(UF.combo(layer, picker.pad), UF.START_BIND) then picker:Hide(); UF.RefreshOptions() end
@@ -258,10 +257,8 @@ local function buildPicker()
         picker.built = true
 
         for _, g in ipairs(picker.groups) do
-            local h = newLine(list, HEAD_H, "GameFontNormal", 28)
-            h.icon = h:CreateTexture(nil, "ARTWORK")
-            h.icon:SetSize(16, 16)
-            h.icon:SetPoint("LEFT", 6, 0)
+            local h = newLine(list, HEAD_H, "GameFontNormal", 12)
+            UF.Look.bar(h)
             h.label:SetText(g.title)
             h:SetScript("OnClick", function() toggle(g) end)
             g.header, g.items, g.open = h, {}, false
@@ -345,9 +342,7 @@ local function makeWindow()
         if f.SetTitle then UF.try("Options.title", f.SetTitle, f, UF.windowTitle()) end
     else
         f = CreateFrame("Frame", "UbermocForeverOptions", UIParent, "BackdropTemplate")
-        f:SetBackdrop({ bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background",
-            edgeFile = "Interface\\DialogFrame\\UI-DialogBox-Border", tile = true, tileSize = 32, edgeSize = 32,
-            insets = { left = 11, right = 12, top = 12, bottom = 11 } })
+        UF.Look.dialog(f)
         local t = f:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
         t:SetPoint("TOP", 0, -16)
         t:SetText(UF.windowTitle())
@@ -420,7 +415,7 @@ local function build()
     local side = CreateFrame("Frame", nil, win)
     side:SetPoint("TOPLEFT", area, "TOPRIGHT", 0, -8)
     side:SetPoint("BOTTOMRIGHT", inset, "BOTTOMRIGHT", -8, 8)
-    UF.Rows.box(side, { 0, 0, 0, 0.35 }, { 0.42, 0.33, 0.18, 0.8 })
+    UF.Look.well(side)
     local picture = CreateFrame("Frame", nil, side)
     picture:SetPoint("TOPLEFT", 8, -8)
     picture:SetPoint("TOPRIGHT", -8, -8)
@@ -514,9 +509,7 @@ local function build()
         r.action = oneLine(r:CreateFontString(nil, "OVERLAY", "GameFontHighlight"))
         r.action:SetPoint("LEFT", 80, 0)
         r.action:SetPoint("RIGHT", -104, 0)
-        local hl = r:CreateTexture(nil, "HIGHLIGHT")
-        hl:SetAllPoints()
-        hl:SetColorTexture(1, 1, 1, 0.08)
+        UF.Look.art(r, "HIGHLIGHT", "Options_List_Hover", 1, 1, 1, 0.08)
         local sep = r:CreateTexture(nil, "BACKGROUND")
         sep:SetColorTexture(1, 1, 1, 0.06)
         sep:SetPoint("BOTTOMLEFT", 4, 0)

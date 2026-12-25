@@ -263,10 +263,6 @@ local function build()
     arrow.art = arrow:CreateTexture(nil, "OVERLAY")
     arrow.art:SetPoint("CENTER", arrow, "CENTER", 0, 0)   -- a texture with no point is never drawn
     arrow.art:SetTexture(Q.ART)
-    arrow.level = arrow:CreateTexture(nil, "OVERLAY")
-    arrow.level:SetSize(20, 21.5)                         -- the picture is 13 by 14
-    arrow.level:SetPoint("LEFT", arrow, "RIGHT", 2, 0)
-    arrow.level:Hide()
     -- the games own distance font (claim C39), under the arrow like Blizzard's
     arrow.text = arrow:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     arrow.text:SetPoint("TOP", arrow, "BOTTOM", 0, 4)
@@ -308,13 +304,22 @@ function Q.showDistance(f, yards, approximate, level)
     f.text:SetText((approximate and "~" or "") .. tostring(math.floor(yards + 0.5)) .. " yd" .. (level and (level > 0 and ", above you" or ", below you") or ""))
 end
 
--- the game's own floor arrow (the one its map puts on a door that leads up or down) beside ours
-function Q.showLevel(f, level)
-    if not f.level then return end
-    local want = level and (level > 0 and "poi-door-arrow-up" or "poi-door-arrow-down") or nil
-    if f.levelArt == want then return end
-    f.levelArt = want
-    if want then f.level:SetAtlas(want); f.level:Show() else f.level:Hide() end
+-- While the way on foot is worked out the arrow points straight at the stop, through whatever is there: the game's own loading ring turns beside
+-- it and the words say so. what: "search", "fight" (it has to wait for the end of one) or nil.
+Q.FINDING = { search = "Finding the way...", fight = "The way comes after the fight" }
+function Q.showFinding(f, what)
+    if what and f.ring == nil then
+        local ok, ring = pcall(CreateFrame, "Frame", nil, f, "LoadingSpinnerTemplate")
+        f.ring = ok and ring or false
+        if f.ring then
+            f.ring:SetSize(26, 26)
+            f.ring:SetPoint("RIGHT", f, "LEFT", -2, 0)
+            f.ring:Hide()
+        end
+    end
+    local turning = what == "search"
+    if f.ring and f.ringOn ~= turning then f.ringOn = turning; f.ring:SetShown(turning) end
+    return Q.FINDING[what]
 end
 
 -- the line under the distance: the stop and the one after it, put away when there is nothing to say
@@ -328,6 +333,33 @@ function Q.setNote(f, text)
     if f.note:IsShown() ~= want then
         if want then f.note:Show() else f.note:Hide() end
     end
+end
+
+-- no direction to show: only what to do now and where it goes from there
+local function onlyWords(f, label, stop)
+    Q.why = nil
+    Q.applyOpacity(f)
+    Q.showPicture(f, nil)
+    Q.showDistance(f, nil)
+    Q.showFinding(f, nil)
+    Q.setNote(f, label .. "\nThen: " .. (stop.label or "?"))
+    if UF.QuestTrail then UF.try("QuestTrail.draw", UF.QuestTrail.draw) end
+    if not f:IsShown() then f:Show() end
+end
+-- Where you were going is kept for the tram, also over a /reload in there.
+local function keepStop(a, stop)
+    local l = a.last
+    if l and l.map == stop.map and l.x == stop.x and l.y == stop.y and l.label == stop.label and l.who == UF.guid() then return end
+    if type(stop.map) == "number" then a.last = { map = stop.map, x = stop.x, y = stop.y, label = stop.label, who = UF.guid() } end
+end
+-- in the tram's tunnel, where the game gives no position; true when it showed something
+local function inTram(f, a)
+    local X = UF.Crossing
+    if not (X and a.last and a.last.who == UF.guid() and X.inTram()) then return false end
+    local _, label = UF.try("Crossing.tram", X.tram, a.last)
+    if type(label) ~= "string" then return false end
+    onlyWords(f, label, a.last)
+    return true
 end
 
 local acc = 0
@@ -361,6 +393,7 @@ local function update()
         local ok, m = pcall(C_Map.GetBestMapForUnit, "player")  -- claim C13
         if ok then here = m end
     end
+    if not here and inTram(f, a) then return end
     if not here then Q.why = "the game does not say which map you are on"; hide(); return end
 
     local pos
@@ -368,6 +401,7 @@ local function update()
         local ok, v = pcall(C_Map.GetPlayerMapPosition, here, "player")  -- claim C14
         if ok then pos = v end
     end
+    if (not pos or not pos.x or not pos.y) and inTram(f, a) then return end
     if not pos or not pos.x or not pos.y then Q.why = "the game does not give your position on this map"; hide(); return end
     if issecretvalue and (issecretvalue(pos.x) or issecretvalue(pos.y)) then hide(); return end
 
@@ -382,6 +416,7 @@ local function update()
     -- a stop reached: the next one in the trail is shown (the guide picks it again as objectives finish), and the distance and the direction are
     -- the shown stop's own, so the words and the arrow always speak of the same place
     local stop, yards, angle = UF.QuestGuide.showing(g)
+    keepStop(a, stop)
     -- the way on foot (QuestTrail.lua): the arrow follows it, and without one it points straight at the stop
     local way, spot, _ = nil, UF.QuestGuide.here(), nil
     -- a boat, a zeppelin, the tram or a portal first (Crossing.lua): the arrow then leads to that
@@ -392,14 +427,7 @@ local function update()
         if leg then goal, yards, angle = leg.stop, leg.yards, leg.bearing end
     end
     if leg and leg.riding then                    -- on board there is nothing to walk to: only the words
-        Q.why = nil
-        Q.applyOpacity(f)
-        Q.showPicture(f, nil)
-        Q.showDistance(f, nil)
-        Q.showLevel(f, nil)
-        Q.setNote(f, leg.label .. "\nThen: " .. (stop.label or "?"))
-        if UF.QuestTrail then UF.try("QuestTrail.draw", UF.QuestTrail.draw) end
-        if not f:IsShown() then f:Show() end
+        onlyWords(f, leg.label, stop)
         return
     end
     if not angle then Q.why = "the stop is on another continent"; hide(); return end
@@ -433,9 +461,10 @@ local function update()
     local note = leg and leg.label or stop.label or ""
     if g.title then note = g.title .. "\n" .. note end      -- the leveling guide: the zone and your level
     if nextStop then note = note .. "\nThen: " .. (nextStop.label or "?") end
+    local words = Q.showFinding(f, way and way.finding)
+    if words then note = "|cffffd100" .. words .. "|r\n" .. note end
     Q.setNote(f, note)
     Q.showDistance(f, yards, false, level)
-    Q.showLevel(f, level)
     if UF.QuestTrail then UF.try("QuestTrail.draw", UF.QuestTrail.draw, goal, spot) end
     if not f:IsShown() then f:Show() end
 end

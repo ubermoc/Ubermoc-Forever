@@ -49,6 +49,7 @@ def toc(folder):
             d = os.path.dirname(line)
             for f in re.findall(r'file="([^"]+)"', open(folder + "/" + line).read()): yield d + "/" + f
         else: yield line
+load(A + "/Ways.lua", G.UbermocForever)
 load(A + "/QuestTrail.lua", G.UbermocForever)
 load(A + "/Crossing.lua", G.UbermocForever)
 def load_paths():
@@ -108,6 +109,69 @@ def go(name, a, b, longest, z=None, reach=5):
 # Goldshire to Stormwind's flight master goes round by the gate (the places are the ones of Shortest Path Forever's own path_spec.lua)
 s = go("Goldshire to Stormwind", (-9459, 43), (-8840.56, 489.7), 1350)
 s = go("Northshire to Goldshire", (-8914, -135), (-9459, 43), 800)
+# into Northshire through its gate, not up the face beside it (1.4.29)
+s = go("Goldshire to Northshire", (-9459, 43), (-8914, -135), 850)
+TOP = "(function() local z = 0; for _, p in ipairs(T.current().points) do z = math.max(z, p.z or 0) end return z end)()"
+assert L.eval("#T.current().climbs") == 0 and L.eval(TOP) < 95, L.eval(TOP)      # the hill is 107 high
+L.execute("ARROW.roads = false")
+s = go("Goldshire to Northshire across country", (-9459, 43), (-8914, -135), 850)
+assert L.eval("#T.current().climbs") == 0 and L.eval(TOP) < 95, L.eval(TOP)
+L.execute("ARROW.roads = true")
+# Something the maps do not know stands across the road: you run against it, the arrow leads you round it, and the next trip
+# goes round it from the start. When it is gone and you walk through, it is forgotten (Ways.lua, 1.4.30).
+L.execute("""
+W, FACE = UbermocForever.Ways, 0
+UbermocForever.QuestArrow.facing = function() return FACE end
+function walled(a, b, wall, most)
+    local stop, held, moved = stopAt(b[1], b[2]), 0, 0
+    T.forget(); ME.x, ME.y = a[1], a[2]
+    GetUnitSpeed = function() return 7 end
+    for i = 1, 3000 do
+        TIME = TIME + 0.1
+        frames()
+        local r = T.guide(stop, here())
+        if math.sqrt((b[1] - ME.x) ^ 2 + (b[2] - ME.y) ^ 2) < 8 then GetUnitSpeed = nil; return "there", held * 0.1, moved end
+        if r and r.bearing then
+            FACE = r.bearing
+            local x, y = ME.x + 0.7 * math.cos(FACE), ME.y + 0.7 * math.sin(FACE)
+            local function hits(px, py)
+                for _, o in ipairs(wall and (FENCE or { { 0, 0 } }) or {}) do
+                    local ox, oy = wall[1] + o[1], wall[2] + o[2]
+                    if (px - ox) ^ 2 + (py - oy) ^ 2 < WALL ^ 2 then return ox, oy end
+                end
+            end
+            local ox, oy = hits(x, y)
+            if ox then
+                -- along the obstacle, as in the game: only the part of the step that does not go into it
+                local nx, ny = ME.x - ox, ME.y - oy
+                local n = math.sqrt(nx * nx + ny * ny)
+                local along = (-ny * math.cos(FACE) + nx * math.sin(FACE)) / n * 0.7
+                x, y = ME.x - ny / n * along, ME.y + nx / n * along
+                local out = math.max(1, (WALL + 0.01) / math.sqrt((x - ox) ^ 2 + (y - oy) ^ 2))
+                x, y = ox + (x - ox) * out, oy + (y - oy) * out
+                if math.abs(along) < 0.1 or hits(x, y) then held = held + 1 else ME.x, ME.y, moved = x, y, moved + math.abs(along) end
+            else ME.x, ME.y, moved = x, y, moved + 0.7 end
+        end
+    end
+    GetUnitSpeed = nil
+    return "lost", held * 0.1, moved
+end""")
+a, b = L.table(-9459, 43), L.table(-8914, -135)
+G.walled(a, b, None)
+assert L.eval("W.count()")[0] == 0       # nothing is learned on a free road
+mid = L.eval("(function() local p, best = T.current().points; for _, q in ipairs(p) do if q.x > -9200 and not best then best = q end end return { best.x, best.y } end)()")
+for wide in (3, 7.5, 12):
+    L.execute("DBT.ways = nil; WALL = %f" % wide)
+    first, again, third = [G.walled(a, b, mid) for _ in range(3)]
+    print("something %d yd wide on the road: held %.1f s and %.0f yd, the next times %.1f s and %.1f s; places learned %s" % (wide * 2, first[1], first[2], again[1], third[1], L.eval("W.count()")))
+    assert first[0] == again[0] == third[0] == "there" and first[1] < 16 and first[2] < 900 and third[1] < 5, (first, again, third)
+# a fence of 45 yards: posts side by side, with nothing to slide along
+L.execute("DBT.ways = nil; WALL = 4.5; FENCE = {}; for k = -3, 3 do FENCE[#FENCE + 1] = { 0, k * 6 } end")
+first, again, third = [G.walled(a, b, mid) for _ in range(3)]
+print("a fence of 45 yd: held %.1f s and %.0f yd, the next times %.1f s and %.1f s; places learned %s" % (first[1], first[2], again[1], third[1], L.eval("W.count()")))
+assert first[0] == again[0] == third[0] == "there" and 2 <= first[1] < 30 and first[2] < 1000 and third[1] < 10, (first, again, third)
+L.execute("FENCE = nil")
+L.execute("DBT.ways = nil")
 # Undercity: from the Magic Quarter down to the canal below its ramp, and back up
 s = go("Undercity, down to the canal", (1773.47, 61.121, -46.321), (1747.3, 107.5), 400)
 assert min(tilt) < -19 and max(tilt) < 10, tilt      # the arrow tilts down the ramp

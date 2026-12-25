@@ -6,6 +6,8 @@
 --   fourth button = menus, and changes to fit the page.
 --   left / right bumper = the previous / next hold on the key binds page.
 -- The pictures follow the controller in use, so a Switch controller shows its own letters.
+-- It looks like the game's own legend for controllers (Blizzard_GamepadSharedUtility InputPrompts/InputLegendPromptGroup.lua): the label in the
+-- game's gold font, two buttons that belong together joined by a slash, and under a window the footer frame the game hangs there.
 ----------------------------------------------------------------------
 local _, UF = ...
 
@@ -42,12 +44,55 @@ function UF.legendGrid(widths, limit, gap)
     return { width = cols * cell + (cols - 1) * gap, rows = rows, items = items }
 end
 
-function UF.CreateLegend(parent)
+-- The game's footer frame for button prompts, as the back of a frame (its atlases, LEGEND_BACKGROUND_..._ATLAS in the file above; they stretch
+-- by themselves). Without them the border of the game's dialogs.
+UF.FOOTER_PAD = 10          -- LEGEND_BACKGROUND_PADDING
+local FOOTER_BACK, FOOTER_EDGE = "gamepad-footer-slot-bg", "gamepad-footer-slot-frameneutral"
+function UF.footerArt(f)
+    local info = C_Texture and C_Texture.GetAtlasInfo
+    local ok, has = pcall(function() return info and info(FOOTER_BACK) and info(FOOTER_EDGE) and true or false end)
+    if ok and has then
+        f.slot = f:CreateTexture(nil, "BACKGROUND")
+        f.slot:SetAllPoints(f)
+        f.slot:SetAtlas(FOOTER_BACK)
+        f.edge = f:CreateTexture(nil, "BORDER")
+        f.edge:SetAllPoints(f)
+        f.edge:SetAtlas(FOOTER_EDGE)
+        return "footer"
+    end
+    local made, border = pcall(CreateFrame, "Frame", nil, f, "DialogBorderDarkTemplate")
+    if made and border then border:SetAllPoints(f); f.edge = border end
+    return "dialog"
+end
+
+-- A button's picture at the size of the legend (the game's string carries a size of its own)
+local ICON = 20             -- the game uses 24 under its windows and 18 in its screen legend
+function UF.legendGlyph(pad, size)
+    local s = UF.glyph(pad)
+    size = size or ICON
+    return (s:gsub("(|A:[^:|]+):[%d%.]+:[%d%.]+", "%1:" .. size .. ":" .. size))
+end
+-- Two buttons that do one thing (previous and next): the left one has an empty label and is drawn with the right one, "LB / RB Tab".
+local PARTNER = { PADLSHOULDER = "PADRSHOULDER", PADLTRIGGER = "PADRTRIGGER" }
+local LEFT = { PADRSHOULDER = "PADLSHOULDER", PADRTRIGGER = "PADLTRIGGER" }
+function UF.legendItem(texts, pad, size)
+    local t = texts[pad]
+    if not t then return nil end
+    if t == "" and PARTNER[pad] and texts[PARTNER[pad]] then return nil end
+    local left = LEFT[pad]
+    if left and texts[left] == "" then return UF.legendGlyph(left, size) .. " / " .. UF.legendGlyph(pad, size) .. " " .. t end
+    return UF.legendGlyph(pad, size) .. " " .. t
+end
+
+local GAP, ROW = 15, 26
+-- small: the size of the prompts inside a window's own button bar
+function UF.CreateLegend(parent, small)
+    local size, GAP = small and 16 or nil, small and 12 or GAP
     local legend = CreateFrame("Frame", nil, parent)
     legend:SetHeight(22)
     legend.items = {}
     for i, pad in ipairs(ROLES) do
-        local fs = legend:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+        local fs = legend:CreateFontString(nil, "OVERLAY", small and "GameFontNormalSmall" or "GameFontNormal")
         fs:SetJustifyH("LEFT"); fs:SetWordWrap(false)
         legend.items[i] = fs
     end
@@ -71,38 +116,38 @@ function UF.CreateLegend(parent)
         -- First the natural width of everything on one row; with a limit it is shrunk to fit, and only wraps when that is not enough.
         local total, n = 0, 0
         for i, pad in ipairs(ROLES) do
-            local t = self.texts[pad]
+            local t = UF.legendItem(self.texts, pad, size)
             if t then
-                self.items[i]:SetText(UF.glyph(pad) .. " " .. t)
-                total = total + (self.items[i]:GetStringWidth() or 0) + 14
+                self.items[i]:SetText(t)
+                total = total + (self.items[i]:GetStringWidth() or 0) + GAP
                 n = n + 1
             end
         end
-        total = math.max(0, total - 14)
+        total = math.max(0, total - GAP)
         local scale = UF.legendScale(total, self.maxWidth, self.noWrap)
         self:SetScale(scale)
         local limit = (self.maxWidth and not self.noWrap) and (self.maxWidth / scale) or nil
         local shown, widths = {}, {}
         for i, pad in ipairs(ROLES) do
             local fs = self.items[i]
-            local t = self.texts[pad]
+            local t = UF.legendItem(self.texts, pad, size)
             if t then
-                fs:SetText(UF.glyph(pad) .. " " .. t)
+                fs:SetText(t)
                 shown[#shown + 1] = fs
                 widths[#widths + 1] = fs:GetStringWidth() or 0
             else
                 fs:Hide()
             end
         end
-        local grid = UF.legendGrid(widths, limit, 14)
+        local grid = UF.legendGrid(widths, limit, GAP)
         for k, fs in ipairs(shown) do
             local at = grid.items[k]
             fs:ClearAllPoints()
-            fs:SetPoint("LEFT", self, "TOPLEFT", at.x, -12 - at.row * 24)
+            fs:SetPoint("LEFT", self, "TOPLEFT", at.x, -ROW / 2 - at.row * ROW)
             fs:Show()
         end
         self:SetWidth(math.max(grid.width, 1))
-        self:SetHeight(24 * grid.rows)
+        self:SetHeight(ROW * grid.rows)
     end
 
     UF.OnDetect(function() if legend:IsVisible() then legend:Refresh() end end)

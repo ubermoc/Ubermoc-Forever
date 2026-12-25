@@ -881,7 +881,7 @@ r = L("""function()
     out[#out + 1] = tostring(M.usedOnItems(2))     -- potion: no
     out[#out + 1] = tostring(M.usedOnItems(3))     -- item enhancement class
     out[#out + 1] = tostring(M.usedOnItems(4))     -- armour with no use: no
-    out[#out + 1] = tostring(M.professionFor(13262, 5, 1)) .. tostring(M.professionFor(13262, 4, 1))   -- rare weapon yes, armour of poor quality no
+    out[#out + 1] = tostring((M.professionFor(13262, 5, 1))) .. tostring((M.professionFor(13262, 4, 1)))   -- rare weapon yes, armour of poor quality no
     out[#out + 1] = tostring(M.professionFor(31252, 6, 4)) .. tostring(M.professionFor(31252, 6, 5))   -- ore needs five
     out[#out + 1] = tostring(M.professionFor(51005, 7, 5))
     -- the menu on a sharpening stone in a bag, with a weapon in the main hand
@@ -1874,6 +1874,155 @@ r = L("""function()
 end""")()
 assert str(r) == "011,1nil", r
 print("Cinematic: nameplates wait for the end of combat: OK")
+# The warlock's Healthstone macro: uses the best stone, makes one without it, and leaves changed and deleted macros alone
+r = L("""function()
+    local UF, out = UbermocForever, {}
+    local H, G = UF.Healthstone, UF.GameNav
+    local names = { "UnitClass", "C_SpellBook", "C_Item", "C_Spell", "GetNumMacros", "GetMacroInfo", "CreateMacro", "EditMacro", "MacroFrame", "InCombatLockdown",
+                    "PickupMacro", "GetCursorInfo", "C_ActionBar", "GetActionInfo", "UnitGUID" }
+    local saved = {}
+    for _, n in ipairs(names) do saved[n] = _G[n] end
+    local bags, spells, macros, fight = {}, {}, {}, false
+    UnitClass = function() return "Warlock", "WARLOCK" end
+    UnitGUID = function() return "Player-test" end
+    InCombatLockdown = function() return fight end
+    C_SpellBook = { IsSpellKnown = function(id) return spells[id] or false end }
+    C_Spell = { GetSpellName = function() return "Create Healthstone" end }
+    C_Item = { GetItemCount = function(id) return bags[id] or 0 end, GetItemInfo = function(id) return id == 5511 and "Lesser Healthstone" or nil end }
+    GetNumMacros = function() return 1, #macros end
+    GetMacroInfo = function(i) local m = macros[i - 120]; if m then return m.name, 1, m.body end end
+    CreateMacro = function(n, _, b, own) macros[#macros + 1] = { name = n, body = b, own = own }; return 120 + #macros end
+    EditMacro = function(i, _, _, b) macros[i - 120].body = b; return i end
+    MacroFrame = nil
+    local d = UF.DB()
+    local function now() H.update(); return #macros == 0 and "none" or (macros[1].body:gsub("\\n", "|")) end
+    UF.Macros._ready()
+    out[#out + 1] = now() .. " " .. H.state                                  -- no rank yet
+    spells[6201], spells[6202] = true, true
+    out[#out + 1] = now() .. " " .. tostring(macros[1].own)                   -- nothing carried: it makes one
+    bags[5512] = 1; out[#out + 1] = tostring(now():find("/cast") ~= nil)       -- only a lower one: still makes the best
+    bags[19007] = 1; out[#out + 1] = now()                                    -- the talent's version of the best
+    fight = true; bags[19007] = nil; out[#out + 1] = tostring(now():find("19007") ~= nil); fight = false      -- not in a fight
+    bags[9421] = 1; out[#out + 1] = now()                                     -- a better one from somebody else
+    macros[1].body = "/dance"; out[#out + 1] = now() .. " " .. H.state        -- yours now
+    macros[1] = nil; out[#out + 1] = now() .. " " .. H.state                  -- deleted: not made again
+    H.toggle(); H.toggle(); out[#out + 1] = now() .. " " .. H.state           -- off and on: made again
+    -- putting it on a button
+    local cursor, slots = nil, {}
+    PickupMacro = function(i) cursor = i end
+    GetCursorInfo = function() if cursor then return "macro", cursor end end
+    C_ActionBar = { PutActionInSlot = function(s) slots[s] = cursor; cursor = nil end }
+    GetActionInfo = function(s) return slots[s] and "macro" end
+    local slotFor = G.slotForKey
+    G.slotForKey = function() return 27 end
+    H.place(); out[#out + 1] = tostring(G.placing ~= nil)
+    G.placeKey("CTRL-PAD1"); out[#out + 1] = tostring(slots[27]) .. tostring(G.placing)
+    G.slotForKey = slotFor
+    -- Fear: the mouse-over first, else the target; its tooltip always; a changed one is left alone
+    macros = {}
+    UF.Fear.update(); out[#out + 1] = #macros .. UF.Fear.buttonText()
+    spells[5782] = true
+    C_Spell = { GetSpellName = function() return "Fear" end }
+    UF.Fear.update(); out[#out + 1] = macros[1].name .. " " .. macros[1].body:gsub("\\n", "|") .. " " .. tostring(UF.Fear.ours(macros[1].body)) .. UF.Fear.buttonText()
+    macros[1].body = "/cast Fear"; UF.Fear.update(); out[#out + 1] = macros[1].body .. " " .. UF.Fear.state
+    d.healthstone, d.healthstoneMade, d.fearMacro, d.fearMacroMade = nil, nil, nil, nil
+    for _, n in ipairs(names) do _G[n] = saved[n] end
+    return table.concat(out, " ; ")
+end""")()
+make = "#showtooltip Create Healthstone|/use [combat] Lesser Healthstone|/cast Create Healthstone"
+assert str(r) == ("none low ; " + make + " true ; true ; #showtooltip|/use item:19007 ; true ; #showtooltip|/use item:9421 ; /dance yours ; none deleted ; "
+                  "#showtooltip|/use item:9421 ok ; true ; 121nil ; 0From level 8 ; "
+                  "Fear #showtooltip Fear|/cast [@mouseover,harm,nodead][] Fear trueChoose button ; /cast Fear yours"), r
+print("Warlock macros: Healthstone uses the best, else makes one; Fear on the mouse-over, else the target; put on a button: OK")
+# Cinematic: the minimap is hidden for a talk (its marks do not fade), and parts with an opacity of their own go to 0 with the rest
+r = L("""function()
+    local UF, out = UbermocForever, {}
+    local C, F, saved = UF.Cinematic, UF.Fade, Minimap
+    local up = true
+    Minimap = { IsShown = function() return up end, Hide = function() up = false end, Show = function() up = true end }
+    C._mapAway(true); out[#out + 1] = tostring(up)
+    C._mapAway(false); out[#out + 1] = tostring(up)
+    up = false; C._mapAway(true); C._mapAway(false); out[#out + 1] = tostring(up)      -- hidden by the player: stays hidden
+    Minimap = saved
+    local d = UF.DB()
+    local fade, hiding = d.fade, C.hiding
+    d.fade = { tr_quest = { idle = 0.4, combat = 0.4, flight = 0.4 } }
+    C.hiding = function() return false end; out[#out + 1] = tostring(F.target("tr_quest", { idle = true }))
+    C.hiding = function() return true end; out[#out + 1] = tostring(F.target("tr_quest", { idle = true })) .. tostring(F.target("tr_ach", { idle = true }))
+    d.fade, C.hiding = fade, hiding
+    return table.concat(out, ",")
+end""")()
+assert str(r) == "false,true,false,0.4,0nil", r
+print("Cinematic: the minimap and the quest tracker's parts are hidden for a talk: OK")
+# Quest window: the prompts inside it, and the coin on the reward that sells for the most
+r = L("""function()
+    local UF, out = UbermocForever, {}
+    local D, B = UF.DialogButtons, UF.BestReward
+    local function show(t) local k = {}; for p, v in pairs(t) do k[#k + 1] = p .. "=" .. v end; table.sort(k); return table.concat(k, " ") end
+    local t = { PAD1 = "Select", PAD2 = "Decline", PAD3 = "Right-click", PADLTRIGGER = "", PADRTRIGGER = "Scroll", PADDUP = "Move" }
+    out[#out + 1] = show(D.rest(t, { PAD1 = true, PAD2 = true }))
+    local function atMost(n) return function(x) local c = 0; for _ in pairs(x) do c = c + 1 end; return c <= n end end
+    out[#out + 1] = show(D.fitting(D.rest(t, {}), atMost(4))) .. " | " .. show(D.fitting(D.rest(t, {}), atMost(2)))
+    local function best(list) local b = B.best(list); return b and ((b[1] and "1" or "") .. (b[2] and "2" or "") .. (b[3] and "3" or "")) or "none" end
+    out[#out + 1] = best({ { price = 10, count = 1 }, { price = 3, count = 5 }, { price = 12 } })     -- a stack counts whole
+        .. best({ { price = 9 }, { price = 9 } }) .. best({ { price = 9 }, { count = 1 } }) .. best({ { price = 9 } }) .. best({ { price = 9 }, { price = 9 }, { price = 0 } })
+    return table.concat(out, " ; ")
+end""")()
+assert str(r) == ("PADDUP=Move PADLTRIGGER= PADRTRIGGER=Scroll ; PAD1=Select PAD2=Decline PADLTRIGGER= PADRTRIGGER=Scroll | PAD1=Select PAD2=Decline ; "
+                  "2nonenonenone12"), r
+# the whole window, with stand-ins that keep their size: the accept page, a highlighted reward on the choosing page, and cinematic mode off
+r = L("""function()
+    local UF, out = UbermocForever, {}
+    local D, G, make = UF.DialogButtons, UF.GameNav, CreateFrame
+    local function sized(f, w)
+        local sc = 1
+        f.GetWidth = function() return w end; f.SetWidth = function(_, v) w = v end; f.SetSize = function(_, v) w = v end
+        f.GetScale = function() return sc end; f.SetScale = function(_, v) sc = v end
+        return f
+    end
+    CreateFrame = function(...) return sized(make(...), 0) end
+    local names = { "QuestFrame", "QuestFrameAcceptButton", "QuestFrameCompleteQuestButton", "QuestFrameDeclineButton" }
+    local saved, savedDirect, savedCloser, savedFocus = {}, G.direct, G.dialogCloser, G.focusFrame
+    for _, n in ipairs(names) do saved[n] = _G[n] end
+    local function button(name, w)
+        local b = sized(make("Button"), w)
+        b.GetName = function() return name end
+        local fs = { ClearAllPoints = function() end, SetPoint = function() end, GetStringWidth = function() return 50 end }
+        b.GetFontString = function() return fs end
+        return b
+    end
+    QuestFrame = sized(make("Frame"), 338)
+    QuestFrameAcceptButton, QuestFrameDeclineButton = button("QuestFrameAcceptButton", 77), button("QuestFrameDeclineButton", 78)
+    QuestFrameCompleteQuestButton = button("QuestFrameCompleteQuestButton", 120); QuestFrameCompleteQuestButton:Hide()
+    local accept, decline, complete = QuestFrameAcceptButton, QuestFrameDeclineButton, QuestFrameCompleteQuestButton
+    G.direct, G.focusFrame = accept, function() return nil end
+    G.dialogCloser = function() return decline:IsShown() and decline or nil end
+    local function prompts()
+        local lg, k = D._strip(QuestFrame), {}
+        for p, v in pairs(lg.legend.texts) do k[#k + 1] = p .. "=" .. v end
+        table.sort(k)
+        return table.concat(k, " ")
+    end
+    out[#out + 1] = tostring(D.takes(QuestFrame)) .. tostring(D.takes(UIParent)) .. tostring(D.takes(nil))
+    D.hint(QuestFrame, { PAD1 = "Select", PAD2 = "Decline", PADLTRIGGER = "", PADRTRIGGER = "Scroll" })
+    D._update()
+    out[#out + 1] = accept:GetWidth() .. "/" .. decline:GetWidth() .. " " .. prompts()
+    accept:Hide(); decline:Hide(); complete:Show()
+    G.direct, G.focusFrame = nil, function() return UIParent end       -- a reward is highlighted: A picks it, it does not press Complete
+    D.hint(QuestFrame, { PAD1 = "Select", PAD2 = "Close", PADLTRIGGER = "", PADRTRIGGER = "Scroll", PADDUP = "Move" })
+    D._update()
+    out[#out + 1] = accept:GetWidth() .. "/" .. complete:GetWidth() .. " " .. prompts()
+    UF.DB().cinema = false
+    D._update()
+    out[#out + 1] = tostring(D.takes(QuestFrame)) .. decline:GetWidth() .. tostring(D._strip(QuestFrame):IsShown())
+    UF.DB().cinema = nil
+    D.hint(nil)
+    for _, n in ipairs(names) do _G[n] = saved[n] end
+    CreateFrame, G.direct, G.dialogCloser, G.focusFrame = make, savedDirect, savedCloser, savedFocus
+    return table.concat(out, " ; ")
+end""")()
+assert str(r) == ("truefalsefalse ; 94/94 PADLTRIGGER= PADRTRIGGER=Scroll ; 77/120 PAD1=Select PAD2=Close PADDUP=Move PADLTRIGGER= PADRTRIGGER=Scroll ; false78false"), r
+print("Quest window: prompts on its own buttons and bar, a coin on the best seller: OK")
 # Cinematic: frames that ignore the interface fade are hidden for the talk and put back
 r = L("""function()
     local UF = UbermocForever
@@ -1964,7 +2113,11 @@ r = L("""function()
     local UF = UbermocForever
     local saved = UbermocForeverDB
     local out = {}
-    for _, key in ipairs({ "bars", "chat", "quests", "nameplates", "comfort", "tools" }) do
+    local class, macros = UnitClass, GetNumMacros
+    for n, key in ipairs({ "bars", "chat", "quests", "nameplates", "comfort", "tools", "comfort", "gear" }) do
+        if n == 7 then      -- once more as a warlock, who has the macros on it
+            UnitClass, GetNumMacros = function() return "Warlock", "WARLOCK" end, function() return 0, 0 end
+        end
         UbermocForeverDB = { seedChecked = true }
         local p = UF.Pages.build[key](UIParent, UIParent)
         p.refresh()
@@ -1985,10 +2138,10 @@ r = L("""function()
         end
         out[#out + 1] = key .. #p.lines .. "/" .. #p.starts
     end
-    UbermocForeverDB = saved
+    UbermocForeverDB, UnitClass, GetNumMacros = saved, class, macros
     return table.concat(out, ",")
 end""")()
-assert str(r) == "bars15/2,chat14/2,quests18/3,nameplates10/5,comfort17/3,tools11/3", r
+assert str(r) == "bars15/2,chat14/2,quests23/4,nameplates10/5,comfort18/3,tools11/3,comfort22/4,gear20/2", r
 print("Pages: every line has a name and a value, switches and steps, and steps back to where it was: OK (%s)" % r)
 # Descriptions (Describe.lua): a title and text per button; the bottom panel follows the controller highlight, with a default
 # when nothing is highlighted or the highlighted button has none; the mouse tooltip uses the same words.
@@ -2159,7 +2312,7 @@ r = L("""function()
     w.showPage(1)
     return table.concat(out, ",")
 end""")()
-assert str(r) == "1of8,Tools,Binds,Cinematic mode,Aim dot,Fast loot,Cinematic mode,Sell grey items,true,true,true,1", r
+assert str(r) == "1of9,Tools,Binds,Cinematic mode,Aim dot,Fast loot,Cinematic mode,Sell grey items,true,true,true,1", r
 print("Options: tabs, headings, left and right change values, the highlight follows the page: OK")
 # Fading: the lines of a part, B back to the part, X undoes, Y hides; presets keep your own settings
 r = L("""function()
@@ -2221,6 +2374,34 @@ r = L("""function()
 end""")()
 assert str(r) == "1.00,0.80,1.00,0.75", r
 print("Legends: shrink to fit, no further than 75 %: OK")
+# Legends in the game's own look: pictures at one size, two buttons of one thing joined, the footer art, and the bar hangs under the window's tabs
+r = L("""function()
+    local UF = UbermocForever
+    local G, out = UF.GameNav, {}
+    local savedG, savedT, savedC = UF.glyph, C_Texture, CreateFrame
+    UF.glyph = function(pad) return "|A:" .. pad .. "_64:24:24|a" end
+    local t = { PAD1 = "Select", PADLSHOULDER = "", PADRSHOULDER = "Tab", PADLTRIGGER = "", PAD2 = "" }
+    out[#out + 1] = UF.legendItem(t, "PAD1")
+    out[#out + 1] = tostring(UF.legendItem(t, "PADLSHOULDER")) .. UF.legendItem(t, "PADRSHOULDER")
+    out[#out + 1] = tostring(UF.legendItem(t, "PADLTRIGGER") ~= nil) .. tostring(UF.legendItem(t, "PAD3"))      -- a left one with no partner is not lost
+    UF.glyph = savedG
+    local function art()
+        local set = {}
+        local f = { CreateTexture = function() return { SetAllPoints = function() end, SetAtlas = function(_, a) set[#set + 1] = a end } end }
+        return UF.footerArt(f) .. #set
+    end
+    C_Texture = { GetAtlasInfo = function() return {} end }; out[#out + 1] = art()
+    C_Texture = { GetAtlasInfo = function() return nil end }; out[#out + 1] = art()
+    C_Texture = savedT
+    local function box(l, b, w, h) return { GetCenter = function() return l + w / 2, b + h / 2 end, GetWidth = function() return w end, GetHeight = function() return h end, GetEffectiveScale = function() return 1 end } end
+    local w = box(20, 300, 340, 400)
+    out[#out + 1] = G.tabsBelow(w, { { buttons = { box(30, 270, 70, 32), box(100, 272, 70, 30) } } })      -- tabs hanging under the window
+        .. "," .. G.tabsBelow(w, { { buttons = { box(30, 660, 70, 32), box(100, 660, 70, 32) } } })        -- tabs along its top
+        .. "," .. G.tabsBelow(w, { { buttons = { box(600, 270, 70, 32) } } }) .. "," .. G.tabsBelow(w, {})  -- another window's, none
+    return table.concat(out, " ; ")
+end""")()
+assert str(r) == ("|A:PAD1_64:20:20|a Select ; nil|A:PADLSHOULDER_64:20:20|a / |A:PADRSHOULDER_64:20:20|a Tab ; truenil ; footer2 ; dialog0 ; 30.0,0,0,0"), r
+print("Legends: the game's footer art, paired buttons joined, under the window's tabs: OK")
 # Legends: one row when it fits, else a grid of equal cells filled evenly (3 + 3, never 4 + 2), left edges lined up
 r = L("""function()
     local g = UbermocForever.legendGrid
@@ -4127,6 +4308,126 @@ end""")()
 assert str(r) == "true|Options/Options/true|nil/nil/false", r
 print("bar legend: the Y row shows for a bag item and goes when the slot is empty: OK")
 
+# GameNav: a question of the game (this item binds when you equip it) gives the highlight back to the bag item the Y menu was opened on
+r = L("""function()
+    local UF = UbermocForever
+    local G, M, Nav = UF.GameNav, UF.ItemMenu, UF.Nav
+    local saved = { G.windows, G.dialogAccept, G.dialogStart, GetTime, UbermocForeverItemMenu, M.from, C_Container }
+    for i = #Nav._stack, 1, -1 do Nav.Pop(Nav._stack[i]) end
+    G.update()
+    local t = 100
+    GetTime = function() return t end
+    C_Container = nil
+    local unpack = table.unpack or unpack
+    local function node(name, kind, x, y, w, h, kids)
+        local f = { on = true }
+        f.GetName = function() return name end
+        f.IsShown = function() return f.on end
+        f.IsVisible = function() local p = f; while p do if not p.on then return false end; p = p.up end; return true end
+        f.IsMouseEnabled = function() return true end
+        f.IsForbidden = function() return false end
+        f.IsObjectType = function(_, k) return k == kind end
+        f.GetCenter = function() return x, y end
+        f.GetWidth = function() return w end
+        f.GetHeight = function() return h end
+        f.GetEffectiveScale = function() return 1 end
+        f.GetParent = function() return f.up end
+        f.GetChildren = function() return unpack(kids or {}) end
+        for _, k in ipairs(kids or {}) do k.up = f end
+        return f
+    end
+    local item, other, key = node("T_Item", "Button", 900, 200, 30, 30), node("T_Other", "Button", 860, 200, 30, 30), node("T_Key", "Button", 700, 400, 30, 30)
+    local bagW, ring = node("T_Bag", "Frame", 880, 200, 200, 200, { other, item }), node("T_Ring", "Frame", 700, 400, 100, 60, { key })
+    local entryB = node("T_Entry", "Button", 1000, 200, 100, 20)
+    local menu = node("T_Menu", "Frame", 1000, 200, 120, 60, { entryB })
+    local yes = node("T_Yes", "Button", 640, 500, 80, 20)
+    local ask = node("T_Ask", "Frame", 640, 500, 300, 100, { yes })
+    local letterB = node("T_LetterB", "Button", 200, 300, 40, 20)
+    local letter = node("T_Letter", "Frame", 200, 300, 200, 200, { letterB })
+    menu.on, ask.on, letter.on = false, false, false
+    local entry1, quest, gossip = UbermocForeverItemMenuEntry1, rawget(_G, "QuestFrame"), rawget(_G, "GossipFrame")
+    local closed = { IsShown = function() return false end }
+    QuestFrame, GossipFrame = closed, closed
+    UbermocForeverItemMenu, UbermocForeverItemMenuEntry1 = menu, entryB
+    G.windows = function()
+        if ask.on then return { ask }, ask end
+        if menu.on then return { menu } end
+        local l = { bagW, ring }; if letter.on then l[3] = letter end
+        return l
+    end
+    G.dialogAccept, G.dialogStart = function() end, function() end
+    for _, k in ipairs({"direct", "restore", "menuFrom", "menuWait", "scrolled", "stickScrolled", "placing", "lastRect", "settle", "userMoved", "retry", "popupFrom", "under"}) do G[k] = nil end
+    local out = {}
+    local function tick() t = t + 5; G.update(); local f = G.focusFrame(); out[#out + 1] = f and f:GetName():sub(3) or "none" end
+    local function openMenu() menu.on, M.from = true, item; tick() end
+    local function closeMenu() menu.on, M.from, G.restore = false, nil, item end
+    tick(); G.testFocus(item); tick()
+    -- the question comes while the menu is still up; then the menu goes; then the answer
+    openMenu(); ask.on = true; tick(); closeMenu(); tick(); ask.on = false; tick(); tick()
+    -- both within one look; and no question at all
+    openMenu(); ask.on = true; closeMenu(); tick(); ask.on = false; tick()
+    openMenu(); closeMenu(); tick()
+    -- a question without the menu; one whose answer opens a window; and one after which the item's button is gone
+    ask.on = true; tick(); ask.on = false; tick()
+    ask.on = true; tick(); ask.on, letter.on = false, true; tick(); letter.on = false; tick(); G.testFocus(item)
+    ask.on = true; tick(); ask.on, item.on = false, false; tick()
+    G.windows = function() return {} end; G.update()
+    out[#out + 1] = tostring(G.popupFrom) .. tostring(G.under)
+    G.windows, G.dialogAccept, G.dialogStart, GetTime, UbermocForeverItemMenu, M.from, C_Container = saved[1], saved[2], saved[3], saved[4], saved[5], saved[6], saved[7]
+    G.restore, G.lastRect, UbermocForeverItemMenuEntry1, QuestFrame, GossipFrame = nil, nil, entry1, quest, gossip
+    return table.concat(out, " ")
+end""")()
+assert str(r) == "Key Item Entry Yes Yes Item Item Entry Yes Item Entry Item Yes Item Yes LetterB Key Yes Key nilnil", r
+print("Highlight: back on the bag item after the Y menu and the game's question, a new window still takes it: OK")
+
+# Look (Look.lua): the title plate follows its words, long ones are cut; bars and highlights use the game's art, and plain ones without it
+r = L("""function()
+    local UF = UbermocForever
+    local K = UF.Look
+    local make, atlas = CreateFrame, C_Texture.GetAtlasInfo
+    local out, templates = {}, {}
+    local real = true
+    CreateFrame = function(kind, name, parent, template)
+        if template and not real and (template:find("^Dialog") or template:find("^Inset")) then error("no template " .. template) end
+        local f = make(kind, name, parent, template)
+        if template then templates[#templates + 1] = template end
+        if template == "DialogHeaderTemplate" then
+            local fs = { w = 0 }
+            function fs:SetText(t) self.t = t end
+            function fs:SetWidth(w) self.w = w end
+            function fs:SetWordWrap() end
+            function fs:GetStringWidth() return #self.t * 7 end
+            rawset(f, "Text", fs)
+            rawset(f, "SetWidth", function(_, w) f.wide = w end)
+        end
+        return f
+    end
+    local f = make("Frame")
+    K.dialog(f)
+    local t = K.header(f, 230)
+    t:SetText("Linen Cloth"); out[#out + 1] = t.width .. "/" .. t.plate.wide .. "/" .. t.text.w
+    t:SetText(("x"):rep(60)); out[#out + 1] = t.width .. "/" .. t.plate.wide .. "/" .. t.text.w
+    t:SetText("Bag"); out[#out + 1] = t.width .. "/" .. t.plate.wide .. "/" .. t.text.w       -- short again after a long one
+    out[#out + 1] = table.concat(templates, "+")
+    local b = make("Button"); out[#out + 1] = tostring(K.bar(b)); b:SetOpen(true); b:SetOpen(false)
+    real = false                                                  -- a game without any of it
+    C_Texture.GetAtlasInfo = function() return nil end
+    local g, colours = make("Frame"), 0
+    out[#out + 1] = tostring(K.dialog(g)) .. tostring(K.well(make("Frame")))
+    t = K.header(g, 230); t:SetText("Plain"); out[#out + 1] = tostring(t.plate) .. " " .. t.text.__text
+    b = make("Button"); out[#out + 1] = tostring(K.bar(b)); b:SetOpen(true); b:SetOpen(false)
+    UF.Rows.focusBox(b); b.ufFocus(b, true); b.ufFocus(b, false)
+    CreateFrame, C_Texture.GetAtlasInfo = make, atlas
+    return table.concat(out, " ")
+end""")()
+assert str(r) == "141/141/0 294/294/230 85/85/0 DialogBorderTemplate+DialogHeaderTemplate true nilnil nil Plain false", r
+print("Look: title plates, group bars and highlights, with the game's art and without it: OK")
+lua_files = {f: open(ADDON + "/" + f, encoding="utf-8").read() for f in os.listdir(ADDON) if f.endswith(".lua")}
+plain = [f for f, s in lua_files.items() if "UI-DialogBox-Border" in s and f != "Look.lua"]
+assert not plain, "a window with a frame of its own instead of Look.lua's: %s" % plain
+s = lua_files["ItemMenu.lua"]
+assert s.index("local function fit()") < s.index("fit()\n"), "fit() is used before it is there"
+
 # Nav (Nav.lua): nothing is taken in combat, and when combat ends an entry still on the stack gets its buttons
 # back on its own, with no key press (claim R13). FAKE(C54): the stub stands for InCombatLockdown (claim C54).
 r = L("""function()
@@ -4575,6 +4876,104 @@ print("Quest data: loaded on the first question and once only: OK")
 ptoc = open(ADDON + "-Paths/Ubermoc-Forever-Paths.toc").read()
 assert ver(ptoc) == ver(mtoc), "the paths .toc has another version"
 assert "## LoadOnDemand: 1" in ptoc and "## Dependencies: Ubermoc-Forever" in ptoc and "-Paths" not in mtoc
+# What the way learns from your walking (Ways.lua): held while you run where the arrow points, and nothing else
+r = L("""function()
+    local UF, out = UbermocForever, {}
+    local W, d = UF.Ways, UF.DB()
+    local saved = { GetUnitSpeed, IsFalling, UF.QuestArrow.facing, UnitInVehicle }
+    local speed, falling, face, t = 7, false, 0, 1000
+    GetUnitSpeed = function() return speed end
+    IsFalling = function() return falling end
+    UnitInVehicle = nil
+    UF.QuestArrow.facing = function() return face end
+    d.ways = nil
+    -- three seconds of looks, moving `by` yards a second to the north; how often it was blocked
+    local x = 0
+    local function run(by, route)
+        t = t + 100
+        local n = 0
+        for i = 1, 30 do t = t + 0.1; x = x + by / 10; if W.feed(0, x, 0, 0, route, t) then n = n + 1 end end
+        return n .. ":" .. W.count()
+    end
+    out[#out + 1] = run(7)                          -- running
+    speed = 0; out[#out + 1] = run(0); speed = 7    -- standing
+    falling = true; out[#out + 1] = run(0); falling = false
+    face = 2; out[#out + 1] = run(0); face = 0      -- against something else than where the arrow points
+    face = nil; out[#out + 1] = run(0); face = 0    -- the game hides it
+    UF.QuestArrow.cfg().learn = false; out[#out + 1] = run(0); UF.QuestArrow.cfg().learn = nil
+    x = 100; out[#out + 1] = run(0)                 -- held
+    local s = d.ways.blocked[0][1]; out[#out + 1] = s[1] .. "," .. s[2] .. "," .. s[3]
+    out[#out + 1] = run(0) .. " x" .. d.ways.blocked[0][1][3]      -- again: the same place, wider
+    local a, b = { x = 0, y = 0 }, { x = 300, y = 0 }
+    out[#out + 1] = #W.round(0, a, b) .. W.round(0, a, b)[1].r .. #W.round(1, a, b) .. #W.round(0, { x = 2000, y = 0 }, { x = 3000, y = 0 })
+    x = 98; out[#out + 1] = run(7)                  -- walked through it: forgotten
+    x = 0; run(7, { climbs = { { x = 10, y = 0, face = true }, { x = 14, y = 0 } } })
+    out[#out + 1] = tostring(W.climbed(0, 10, 0)) .. tostring(W.climbed(0, 40, 0)) .. select(2, W.count()) .. W.text()
+    local way = { { x = 0, y = 0, z = 0 }, { x = 20, y = 0, z = 22 } }
+    out[#out + 1] = select(2, UF.QuestTrail.climbs(way)) .. "/" .. select(2, UF.QuestTrail.climbs(way, 0))      -- got up there: a hill, not a face
+    W.clear(); out[#out + 1] = W.text()
+    GetUnitSpeed, IsFalling, UF.QuestArrow.facing, UnitInVehicle = saved[1], saved[2], saved[3], saved[4]
+    return table.concat(out, " ; ")
+end""")()
+assert str(r) == ("0:0 ; 0:0 ; 0:0 ; 0:0 ; 0:0 ; 0:0 ; 1:1 ; 104,0,1 ; 1:1 x2 ; 11200 ; 0:0 ; truefalse11 place ; 880/176 ; Nothing yet"), r
+print("Ways: learns where you are held, forgets it when you get through, remembers slopes you got up: OK")
+# Quest trail: a way up a face is searched again round it, and the best one found is kept
+r = L("""function()
+    local UF = UbermocForever
+    local T, out = UF.QuestTrail, {}
+    local saved = { UF.Paths, GetTime, UF.DB().qarrow }
+    UF.DB().qarrow = nil
+    local t = 100
+    GetTime = function() return t end
+    local over = { { x = 0, y = 0, z = 0 }, { x = 50, y = 0, z = 0 }, { x = 58, y = 0, z = 16 }, { x = 90, y = 0, z = 0 }, { x = 200, y = 0, z = 0 } }
+    local round = { { x = 0, y = 0, z = 0 }, { x = 100, y = 80, z = 8 }, { x = 200, y = 0, z = 0 } }
+    local function up(way) local n = 0; for _, c in ipairs(T.climbs(way)) do n = n + c.up end return n .. ":" .. select(2, T.climbs(way)) end
+    local back = {}; for i = #over, 1, -1 do back[#back + 1] = over[i] end
+    out[#out + 1] = up(over) .. "/" .. up(back) .. "/" .. up(round)          -- up the face, down it and up the easy side, round it
+    over[3].jump = true; out[#out + 1] = tostring(up(over)); over[3].jump = nil
+    local asked = {}
+    local answers
+    UF.Paths = { charDB = {}, NavVersion = function() return "test" end, SpawnHeight = function() return nil end,
+        WorldPoint = function(m, x, y) return { map = 0, x = x, y = y } end,
+        Path = { HasData = function() return true end, Cancel = function() end, Find = function(_, _, _, done, _, h) asked[#asked + 1] = { done = done, h = h }; return #asked end },
+        Floor = { Forget = function() end, Height = function() return 0 end, Split = function() return false end, Sample = function() end } }
+    local stop = { map = 1, x = 200, y = 0 }
+    local function go(ways)
+        asked = {}; T.forget(); t = t + 100
+        T.guide(stop, { cont = 0, wx = 0, wy = 0 })
+        for i, w in ipairs(ways) do if asked[i] then asked[i].done(w, 1) end end
+        local r = T.current()
+        return #asked .. (r and (r.points == round and "round" or r.points == over and "over" or "other") or "none")
+    end
+    stop.y = 1; out[#out + 1] = go({ over, round })
+    local h1, h2 = asked[1].h, asked[2].h
+    out[#out + 1] = tostring(h1.roads) .. h1.Point(0, 54, 0) .. h2.Point(0, 54, 0) .. h2.Point(0, 150, 0) .. h2.Chord(0, 0, 0, 100, 0) .. h2.Chord(0, 0, 60, 100, 60)
+        .. tostring(h2.Charged(0, 0, -50, 100, 50)) .. tostring(h2.Charged(0, 100, 0, 200, 50)) .. tostring(h1.key ~= h2.key)
+    stop.y = 2; out[#out + 1] = go({ over, over, over, over, over, over })      -- nothing new comes of it: that one
+    stop.y = 3; out[#out + 1] = go({ round })
+    stop.y = 4; out[#out + 1] = go({ over, nil })                               -- the second search has no answer yet: that one meanwhile
+    asked[2].done(nil, "unreachable"); out[#out + 1] = tostring(T.current() and T.current().points == over)
+    -- while there is no way yet the arrow says so, after a moment; in a fight it says that it comes later
+    local realCombat = InCombatLockdown
+    local function look(y) stop.y = y; return T.guide(stop, { cont = 0, wx = 0, wy = 0 }) end
+    asked = {}; T.forget(); t = t + 100
+    out[#out + 1] = tostring(look(6).finding); t = t + 1
+    out[#out + 1] = tostring(look(6).finding) .. tostring(T.waiting())
+    InCombatLockdown = function() return true end; out[#out + 1] = tostring(look(6).finding); InCombatLockdown = realCombat
+    asked[1].done(round, 1); local r = look(6)
+    out[#out + 1] = tostring(r.finding) .. tostring(r.bearing ~= nil) .. tostring(T.waiting())
+    look(7); t = t + 2; look(7); asked[#asked].done(nil, "unreachable"); t = t + 1
+    out[#out + 1] = tostring(look(7).finding) .. tostring(T.waiting())              -- none to be had: no ring for ever
+    local f = UF.QuestArrow.frame()
+    out[#out + 1] = tostring(UF.QuestArrow.showFinding(f, "search")) .. tostring(f.ringOn) .. tostring(UF.QuestArrow.showFinding(f, "fight")) .. tostring(f.ringOn)
+        .. tostring(UF.QuestArrow.showFinding(f, nil)) .. tostring(f.ringOn)
+    T.toggleRoads(); stop.y = 5; go({ round }); out[#out + 1] = tostring(asked[1].h.roads); T.toggleRoads()
+    T.forget()
+    UF.Paths, GetTime, UF.DB().qarrow = saved[1], saved[2], saved[3]
+    return table.concat(out, " ; ")
+end""")()
+assert str(r) == "16:640/0:0/0:0 ; 0:0 ; 2round ; true18181truefalsetrue ; 2over ; 1round ; 2over ; true ; nil ; searchtrue ; fight ; niltruefalse ; nilfalse ; Finding the way...trueThe way comes after the fightfalsenilfalse ; nil", r
+print("Quest trail: round what is too steep to walk up, along the roads: OK")
 # Quest trail (QuestTrail.lua) on a made-up trail; tools/test_paths.py walks it on the real maps
 r = L("""function()
     local UF = UbermocForever
@@ -4608,6 +5007,33 @@ r = L("""function()
     Q.showDistance(f, 28, false, 12); out[#out + 1] = f.text.__text
     Q.showDistance(f, 28, false, -12); out[#out + 1] = f.text.__text
     Q.showDistance(f, 28, false); out[#out + 1] = f.text.__text
+    -- the big map: the dots are drawn over the pictures of the areas you have explored (a frame at level 2005 here), under the icons
+    do
+        local realFrame, realMap, realC, realV = CreateFrame, WorldMapFrame, C_Map, CreateVector2D
+        local dots, level, shown = {}, 1, true
+        local function tex() local d = {}; setmetatable(d, { __index = function(_, k)
+            if k == "Show" then return function() d.on = true end elseif k == "Hide" then return function() d.on = false end
+            elseif k == "SetPoint" then return function(_, _, _, _, x, y) d.x, d.y = x, y end end
+            return function() end end }); return d end
+        CreateFrame = function() return { SetAllPoints = function() end, EnableMouse = function() end, SetFrameLevel = function(_, l) level = l end, GetFrameLevel = function() return level end,
+            CreateMaskTexture = tex, CreateTexture = function() local d = tex(); dots[#dots + 1] = d; return d end } end
+        local canvas = { GetFrameLevel = function() return 3 end, GetSize = function() return 1000, 500 end }
+        local layers = { PIN_FRAME_LEVEL_MAP_EXPLORATION = 2005, PIN_FRAME_LEVEL_MAP_HIGHLIGHT = 2012, PIN_FRAME_LEVEL_AREA_POI = 2030 }
+        WorldMapFrame = { IsShown = function() return shown end, GetCanvas = function() return canvas end, GetMapID = function() return 7 end, GetCanvasScale = function() return 1 end,
+            GetPinFrameLevelsManager = function() return { GetValidFrameLevel = function(_, k) return layers[k] or 2000 end } end }
+        CreateVector2D = function(x, y) return { x = x, y = y } end
+        C_Map = { GetMapPosFromWorldPos = function(_, p, map) return map, { x = 0.5 - p.y / 1000, y = 0.5 - p.x / 1000 } end }
+        local here = { cont = 0, wx = 0, wy = 0 }
+        at(0, 0); if found then found(way, 220) end; at(0, 0)
+        T.draw(stop, here)
+        local n = 0; for _, d in ipairs(dots) do if d.on then n = n + 1 end end
+        local bare = 0; for _, d in ipairs(dots) do if d.on and rawget(d, "edge") and not d.edge.on then bare = bare + 1 end end
+        assert(bare == 0 and rawget(dots[1], "edge"), "a dot without its black edge")
+        out[#out + 1] = ("map %s %s %.0f,%.0f"):format(tostring(n > 5), tostring(level > layers.PIN_FRAME_LEVEL_MAP_EXPLORATION and level < layers.PIN_FRAME_LEVEL_AREA_POI), dots[1] and dots[1].x or -1, dots[1] and dots[1].y or -1)
+        T.draw(); n = 0; for _, d in ipairs(dots) do if d.on then n = n + 1 end end; out[#out + 1] = "gone " .. n
+        out[#out + 1] = tostring(T.mapLevel({}, canvas) > 2050)
+        CreateFrame, WorldMapFrame, C_Map, CreateVector2D = realFrame, realMap, realC, realV
+    end
     local u, v = T.onMinimap(10, 0, 10, 0); out[#out + 1] = ("%.0f,%.0f"):format(u, v)      -- north is up
     u, v = T.onMinimap(0, 10, 10, 0); out[#out + 1] = ("%.0f,%.0f"):format(u, v)            -- west is left
     T.forget()
@@ -4615,8 +5041,8 @@ r = L("""function()
     return table.concat(out, " | ")
 end""")()
 assert str(r) == ("straight | 0:220 | 0:124 | 90:117 | 90:28up | 7.2 | again 1 | straight | 20nilnilnil | straight | "
-                  "28 yd, above you | 28 yd, below you | 28 yd | 0,1 | -1,0"), r
-print("Quest trail: follows the way, stops at corners, says above and below, puts the floor right, searches again when you leave it: OK")
+                  "28 yd, above you | 28 yd, below you | 28 yd | map true true 500,-250 | gone 0 | true | 0,1 | -1,0"), r
+print("Quest trail: follows the way, stops at corners, says above and below, puts the floor right, searches again when you leave it, its dots lie over the explored map: OK")
 
 # The leveling guide in a made-up land of two zones; tools/test_leveling.py plays it from 1 to 60 on the real data
 r = L("""function()
@@ -4658,6 +5084,28 @@ r = L("""function()
     V.skipZone(); out[#out + 1] = (look():gsub(" .*", "")) .. V.skipped() .. V.zoneText(); V.unskip()
     look(); local before = G.aim().point.quest; V.skipStep(); local after = G.aim(); out[#out + 1] = tostring(after.point.quest ~= before) .. V.skipped(); V.unskip()
     level = 60; out[#out + 1] = (look():gsub(" .*", "")); level = 12
+    -- the line on the Quests page names the quest, and the next one after each press; also while the arrow follows a focused quest
+    look()
+    do
+        local cfg = UF.DB().qarrow; UF.DB().qarrow = nil
+        local page, line, back = UF.Pages.build.quests(UIParent, UIParent), nil, nil
+        for _, b in ipairs(page.lines) do local l = b.spec.label; if l == "Skip this quest" then line = b elseif l == "Skipped" then back = b end end
+        page.refresh()
+        local names = {}
+        for _ = 1, 3 do
+            names[#names + 1] = line.value.__text
+            assert(line.spec.desc():find("skip " .. line.value.__text, 1, true), "the description names another quest: " .. line.value.__text .. " / " .. line.spec.desc())
+            line.spec.run(); page.refresh()
+        end
+        out[#out + 1] = table.concat(names, ">") .. ">" .. line.value.__text .. " " .. back.value.__text .. (back.spec.desc():match("Skipped.*") or "")
+        local aim = G.aim
+        G.aim = function() return { mode = "focused", point = { quest = 99, label = "Mine" } } end
+        out[#out + 1] = V.next().name .. tostring(V.next().arrow); G.aim = aim
+        for i = 21, 30 do V.skipStep(i) end          -- nothing left: the arrow does not go back to a skipped one
+        look(); page.refresh(); line.spec.run(); out[#out + 1] = line.value.__text .. V.skipped()
+        log = { { questID = 30, suggestedGroup = 0 } }; out[#out + 1] = look(); log = {}
+        V.unskip(); UF.DB().qarrow = cfg
+    end
     V.toggle(); out[#out + 1] = (look():gsub(" .*", "")) .. V.stepsText(); V.toggle()
     C_Map, CreateVector2D, C_QuestLog, C_SuperTrack, D.Q, D.N, D.Z, D.E = saved[1], saved[2], saved[3], saved[4], saved[5], saved[6], saved[7], saved[8]
     UnitLevel, UnitRace, UnitClass, UnitFactionGroup = saved[9], saved[10], saved[11], saved[12]
@@ -4665,8 +5113,97 @@ r = L("""function()
     G.invalidate(); G.invalidateAvailable(); G.again(); V.forget()
     return table.concat(out, " | ")
 end""")()
-assert str(r) == ("guide Pick up: Wolves (Giver, level 5) / Meadow, level 5 | guide Pick up: Bears (Giver, level 6) / Meadow, level 5 | guide Bears: Bear / Meadow, level 5 | guide Turn in: Bears (Giver) / Meadow, level 5 | guide Turn in: Bears (Giver) / Meadow, level 5 | true | nearest | guide Pick up: Too hard (Giver, level 9) / Hills, level 12 | 12 to 13: Hills | guide1Meadow | true1 | nothing | pickupThe leveling guide is off."), r
+assert str(r) == ("guide Pick up: Wolves (Giver, level 5) / Meadow, level 5 | guide Pick up: Bears (Giver, level 6) / Meadow, level 5 | guide Bears: Bear / Meadow, level 5 | guide Turn in: Bears (Giver) / Meadow, level 5 | guide Turn in: Bears (Giver) / Meadow, level 5 | true | nearest | guide Pick up: Too hard (Giver, level 9) / Hills, level 12 | 12 to 13: Hills | guide1Meadow | true1 | nothing | Too hard>Hill 21>Hill 22>Hill 23 Bring back 3Skipped: Hill 21, Hill 22, Too hard. | Hill 23false | None11 | nothing | pickupThe leveling guide is off."), r
 print("Leveling guide: picks up what is there, does the nearest, hands in, leaves out what is too hard, for a group, a dungeon or nowhere, goes to the next zone, skips: OK")
+
+# Grinding spots (Grind.lua, GrindSpots.lua): every level of both sides gets a full list of spots it can use, near ones first
+r = L("""function()
+    local UF = UbermocForever
+    local V, G = UF.Grind, UF.QuestGuide
+    local saved = { UnitLevel, UnitRace, UnitFactionGroup, C_Map, CreateVector2D, G.here, G.world, UF.FlightPaths.goTo }
+    local level, side, race, out = 24, "Horde", 5, {}
+    UnitLevel = function() return level end
+    UnitRace = function() return "Undead", "Scourge", race end
+    UnitFactionGroup = function() return side end
+    C_Map = { GetMapInfo = function(m) return { name = "Zone " .. m } end }
+    G.here = function() return nil end
+    local thin, wrong = 0, 0
+    for _, f in ipairs({ "Horde", "Alliance" }) do
+        side = f
+        for l = 1, 60 do
+            level = l
+            local list = V.list()
+            if #list < 4 then thin = thin + 1 end
+            for _, s in ipairs(list) do if (s[8] and s[8] ~= f:sub(1, 1)) or s[1] == V.ISLE or (l >= 5 and s[4] > l + 1) then wrong = wrong + 1 end end
+        end
+    end
+    out[#out + 1] = thin .. "/" .. wrong
+    race, level = 95, 6; local isle = 0; for _, s in ipairs(V.list()) do if s[1] == V.ISLE then isle = isle + 1 end end; out[#out + 1] = tostring(isle > 0)
+    race, level, side = 5, 24, "Horde"
+    -- standing in Hillsbrad: its own spots come first, those across the sea last
+    G.here = function() return { map = 1424, cont = 0, wx = 0, wy = 0 } end
+    G.world = function(m) if m == 1424 then return 0, 100, 100 elseif m >= 1415 and m <= 1437 then return 0, 5000, 0 end return 1, 0, 0 end
+    local list = V.list(); out[#out + 1] = tostring(list[1][1] == 1424) .. #list
+    -- every spot names its area and one to six mobs, each with its own levels inside the spot's
+    local bad = 0
+    for _, s in ipairs(UF.GRIND) do
+        if 64 + #s[7] * 17 + select(2, V.remarks(s):gsub("\\n", "")) * 13 + 13 > 216 - 3 then bad = bad + 1 end      -- it fits under the map
+        if type(s[6]) ~= "string" or s[6] == "" or #s[7] < 1 or #s[7] > 6 then bad = bad + 1 end
+        for _, m in ipairs(s[7]) do if m[2] > m[3] or m[2] < s[4] or m[3] > s[5] then bad = bad + 1 end end
+    end
+    out[#out + 1] = bad
+    -- the window, with the controller: the first card is highlighted, down shows the next spot's mobs, A sets the waypoint, the bumper changes the level, B closes it
+    local tiles = 0
+    C_Map.GetMapArtLayers = function() return { { layerWidth = 1002, layerHeight = 668, tileWidth = 256, tileHeight = 256 } } end
+    C_Map.GetMapArtLayerTextures = function() local t = {} for i = 1, 12 do t[i] = i end return t end
+    local went = {}
+    UF.FlightPaths.goTo = function(n) went[#went + 1] = n; return true end
+    local before = UF.Nav.Count()
+    V.open()
+    local win, cards, detail = V._parts()
+    local top = UF.Nav._stack[#UF.Nav._stack].map
+    -- first the two best dungeons with your quests there, then the spots
+    out[#out + 1] = tostring(UF.Nav.focus == cards[1]) .. #detail.map.tiles .. tostring(detail.title:GetText() == cards[1].spot[6])
+    out[#out + 1] = cards[1].area:GetText() .. ", " .. cards[1].mobs:GetText() .. ", " .. detail.zone:GetText() .. ", " .. detail.mobs[1].name:GetText() .. ", " .. (detail.note:GetText():gsub("\\n", "/"))
+    top.PADDDOWN(); out[#out + 1] = cards[2].area:GetText()
+    top.PADDDOWN(); cards[2], cards[1] = cards[3], cards[2]
+    out[#out + 1] = tostring(UF.Nav.focus == cards[2]) .. tostring(detail.mobs[1].name:GetText() == cards[2].spot[7][1][1]) .. tostring(cards[2].zone:GetText():find("^Zone ") ~= nil)
+    top.PAD1()
+    out[#out + 1] = #went .. tostring(went[1].map == cards[2].spot[1] and went[1].x < 1) .. tostring(cards[2].here:IsShown()) .. tostring(cards[1].here:IsShown())
+    top.PADRSHOULDER(); out[#out + 1] = win.head:GetText()
+    -- the dungeons: every level from 13 has one that is for that level, none in the other side's city, a quest you did no longer counts, and the words fit under the map
+    local questLog = C_QuestLog
+    local finished, none, off, long = {}, 0, 0, 0
+    C_QuestLog = { IsQuestFlaggedCompleted = function(id) return finished[id] or false end }
+    for _, f in ipairs({ "Horde", "Alliance" }) do
+        side, race = f, f == "Horde" and 2 or 1
+        for l = 1, 60 do
+            level = l
+            local best = V.dungeons()
+            if (#best == 0) ~= (l < 13) then none = none + 1 end
+            for _, e in ipairs(best) do
+                if l < e.d[4] or l > e.d[5] or e.d.home ~= "N" and e.d.home ~= f:sub(1, 1) and (e.d[1] >= 1453 and e.d[1] <= 1458) then off = off + 1 end
+                local lines = 0
+                for line in (V.dungeonRemarks(e) .. "\\n"):gmatch("(.-)\\n") do lines = lines + math.max(1, math.ceil(#line / 58)) end
+                if 64 + math.min(6, #e.quests) * 17 + lines * 12 > 556 - 100 - 200 - 6 then long = long + 1 end
+            end
+        end
+    end
+    out[#out + 1] = none .. "/" .. off .. "/" .. long
+    level = 20; local e = V.dungeons()[1]; local was = #e.quests; for _, q in ipairs(UF.DUNGEON_QUESTS[e.d[7]]) do finished[q[1]] = true end
+    out[#out + 1] = e.d[6] .. was .. ">" .. #V.quests(e.d, { level = 20, race = 1, class = 1 })
+    C_QuestLog = questLog; race, level, side = 5, 24, "Horde"
+    level = 60; for _ = 1, 50 do top.PADRSHOULDER() end; out[#out + 1] = win.head:GetText()
+    local shot = V.remarks({ xp = 31100, fast = true })
+    top.PAD2(); out[#out + 1] = tostring(win:IsShown()) .. (UF.Nav.Count() - before)
+    UnitLevel, UnitRace, UnitFactionGroup, C_Map, CreateVector2D, G.here, G.world, UF.FlightPaths.goTo = saved[1], saved[2], saved[3], saved[4], saved[5], saved[6], saved[7], saved[8]
+    return table.concat(out, " | ") .. "@@" .. shot
+end""")()
+assert str(r).split("@@")[0] == ("0/0 | true | true7 | 0 | true12true | Shadowfang Keep, 3 quests for you, Zone 1421, for level 22 to 30, Deathstalkers in Shadowfang, "
+    "3 quests for you. Take them before you go in: they are most of the experience./A popular pick for this level in Classic. | Excavation Site: Wetlands | "
+    "truetruetrue | 1truetruefalse | Level 25 | 0/0/0 | The Deadmines6>0 | Level 60 | false0"), r
+print("Best dungeons: one or two for every level from 13, with the quests left there, none in the other side's city: OK")
+print("Grinding spots: a full list at every level for both sides, near ones first, the area and every mob's level, the window with the controller: map, waypoint, level, back: OK")
 
 # The arrow in 3D: flat on level ground, its tip up where the way climbs and down where it drops
 r = L("""function()
@@ -5349,6 +5886,22 @@ r = L("""function()
     X.on.link, X.on.aboard, X.on.at = leg and X.first(a.point, me), true, t
     Q.update(); out[#out + 1] = f.text.__text .. "/" .. f.noteText:gsub("\\n", "/")
     X.forget()
+    -- in the tram's tunnel: no position, but the words stay and name the right end; elsewhere without a position the arrow goes
+    local map, inst, boats = C_Map, GetInstanceInfo, UF.Paths
+    local id = 369
+    GetInstanceInfo = function() return "Deeprun Tram", "none", 0, "", 0, 0, false, id end
+    UF.Paths = { Docks = { [1101] = { map = 0, x = 0, y = 0, z = 0 }, [1102] = { map = 0, x = 4000, y = 0, z = 0 } }, Portals = {},
+        Routes = { { kind = "tram", period = 120000, stops = { { dock = 1101, arrive = 0, depart = 20000 }, { dock = 1102, arrive = 60000, depart = 80000 } } } } }
+    local function tunnel(x)
+        UF.DB().qarrow.last = { map = 0, x = x, y = 100, label = "Turn in", who = UF.guid() }
+        Q.update()
+        return f:IsShown() and (f.text.__text .. "/" .. f.noteText:gsub("\\n", "/")) or "hidden"
+    end
+    C_Map = { GetBestMapForUnit = function() return nil end, GetPlayerMapPosition = function() return nil end }
+    out[#out + 1] = tunnel(500) .. "," .. tunnel(3800)
+    C_Map.GetBestMapForUnit = function() return 10 end; out[#out + 1] = tunnel(500)
+    X.toggle(); out[#out + 1] = tunnel(500); X.toggle(); id = 36; out[#out + 1] = tunnel(500)
+    C_Map, GetInstanceInfo, UF.Paths = map, inst, boats; X.forget(); G.invalidate()
     side = "Horde"; out[#out + 1] = tostring((look()))                    -- not their boat
     side = "Alliance"; X.toggle(); out[#out + 1] = tostring(X.enabled()) .. tostring((look())); X.toggle()
     G.targetsFor = function() return { { map = 0, x = 0, y = 900, label = "Here", quest = 7 } } end
@@ -5359,7 +5912,7 @@ r = L("""function()
     X.forget(); G.invalidate()
     return table.concat(out, " | ")
 end""")()
-assert str(r) == "Quest over there:nil:nearest | nil | Boat to Booty Bay:100:0 | 100 yd/Boat to Booty Bay/Then: Quest over there | /On the boat to Booty Bay/Then: Quest over there | nil | falsenil | Here:900:nil", r
+assert str(r) == "Quest over there:nil:nearest | nil | Boat to Booty Bay:100:0 | 100 yd/Boat to Booty Bay/Then: Quest over there | /On the boat to Booty Bay/Then: Quest over there | /Take the tram to Ironforge/Then: Turn in,/Take the tram to Stormwind/Then: Turn in | /Take the tram to Ironforge/Then: Turn in | hidden | hidden | nil | falsenil | Here:900:nil", r
 print("Boats: a quest across the water leads to the dock, only for your side, and only while it is switched on: OK")
 
 # The dot catches what is near: the wider area on enemies only, given back, and only when the game allows it
@@ -5518,6 +6071,185 @@ r = L("""function()
 end""")()
 assert str(r) == "junk21/cloth50,0,1,truesword" + "junk10,cloth,false1false20,1nil,2nil1true,false,true,false,false,truetag,true,false,0false,2/0,cloth1truetruefalse,false0cloth+junk,false,May be destroyed again>Never destroy>May be destroyed againtrue,-,0,111111100,1,May be destroyed again20true,1,0", r
 print("Full bags: what may go, what is worth it, and nothing without a press on what is shown: OK")
+
+# Better gear: what counts as an upgrade, the weights, and the window (asked once, waits for a fight, nothing goes on without a press)
+r = L("""function()
+    local UF = UbermocForever
+    local U, S = UF.GearUp, UF.GearScore
+    local out, later, said, fight, now, keep = {}, {}, {}, false, 100, {}
+    local names = { "C_Container", "C_Item", "C_PlayerInfo", "C_PaperDollInfo", "C_Timer", "InCombatLockdown", "GetTime", "CursorHasItem", "ClearCursor", "PickupInventoryItem", "IsInventoryItemLocked",
+        "GetInventoryItemLink", "GetInventoryItemTexture", "UnitClass", "CanDualWield", "UnitIsDeadOrGhost", "LootFrame", "QuestFrame", "GossipFrame", "TradeFrame", "StaticPopup1" }
+    for _, k in ipairs(names) do keep[k] = rawget(_G, k) end
+    local talking = false
+    for i = 12, #names do if names[i]:find("Frame") or names[i] == "StaticPopup1" then rawset(_G, names[i], { IsShown = function() return talking and names[i] == "QuestFrame" end }) end end
+    local others = UF.Nav.CountOthers; UF.Nav.CountOthers = function() return 0 end        -- the options window is open in this test
+    local say, guid, db = UF.say, UF.guid, UbermocForeverDB
+    UbermocForeverDB = { seedChecked = true }
+    UF.say = function(m) said[#said + 1] = m end
+    UF.guid = function() return "geared" end
+    local class, dual, level = "WARLOCK", false, 10
+    UnitClass = function() return class, class, 9 end
+    CanDualWield = function() return dual end
+    UnitIsDeadOrGhost = function() return false end
+    InCombatLockdown = function() return fight end
+    GetTime = function() return now end
+    C_Timer = { After = function(_, f) later[#later + 1] = f end }
+    local function run() now = now + 5; local l = later; later = {}; for _, f in ipairs(l) do f() end end
+    -- id = slot, class, subclass, level needed, stats
+    local STA, INT, SP, DPS, ARM, STR, HIT = "ITEM_MOD_STAMINA_SHORT", "ITEM_MOD_INTELLECT_SHORT", "ITEM_MOD_SPELL_POWER_SHORT", "ITEM_MOD_DAMAGE_PER_SECOND_SHORT", "RESISTANCE0_NAME", "ITEM_MOD_STRENGTH_SHORT", "ITEM_MOD_HIT_RATING_SHORT"
+    local db2 = { [1] = { "INVTYPE_CHEST", 4, 1, 1, { [ARM] = 20, [STA] = 2 } }, [2] = { "INVTYPE_ROBE", 4, 1, 1, { [ARM] = 25, [STA] = 3, [INT] = 2 } }, [3] = { "INVTYPE_ROBE", 4, 1, 1, { [ARM] = 30 } },
+        [4] = { "INVTYPE_FINGER", 4, 0, 1, { [STA] = 1 } }, [5] = { "INVTYPE_FINGER", 4, 0, 1, { [SP] = 4 } }, [6] = { "INVTYPE_FINGER", 4, 0, 1, { [INT] = 6 } },
+        [7] = { "INVTYPE_2HWEAPON", 2, 10, 1, { [DPS] = 10, [SP] = 6 } }, [8] = { "INVTYPE_WEAPON", 2, 15, 1, { [DPS] = 8, [SP] = 4 } }, [9] = { "INVTYPE_HOLDABLE", 4, 0, 1, { [SP] = 3 } },
+        [10] = { "INVTYPE_CHEST", 4, 1, 20, { [SP] = 30 } }, [11] = { "INVTYPE_WEAPON", 2, 20, 1, { [DPS] = 90 } }, [12] = { "INVTYPE_TRINKET", 4, 0, 1, {} }, [13] = { "", 7, 0, 1, {} },
+        [14] = { "INVTYPE_WEAPON", 2, 7, 1, { [DPS] = 12 } }, [15] = { "INVTYPE_FINGER", 4, 0, 1, { ITEM_MOD_SHADOW_DAMAGE_DONE_SHORT = 5, ITEM_MOD_FROST_DAMAGE_DONE_SHORT = 50 } } }
+    local unknown = {}
+    local function L(id, more) return "|Hitem:" .. id .. "::::::" .. (more or "") .. ":10|h[I" .. id .. "]|h" end
+    local function idOf(l) return tonumber(tostring(l):match("item:(%d+)")) end
+    C_Item = { GetItemInfoInstant = function(l) local i = db2[idOf(l)]; return idOf(l), "", "", i[1], 1, i[2], i[3] end,
+        GetItemInfo = function(l) if unknown[idOf(l)] then return nil end return "I", l end, GetItemStats = function(l) return db2[idOf(l)][5] end }
+    C_PlayerInfo = { CanUseItem = function(id) return level >= db2[id][4] end }
+    C_PaperDollInfo = { CursorCanGoInSlot = function() return true end }
+    IsInventoryItemLocked = function() return false end
+    GetInventoryItemTexture = function() return 1 end
+    local worn, bag, cursor, binds = { [5] = L(1), [11] = L(4), [16] = L(8), [17] = L(9) }, {}, nil, false
+    GetInventoryItemLink = function(_, s) return worn[s] end
+    C_Container = { GetContainerNumSlots = function(b) return b == 0 and 8 or 0 end, GetContainerItemInfo = function(b, s) return b == 0 and bag[s] and { hyperlink = bag[s], itemID = idOf(bag[s]), iconFileID = 1, isBound = not binds } or nil end,
+        PickupContainerItem = function(b, s) cursor = s end }
+    CursorHasItem = function() return cursor ~= nil end
+    ClearCursor = function() cursor = nil end
+    PickupInventoryItem = function(s) if binds then return end worn[s], bag[cursor], cursor = bag[cursor], worn[s], nil end
+    local function c(id) local r = U.compare(L(id)); return r and (r.slot .. ":" .. math.floor(r.gain * 10 + 0.5) / 10) or "no" end
+    -- robe better, plain cloth not; rings: the empty slot; the staff loses against both hands together; a wand slot item none; nothing for a trinket without stats but in an empty slot
+    out[#out + 1] = c(2) .. " " .. c(3) .. " " .. c(5) .. " " .. c(7) .. " " .. c(14) .. " " .. c(12) .. " " .. c(13) .. " " .. c(11) .. " " .. c(15)
+    worn[12] = L(5); out[#out + 1] = c(6) .. " " .. c(5)                                     -- the weaker ring goes; not the same ring twice
+    worn[13], worn[14] = L(12), L(12); out[#out + 1] = c(12)
+    worn[16], worn[17] = L(7), nil; out[#out + 1] = c(9) .. " " .. c(8)                      -- with a staff nothing goes in the off hand
+    class, dual = "ROGUE", true; worn[16], worn[17] = L(14), nil; out[#out + 1] = c(8)        -- the empty off hand, at half
+    worn[16] = L(11); worn[17] = nil; out[#out + 1] = c(14); class, dual = "WARLOCK", false      -- a fishing pole in hand
+    worn[16], worn[17], worn[13], worn[14], worn[12] = L(8), L(9), nil, nil, nil
+    -- the weights: ours, changed, back
+    out[#out + 1] = S.weightText("STA") .. "/" .. S.roleCount(); S.nextWeight("STA", 1); out[#out + 1] = S.weightText("STA") .. tostring(S.changed()); S.nextWeight("STA", -1); out[#out + 1] = tostring(S.changed())
+    S.nextWeight("ARMOR", -1); S.nextWeight("ARMOR", -1); out[#out + 1] = S.weight("ARMOR"); S.reset(); out[#out + 1] = S.weightText("ARMOR")
+    class = "PRIEST"; S.nextRole(1); out[#out + 1] = S.roleName() .. S.weight("HEAL"); class = "WARLOCK"; out[#out + 1] = S.roleName()
+    for _, list in pairs(S.ROLES) do for _, role in ipairs(list) do for k, v in pairs(role[2]) do
+        local there = false; for _, x in ipairs(S.VALUES) do if x == v then there = true end end
+        assert(there, "weight " .. k .. " = " .. v .. " cannot be stepped to") end end end
+    -- the bags: at login nothing is asked, what comes later is
+    U._fresh(); later = {}
+    rawset(UIParent, "GetWidth", function() return 1600 end); rawset(UIParent, "GetHeight", function() return 900 end)
+    local function fire(e) rawget(U._event, "__scripts").OnEvent(U._event, e) end
+    local function bags() fire("BAG_UPDATE_DELAYED"); run() end
+    local function shown() local w, i = U._state(); return w and w:IsShown() and idOf(i.link) or 0 end
+    bag[1], bag[2] = L(6), L(10)                                                              -- a better ring, and a robe for level 20
+    fire("PLAYER_ENTERING_WORLD"); run(); out[#out + 1] = "login " .. shown()
+    local stack = #UF.Nav._stack
+    bag[3] = L(2); unknown[2] = true; bags(); out[#out + 1] = shown(); unknown[2] = nil; run(); out[#out + 1] = shown() .. "+" .. (#UF.Nav._stack - stack)
+    local w = U._state(); out[#out + 1] = w.title.text.__text .. " " .. w.what.__text
+    now = now - 5; local a = U.accept(); out[#out + 1] = tostring(a) .. shown()                  -- pressed the moment it opened: not meant for it
+    now = now + 10; U.accept(); out[#out + 1] = idOf(worn[5]) .. "/" .. idOf(bag[3]) .. "/" .. shown() .. "+" .. (#UF.Nav._stack - stack); run(); bags(); out[#out + 1] = shown()       -- on, and the old robe is no news
+    bag[4] = L(5); fight = true; bags(); out[#out + 1] = shown(); fight = false; fire("PLAYER_REGEN_ENABLED"); run(); out[#out + 1] = shown()
+    fight = true; fire("PLAYER_REGEN_DISABLED"); out[#out + 1] = shown(); fight = false; talking = true; fire("PLAYER_REGEN_ENABLED"); run(); out[#out + 1] = shown(); talking = false; fire("PLAYER_REGEN_ENABLED"); run(); out[#out + 1] = shown()
+    now = now + 5; U.decline(); run(); bags(); out[#out + 1] = "no " .. shown()                   -- B: not asked again
+    bag[5] = L(5); bags(); out[#out + 1] = shown(); bag[5] = nil
+    binds = true; level = 20; fire("PLAYER_LEVEL_UP"); run(); out[#out + 1] = "level " .. shown()             -- now you can wear it
+    now = now + 5; U.accept(); out[#out + 1] = tostring(cursor) .. #said; binds = false; cursor = nil; run()  -- the game asks itself: the item stays on the cursor
+    out[#out + 1] = tostring(U.lookNow()) .. shown(); now = now + 5; U.decline(); run(); out[#out + 1] = shown(); now = now + 5; U.decline(); run()
+    out[#out + 1] = shown(); now = now + 5; U.decline(); run(); out[#out + 1] = shown()
+    U.toggle(); bag[6] = L(7); worn[16], worn[17] = nil, nil; bags(); out[#out + 1] = "off " .. shown(); U.toggle(); run(); out[#out + 1] = shown()
+    out[#out + 1] = #UF.Nav._stack - stack
+    for _, k in ipairs(names) do rawset(_G, k, keep[k]) end
+    UF.say, UF.guid, UbermocForeverDB, UF.Nav.CountOthers = say, guid, db, others
+    rawset(UIParent, "GetWidth", nil); rawset(UIParent, "GetHeight", nil)
+    return table.concat(out, " | ")
+end""")()
+assert str(r) == ("5:1.5 no 12:4.0 no no 13:0.0 no no 12:4.0 | 11:1.8 no | no | no no | 17:20.0 | no | 0.6/1 | 0.7 (was 0.6)true | false | 0 | 0.02 | Healing1 | Damage | login 0 | 0 | 2+1 | "
+    "Upgrade: 94% better |cff40ff40+5 Armor|r, |cff40ff40+1 Stamina|r, |cff40ff40+2 Intellect|r | false2 | 2/1/0+0 | 0 | 0 | 5 | 0 | 0 | 5 | no 0 | 0 | level 10 | 20 | true10 | 5 | 6 | 0 | off 0 | 0 | 0"), r
+print("Better gear: compared by your weights, asked once, not in a fight or a conversation, put on only by a press: OK")
+
+# Professions in the Y menu: disenchanting by the tooltip, locked boxes, and the professions whose recipes use the item
+r = L("""function()
+    local UF = UbermocForever
+    local P, M = UF.Professions, UF.ItemMenu
+    local out, later = {}, {}
+    local saved = {}
+    local names = { "C_Item", "C_Container", "C_SpellBook", "C_Spell", "C_TradeSkillUI", "C_TooltipInfo", "C_Timer", "GetProfessions", "GetProfessionInfo", "MerchantFrame", "Enum",
+        "ITEM_DISENCHANT_NOT_DISENCHANTABLE", "ITEM_DISENCHANT_MIN_SKILL", "IsPlayerSpell", "IsSpellKnown" }
+    for _, k in ipairs(names) do saved[k] = rawget(_G, k) end
+    local guid = UF.guid
+    UF.guid = function() return "crafter" end
+    IsPlayerSpell, IsSpellKnown, MerchantFrame = nil, nil, nil
+    Enum = { SpellBookSpellBank = { Player = 0 } }
+    ITEM_DISENCHANT_NOT_DISENCHANTABLE, ITEM_DISENCHANT_MIN_SKILL = "Cannot be disenchanted", "Disenchanting requires %s (%d)"
+    local red, white = { r = 1, g = 0.125, b = 0.125 }, { r = 1, g = 1, b = 1 }
+    local function tip(...) local t = { { leftText = "Name" } }; for _, v in ipairs({ ... }) do t[#t + 1] = type(v) == "table" and v or { leftText = v, leftColor = white } end; return t end
+    local function de(...) local a, b = P.canDisenchant(...); return (a and "y" or "n") .. (b or "") end
+    out[#out + 1] = de(4, 2, tip("Soulbound")) .. de(4, 1, tip("Soulbound")) .. de(4, 5) .. de(2, 3) .. de(4, 2, tip("Cannot be disenchanted"))
+        .. de(4, 3, tip({ leftText = "Disenchanting requires Enchanting (225)", leftColor = red })) .. de(4, 3, tip({ leftText = "Disenchanting requires Enchanting (25)", leftColor = white }))
+        .. de(15, 1, tip("Can be disenchanted.")) .. de(12, 1, tip("An enchanter could disenchant this.")) .. de(9, 1, tip("Teaches you to disenchant.")) .. de(15, 1, tip("Junk"))
+        .. de(7, 2, tip("Cannot be disenchanted"), nil, 247883) .. de(7, 2, nil, nil, 247883) .. de(7, 2, tip("The faint magic within can be extracted with the Disenchanting skill.", "Cannot be disenchanted"))
+        .. de(7, 2, tip("Cannot be disenchanted"))
+    -- an enchanter and tailor who is a rogue and carries skeleton keys
+    local known = { [13262] = true, [1804] = true }
+    C_SpellBook = { IsSpellKnown = function(id) return known[id] or false end,
+        GetSpellBookItemInfo = function(i) return ({ [11] = { spellID = 7411 }, [21] = { spellID = 99 }, [22] = { spellID = 3908 }, [31] = { spellID = 7620 } })[i] end }
+    C_Spell = { GetSpellName = function(id) return ({ [13262] = "Disenchant", [1804] = "Pick Lock" })[id] end }
+    GetProfessions = function() return 1, 2, nil, 4 end
+    GetProfessionInfo = function(i)
+        if i == 1 then return "Enchanting", 0, 1, 75, 1, 10, 333 elseif i == 2 then return "Tailoring", 0, 1, 75, 2, 20, 197 end
+        return "Fishing", 0, 1, 75, 1, 30, 356
+    end
+    local recipes = { [1] = { true, 2589, 2320 }, [2] = { true, 2589 }, [3] = { false, 2589, 77 } }
+    local open = { professionID = 197, professionName = "Tailoring" }
+    C_TradeSkillUI = {
+        CanTradeSkillShowCraftingUI = function(id) return id == 7411 or id == 3908 end,
+        GetChildProfessionInfo = function() return { professionID = 0 } end, GetBaseProfessionInfo = function() return open end,
+        GetAllRecipeIDs = function() return { 1, 2, 3 } end, GetRecipeInfo = function(id) return { learned = recipes[id][1] } end,
+        GetRecipeSchematic = function(id) local l = {}; for i = 2, #recipes[id] do l[#l + 1] = { reagents = { { itemID = recipes[id][i] }, { itemID = recipes[id][i] } } } end
+            return { reagentSlotSchematics = l } end,
+    }
+    C_Timer = { After = function(_, fn) later[#later + 1] = fn end }
+    local function run() while later[1] do table.remove(later, 1)() end end
+    local function fire() rawget(P._event, "__scripts").OnEvent(P._event, "TRADE_SKILL_LIST_UPDATE") end
+    fire(); fire(); out[#out + 1] = #later; run()
+    local function uses(id) local l = {}; for _, u in ipairs(P.uses(id)) do l[#l + 1] = u.name .. u.n .. ":" .. u.spell end; return table.concat(l, "+") end
+    out[#out + 1] = uses(2589) .. "/" .. uses(2320) .. "/" .. uses(77)
+    -- somebody else's window is not yours
+    C_TradeSkillUI.IsTradeSkillLinked = function() return true end
+    recipes[1][2] = 78; P.read(); run(); out[#out + 1] = uses(78) .. uses(2589); C_TradeSkillUI.IsTradeSkillLinked = nil; recipes[1][2] = 2589
+    -- the menu
+    local items = { { 10, 4, 2, tip("Soulbound") }, { 2589, 7, 1, tip("Junk") }, { 4633, 15, 1, tip("Locked", "Requires Lockpicking (125)") } }
+    local at, bagged = 1, { [15869] = 1, [15870] = 2, [15872] = 1 }
+    C_Item = { GetItemInfoInstant = function(id) for _, i in ipairs(items) do if i[1] == id then return id, "", "", "", 1, i[2], 5 end end return id, "", "", "", 1, 15, 0 end,
+        GetItemInfo = function(id) for _, i in ipairs(items) do if i[1] == id then return "n", "l", i[3] end end end,
+        GetItemCount = function(id) return bagged[id] or 0 end, IsUsableItem = function(id) return id ~= 15872 end }
+    C_Container = { GetContainerItemInfo = function(_, s) return { itemID = items[at][1], hyperlink = "|cff|Hitem:1|h[Thing]|h|r", stackCount = 1 } end,
+        SortBags = function() end, PickupContainerItem = function() end }
+    C_TooltipInfo = { GetBagItem = function() return { lines = items[at][4] } end }
+    local btn = CreateFrame("Button", "FakeCraft", UIParent)
+    btn.GetBagID = function() return 1 end; btn.GetID = function() return 7 end
+    local function attr(e, k) local v = e:GetAttribute(k); if type(v) == "table" then v = nil end; return v end       -- the stub gives a table for one never set
+    local function menu(n)
+        at = n; UF.ItemMenu.open(btn)
+        local l = {}
+        for i = 1, 12 do local e = _G["UbermocForeverItemMenuEntry" .. i]
+            if e:IsShown() and (e:GetAttribute("type") == "spell" or e:GetAttribute("type") == "item") then
+                l[#l + 1] = e:GetText() .. "=" .. tostring(attr(e, "spell") or attr(e, "item")) .. "@" .. tostring(attr(e, "target-bag")) .. "." .. tostring(attr(e, "target-slot"))
+            end end
+        UbermocForeverItemMenu:Hide()
+        return "[" .. table.concat(l, "+") .. "]"
+    end
+    out[#out + 1] = menu(1) .. menu(2) .. menu(3)
+    P.toggle(); out[#out + 1] = menu(1); P.toggle()
+    MerchantFrame = CreateFrame("Frame", nil, UIParent); out[#out + 1] = menu(1)
+    out[#out + 1] = tostring(P.keyFor(150)) .. tostring(P.keyFor(200)) .. tostring(P.keyFor())
+    for _, k in ipairs(names) do rawset(_G, k, saved[k]) end
+    UF.guid = guid
+    UF.DB().professionItems, UF.DB().itemProfessions = nil, nil
+    return table.concat(out, ",")
+end""")()
+assert str(r) == ("ynnyny225yyynnyyyn,1,Tailoring2:3908/Tailoring1:3908/,Tailoring2:3908,"
+    "[Disenchant=13262@1.7][Tailoring (2 recipes)=3908@nil.nil][Pick Lock (needs 125)=1804@1.7+Open with a skeleton key=item:15870@1.7],[],[],15870nil15869"), r
+print("Professions in the Y menu: disenchant by the tooltip, locked boxes, and the professions that use the item: OK")
 
 # Gamepad layout: bars that are off in the game are switched on (the others stay as they are), and only those go off again with the layout
 r = L("""function()

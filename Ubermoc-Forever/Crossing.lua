@@ -171,6 +171,31 @@ function C.across(here, points)
     return best
 end
 
+---------------------------------------------------------------- in the tram's tunnel
+-- The game gives no position in there (Forever++ found the same, CHANGELOG.md), so there is no direction to show: only which end to ride to.
+C.TRAM = 369           -- the tunnel's own map
+function C.inTram() return GetInstanceInfo ~= nil and select(8, GetInstanceInfo()) == C.TRAM end
+local tramFor, tramEnd = nil, nil
+-- "Take the tram to Ironforge": the end that `stop` is sooner reached from; nil when that is not known or this is switched off
+function C.tram(stop)
+    if not (C.enabled() and stop) then return nil end
+    if tramFor ~= stop then
+        local goal, all, best = goalOf(stop), C.links(), math.huge
+        if not (goal and all) then return nil end
+        tramFor, tramEnd = stop, nil
+        for _, l in ipairs(all) do
+            if l.kind == "tram" then
+                field = nil                               -- what was worked out from another place
+                local f = reach({ cont = l.to.cont, wx = l.to.x, wy = l.to.y })
+                local secs = f and math.min(walk(l.to, goal), (ride(f, goal))) or math.huge
+                if secs < best then best, tramEnd = secs, l.to.name end
+            end
+        end
+        field = nil
+    end
+    return tramEnd and "Take the tram to " .. tramEnd or nil
+end
+
 ---------------------------------------------------------------- on board
 -- The game does not say that you are on a boat. You are when you left the dock without walking: you stand still, and your place moves.
 local on = {}            -- link: the ride you are at or on; aboard; at = since when; x, y, seen: the last look; moved, ground: looks in a row

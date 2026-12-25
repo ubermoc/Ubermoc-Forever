@@ -396,12 +396,37 @@ function V.skipZone()
     if c.map then c.zones[c.map] = true; c.map = nil end
     V.forget(); UF.QuestGuide.again()
 end
-function V.skipStep()
-    local a = UF.QuestGuide.aim()
-    if a and a.mode == "guide" and a.point.quest then
-        mine().quests[a.point.quest] = true
-        V.forget(); UF.QuestGuide.again()
+local function questName(id)
+    local q = (UF.QuestGuide.data() or {}).Q
+    q = q and q[id]
+    return q and q.n or "quest " .. id
+end
+-- the quest that "Skip this quest" leaves out: { id, name, label, arrow }. It is the one the arrow points at (arrow = true), or the guide's next
+-- one while the arrow follows a quest you focused or your waypoint. nil when there is none.
+function V.next()
+    local G = UF.QuestGuide
+    if not V.enabled() or not (UF.QuestData and ready()) then return nil end      -- opening the options does not load the quest data
+    local a, arrow = G.aim(), true
+    if a and (a.mode == "focused" or a.mode == "waypoint") then
+        local here = G.here()
+        a, arrow = here and V.search(here, G.targets(), V.me()), false
     end
+    local id = a and a.point and a.point.quest
+    return id and { id = id, name = questName(id), label = a.point.label, arrow = arrow } or nil
+end
+function V.skipStep(id)
+    if not id then local n = V.next(); id = n and n.id end
+    if not id then return end
+    mine().quests[id] = true
+    V.forget(); UF.QuestGuide.again()
+end
+-- what you told the guide to skip, by name
+function V.skippedNames()
+    local out, c = {}, mine()
+    for map in pairs(c.zones) do out[#out + 1] = nameOf(map) end
+    for id in pairs(c.quests) do out[#out + 1] = questName(id) end
+    table.sort(out)
+    return out
 end
 function V.skipped()
     local n, c = 0, mine()

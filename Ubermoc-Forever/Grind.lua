@@ -1,0 +1,387 @@
+----------------------------------------------------------------------
+-- Ubermoc Forever: grinding spots for your level (UF.Grind), 1.4.24. A window with the best spots on the left and, for the highlighted one, a
+-- small map, the area and every mob worth killing there with its level on the right. A puts your waypoint on it, the bumpers change the level.
+-- Above the spots stand the two best dungeons for the level (1.4.36), with the quests you have not done there.
+-- The spots are in GrindSpots.lua and the dungeons in Dungeons.lua (both generated); where they come from: docs/RESEARCH-GRINDING.md.
+-- Only the game's own art: its window, its zone maps (C_Map.GetMapArtLayerTextures, drawn like Blizzard_MapCanvasDetailLayer.lua) and its waypoint pin.
+----------------------------------------------------------------------
+local _, UF = ...
+local V = {}
+UF.Grind = V
+
+V.SHOW = 7              -- how many cards the list shows
+V.DUNGEONS = 2          -- how many of them are dungeons, when there are any for the level
+V.LOW, V.TOP = 5, 60    -- the levels there are spots for
+V.ISLE = 2521           -- Zephras Isle, for the Skyborne only
+
+local function value(s, me, here)
+    if s[8] and s[8] ~= me.side then return nil end
+    if s[1] == V.ISLE and me.race ~= 95 and me.race ~= 96 then return nil end
+    local level = math.max(V.LOW, math.min(V.TOP, me.level))
+    if s[4] > level + 1 or s[5] < level - 3 then return nil end
+    local v = math.abs((s[4] + s[5]) / 2 - (level - 0.5))       -- mobs of your level or one below are the best
+    if s.fast then v = v - 0.4 end
+    if s.xp then v = v - 0.4 end
+    if s.busy then v = v + 0.4 end
+    if here then
+        local cont, x, y = UF.QuestGuide.world(s[1], s[2] / 100, s[3] / 100)
+        if cont ~= here.cont then v = v + 2
+        elseif x then v = v + math.min(1.5, math.sqrt((x - here.wx) ^ 2 + (y - here.wy) ^ 2) / 4000) end
+    end
+    return v
+end
+
+-- the best spots for a level (yours when none is given), best first
+function V.list(level)
+    local p = UF.QuestGuide.player()
+    local me = { level = level or p.level or 1, race = p.race, side = p.faction }
+    local here, out = UF.QuestGuide.here(), {}
+    for _, s in ipairs(UF.GRIND) do
+        local v = value(s, me, here)
+        if v then out[#out + 1] = { s = s, v = v } end
+    end
+    table.sort(out, function(a, b) if a.v ~= b.v then return a.v < b.v end return a.s[2] < b.s[2] end)
+    local top = {}
+    for i = 1, math.min(V.SHOW, #out) do top[i] = out[i].s end
+    return top, me.level
+end
+
+----------------------------------------------------------------------
+-- Dungeons. Nobody has published timed experience for them in Forever, so the order is worked out: how well the level fits, the quests you have
+-- not done there (most of a dungeon's experience), what players pick at that level, and how hard the entrance is to reach for your side.
+----------------------------------------------------------------------
+local CITY = { [1453] = "A", [1455] = "A", [1454] = "H", [1458] = "H" }
+-- the quests of a dungeon that you can take at this level and have not done: { { name, level } }, the lowest first
+function V.quests(d, me)
+    local G, out, seen = UF.QuestGuide, {}, {}
+    local done = C_QuestLog and C_QuestLog.IsQuestFlaggedCompleted
+    for _, q in ipairs(UF.DUNGEON_QUESTS[d[7]] or {}) do
+        if q[4] <= me.level and not seen[q[2]] and G.hasBit(q[5], G.raceBit(me.race)) and G.hasBit(q[6], (me.class or 1) - 1) and not (done and done(q[1])) then
+            seen[q[2]] = true
+            out[#out + 1] = { q[2], q[3] }
+        end
+    end
+    return out
+end
+local function picked(d, me) local p = d[me.side]; return p and me.level >= p[1] and me.level <= p[2] end
+local function dungeonValue(d, me, here, quests)
+    if me.level < d[4] or me.level > d[5] then return nil end
+    local enemy = d.home ~= "N" and d.home ~= me.side
+    if enemy and CITY[d[1]] and quests == 0 then return nil end       -- in the other side's city, with nothing to do there
+    local v = math.abs(me.level - (d[4] + (d[5] - d[4]) * 0.4)) / math.max(2, (d[5] - d[4]) / 2) - 0.25 * math.min(5, quests)
+    if picked(d, me) then v = v - 1 end
+    if enemy then v = v + (CITY[d[1]] and 2 or 0.5) end
+    if here then
+        local cont, x, y = UF.QuestGuide.world(d[1], d[2] / 100, d[3] / 100)
+        if cont ~= here.cont then v = v + 0.5
+        elseif x then v = v + math.min(0.5, math.sqrt((x - here.wx) ^ 2 + (y - here.wy) ^ 2) / 12000) end
+    end
+    return v
+end
+-- the best dungeons for a level (yours when none is given), best first: { { d = dungeon, quests = ..., pick = players' pick } }
+function V.dungeons(level)
+    local p = UF.QuestGuide.player()
+    local me = { level = level or p.level or 1, race = p.race, class = p.class, side = p.faction }
+    local here, out = UF.QuestGuide.here(), {}
+    for _, d in ipairs(UF.DUNGEONS) do
+        local quests = V.quests(d, me)
+        local v = dungeonValue(d, me, here, #quests)
+        if v and v < 1.5 then out[#out + 1] = { d = d, v = v, quests = quests, pick = picked(d, me), side = me.side } end
+    end
+    table.sort(out, function(a, b) if a.v ~= b.v then return a.v < b.v end return a.d[6] < b.d[6] end)
+    while #out > V.DUNGEONS do out[#out] = nil end
+    return out
+end
+function V.questsText(n) return n == 0 and "No quests left for you" or n == 1 and "1 quest for you" or n .. " quests for you" end
+function V.dungeonRemarks(e)
+    local out = {}
+    if #e.quests > 0 then out[1] = V.questsText(#e.quests) .. ". Take them before you go in: they are most of the experience." end
+    if e.pick then out[#out + 1] = "A popular pick for this level in Classic." end
+    local note = e.d.note
+    if type(note) == "table" then note = note[e.side] end
+    out[#out + 1] = note
+    if e.d.home ~= "N" and e.d.home ~= e.side then out[#out + 1] = "It is on the other side's ground." end
+    return table.concat(out, "\n")
+end
+
+----------------------------------------------------------------------
+-- The words
+----------------------------------------------------------------------
+function V.zone(s) return UF.Leveling.nameOf(s[1]) end
+function V.range(low, high) return low == high and tostring(low) or (low .. " - " .. high) end
+function V.mobNames(s)
+    local out = {}
+    for i, m in ipairs(s[7]) do out[i] = m[1] end
+    return table.concat(out, ", ")
+end
+-- what players say about it, one thing a line
+function V.remarks(s)
+    local out = {}
+    if s.xp then out[#out + 1] = ("A player timed about %d,%03d experience an hour here."):format(math.floor(s.xp / 1000), s.xp % 1000) end
+    if s.fast or s.busy then
+        out[#out + 1] = "Players say it " .. (s.fast and s.busy and "respawns fast and is often crowded." or s.fast and "respawns fast." or "is often crowded.")
+    end
+    if s.skin then out[#out + 1] = "Beasts here can be skinned." end
+    return table.concat(out, "\n")
+end
+-- the game's own colour for a mob of this level
+local function levelColor(level)
+    local get = _G.GetCreatureDifficultyColor
+    local c = get and get(level)
+    if c then return c.r, c.g, c.b end
+    return 1, 0.82, 0
+end
+
+----------------------------------------------------------------------
+-- The window
+----------------------------------------------------------------------
+local W, H, LIST_W, CARD_H, HEAD_H = 800, 556, 412, 58, 22
+local MAP_W, MAP_H, TEXT_W = 300, 200, 336
+local win, legend, cards, entry, back, level, marked
+local detail = { dungeon = {} }          -- dungeon: what V.dungeons said about the ones in the list
+
+local function text(parent, font, justify, width)
+    local fs = parent:CreateFontString(nil, "OVERLAY", font)
+    fs:SetJustifyH(justify or "LEFT")
+    fs:SetWordWrap(false)
+    if width then fs:SetWidth(width) end
+    return fs
+end
+
+-- the zone's map as the game draws it, made small
+local function drawMap(s)
+    local f = detail.map
+    for _, t in ipairs(f.tiles) do t:Hide() end
+    local layers = C_Map.GetMapArtLayers and C_Map.GetMapArtLayers(s[1])
+    local layer = layers and layers[1]
+    local art = layer and C_Map.GetMapArtLayerTextures(s[1], 1)
+    if art and #art > 0 then
+        local kx, ky = MAP_W / layer.layerWidth, MAP_H / layer.layerHeight
+        local cols = math.ceil(layer.layerWidth / layer.tileWidth)
+        for i, file in ipairs(art) do
+            local t = f.tiles[i] or f:CreateTexture(nil, "BACKGROUND")
+            f.tiles[i] = t
+            t:SetTexture(file)
+            t:SetSize(layer.tileWidth * kx, layer.tileHeight * ky)
+            t:ClearAllPoints()
+            t:SetPoint("TOPLEFT", f, "TOPLEFT", ((i - 1) % cols) * layer.tileWidth * kx, -math.floor((i - 1) / cols) * layer.tileHeight * ky)
+            t:Show()
+        end
+    end
+    detail.pin:ClearAllPoints()
+    detail.pin:SetPoint("CENTER", f, "TOPLEFT", s[2] / 100 * MAP_W, -s[3] / 100 * MAP_H)
+end
+
+local function showDetail(s)
+    if not s or detail.now == s then return end
+    detail.now = s
+    UF.try("Grind map", drawMap, s)
+    detail.title:SetText(s[6])
+    local e = detail.dungeon[s]
+    detail.zone:SetText(e and ("%s, for level %d to %d"):format(V.zone(s), s[4], s[5]) or V.zone(s))
+    local rows = e and e.quests or s[7]
+    if #rows > #detail.mobs then
+        local short = {}
+        for i = 1, #detail.mobs - 1 do short[i] = rows[i] end
+        short[#detail.mobs] = { "and " .. (#rows - #short) .. " more" }
+        rows = short
+    end
+    for i, r in ipairs(detail.mobs) do
+        local m = rows[i]
+        r.name:SetText(m and m[1] or "")
+        r.level:SetText(m and m[2] and V.range(m[2], m[3] or m[2]) or "")
+        if m and m[2] then r.level:SetTextColor(levelColor(m[3] or m[2])) end
+    end
+    detail.note:ClearAllPoints()
+    detail.note:SetPoint("TOPLEFT", detail.map:GetParent(), "TOPLEFT", 11, -MAP_H - 64 - #rows * 17)
+    detail.note:SetText(e and V.dungeonRemarks(e) or V.remarks(s))
+end
+
+local restX, restY
+local function rest() if GetCursorPosition then restX, restY = GetCursorPosition() end end
+local function mouseMoved()
+    if not (restX and GetCursorPosition) then return true end
+    local x, y = GetCursorPosition()
+    return x ~= restX or y ~= restY
+end
+
+local function card()
+    local b = CreateFrame("Button", nil, win)
+    b:SetSize(LIST_W, CARD_H)
+    if b.RegisterForClicks then b:RegisterForClicks("LeftButtonUp") end
+    local rule = UF.Rows.color(b, "BACKGROUND", 1, 1, 1, 0.07)
+    rule:SetPoint("BOTTOMLEFT", 4, 0); rule:SetPoint("BOTTOMRIGHT", -4, 0); rule:SetHeight(1)
+    UF.Look.art(b, "HIGHLIGHT", "Options_List_Hover", 1, 1, 1, 0.06)
+    UF.Rows.focusBox(b)
+    b.area = text(b, "GameFontNormalLarge", "LEFT", LIST_W - 124)
+    b.area:SetPoint("TOPLEFT", 12, -7)
+    b.level = text(b, "GameFontNormalLarge", "RIGHT", 72)
+    b.level:SetPoint("TOPRIGHT", -12, -7)
+    b.zone = text(b, "GameFontHighlightSmall", "RIGHT", 150)
+    b.zone:SetPoint("BOTTOMRIGHT", -12, 9)
+    b.mobs = text(b, "GameFontHighlightSmall", "LEFT", LIST_W - 186)
+    b.mobs:SetPoint("BOTTOMLEFT", 12, 9)
+    b.mobs:SetTextColor(0.75, 0.75, 0.75)
+    b.here = b:CreateTexture(nil, "OVERLAY")
+    b.here:SetSize(20, 20); b.here:SetPoint("LEFT", b, "LEFT", LIST_W - 108, 10)
+    UF.try("Grind pin", b.here.SetAtlas, b.here, "Waypoint-MapPin-Tracked")
+    b.here:Hide()
+    b:SetScript("OnClick", function() UF.Nav.SetFocus(b); showDetail(b.spot); V.go(b.spot) end)
+    -- a mouse that lies still does not take the highlight from the controller
+    b:SetScript("OnEnter", function() if b.spot and mouseMoved() then UF.Nav.SetFocus(b); showDetail(b.spot) end end)
+    return b
+end
+
+local function shownCards()
+    local out = {}
+    for _, b in ipairs(cards) do if b.spot then out[#out + 1] = { b } end end
+    return out
+end
+local function mark() for _, b in ipairs(cards) do b.here:SetShown(b.spot ~= nil and b.spot == marked) end end
+
+local function fill(l)
+    level = l
+    rest()
+    local best, spots, list, y = V.dungeons(l), V.list(l), {}, -60
+    detail.dungeon = {}
+    for i, e in ipairs(best) do list[i] = e.d; detail.dungeon[e.d] = e end
+    for _, s in ipairs(spots) do if #list < V.SHOW then list[#list + 1] = s end end
+    local function heading(h) h:ClearAllPoints(); h:SetPoint("TOPLEFT", win, "TOPLEFT", 16, y - 5); y = y - HEAD_H end
+    win.heads[1]:SetShown(#best > 0)
+    if #best > 0 then heading(win.heads[1]) end
+    for i, b in ipairs(cards) do
+        local s = list[i]
+        if i == #best + 1 then heading(win.heads[2]) end
+        b:ClearAllPoints()
+        b:SetPoint("TOPLEFT", win, "TOPLEFT", 12, y)
+        y = y - CARD_H
+        b.spot = s
+        b:SetShown(s ~= nil)
+        if s then
+            b.area:SetText(s[6])
+            b.level:SetText(V.range(s[4], s[5]))
+            b.level:SetTextColor(levelColor(s[5]))
+            b.zone:SetText(V.zone(s))
+            local e = detail.dungeon[s]
+            b.mobs:SetText(e and V.questsText(#e.quests) or V.mobNames(s))
+        end
+    end
+    win.head:SetText("Level " .. level)
+    mark()
+    UF.Nav.ClearFocus()
+    detail.now = nil
+    if list[1] then UF.Nav.SetFocus(cards[1]); showDetail(list[1]) end
+end
+function V.turn(dir)
+    local l = math.max(V.LOW, math.min(V.TOP, level + dir))
+    if l ~= level then fill(l) end
+end
+
+-- the map waypoint on a spot; the quest arrow follows it while no quest is focused
+function V.go(s)
+    if not s then return false end
+    if not UF.FlightPaths.goTo({ map = s[1], x = s[2] / 100, y = s[3] / 100, name = V.zone(s) .. ", " .. s[6] }) then
+        UF.say("The game does not allow a waypoint there.")
+        return false
+    end
+    marked = s
+    if cards then mark() end
+    return true
+end
+
+local function build()
+    local ok, f = pcall(CreateFrame, "Frame", "UbermocForeverGrind", UIParent, "ButtonFrameTemplate")
+    win = ok and f or CreateFrame("Frame", "UbermocForeverGrind", UIParent, "BackdropTemplate")
+    if not (ok and f) then UF.Look.dialog(win) end
+    if ButtonFrameTemplate_HidePortrait then pcall(ButtonFrameTemplate_HidePortrait, win) end
+    if win.SetTitle then UF.try("Grind title", win.SetTitle, win, "Dungeons and grinding spots") end
+    win:SetSize(W, H)
+    win:SetPoint("CENTER")
+    win:SetFrameStrata("FULLSCREEN")         -- over the options window it is opened from
+    win:SetToplevel(true)
+    win:EnableMouse(true)
+    win:SetMovable(true)
+    win:RegisterForDrag("LeftButton")
+    win:SetScript("OnDragStart", win.StartMoving)
+    win:SetScript("OnDragStop", win.StopMovingOrSizing)
+    win:Hide()
+    if UISpecialFrames then table.insert(UISpecialFrames, "UbermocForeverGrind") end
+    win.head = text(win, "GameFontNormalLarge", "CENTER")
+    win.head:SetPoint("TOP", win, "TOPLEFT", 12 + LIST_W / 2, -36)
+    win.lb = text(win, "GameFontNormalLarge")
+    win.lb:SetPoint("RIGHT", win.head, "LEFT", -12, 0)
+    win.rb = text(win, "GameFontNormalLarge")
+    win.rb:SetPoint("LEFT", win.head, "RIGHT", 12, 0)
+
+    cards = {}
+    for i = 1, V.SHOW do cards[i] = card() end
+    win.heads = { text(win, "GameFontNormal"), text(win, "GameFontNormal") }
+    win.heads[1]:SetText("Best dungeons for this level")
+    win.heads[2]:SetText("Grinding spots")
+
+    local side = CreateFrame("Frame", nil, win)
+    side:SetPoint("TOPLEFT", win, "TOPLEFT", LIST_W + 18, -66)
+    side:SetPoint("BOTTOMRIGHT", win, "BOTTOMRIGHT", -12, 34)
+    UF.Look.well(side)
+    detail.map = CreateFrame("Frame", nil, side)
+    detail.map.tiles = {}
+    detail.map:SetSize(MAP_W, MAP_H)
+    detail.map:SetPoint("TOP", 0, -6)
+    if detail.map.SetClipsChildren then detail.map:SetClipsChildren(true) end      -- the last pictures of a map reach past its edge
+    detail.pin = detail.map:CreateTexture(nil, "OVERLAY")
+    detail.pin:SetSize(30, 30)
+    UF.try("Grind pin", detail.pin.SetAtlas, detail.pin, "Waypoint-MapPin-Tracked")
+    detail.title = text(side, "GameFontNormalLarge", "LEFT", TEXT_W)
+    detail.title:SetPoint("TOPLEFT", side, "TOPLEFT", 11, -MAP_H - 14)
+    detail.zone = text(side, "GameFontHighlight", "LEFT", TEXT_W)
+    detail.zone:SetPoint("TOPLEFT", side, "TOPLEFT", 11, -MAP_H - 34)
+    detail.mobs = {}
+    for i = 1, 6 do
+        local r = { name = text(side, "GameFontHighlight", "LEFT", TEXT_W - 80), level = text(side, "GameFontNormal", "RIGHT", 70) }
+        r.name:SetPoint("TOPLEFT", side, "TOPLEFT", 11, -MAP_H - 57 - (i - 1) * 17)
+        r.level:SetPoint("TOPRIGHT", side, "TOPRIGHT", -11, -MAP_H - 57 - (i - 1) * 17)
+        detail.mobs[i] = r
+    end
+    detail.note = text(side, "GameFontGreenSmall", "LEFT", TEXT_W)
+    detail.note:SetWordWrap(true)
+
+    legend = UF.CreateLegend(win)
+    legend:SetPoint("BOTTOMLEFT", win, "BOTTOMLEFT", 12, 4)
+
+    local function move(dir)
+        rest()
+        UF.Nav.Move(dir, shownCards, 1)
+        showDetail(UF.Nav.focus and UF.Nav.focus.spot)
+    end
+    local navMap = {
+        PADDUP = function() move("UP") end,
+        PADDDOWN = function() move("DOWN") end,
+        PADDLEFT = function() V.turn(-1) end,
+        PADDRIGHT = function() V.turn(1) end,
+        PADLSHOULDER = function() V.turn(-1) end,
+        PADRSHOULDER = function() V.turn(1) end,
+        PAD1 = function() local b = UF.Nav.focus; if b and b.spot then V.go(b.spot) end end,
+        PAD2 = function() win:Hide() end,
+    }
+    win:SetScript("OnShow", function()
+        back = UF.Nav.focus
+        entry = UF.Nav.Push(navMap)
+        win.lb:SetText(UF.glyph("PADLSHOULDER")); win.rb:SetText(UF.glyph("PADRSHOULDER"))
+        legend:SetMaxWidth(W - 24, true)
+        legend:Set({ PAD1 = "Take me there", PAD2 = "Back", PADLSHOULDER = "", PADRSHOULDER = "Level" })
+        fill(math.max(V.LOW, math.min(V.TOP, UF.QuestGuide.player().level or V.LOW)))
+    end)
+    win:SetScript("OnHide", function()
+        if entry then UF.Nav.Pop(entry); entry = nil end
+        UF.Nav.ClearFocus()
+        if back and back.IsVisible and back:IsVisible() then UF.Nav.SetFocus(back) end      -- the line it was opened from
+        back = nil
+    end)
+end
+
+function V.open()
+    if UF.Nav.InCombat() then UF.say("Can't open this in combat."); return end
+    if not win then build() end
+    win:Show()
+end
+function V._parts() return win, cards, detail end      -- for the offline test
