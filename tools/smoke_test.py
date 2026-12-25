@@ -2192,7 +2192,7 @@ r = L("""function()
                 local v = sp.get() and true or false
                 sp.set(); assert((sp.get() and true or false) ~= v, key .. ": " .. b.label.__text .. " did not switch")
                 sp.set(); assert((sp.get() and true or false) == v, key .. ": " .. b.label.__text .. " did not switch back")
-            elseif sp.kind == "step" and b.label.__text ~= "Part" then
+            elseif sp.kind == "step" and b.label.__text ~= "Part" and b.label.__text ~= "Zone to clear" then
                 local t = sp.text()
                 sp.step(1); local t2 = sp.text(); sp.step(-1)
                 assert(t2 ~= t, key .. ": " .. b.label.__text .. " did not change")
@@ -2204,7 +2204,7 @@ r = L("""function()
     UbermocForeverDB, UnitClass, GetNumMacros = saved, class, macros
     return table.concat(out, ",")
 end""")()
-assert str(r) == "bars16/2,chat14/2,quests29/4,nameplates10/5,comfort21/5,tools13/3,comfort30/6,gear20/2", r
+assert str(r) == "bars16/2,chat14/2,quests31/5,nameplates10/5,comfort21/5,tools13/3,comfort30/6,gear20/2", r
 print("Pages: every line has a name and a value, switches and steps, and steps back to where it was: OK (%s)" % r)
 # Descriptions (Describe.lua): a title and text per button; the bottom panel follows the controller highlight, with a default
 # when nothing is highlighted or the highlighted button has none; the mouse tooltip uses the same words.
@@ -6383,6 +6383,45 @@ r = L("""function()
 end""")()
 assert str(r) == "0false1true,1true1true,1true1true,0false1true", r
 print("Popups: the talent popup is hidden, other tips are not: OK")
+
+# Dropping the unfinished quests of one zone (QuestGuide.lua G.Drop): asks first, keeps turn-ins and other zones, only what was asked about
+r = L("""function()
+    local UF = UbermocForever
+    local D, V, out = UF.QuestGuide.Drop, UF.Leveling, {}
+    local log0, zone0, show0, mine0, say0 = C_QuestLog, GetRealZoneText, StaticPopup_Show, V.mine, UF.say
+    local log = { { isHeader = true, title = "Elwynn Forest" }, { questID = 1, title = "Wolves", some = true }, { questID = 2, title = "Ready", ready = true }, { questID = 3, title = "Candles" }, { questID = 4, title = "Stuck", stuck = true },
+        { isHeader = true, title = "Duskwood" }, { questID = 8, title = "All done", ready = true }, { isHeader = true, title = "Westfall" }, { questID = 5, title = "Stew" } }
+    local function find(id) for i, q in ipairs(log) do if q.questID == id then return q, i end end end
+    local picked, marked = 5, nil
+    C_QuestLog = { GetNumQuestLogEntries = function() return #log end, GetInfo = function(i) return log[i] end,
+        ReadyForTurnIn = function(id) return find(id).ready end, IsComplete = function() return false end, CanAbandonQuest = function(id) return not find(id).stuck end,
+        GetQuestObjectives = function(id) return { { numFulfilled = find(id).some and 3 or 0 } } end, IsOnQuest = function(id) return find(id) ~= nil end,
+        GetSelectedQuest = function() return picked end, SetSelectedQuest = function(id) picked = id end, SetAbandonQuest = function() marked = picked end,
+        GetAbandonQuest = function() return marked end, AbandonQuest = function() local _, i = find(marked); table.remove(log, i) end }
+    local guide = { quests = {}, zones = {} }
+    V.mine = function() return guide end
+    UF.say = function(s) out[#out + 1] = s end
+    GetRealZoneText = function() return "Westfall" end
+    StaticPopup_Show = function(_, a, b) out[#out + 1] = a .. ":" .. b:gsub("\\n", "+") end
+    D.chosen = nil
+    out[#out + 1] = #D.zones() .. D.name() .. D.count()                      -- the zone you are in; a zone with only turn-ins is not offered
+    D.next(1); out[#out + 1] = D.name() .. D.count()
+    out[#out + 1] = tostring(D.drop())                                       -- nothing without the question
+    D.ask()
+    find(3).ready = true                                                     -- finished while the question was up: it stays
+    D.drop()
+    local left = {}
+    for _, q in ipairs(log) do left[#left + 1] = q.questID end
+    out[#out + 1] = table.concat(left, "") .. "/" .. picked .. "/" .. tostring(guide.quests[1])
+    D.taken(1); out[#out + 1] = tostring(guide.quests[1])
+    out[#out + 1] = D.name()
+    D.chosen, D.asked = nil, nil
+    C_QuestLog, GetRealZoneText, StaticPopup_Show, V.mine, UF.say = log0, zone0, show0, mine0, say0
+    UF.QuestGuide.invalidate(); UF.QuestGuide.invalidateAvailable()
+    return table.concat(out, ",")
+end""")()
+assert str(r) == "2Westfall1,Elwynn Forest2,0,2 unfinished quests in Elwynn Forest:Wolves (started)+Candles,Dropped 1 quest in Elwynn Forest.,23485/5/dropped,nil,Westfall", r
+print("Quest log: the unfinished quests of one zone are dropped after a question, the rest stays: OK")
 
 # The item of a quest (QuestGuide.questItem): at the stop or in the area, only when carried and usable; on the button, used by a long press on Start
 r = L("""function()

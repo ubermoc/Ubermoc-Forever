@@ -209,6 +209,9 @@ function P.build.quests(parent, area)
         act("Skipped", function() local n = V.skipped(); return n > 0 and ("Bring back " .. n) or "None" end, V.unskip, function()
             return "Brings back the quests and zones you told the guide to skip." .. (V.skipped() > 0 and " Skipped: " .. table.concat(V.skippedNames(), ", ") .. "." or "")
         end, function() return V.skipped() > 0 end),
+        { head = "Quest log" },
+        step("Zone to clear", G.Drop.name, G.Drop.next, "The zone whose unfinished quests the next line drops. It starts on the zone you are in.", { enabled = function() return G.Drop.count() > 0 end }),
+        act("Drop unfinished quests", function() local n = G.Drop.count(); return n > 0 and ("Drop " .. n) or "None" end, G.Drop.ask, "Takes the unfinished quests of that zone out of your quest log. It shows you which ones and asks first. Quests that are ready to turn in stay. You can take a dropped quest again from who gave it, but what you did for it is lost.", function() return G.Drop.count() > 0 end),
         { head = "Quest rewards" },
         onOff("Coin on the best seller", UF.BestReward.enabled, UF.BestReward.toggle, "When a quest lets you choose a reward, a gold coin sits on the one a vendor pays the most for."),
         { head = "Map" },
@@ -345,6 +348,16 @@ end
 StaticPopupDialogs["UBERMOCFOREVER_FORGETWAYS"] = {
     text = "Forget all the places the arrow has learned from your walking?", button1 = YES, button2 = NO,
     OnAccept = function() UF.Ways.clear() end,
+    OnShow = function(self) UF.Nav.TakePopup(self) end,
+    OnHide = function(self) UF.Nav.ReleasePopup(self) end,
+    timeout = 0, whileDead = 1, hideOnEscape = 1, preferredIndex = 3,
+}
+StaticPopupDialogs["UBERMOCFOREVER_DROPQUESTS"] = {
+    text = "Drop %s?\n\n%s\n\nWhat you did for them and their quest items are lost.", button1 = YES, button2 = NO,
+    OnAccept = function()
+        UF.QuestGuide.Drop.drop()
+        if C_Timer and UF.RefreshOptions then C_Timer.After(1, UF.RefreshOptions) end
+    end,
     OnShow = function(self) UF.Nav.TakePopup(self) end,
     OnHide = function(self) UF.Nav.ReleasePopup(self) end,
     timeout = 0, whileDead = 1, hideOnEscape = 1, preferredIndex = 3,

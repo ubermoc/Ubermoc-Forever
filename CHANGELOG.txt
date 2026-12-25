@@ -1,3 +1,6 @@
+Ubermoc-Forever 1.4.75
+- Added: drop the unfinished quests of one zone at once. On the Quests page, under Quest log: choose the zone, then drop them. It shows which quests and asks first, and keeps the ones that are ready to turn in.
+
 Ubermoc-Forever 1.4.74
 - Added: the game's yellow "You have unspent Talent points" box is hidden. Switch on the Comfort page, under Popups.
 

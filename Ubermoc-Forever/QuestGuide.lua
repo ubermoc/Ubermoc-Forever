@@ -693,3 +693,94 @@ if ev then
         if e ~= "QUEST_LOG_UPDATE" and e ~= "UNIT_QUEST_LOG_CHANGED" and e ~= "SUPER_TRACKING_CHANGED" and e ~= "USER_WAYPOINT_UPDATED" then G.invalidateAvailable() end
     end)
 end
+
+----------------------------------------------------------------------
+-- Drop the unfinished quests of one zone (the author's request, 1.4.75). The zones are the headings of the quest log. What is ready to turn in
+-- stays, and so does what the game does not let you drop. The steps are the game's own (QuestMapFrame.lua, QuestMapQuestOptions_AbandonQuest).
+-- It always asks first, with the names, and drops only what the question named and what is still unfinished at that moment.
+----------------------------------------------------------------------
+local L = {}
+G.Drop = L
+local function started(id)
+    for _, o in ipairs(C_QuestLog.GetQuestObjectives and C_QuestLog.GetQuestObjectives(id) or NONE) do
+        if o.finished or (type(o.numFulfilled) == "number" and o.numFulfilled > 0) then return true end
+    end
+    return false
+end
+local function droppable(id)
+    return not isComplete(id) and not (C_QuestLog.CanAbandonQuest and not C_QuestLog.CanAbandonQuest(id))
+end
+-- { { name = zone, quests = { { id, title } } } } in the order of the log; zones with nothing to drop are left out
+function L.zones()
+    local out, zone = {}, nil
+    if not (C_QuestLog and C_QuestLog.GetNumQuestLogEntries and C_QuestLog.GetInfo and C_QuestLog.AbandonQuest) then return out end
+    for i = 1, C_QuestLog.GetNumQuestLogEntries() or 0 do
+        local q = C_QuestLog.GetInfo(i)
+        if q and q.isHeader then zone = { name = q.title or "?", quests = {} }
+        elseif q and zone and not q.isHidden and not q.isTask and not q.isBounty and q.questID and q.questID > 0 and droppable(q.questID) then
+            if #zone.quests == 0 then out[#out + 1] = zone end
+            zone.quests[#zone.quests + 1] = { id = q.questID, title = q.title or "?" }
+        end
+    end
+    return out
+end
+-- the zone you chose; else the one you are in; else the first
+function L.zone()
+    local all = L.zones()
+    local here = GetRealZoneText and GetRealZoneText()
+    local mine
+    for i, z in ipairs(all) do
+        if z.name == L.chosen then return z, i, all end
+        if z.name == here then mine = i end
+    end
+    return all[mine or 1], mine or 1, all
+end
+function L.name() local z = L.zone(); return z and z.name or "None" end
+function L.next(dir)
+    local _, i, all = L.zone()
+    if #all > 0 then L.chosen = all[(i - 1 + (dir or 1)) % #all + 1].name end
+end
+function L.count() local z = L.zone(); return z and #z.quests or 0 end
+function L.ask()
+    local z = L.zone()
+    if not z then return end
+    local names = {}
+    for _, q in ipairs(z.quests) do names[#names + 1] = q.title .. (started(q.id) and " (started)" or "") end
+    L.asked = z
+    StaticPopup_Show("UBERMOCFOREVER_DROPQUESTS", ("%d unfinished %s in %s"):format(#names, #names == 1 and "quest" or "quests", z.name), table.concat(names, "\n"))
+end
+function L.drop()
+    local z = L.asked
+    L.asked = nil
+    if not z then return 0 end
+    local was, n = C_QuestLog.GetSelectedQuest and C_QuestLog.GetSelectedQuest(), 0
+    for _, q in ipairs(z.quests) do
+        if C_QuestLog.IsOnQuest(q.id) and droppable(q.id) then
+            C_QuestLog.SetSelectedQuest(q.id)
+            C_QuestLog.SetAbandonQuest()
+            if C_QuestLog.GetAbandonQuest() == q.id then      -- never another quest than the one meant
+                C_QuestLog.AbandonQuest()
+                n = n + 1
+                -- the arrow does not send you back for it, until you take it again
+                local V = UF.Leveling
+                if V and V.mine then local skip = V.mine().quests; skip[q.id] = skip[q.id] or "dropped" end
+            end
+        end
+    end
+    if was and was > 0 and C_QuestLog.IsOnQuest(was) then C_QuestLog.SetSelectedQuest(was) end
+    G.invalidate(); G.invalidateAvailable()
+    if UF.Leveling and UF.Leveling.forget then UF.Leveling.forget() end
+    G.again()
+    UF.say(("Dropped %d %s in %s."):format(n, n == 1 and "quest" or "quests", z.name))
+    return n
+end
+function L.taken(id)
+    local V = UF.Leveling
+    local skip = V and V.mine and V.mine().quests
+    if skip and skip[id] == "dropped" then skip[id] = nil; G.invalidateAvailable(); if V.forget then V.forget() end; G.again() end
+end
+if CreateFrame then
+    local f = CreateFrame("Frame")
+    UF.try("Dropped quests register QUEST_ACCEPTED", f.RegisterEvent, f, "QUEST_ACCEPTED")
+    f:SetScript("OnEvent", function(_, _, id) UF.try("QuestGuide.taken", L.taken, id) end)
+end

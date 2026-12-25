@@ -1,5 +1,7 @@
 # WHERE THINGS STAND (read this first), newest entry on top
 
+**2026-12-25 (1.4.75, branch `ubermoc/clear-zone-quests`, cut from `ubermoc/talent-popup`; offline tests only):** "Zone to clear" and "Drop unfinished quests" on the Quests page (`G.Drop` in `QuestGuide.lua`): the zones are the quest log's headings, the question names the quests, turn-ins stay. A dropped quest is skipped by the guide (value `"dropped"`) until it is accepted again. Not tried in the game: whether it takes several `AbandonQuest` calls in a row.
+
 **2026-12-25 (1.4.74, branch `ubermoc/talent-popup`, cut from `ubermoc/bar-page-one`; offline tests only):** the game's "unspent Talent points" help tip is made invisible (`UF.TalentTip` in `Prompt.lua`, `DB.hideTalentTip`), not closed, so none of the game's code runs from ours. The author said the open list from 1.4.51 to 1.4.73 works; AGENTS.md has the list and what was not on it.
 
 **2026-12-25 (1.4.73, branch `ubermoc/bar-page-one`, cut from `ubermoc/stone-opacity`; offline tests only):** the author's report: after putting the Voidwalker macro on a button the main row was empty but for that. Probably action bar 1 on another page (not confirmed): no code of ours empties slots, and the binds file was intact. Now kept on page 1 (`B.keepPage`); `DB.pageFlips` tells what turned it.
