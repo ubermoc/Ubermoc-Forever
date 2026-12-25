@@ -2665,6 +2665,40 @@ want = """-/- -/- -/-|40/- -/- -/-|20/- -/- -/-|20/- -/- -/-|60/- -/- -/-|60/- -
 60/- 84/- -/-|-/- 35/125 -/-|-/- -/90 -/-|R|-/- -/- -/-|-/36 -/- -/-|72/- -/- -/-|-/- -/- -/-|W|-/350 -/- -/-|-/200 -/- -/-|-/- -/- -/-
 G|40/- -/- -/-|-/- -/- -/-|40/- -/- -/-|true""".replace("\n", "|")
 assert str(r) == want, "\n" + str(r) + "\n" + want
+# PlateKill, the place of the skull: the next free one in the row of debuff icons. FAKE: the row and its icons.
+r = L("""function()
+    local PK, out = UbermocForever.PlateKill, {}
+    local realCreate = CreateFrame
+    local visible, shown, scale = true, 0, 0.8
+    local list = { stride = 3, IsVisible = function() return visible end }
+    local kids = {}
+    for i = 1, 5 do kids[i] = { IsShown = function() return i <= shown end } end
+    list.GetChildren = function() return (table.unpack or unpack)(kids) end
+    local name = {}
+    local uf = { name = name, AurasFrame = { DebuffListFrame = list, auraItemScale = scale }, GetFrameLevel = function() return 1 end }
+    local bars, moves = {}, 0
+    local function obj()
+        local o = {}
+        return setmetatable(o, { __index = function(_, k)
+            if k == "SetPoint" then return function(_, p, to, _, x, y) moves = moves + 1; o.at = p .. (to == list and " row " or to == name and " name " or " ? ") .. tostring(x) .. " " .. tostring(y) end
+            elseif k == "SetSize" then return function(_, w) o.w = w end
+            elseif k == "CreateTexture" or k == "GetStatusBarTexture" then return function() return obj() end end
+            return function() end
+        end })
+    end
+    CreateFrame = function(kind) local o = obj(); if kind == "StatusBar" then bars[#bars + 1] = o end; return o end
+    local function look() PK.show(uf, "nameplate1", 10, 0); out[#out + 1] = bars[1].at .. " " .. bars[1].w .. (bars[2].at == bars[1].at and "" or " APART") end
+    look()                          -- no debuff icon: the first place
+    shown = 2; look()               -- after two icons
+    local before = moves; look(); out[#out + 1] = moves - before     -- nothing changed: not moved again
+    shown = 3; look()               -- the line is full: the start of the next one up
+    visible = false; look()         -- no row on this plate: above the name, as before
+    CreateFrame = realCreate
+    return table.concat(out, "|")
+end""")()
+want = "BOTTOMLEFT row 0.0 0.0 20.0|BOTTOMLEFT row 40.0 0.0 20.0|BOTTOMLEFT row 40.0 0.0 20.0|0|BOTTOMLEFT row 0.0 20.0 20.0|BOTTOM name 0 2 26"
+assert str(r) == want, "\n" + str(r) + "\n" + want
+print("PlateKill: the skull takes the next free place in the row of debuffs, above the name when there is no row: OK")
 src = open(ADDON + "/PlateKill.lua", encoding="utf-8").read()
 for bad in ["hooksecurefunc", "GetText", "GetStringWidth", "GetWidth", "UnitHealthMax"]:
     assert bad not in src, "PlateKill.lua contains " + bad

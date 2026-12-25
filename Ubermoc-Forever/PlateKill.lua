@@ -1,5 +1,5 @@
 ----------------------------------------------------------------------
--- Ubermoc Forever: the kill marker (UF.PlateKill), 1.4.6. A skull above an enemy's name:
+-- Ubermoc Forever: the kill marker (UF.PlateKill), 1.4.6. A skull above an enemy's name, next to your debuffs (since 1.4.8):
 --   * plain skull: the DoTs you have running on THAT enemy will kill it;
 --   * red skull, on your target only: the spell you are casting, or your class's finisher pressed now, will finish it
 --     (your DoTs still to tick are counted with it).
@@ -395,7 +395,7 @@ function PK.descriptionFor(token)
     if PK.NO_DOTS[token] then
         text = "A red skull shows above your target's name when " .. how .. " will kill it."
     else
-        text = "A skull shows above an enemy's name when your DoTs will kill it. On your target it is red when " .. how .. " will kill it."
+        text = "A skull shows next to your debuffs above an enemy's name when your DoTs will kill it. On your target it is red when " .. how .. " will kill it."
     end
     local locale = ask(GetLocale)
     if type(locale) == "string" and locale:sub(1, 2) ~= "en" then text = text .. " It reads the spell texts, so for now it only works with the game in English." end
@@ -406,10 +406,38 @@ function PK.description() return PK.descriptionFor(PK.classToken()) end
 ---------------------------------------------------------------- the marker
 local objs = setmetatable({}, { __mode = "k" })   -- plate unit frame -> { dots = piece, press = piece }
 
+-- Where the skull goes: the next free place in the plate's row of debuff icons, in their size. The icons fill the row from its bottom left corner to
+-- the right and then a line up (NamePlateAuraListTemplate, NamePlateAurasMixin:RefreshList and UpdateAuraScale), each 25 x the aura scale
+-- (NamePlateConstants.AURA_ITEM_HEIGHT). Only shown icons are counted: what they are is secret. nil when the plate has no such row on screen.
+PK.ICON, PK.STRIDE = 25, 8
+function PK.slot(uf)
+    local auras = uf.AurasFrame
+    local list = type(auras) == "table" and auras.DebuffListFrame
+    if type(list) ~= "table" or ask(list.IsVisible, list) ~= true then return nil end
+    local kids, n = { pcall(list.GetChildren, list) }, 0
+    if not kids[1] then return nil end
+    for i = 2, #kids do
+        if ask(kids[i].IsShown, kids[i]) == true then n = n + 1 end
+    end
+    local scale, stride = plain(auras.auraItemScale), plain(list.stride)
+    local size = PK.ICON * (type(scale) == "number" and scale > 0 and scale or 1)
+    if type(stride) ~= "number" or stride < 1 then stride = PK.STRIDE end
+    return list, (n % stride) * size, math.floor(n / stride) * size, size
+end
+local function place(o, uf)
+    local list, x, y, size = PK.slot(uf)
+    if o.placed and o.list == list and o.x == x and o.y == y and o.size == size then return end
+    o.placed, o.list, o.x, o.y, o.size = true, list, x, y, size
+    for _, p in ipairs({ o.dots, o.press }) do
+        p.bar:ClearAllPoints()
+        p.bar:SetSize(size or 26, size or 26)
+        if list then p.bar:SetPoint("BOTTOMLEFT", list, "BOTTOMLEFT", x, y)
+        else p.bar:SetPoint("BOTTOM", uf.name or uf, "TOP", 0, 2) end
+    end
+end
+
 local function piece(uf, level, red)
     local bar, clip = CreateFrame("StatusBar", nil, uf), CreateFrame("Frame", nil, uf)
-    bar:SetSize(26, 26)
-    if uf.name then bar:SetPoint("BOTTOM", uf.name, "TOP", 0, 2) else bar:SetPoint("BOTTOM", uf, "TOP", 0, 2) end
     bar:SetStatusBarTexture("Interface\\Buttons\\WHITE8x8")
     local fill = bar:GetStatusBarTexture()
     fill:SetVertexColor(1, 1, 1, 0)                 -- never seen: only its right edge is used
@@ -453,6 +481,7 @@ function PK.show(uf, unit, dots, press)
         objs[uf] = o
     end
     if not o then return end
+    place(o, uf)
     setPiece(o.dots, unit, dots)
     setPiece(o.press, unit, press)
 end
