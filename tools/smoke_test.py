@@ -6240,11 +6240,20 @@ r = L("""function()
     worn[16], worn[17], worn[13], worn[14], worn[12] = L(8), L(9), nil, nil, nil
     -- the weights: ours, changed, back
     out[#out + 1] = S.weightText("STA") .. "/" .. S.roleCount(); S.nextWeight("STA", 1); out[#out + 1] = S.weightText("STA") .. tostring(S.changed()); S.nextWeight("STA", -1); out[#out + 1] = tostring(S.changed())
-    S.nextWeight("ARMOR", -1); S.nextWeight("ARMOR", -1); out[#out + 1] = S.weight("ARMOR"); S.reset(); out[#out + 1] = S.weightText("ARMOR")
+    S.nextWeight("ARMOR", -1); S.nextWeight("ARMOR", -1); out[#out + 1] = ("%g"):format(S.weight("ARMOR")); S.reset(); out[#out + 1] = S.weightText("ARMOR")
     class = "PRIEST"; S.nextRole(1); out[#out + 1] = S.roleName() .. S.weight("HEAL"); class = "WARLOCK"; out[#out + 1] = S.roleName()
-    for _, list in pairs(S.ROLES) do for _, role in ipairs(list) do for k, v in pairs(role[2]) do
-        local there = false; for _, x in ipairs(S.VALUES) do if x == v then there = true end end
-        assert(there, "weight " .. k .. " = " .. v .. " cannot be stepped to") end end end
+    -- every weight goes by 0.1, all the way from 0 to 10 and back, and is the suggested one again on the way
+    for _, stat in ipairs({ "STA", "RDPS", "SP" }) do
+        for i = 1, 110 do S.nextWeight(stat, -1) end
+        assert(S.weight(stat) == 0, stat)
+        for i = 1, 110 do
+            S.nextWeight(stat, 1); assert(math.abs(S.weight(stat) - math.min(10, i / 10)) < 1e-9, stat .. S.weightText(stat))
+            if S.weight(stat) == S.default(stat) then assert(not S.changed(), stat); S._hit = (S._hit or 0) + 1 end
+        end
+        S.reset()
+    end
+    assert(S._hit == 3, S._hit); S._hit = nil
+    S.nextWeight("ARMOR", 1); assert(S.weight("ARMOR") == 0.12); S.nextWeight("ARMOR", -1); assert(not S.changed())
     -- the bags: at login nothing is asked, what comes later is
     U._fresh(); later = {}
     rawset(UIParent, "GetWidth", function() return 1600 end); rawset(UIParent, "GetHeight", function() return 900 end)

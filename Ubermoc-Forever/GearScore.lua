@@ -23,8 +23,8 @@ S.STATS = {
     { key = "RDPS", name = "Bow, gun and wand damage", more = "Damage per second of what is in the ranged slot." },
     { key = "ARMOR", name = "Armor", more = "Items have a lot of it, so its weight is small." }, { key = "DEF", name = "Defense", more = "Also dodge, parry and block." },
 }
--- the values a weight steps through
-S.VALUES = { 0, 0.02, 0.05, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.2, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10 }
+-- a weight always goes up and down by this much, from 0 to the most (the author's choice, 1.4.47)
+S.STEP, S.MOST = 0.1, 10
 
 local KEYS = {
     ITEM_MOD_STRENGTH_SHORT = "STR", ITEM_MOD_AGILITY_SHORT = "AGI", ITEM_MOD_STAMINA_SHORT = "STA", ITEM_MOD_INTELLECT_SHORT = "INT", ITEM_MOD_SPIRIT_SHORT = "SPI",
@@ -115,9 +115,8 @@ function S.weightText(stat)
     return tostring(v) .. (v ~= own and (" (was " .. own .. ")") or "")
 end
 function S.nextWeight(stat, dir)
-    local now, at = S.weight(stat), 1
-    for i, v in ipairs(S.VALUES) do if math.abs(v - now) < 0.001 then at = i end end
-    local v = S.VALUES[math.max(1, math.min(#S.VALUES, at + (dir or 1)))]
+    local v = math.max(0, math.min(S.MOST, S.weight(stat) + (dir or 1) * S.STEP))
+    v = math.floor(v * 100 + 0.5) / 100
     changes(true)[stat] = v ~= S.default(stat) and v or nil
 end
 function S.changed() return next((changes())) ~= nil end

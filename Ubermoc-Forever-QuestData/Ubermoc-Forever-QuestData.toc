@@ -2,7 +2,7 @@
 ## Title: Ubermoc Forever: quest data
 ## Notes: The quest list behind Ubermoc Forever's quest arrow. Leave it switched on: it loads by itself, and only when the arrow is on.
 ## Author: Marcos
-## Version: 1.4.46
+## Version: 1.4.47
 ## LoadOnDemand: 1
 ## Dependencies: Ubermoc-Forever
 

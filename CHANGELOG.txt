@@ -1,3 +1,6 @@
+Ubermoc-Forever 1.4.47
+- Changed: on the Gear page, what a stat is worth always goes up and down by 0.1.
+
 Ubermoc-Forever 1.4.46
 - Fixed: when the game loses the Healthstone or Fear macro, it comes back by itself, on the buttons it was on. One you delete stays deleted.
 
