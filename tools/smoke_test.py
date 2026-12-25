@@ -4962,6 +4962,28 @@ r = L("""function()
     V.skipZone(); out[#out + 1] = (look():gsub(" .*", "")) .. V.skipped() .. V.zoneText(); V.unskip()
     look(); local before = G.aim().point.quest; V.skipStep(); local after = G.aim(); out[#out + 1] = tostring(after.point.quest ~= before) .. V.skipped(); V.unskip()
     level = 60; out[#out + 1] = (look():gsub(" .*", "")); level = 12
+    -- the line on the Quests page names the quest, and the next one after each press; also while the arrow follows a focused quest
+    look()
+    do
+        local cfg = UF.DB().qarrow; UF.DB().qarrow = nil
+        local page, line, back = UF.Pages.build.quests(UIParent, UIParent), nil, nil
+        for _, b in ipairs(page.lines) do local l = b.spec.label; if l == "Skip this quest" then line = b elseif l == "Skipped" then back = b end end
+        page.refresh()
+        local names = {}
+        for _ = 1, 3 do
+            names[#names + 1] = line.value.__text
+            assert(line.spec.desc():find("skip " .. line.value.__text, 1, true), "the description names another quest: " .. line.value.__text .. " / " .. line.spec.desc())
+            line.spec.run(); page.refresh()
+        end
+        out[#out + 1] = table.concat(names, ">") .. ">" .. line.value.__text .. " " .. back.value.__text .. (back.spec.desc():match("Skipped.*") or "")
+        local aim = G.aim
+        G.aim = function() return { mode = "focused", point = { quest = 99, label = "Mine" } } end
+        out[#out + 1] = V.next().name .. tostring(V.next().arrow); G.aim = aim
+        for i = 21, 30 do V.skipStep(i) end          -- nothing left: the arrow does not go back to a skipped one
+        look(); page.refresh(); line.spec.run(); out[#out + 1] = line.value.__text .. V.skipped()
+        log = { { questID = 30, suggestedGroup = 0 } }; out[#out + 1] = look(); log = {}
+        V.unskip(); UF.DB().qarrow = cfg
+    end
     V.toggle(); out[#out + 1] = (look():gsub(" .*", "")) .. V.stepsText(); V.toggle()
     C_Map, CreateVector2D, C_QuestLog, C_SuperTrack, D.Q, D.N, D.Z, D.E = saved[1], saved[2], saved[3], saved[4], saved[5], saved[6], saved[7], saved[8]
     UnitLevel, UnitRace, UnitClass, UnitFactionGroup = saved[9], saved[10], saved[11], saved[12]
@@ -4969,7 +4991,7 @@ r = L("""function()
     G.invalidate(); G.invalidateAvailable(); G.again(); V.forget()
     return table.concat(out, " | ")
 end""")()
-assert str(r) == ("guide Pick up: Wolves (Giver, level 5) / Meadow, level 5 | guide Pick up: Bears (Giver, level 6) / Meadow, level 5 | guide Bears: Bear / Meadow, level 5 | guide Turn in: Bears (Giver) / Meadow, level 5 | guide Turn in: Bears (Giver) / Meadow, level 5 | true | nearest | guide Pick up: Too hard (Giver, level 9) / Hills, level 12 | 12 to 13: Hills | guide1Meadow | true1 | nothing | pickupThe leveling guide is off."), r
+assert str(r) == ("guide Pick up: Wolves (Giver, level 5) / Meadow, level 5 | guide Pick up: Bears (Giver, level 6) / Meadow, level 5 | guide Bears: Bear / Meadow, level 5 | guide Turn in: Bears (Giver) / Meadow, level 5 | guide Turn in: Bears (Giver) / Meadow, level 5 | true | nearest | guide Pick up: Too hard (Giver, level 9) / Hills, level 12 | 12 to 13: Hills | guide1Meadow | true1 | nothing | Too hard>Hill 21>Hill 22>Hill 23 Bring back 3Skipped: Hill 21, Hill 22, Too hard. | Hill 23false | None11 | nothing | pickupThe leveling guide is off."), r
 print("Leveling guide: picks up what is there, does the nearest, hands in, leaves out what is too hard, for a group, a dungeon or nowhere, goes to the next zone, skips: OK")
 
 # Grinding spots (Grind.lua, GrindSpots.lua): every level of both sides gets a full list of spots it can use, near ones first

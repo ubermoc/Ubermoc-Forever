@@ -460,7 +460,7 @@ local function across(here, points, mode)
     if ok and pt then return { point = pt, mode = mode, trail = { pt }, across = here.cont } end
 end
 G.across = across
-function G.again() lastAim, lastWhy = nil, nil end      -- something about the choice was changed: search now
+function G.again() lastAim, lastWhy, pickupFor = nil, nil, nil end      -- something about the choice was changed: search now
 
 function G.search()
     local d = D()
@@ -477,7 +477,12 @@ function G.search()
         if over then return over end
         if not (d and d.Q) then return nil, G.noData() end
     end
-    local per = questTargets()
+    local per, skip = questTargets(), UF.Leveling and UF.Leveling.enabled() and UF.Leveling.mine().quests or NONE
+    if next(skip) then              -- a quest you told the guide to skip is not the nearest one either, unless you focus it
+        local rest = {}
+        for id, pts in pairs(per) do if id == focus or not skip[id] then rest[id] = pts end end
+        per = rest
+    end
     if focus and per[focus] and #per[focus] > 0 then
         local pt, y, b = G.nearest(here, per[focus])
         if pt then
@@ -503,7 +508,11 @@ function G.search()
     if over then return over end
     local me = player()
     local ids = G.available(me)
-    if pickupFor ~= ids then pickupPts, pickupFor = G.pickupPoints(ids, me), ids end   -- built once per list of suitable quests, not twice a second
+    if pickupFor ~= ids then
+        local want = {}
+        for _, id in ipairs(ids) do if not skip[id] then want[#want + 1] = id end end
+        pickupPts, pickupFor = G.pickupPoints(want, me), ids
+    end   -- built once per list of suitable quests, not twice a second
     local pt, y, b = G.nearest(here, pickupPts)
     if pt then return { point = pt, yards = y, bearing = b, mode = "pickup", trail = { pt } } end
     return nil, "nothing to do on this continent: no quest in your log has a place here and no suitable quest starts here"

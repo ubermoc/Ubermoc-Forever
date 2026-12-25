@@ -160,7 +160,7 @@ end
 function P.build.quests(parent, area)
     local Q, G, FP, T, X, V, W = UF.QuestArrow, UF.QuestGuide, UF.FlightPaths, UF.QuestTrail, UF.Crossing, UF.Leveling, UF.Ways
     local GR = UF.Grind
-    local route, steps
+    local route, steps, nextUp
     local leveling = function() return Q.cfg().on and V.enabled() end
     local on = function() return Q.cfg().on end
     local zones
@@ -189,9 +189,19 @@ function P.build.quests(parent, area)
         onOff("Leveling guide", V.enabled, function() route, steps = nil, nil; V.toggle() end, "Leads you from level 1 to 60: the arrow takes you to the quests worth doing in one zone, hands them in, and then goes on to the next zone. It is worked out for your level, race and class from the quests you have not done yet. A quest you focus in the tracker still comes first. Off: the arrow takes whatever quest is nearest.", on),
         act("My next steps", "Show", function() steps = V.stepsText() end, function() return steps or "Lists the next things to do, here in this panel." end, leveling),
         act("My way to 60", "Show", function() route = V.routeText() end, function() return route or "Lists the zones from your level to 60, here in this panel. It is an estimate and changes with what you do." end, leveling),
-        act("Skip this quest", "Skip", function() steps = nil; V.skipStep() end, "The guide leaves out the quest the arrow points at now and goes on with the next one.", leveling),
+        act("Skip this quest", function() nextUp = leveling() and V.next() or nil; return nextUp and nextUp.name or "None" end, function()
+            if not nextUp then return end
+            V.skipStep(nextUp.id)
+            steps = steps and V.stepsText()
+        end, function()
+            if not nextUp then return "Leaves out the quest the guide has for you now and goes on with the next one. There is none to skip right now." end
+            return "Now: " .. nextUp.label .. ".\n\nPress to skip " .. nextUp.name .. ". The next quest then stands here, so you can go on skipping." ..
+                (nextUp.arrow and "" or " The arrow itself follows the quest you focused or your waypoint.")
+        end, leveling),
         act("Skip this zone", V.zoneText, function() route, steps = nil, nil; V.skipZone() end, "The guide leaves out the zone you are leveling in and picks another one.", function() return leveling() and V.mine().map ~= nil end),
-        act("Skipped", function() local n = V.skipped(); return n > 0 and ("Bring back " .. n) or "None" end, V.unskip, "Brings back the quests and zones you told the guide to skip.", function() return V.skipped() > 0 end),
+        act("Skipped", function() local n = V.skipped(); return n > 0 and ("Bring back " .. n) or "None" end, V.unskip, function()
+            return "Brings back the quests and zones you told the guide to skip." .. (V.skipped() > 0 and " Skipped: " .. table.concat(V.skippedNames(), ", ") .. "." or "")
+        end, function() return V.skipped() > 0 end),
         { head = "Quest rewards" },
         onOff("Coin on the best seller", UF.BestReward.enabled, UF.BestReward.toggle, "When a quest lets you choose a reward, a gold coin sits on the one a vendor pays the most for."),
         { head = "Map" },

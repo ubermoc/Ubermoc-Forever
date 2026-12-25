@@ -1,3 +1,7 @@
+Ubermoc-Forever 1.4.33
+- Improved: "Skip this quest" on the Quests page names the quest, and shows the next one as soon as you skip it, so you can go through them. "Skipped" lists what you left out.
+- Fixed: a skipped quest could still be the arrow's next stop when the leveling guide had nothing else.
+
 Ubermoc-Forever 1.4.32
 - Added: Y on an item in your bags shows more of what your professions can do with it. A profession whose recipes use the item can be opened from there (open each profession window once so its recipes are known), and blacksmiths can open a locked box with a skeleton key. Comfort page: "Professions in the Y menu" (on by default).
 - Improved: Disenchant follows the item's own tooltip: not on items that cannot be disenchanted, also on Crude Wax Effigies and other items that say they can, and it says which skill is needed when yours is too low.
