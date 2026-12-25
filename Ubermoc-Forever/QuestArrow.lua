@@ -178,13 +178,14 @@ Q.LAYERS = {
 
 -- A point of the arrow on the screen, from its middle, in halves of its size. On the arrow: u to its right, v to its tip, h out of its face.
 -- `turn` counter-clockwise from straight ahead, `pitch` up from the ground.
-function Q.project(u, v, h, turn, pitch)
-    local cp, sp, ct, st = math.cos(pitch), math.sin(pitch), math.cos(turn), math.sin(turn)
+local CE, SE = math.cos(Q.EYE), math.sin(Q.EYE)
+local function project(u, v, h, cp, sp, ct, st)
     local f, z = v * cp - h * sp, v * sp + h * cp
     local x, y = u * ct - f * st, u * st + f * ct                                  -- on the ground: to the right, and away from you
-    local k = Q.FAR / (Q.FAR + y * math.cos(Q.EYE) - z * math.sin(Q.EYE))          -- what is further away is smaller
-    return x * k, (y * math.sin(Q.EYE) + z * math.cos(Q.EYE)) * k
+    local k = Q.FAR / (Q.FAR + y * CE - z * SE)          -- what is further away is smaller
+    return x * k, (y * SE + z * CE) * k
 end
+function Q.project(u, v, h, turn, pitch) return project(u, v, h, math.cos(pitch), math.sin(pitch), math.cos(turn), math.sin(turn)) end
 
 local function buildSolid(f)
     local s = CreateFrame("Frame", nil, f)
@@ -227,10 +228,12 @@ function Q.drawSolid(f, turn, pitch, down)
     end
     if s.turn and math.abs(s.turn - turn) < 0.004 and math.abs(s.pitch - pitch) < 0.004 then return end
     s.turn, s.pitch = turn, pitch
+    local cp, sp, ct, st = math.cos(pitch), math.sin(pitch), math.cos(turn), math.sin(turn)      -- once for all 256 corners
     for _, c in ipairs(s.cells) do
+        local ground = c.layer.ground
         for i, k in ipairs(CORNERS) do
             local u, v = (c.col + k[1]) * 2 / n - 1, 1 - (c.row + k[2]) * 2 / n
-            local x, y = Q.project(u, v, c.layer.h, turn, c.layer.ground and 0 or pitch)
+            local x, y = project(u, v, c.layer.h, ground and 1 or cp, ground and 0 or sp, ct, st)
             c.art:SetVertexOffset(i, (x * Q.BIGGER - u) * half, (y * Q.BIGGER - v) * half)
         end
     end
@@ -303,11 +306,8 @@ end
 -- `level`: yards the stop is above you, or below you when negative; nil when it is on your level or that is not known
 function Q.showDistance(f, yards, approximate, level)
     if not f.text then return end
-    if not yards then
-        f.text:SetText("")
-        return
-    end
-    f.text:SetText((approximate and "~" or "") .. tostring(math.floor(yards + 0.5)) .. " yd" .. (level and (level > 0 and ", above you" or ", below you") or ""))
+    local text = yards and (approximate and "~" or "") .. tostring(math.floor(yards + 0.5)) .. " yd" .. (level and (level > 0 and ", above you" or ", below you") or "") or ""
+    if f.distText ~= text then f.distText = text; f.text:SetText(text) end
 end
 
 -- While the way on foot is worked out the arrow points straight at the stop, through whatever is there: the game's own loading ring turns beside

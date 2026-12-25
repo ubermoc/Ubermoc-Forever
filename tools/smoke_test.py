@@ -5347,6 +5347,22 @@ r = L("""function()
         out[#out + 1] = ("map %s %s %.0f,%.0f"):format(tostring(n > 5), tostring(level > layers.PIN_FRAME_LEVEL_MAP_EXPLORATION and level < layers.PIN_FRAME_LEVEL_AREA_POI), dots[1] and dots[1].x or -1, dots[1] and dots[1].y or -1)
         T.draw(); n = 0; for _, d in ipairs(dots) do if d.on then n = n + 1 end end; out[#out + 1] = "gone " .. n
         out[#out + 1] = tostring(T.mapLevel({}, canvas) > 2050)
+        -- the minimap: the dots are placed when you moved, not again while you stand still (1.4.84)
+        do
+            local realMini, realC2, realCVar, sets, on = Minimap, C_Minimap, GetCVar, 0, 0
+            WorldMapFrame = nil
+            GetCVar = function() return "0" end
+            Minimap = { GetWidth = function() return 200 end }
+            C_Minimap = { GetViewRadius = function() return 200 end }
+            local function piece() local d = {}; return setmetatable(d, { __index = function(_, k) return function()
+                if k == "SetPoint" then sets = sets + 1 elseif k == "Show" and not rawget(d, "on") then d.on = true; on = on + 1 elseif k == "Hide" and rawget(d, "on") then d.on = false; on = on - 1 end end end }) end
+            CreateFrame = function() return { SetAllPoints = function() end, EnableMouse = function() end, CreateTexture = piece, CreateMaskTexture = piece } end
+            local function drawn(x) here.wx = x; at(x, 0); sets = 0; T.draw(stop, here); return sets > 0 and "placed" or "left" end
+            local row = { drawn(0), drawn(0), drawn(10), drawn(10), tostring(on > 4) }
+            T.draw(); row[#row + 1] = on; row[#row + 1] = drawn(10)
+            out[#out + 1] = table.concat(row, " ")
+            T.draw(); Minimap, C_Minimap, GetCVar = realMini, realC2, realCVar
+        end
         CreateFrame, WorldMapFrame, C_Map, CreateVector2D = realFrame, realMap, realC, realV
     end
     local u, v = T.onMinimap(10, 0, 10, 0); out[#out + 1] = ("%.0f,%.0f"):format(u, v)      -- north is up
@@ -5356,7 +5372,7 @@ r = L("""function()
     return table.concat(out, " | ")
 end""")()
 assert str(r) == ("straight | 0:220 | 0:124 | 90:117 | 90:28up | 7.2 | again 1 | straight | 20nilnilnil | straight | "
-                  "28 yd, above you | 28 yd, below you | 28 yd | map true true 500,-250 | gone 0 | true | 0,1 | -1,0"), r
+                  "28 yd, above you | 28 yd, below you | 28 yd | map true true 500,-250 | gone 0 | true | placed left placed left true 0 placed | 0,1 | -1,0"), r
 print("Quest trail: follows the way, stops at corners, says above and below, puts the floor right, searches again when you leave it, its dots lie over the explored map: OK")
 
 # The leveling guide in a made-up land of two zones; tools/test_leveling.py plays it from 1 to 60 on the real data
@@ -6669,6 +6685,111 @@ r2 = L("""function()
 end""")()
 assert str(r2) == "open2/8 open1/3 nil open0/3 open5/20 nil open1/3 nil nil nil", r2
 print("PlateQuest: creatures that only drop something for a quest are marked too: OK")
+
+# 1.4.84, after the audit: a reset takes the five settings it missed and keeps the player's own values; the arrow does not search again while you stand
+# still; only the quest that changed is looked up anew; the list of new quests is made in pieces; the fading rests
+r = L("""function()
+    local UF, out = UbermocForever, {}
+    local d = UF.DB()
+    -- the reset
+    local was = { d.bestReward, d.leveling, d.arrowArea, d.zoom, d.graphics, d.beforeReset }
+    d.bestReward, d.leveling, d.arrowArea, d.zoom, d.graphics = false, false, false, { to = 2, own = 1.5 }, { target = 90, own = { a = "1" } }
+    UF.resetSettings()
+    out[#out + 1] = tostring(d.bestReward) .. tostring(d.leveling) .. tostring(d.arrowArea) .. tostring(d.zoom.to) .. d.zoom.own .. tostring(d.graphics.target) .. d.graphics.own.a
+    UF.undoReset()
+    out[#out + 1] = tostring(d.bestReward) .. tostring(d.leveling) .. tostring(d.arrowArea) .. d.zoom.to .. d.zoom.own .. d.graphics.target .. d.graphics.own.a
+    d.bestReward, d.leveling, d.arrowArea, d.zoom, d.graphics, d.beforeReset = was[1], was[2], was[3], was[4], was[5], was[6]
+
+    -- the arrow's search
+    local G, V = UF.QuestGuide, UF.Leveling
+    local saved = { UF.QuestData, G.logQuests, G.here, G.search, G.targetsFor, C_QuestLog, C_Timer, GetTime, UnitLevel }
+    local now, me, timers, level = 90000, { map = 1, x = 0.5, y = 0.5, cont = 1, wx = 0, wy = 0 }, {}, 5
+    GetTime = function() return now end
+    UnitLevel = function() return level end
+    C_Timer = { After = function(_, fn) timers[#timers + 1] = fn end }
+    G.here = function() return { map = me.map, x = me.x, y = me.y, cont = me.cont, wx = me.wx, wy = me.wy } end
+    local n = 0
+    local nearest, pt = G.nearest, { map = 1, x = 0.1, y = 0.1, label = "x", kind = "kill" }
+    G.nearest = function() return pt, 50, 1 end
+    G.search = function() n = n + 1; return { point = pt, yards = 50, bearing = 1, mode = "nearest", trail = { pt } } end
+    G.logQuests = function() return {} end
+    G.invalidate(); G.targets(); G.again(); G.aim()
+    for i = 1, 80 do now = now + 0.05; G.aim() end; out[#out + 1] = "still " .. n            -- 4 seconds on one spot
+    n = 0; for i = 1, 80 do now, me.wx = now + 0.05, me.wx + 0.35; G.aim() end; out[#out + 1] = "walking " .. tostring(n >= 7 and n <= 9)
+    now = now + 0.1; G.aim(); n = 0; now = now + 0.1; G.invalidate(); G.aim(); out[#out + 1] = "log " .. n
+    G.targets(); G.aim(); n = 0; now = now + 0.1; G.searchNow(); G.aim(); out[#out + 1] = "asked " .. n
+    G.nearest, G.search = nearest, saved[4]
+
+    -- only what changed is looked up
+    local objs = { [1] = { { type = "monster", text = "Wolf slain: 1/8" } }, [2] = { { type = "monster", text = "Bear slain: 0/3" }, { type = "item", text = "Ham: 0/1" } } }
+    UF.QuestData = { Q = {}, N = {}, O = {}, I = {}, Z = {} }
+    G.logQuests = function() return { 1, 2 } end
+    C_QuestLog = { GetQuestObjectives = function(q) return objs[q] end, IsComplete = function(q) return q == 2 and objs[2].all or false end, IsOnQuest = function() return false end, IsQuestFlaggedCompleted = function() return false end }
+    local asked = {}
+    G.targetsFor = function(id) asked[#asked + 1] = id; return { id } end
+    local function look() asked = {}; G.logChanged(); G.targets(); return #asked == 0 and "-" or table.concat(asked, "+") end
+    local row = { look(), look() }
+    objs[1][1].text = "Wolf slain: 2/8"; row[#row + 1] = look()                                  -- one more wolf: the places are the same
+    objs[2][1].finished = true; row[#row + 1] = look()
+    objs[2].all = true; row[#row + 1] = look()
+    UF.QuestData = { Q = {}, N = {}, O = {}, I = {}, Z = {} }; row[#row + 1] = look()              -- other data
+    out[#out + 1] = table.concat(row, " ")
+    G.targetsFor = saved[5]
+
+    -- the list of new quests: the old one stays while the new one is made
+    local Qs = {}
+    for i = 1, 600 do Qs[i] = { n = "q" .. i, l = 5, r = i <= 599 and 1 or 6, s = { { 1 } } } end
+    UF.QuestData = { Q = Qs, N = {}, O = {}, I = {}, Z = {} }
+    local took
+    C_QuestLog.IsOnQuest = function(id) return id == took end
+    G.invalidateAvailable()
+    local first = G.available(); took = 7; timers = {}
+    G.renewAvailable()
+    local same, taken, frames = G.available() == first, tostring(G.taken(7)) .. tostring(G.taken(8)), 0
+    while #timers > 0 do frames = frames + 1; table.remove(timers, 1)() end
+    out[#out + 1] = ("%d %s %s %d %d %s"):format(#first, tostring(same), taken, frames, #G.available(), tostring(G.taken(7)))
+    level = 6; local old = G.available(); while #timers > 0 do table.remove(timers, 1)() end            -- a level more: the same way
+    out[#out + 1] = #old .. " " .. #G.available()
+    UF.QuestData, G.logQuests, G.here, G.search, G.targetsFor, C_QuestLog, C_Timer, GetTime, UnitLevel = table.unpack(saved, 1, 9)
+    G.invalidate(); G.invalidateAvailable(); G.again(); V.forget()
+    return table.concat(out, " | ")
+end""")()
+assert str(r) == "nilnilnilnil1.5nil1 | falsefalsefalse21.5901 | still 1 | walking true | log 1 | asked 1 | 1+2 - - 2 2 1+2 | 599 true truefalse 3 598 false | 598 599", r
+print("After the audit: reset, one search while you stand still, only the changed quest, new quests in pieces: OK")
+r = L("""function()
+    local UF, out = UbermocForever, {}
+    local F, d = UF.Fade, UF.DB()
+    local real = { GetTime, GetCursorPosition, InCombatLockdown, d.fade, F.editing }
+    local now, x, fight = 50000, 5, false
+    GetTime = function() return now end
+    GetCursorPosition = function() return x, 5 end
+    InCombatLockdown = function() return fight end
+    F.editing = function() return false end
+    d.fade = { player = { idle = 0.4 } }
+    local looks = 0
+    local target, unit = F.target, rawget(_G, "PlayerFrame")
+    PlayerFrame = CreateFrame("Frame")
+    rawset(PlayerFrame, "IsMouseOver", function() return false end); rawset(PlayerFrame, "IsForbidden", function() return false end)
+    F.target = function(k, a, o) if k == "player" then looks = looks + 1 end return target(k, a, o) end
+    local drv = F._driver
+    local function run(secs) looks = 0; for _ = 1, math.floor(secs * 60 + 0.5) do now = now + 1 / 60; drv.__scripts.OnUpdate(drv, 1 / 60) end return looks end
+    F.evaluate(); run(3)
+    local quiet = run(4); out[#out + 1] = "resting " .. (quiet >= 7 and quiet <= 9 and "yes" or quiet)
+    x = 6; out[#out + 1] = "mouse " .. tostring(run(0.2) >= 1)
+    run(1); fight = true; run(0.2); fight = false; out[#out + 1] = "fight " .. tostring(run(0.3) >= 1)
+    run(2); F.reveal("player", 1); run(0.8); local up = PlayerFrame and PlayerFrame.__alpha; run(1.5); out[#out + 1] = "reveal " .. tostring(up) .. ">" .. tostring(PlayerFrame and PlayerFrame.__alpha)
+    GetTime, GetCursorPosition, InCombatLockdown, d.fade, F.editing, F.target, PlayerFrame = real[1], real[2], real[3], real[4], real[5], target, unit
+    F.evaluate()
+    local PQ, applied = UF.PlateQuest, 0
+    local later = PQ.later
+    PQ.later = function() applied = applied + 1 end
+    for _, e in ipairs({ "PLAYER_TARGET_CHANGED", "PLAYER_REGEN_ENABLED" }) do assert(PQ._frame.__events[e], e); PQ._frame.__scripts.OnEvent(PQ._frame, e) end
+    PQ.later = later
+    out[#out + 1] = "plates " .. applied
+    return table.concat(out, " | ")
+end""")()
+assert str(r) == "resting yes | mouse true | fight true | reveal 1>0.4 | plates 2", r
+print("After the audit: the fading rests and wakes, quest marks are looked at again on a new target and after a fight: OK")
 
 # The item of a quest (QuestGuide.questItem): at the stop or in the area, only when carried and usable; on the button, used by a long press on Start
 r = L("""function()

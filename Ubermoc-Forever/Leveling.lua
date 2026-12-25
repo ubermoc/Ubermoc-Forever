@@ -316,7 +316,7 @@ function V.search(here, per, me)
     local skip, zones = mine().quests, mine().zones
     if inLog < most then
         for id, pts in pairs(pickups(me)) do
-            if not skip[id] and not all[id] then
+            if not skip[id] and not all[id] and not G.taken(id) then
                 if pts.map and pts.map == map then all[id] = pts
                 elseif not (pts.map and zones[pts.map]) then
                     local _, y = G.nearest(here, pts)

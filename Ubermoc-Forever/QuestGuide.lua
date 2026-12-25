@@ -31,7 +31,8 @@ local function D()
         local load = (C_AddOns and C_AddOns.LoadAddOn) or _G.LoadAddOn
         if load then
             local ok, loaded, why = UF.try("QuestGuide loads its data", load, DATA_ADDON)
-            if not (ok and loaded) then G.dataWhy = tostring(why or "it could not be loaded") end
+            if not (ok and loaded) then G.dataWhy = tostring(why or "it could not be loaded")
+            elseif UF.PlateQuest then UF.PlateQuest.later() end      -- the plates that were there before it
         end
     end
     return UF.QuestData
@@ -276,7 +277,9 @@ end
 
 local targetCache, cacheValid = {}, false
 local mobCache
-function G.invalidate() cacheValid = false; mobCache = nil end
+local kept, keptData = {}, nil           -- quest -> { state, places } (questTargets)
+function G.logChanged() cacheValid = false; mobCache = nil end       -- by a kill, for one: only the quests that changed are looked up again
+function G.invalidate() G.logChanged(); kept = {} end
 
 -- The creatures your unfinished quests still need, by id: { [id] = "2/8" or "" } (the first quest in the log that needs it). The game's own answer
 -- (UnitIsRelatedToActiveQuest) leaves out what only drops an item for a quest: a Young Goretusk for Goretusk Liver Pie, seen on the author's screen.
@@ -313,13 +316,28 @@ function G.questMobs()
     return out
 end
 
+-- What the places of a quest depend on, as a text: which of its objectives are finished, not how far they are. The log changes with every kill, and
+-- making the places of every quest anew each time was a megabyte of garbage.
+local function stateOf(id, complete)
+    if complete then return "complete" end
+    local objs, out = C_QuestLog and C_QuestLog.GetQuestObjectives and C_QuestLog.GetQuestObjectives(id), {}
+    for _, o in ipairs(type(objs) == "table" and objs or NONE) do
+        local text = o.text
+        if type(text) ~= "string" or (issecretvalue and issecretvalue(text)) then text = "" end
+        out[#out + 1] = tostring(o.type) .. (o.finished and "+" or "-") .. text:gsub("%d+", "#")
+    end
+    return table.concat(out, "|")
+end
 local function questTargets()
     if cacheValid then return targetCache end
-    targetCache = {}
-    local me = player()
+    local before, me, data = kept, player(), UF.QuestData and UF.QuestData.Q      -- not D(): an empty log does not load the data
+    if keptData ~= data then before, keptData = {}, data end
+    targetCache, kept = {}, {}
     for _, id in ipairs(G.logQuests()) do
         local complete = isComplete(id)
-        targetCache[id] = G.targetsFor(id, complete, (not complete) and unfinishedTypes(id) or nil, me)
+        local state, was = stateOf(id, complete), before[id]
+        if not was or was[1] ~= state then was = { state, G.targetsFor(id, complete, (not complete) and unfinishedTypes(id) or nil, me) } end
+        kept[id], targetCache[id] = was, was[2]
     end
     cacheValid = true
     return targetCache
@@ -409,11 +427,12 @@ function G.suits(q, id, me, isDone, isOn)
 end
 
 local availCache, availFor
+local renewing                  -- the list being made anew, a piece a frame
 local pickupPts, pickupFor      -- the pick-up points of the current list of suitable quests
 function G.available(me)
     me = me or player()
     local key = me.level .. ":" .. tostring(me.race) .. ":" .. tostring(me.class)
-    if availCache and availFor == key then return availCache end
+    if availCache and (availFor == key or renewing or G.renewAvailable()) then return availCache end
     local out, d = {}, D()
     for id, q in pairs(d.Q) do
         if G.suits(q, id, me, done, onQuest) then out[#out + 1] = id end
@@ -421,7 +440,35 @@ function G.available(me)
     availCache, availFor = out, key
     return out
 end
-function G.invalidateAvailable() availCache = nil end
+function G.invalidateAvailable() availCache, renewing = nil, nil end
+-- After a quest or a level: the old list stays until the new one is there, a few frames later. Looking at every quest at once could take a whole frame.
+-- False when there is nothing to keep meanwhile; the next G.available makes it at once then.
+G.SLICE = 250
+function G.renewAvailable()
+    local d = UF.QuestData
+    if not (availCache and d and d.Q and C_Timer and C_Timer.After) then G.invalidateAvailable(); return false end
+    local me, all, out, id = player(), d.Q, {}, nil
+    local job = {}
+    renewing = job
+    local function step()
+        if renewing ~= job then return end
+        local q
+        for _ = 1, G.SLICE do
+            id, q = next(all, id)
+            if id == nil then
+                availCache, availFor, renewing = out, me.level .. ":" .. tostring(me.race) .. ":" .. tostring(me.class), nil
+                G.searchNow()
+                return
+            end
+            if G.suits(q, id, me, done, onQuest) then out[#out + 1] = id end
+        end
+        C_Timer.After(0, step)
+    end
+    C_Timer.After(0, step)
+    return true
+end
+-- while the old list is still in use: is this quest one you took or did since?
+function G.taken(id) return renewing ~= nil and (onQuest(id) or done(id)) and true or false end
 
 function G.pickupPoints(ids, me)
     local d, out = D(), {}
@@ -504,17 +551,24 @@ end
 -- measured again, so the arrow still turns smoothly every frame.
 G.RESEARCH = 0.5
 G.RESEARCH_ACROSS = 2      -- a stop on another continent is no matter of half a second
+G.STILL = 5                -- and this long while you stand still and your log does not change: the answer would be the same
 local lastAim, lastAt, lastWhy = nil, -1, nil
+local lastFrom             -- where you stood at the last search
+local function still(here) return lastFrom and lastFrom.cont == here.cont and (lastFrom.wx - here.wx) ^ 2 + (lastFrom.wy - here.wy) ^ 2 < 1 end
+function G.searchNow() lastAt = -math.huge end
 function G.aim()
     local now = GetTime and GetTime() or 0
     if not lastAim and lastWhy and cacheValid and now > lastAt and now - lastAt < G.RESEARCH then return nil, lastWhy end      -- nothing to point at: not searched every time either
-    if lastAim and cacheValid and now - lastAt < (lastAim.across and G.RESEARCH_ACROSS or G.RESEARCH) then
+    if lastAim and cacheValid and now - lastAt < G.STILL then
         local here = G.here()
         if not here then return nil, "the game does not give your position here" end
-        if lastAim.across == here.cont then return lastAim end
-        local _, y, b = G.nearest(here, { lastAim.point })
-        if y then lastAim.yards, lastAim.bearing = y, b; return lastAim end
+        if now - lastAt < (lastAim.across and G.RESEARCH_ACROSS or G.RESEARCH) or still(here) then
+            if lastAim.across == here.cont then return lastAim end
+            local _, y, b = G.nearest(here, { lastAim.point })
+            if y then lastAim.yards, lastAim.bearing = y, b; return lastAim end
+        end
     end
+    lastFrom = G.here()
     local a, why = G.search()
     lastAim, lastAt, lastWhy = a, now, why
     return a, why
@@ -725,8 +779,8 @@ if ev then
         UF.try("QuestGuide registers " .. e, ev.RegisterEvent, ev, e)
     end
     ev:SetScript("OnEvent", function(_, e)
-        G.invalidate()
-        if e ~= "QUEST_LOG_UPDATE" and e ~= "UNIT_QUEST_LOG_CHANGED" and e ~= "SUPER_TRACKING_CHANGED" and e ~= "USER_WAYPOINT_UPDATED" then G.invalidateAvailable() end
+        G.logChanged()
+        if e ~= "QUEST_LOG_UPDATE" and e ~= "UNIT_QUEST_LOG_CHANGED" and e ~= "SUPER_TRACKING_CHANGED" and e ~= "USER_WAYPOINT_UPDATED" then UF.try("QuestGuide.renewAvailable", G.renewAvailable) end
     end)
 end
 

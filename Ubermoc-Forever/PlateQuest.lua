@@ -234,6 +234,9 @@ f:RegisterEvent("NAME_PLATE_UNIT_REMOVED")
 f:RegisterEvent("QUEST_LOG_UPDATE")
 f:RegisterEvent("UNIT_QUEST_LOG_CHANGED")
 f:RegisterEvent("PLAYER_ENTERING_WORLD")
+-- Who a creature is may be hidden when its plate appears, in a fight: looked at again when you target something and when the fight is over
+f:RegisterEvent("PLAYER_TARGET_CHANGED")
+f:RegisterEvent("PLAYER_REGEN_ENABLED")
 f:SetScript("OnEvent", function(_, event, unit)
     if type(unit) == "string" and (event == "NAME_PLATE_UNIT_ADDED" or event == "NAME_PLATE_UNIT_REMOVED") then ids[unit] = nil end      -- another creature now
     if event == "NAME_PLATE_UNIT_ADDED" then

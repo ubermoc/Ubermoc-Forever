@@ -1,3 +1,8 @@
+Ubermoc-Forever 1.4.84
+- Fixed: Reset all settings left five of them as they were: the leveling guide, the coin on the best reward, the arrow pointing down in a quest's area, zooming out and the target frame rate.
+- Fixed: quest marks that were missing on creatures' nameplates are looked at again when you target something, when a fight is over and when the quest data has loaded.
+- Changed: the addon does less while you play. The arrow does not search again while you stand still, a kill for one quest no longer looks all your quests up again, new quests are looked for in small pieces when you take or hand in one, and the fading rests while nothing changes.
+
 Ubermoc-Forever 1.4.83
 - Changed: the level on friendly players' nameplates is bigger, a little higher than the name, and has a thicker outline.
 

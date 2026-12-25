@@ -171,14 +171,22 @@ end
 
 -- Reset all settings (Game page). Only what is on the options pages goes back to what a new install has. Everything else stays: the binds and what
 -- is known about them, the controller chosen, the questions already answered, what was learned, and the game's own values we keep to give back
--- (they are the only copy: plates.prevOnlyName and platerange.backup sit inside a setting, so they are carried over).
+-- (they are the only copy: plates.prevOnlyName, platerange.backup, zoom.own and what the graphics test keeps sit inside a setting, so they are carried over).
 UF.SETTINGS = { "menuSide", "fadeMouse", "fadeMouseBy", "fadeMouseOff", "fade", "fadeOwn", "fadePreset", "gbar", "aim", "qarrow", "qarrowWaypoint", "arrowOnly",
     "flightPins", "cinema", "cinemaEdges", "cinemaBars", "chat", "plates", "platerange", "vendor", "fastLoot", "fastLootLoop", "fullBags", "fullBagsPlace", "fullBagsReagents", "fullBagsShards", "gameNav", "navPointer", "navApply", "navEnchant", "stickFlip", "questItem", "hideTalentTip", "chatPick", "voidMacro", "succubusMacro",
-    "targetMenu", "diag", "healthstone", "fearMacro", "itemProfessions", "gearUp", "gearWeights", "gearRole" }
+    "targetMenu", "diag", "healthstone", "fearMacro", "itemProfessions", "gearUp", "gearWeights", "gearRole",
+    "bestReward", "leveling", "arrowArea", "zoom", "graphics" }
 local function putSettings(from)
     local d = UF.DB()
     local onlyName, range = d.plates and d.plates.prevOnlyName, d.platerange and d.platerange.backup
+    local zoom, graphics = d.zoom and d.zoom.own, d.graphics
     for _, k in ipairs(UF.SETTINGS) do d[k] = copyDeep(from[k]) end
+    if zoom then d.zoom = d.zoom or {}; d.zoom.own = zoom end
+    if graphics then      -- only the target frame rate is a setting
+        local target = d.graphics and d.graphics.target
+        d.graphics = graphics
+        graphics.target = target
+    end
     if onlyName ~= nil or d.plates then d.plates = d.plates or {}; d.plates.prevOnlyName = onlyName end
     if range or d.platerange then d.platerange = d.platerange or {}; d.platerange.backup = range or {} end
 end

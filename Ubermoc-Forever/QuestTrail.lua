@@ -519,9 +519,11 @@ end
 
 T.MINI_GAP, T.MINI_SIZE, T.MINI_EDGE = 10, 5, 1.5        -- pixels between two dots on the minimap, their size and the width of their black edge
 local mini, miniDots
+local miniFor = {}          -- what the dots were last placed for: nothing of it changed, nothing is placed again
 local function drawMinimap(r, here)
     if not (r and Minimap and C_Minimap and C_Minimap.GetViewRadius) then
         if miniDots then hideFrom(miniDots, 1) end
+        miniFor.version = nil
         return
     end
     local radius = C_Minimap.GetViewRadius()
@@ -534,6 +536,10 @@ local function drawMinimap(r, here)
     local turn = GetCVar("rotateMinimap") == "1" and UF.QuestArrow.facing() or 0
     local square = _G.GetMinimapShape and _G.GetMinimapShape() == "SQUARE"      -- what addons that make it square answer to
     local half = Minimap:GetWidth() / 2
+    local m = miniFor
+    if m.version == r.version and m.at == r.at and m.along == r.along and m.x == here.wx and m.y == here.wy and m.radius == radius and m.turn == turn
+        and m.square == square and m.half == half then return end
+    m.version, m.at, m.along, m.x, m.y, m.radius, m.turn, m.square, m.half = r.version, r.at, r.along, here.wx, here.wy, radius, turn, square, half
     local gap, n = T.MINI_GAP * radius / half, 0
     local i, t = r.at, r.along
     local total = r.left[1]

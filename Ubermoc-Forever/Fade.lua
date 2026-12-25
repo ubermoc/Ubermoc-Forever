@@ -502,13 +502,17 @@ end
 -- Reveals (used by Chat.lua): an element that has a setting is shown fully for a while (a new chat message) or until released (the chat
 -- edit box in use), then fades back over its own time instead of the usual quick one. Hidden-for-good elements stay hidden.
 local revealUntil, held, revealFade = {}, {}, {}
+local changed, wakeAt = true, nil      -- something was set or revealed; when the next reveal ends. Both make the resting driver look (F.resting)
 function F.reveal(key, seconds, fadeSeconds)
     revealUntil[key] = GetTime() + (seconds or 5)
     revealFade[key] = fadeSeconds
+    wakeAt = math.min(wakeAt or math.huge, revealUntil[key])
+    changed = true
     driver:Show()
 end
 function F.hold(key, on)
     held[key] = on or nil
+    changed = true
     driver:Show()
 end
 local function revealed(key) return held[key] or (revealUntil[key] and GetTime() < revealUntil[key]) end
@@ -574,15 +578,41 @@ local function tick(self, dt)
     if not any and not moving then self:Hide() end
 end
 F._tick = function(dt) tick(driver, dt) end   -- for the offline test
+-- Is everything as it was at the last look? Then there is nothing to work out: nothing set or revealed, no fight begun or over, no talk, no Edit Mode,
+-- and the mouse where it was (with a controller it nearly always is). A full look comes twice a second all the same (the driver below).
+local seen = {}
+function F.resting()
+    local act, t = F.active(), GetTime()
+    local talk, edit = UF.Cinematic and UF.Cinematic.hiding() and true or false, F.editing()
+    local x, y
+    if GetCursorPosition then x, y = GetCursorPosition() end
+    x, y = plain(x), plain(y)
+    local same = not changed and not easing and not (wakeAt and t >= wakeAt) and seen.combat == act.combat and seen.flight == act.flight
+        and seen.talk == talk and seen.edit == edit and seen.x == x and seen.y == y
+    if same then return true end
+    seen.combat, seen.flight, seen.talk, seen.edit, seen.x, seen.y = act.combat, act.flight, talk, edit, x, y
+    changed = false
+    if wakeAt and t >= wakeAt then
+        wakeAt = nil
+        for _, till in pairs(revealUntil) do if till > t then wakeAt = math.min(wakeAt or math.huge, till) end end
+    end
+    return false
+end
+local quiet = 0
 driver:SetScript("OnUpdate", function(self, dt)
     acc = acc + dt
     if acc < (easing and 0.05 or 0.1) then return end         -- smooth while fading; half the work while everything holds still
     local d = acc
     acc = 0
+    quiet = quiet + d
+    if F.resting() and quiet < 0.5 then return end
+    if quiet >= 0.5 then reapply = 0.5 end      -- the time for putting the opacities on again ran on while it rested
+    quiet = 0
     tick(self, d)
 end)
+F._driver = driver     -- for the offline test
 
-function F.evaluate() driver:Show() end
+function F.evaluate() changed = true; driver:Show() end
 
 -- /ubf fade: which elements this game has, and the ones it does not (so a wrong name can be found).
 function F.report()
@@ -713,7 +743,8 @@ for _, e in ipairs({ "PLAYER_ENTERING_WORLD", "PLAYER_REGEN_DISABLED", "PLAYER_R
     "UNIT_FLAGS", "NAME_PLATE_UNIT_ADDED", "NAME_PLATE_UNIT_REMOVED" }) do
     pcall(ev.RegisterEvent, ev, e)
 end
-ev:SetScript("OnEvent", function() F.evaluate() end)
+-- UNIT_FLAGS comes for everybody around you: it only wakes the driver, which sees for itself whether you are in a fight
+ev:SetScript("OnEvent", function(_, e) if e == "UNIT_FLAGS" then driver:Show() else F.evaluate() end end)
 -- Flying starts and ends without a dedicated event here: keep looking while there are settings.
 local poll = 0
 ev:SetScript("OnUpdate", function(_, dt)
