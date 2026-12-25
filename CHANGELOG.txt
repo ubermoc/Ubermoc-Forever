@@ -1,3 +1,6 @@
+Ubermoc-Forever 1.4.51
+- Added: the full bags window no longer offers crafting reagents such as cloth, leather, ore and herbs (Comfort page, Keep crafting reagents).
+
 Ubermoc-Forever 1.4.50
 - Fixed: an item's tooltip did not stay beside your bags, it went back over the items.
 

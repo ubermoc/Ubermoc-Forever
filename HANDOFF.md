@@ -1,5 +1,7 @@
 # WHERE THINGS STAND (read this first), newest entry on top
 
+**2026-12-25 (1.4.51, branch `ubermoc/keep-reagents`, cut from `ubermoc/bag-pointer`; offline tests only):** "Keep crafting reagents" on the Comfort page, on by default: the full bags window never offers trade goods (item class 7) or what the game marks as a crafting reagent (`isCraftingReagent`, 17th return of `GetItemInfo`). One of them can be let go with Y, May be destroyed again. Not checked in the game: which items carry that mark in Forever. Switch: `DB.fullBagsReagents`.
+
 **2026-12-25 (1.4.50, same branch as 1.4.49; confirmed in the game by the author):** the bag tooltip of 1.4.49 still showed over the items in the game (seen on a screenshot). The cause was its anchor type: with ANCHOR_LEFT the game puts a tooltip back at its owner when its content is set, so it is ANCHOR_NONE now, and an OnUpdate hook puts it back should anything move it.
 
 **2026-12-25 (1.4.49, branch `ubermoc/bag-pointer`, cut from `ubermoc/arrow-in-area`; the pointer is confirmed in the game by the author):** the pointer of the game's controller mode (`gamepad-largecursor-white`, place and movement from `SmartNavigation.xml`) beside the highlight, `bags-glow-white` round a square button, and a bag item's tooltip beside the bags: a hook on `ContainerFrameItemButton_CalculateItemTooltipAnchors`, because the bag refreshes its tooltip five times a second and undid our place. Switch: `DB.navPointer`.

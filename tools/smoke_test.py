@@ -2166,7 +2166,7 @@ r = L("""function()
     UbermocForeverDB, UnitClass, GetNumMacros = saved, class, macros
     return table.concat(out, ",")
 end""")()
-assert str(r) == "bars15/2,chat14/2,quests24/4,nameplates10/5,comfort19/4,tools12/3,comfort23/5,gear20/2", r
+assert str(r) == "bars15/2,chat14/2,quests24/4,nameplates10/5,comfort20/4,tools12/3,comfort24/5,gear20/2", r
 print("Pages: every line has a name and a value, switches and steps, and steps back to where it was: OK (%s)" % r)
 # Descriptions (Describe.lua): a title and text per button; the bottom panel follows the controller highlight, with a default
 # when nothing is highlighted or the highlighted button has none; the mouse tooltip uses the same words.
@@ -6150,6 +6150,7 @@ print("The dot catches what is near: enemies only, without asking what the game 
 r = L("""function()
     local UF = UbermocForever
     local FB = UF.FullBags
+    UF.DB().fullBagsReagents = false      -- on its own at the end
     local G = {}
     for _, k in ipairs({ "C_Container", "C_Item", "C_Timer", "GetNumLootItems", "GetLootSlotLink", "GetLootSlotInfo", "GetCursorInfo", "CursorHasItem", "ClearCursor", "DeleteCursorItem", "LootSlot", "InCombatLockdown", "ERR_INV_FULL" }) do G[k] = _G[k] end
     local out, later, said, fight = {}, {}, {}, false
@@ -6249,6 +6250,16 @@ r = L("""function()
     UF.QuestData = { Q = { [9] = { i = { 55 } } } }; UF.QuestGuide.logQuests = function() return { 9 } end
     out[#out + 1] = #FB.cheapest()
     UF.QuestData, UF.QuestGuide.logQuests = data, log
+    -- crafting reagents: on by default, by the kind or the game's mark; one can be let go, and switched off they are like anything else
+    UF.DB().fullBagsReagents = nil
+    local info = C_Item.GetItemInfo
+    C_Item.GetItemInfo = function(l) if l == 56 then return 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, true end return info(l) end
+    price[55], price[57] = { 7, 7 }, { 7, 15 }; price[7005] = price.cloth
+    local function kept() return (FB.never(55) and 1 or 0) .. (FB.never(56) and 1 or 0) .. (FB.never(57) and 1 or 0) .. #FB.cheapest() end
+    out[#out + 1] = tostring(FB.keepReagents()) .. kept()
+    FB.setNever(55, "junk", false); out[#out + 1] = kept(); FB.clearNever()
+    FB.toggleReagents(); out[#out + 1] = tostring(FB.keepReagents()) .. kept(); FB.toggleReagents()
+    out[#out + 1] = kept(); UF.DB().fullBagsReagents = nil
     C_Item.GetItemInfoInstant = instant
     for k, v in pairs({ C_Container = 1, C_Item = 1, C_Timer = 1, GetNumLootItems = 1, GetLootSlotLink = 1, GetLootSlotInfo = 1, GetCursorInfo = 1, CursorHasItem = 1, ClearCursor = 1, DeleteCursorItem = 1, LootSlot = 1, InCombatLockdown = 1, ERR_INV_FULL = 1 }) do _G[k] = G[k] end
     UF.say = say
@@ -6256,7 +6267,7 @@ r = L("""function()
     rawset(UIParent, "GetWidth", nil); rawset(UIParent, "GetHeight", nil)
     return table.concat(out, ",")
 end""")()
-assert str(r) == "junk21/cloth50,0,1,truesword" + "junk10,cloth,false1false20,1nil,2nil1true,false,true,false,false,truetag,true,false,0false,2/0,cloth1truetruefalse,false0cloth+junk,false,May be destroyed again>Never destroy>May be destroyed againtrue,-,0,111111100,1,May be destroyed again20true,1,0", r
+assert str(r) == "junk21/cloth50,0,1,truesword" + "junk10,cloth,false1false20,1nil,2nil1true,false,true,false,false,truetag,true,false,0false,2/0,cloth1truetruefalse,false0cloth+junk,false,May be destroyed again>Never destroy>May be destroyed againtrue,-,0,111111100,1,May be destroyed again20true,1,0,true1100,0101,false0001,1100", r
 print("Full bags: what may go, what is worth it, and nothing without a press on what is shown: OK")
 
 # Better gear: what counts as an upgrade, the weights, and the window (asked once, waits for a fight, nothing goes on without a press)

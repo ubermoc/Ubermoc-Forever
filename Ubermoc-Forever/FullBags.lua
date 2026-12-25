@@ -5,7 +5,7 @@
 -- what a vendor pays for them. A destroys the bag item and takes the loot, X shows the next cheapest, B keeps everything. The D-pad (or the mouse)
 -- moves the window, and it opens there the next time. Not in combat.
 --   * Never offered: what is on your own list (Y in the window, or "Never destroy" in the Y menu of a bag item; 1.4.15), which starts with
---     tools, reagents and keys, quest items and what a quest in your log asks for, locked items, items no vendor buys (soul shards, the hearthstone), rare or better ones, items whose price the
+--     tools, reagents and keys, and with "Keep crafting reagents" on (the default, 1.4.51) cloth, ore, herbs and the like; quest items and what a quest in your log asks for, locked items, items no vendor buys (soul shards, the hearthstone), rare or better ones, items whose price the
 --     game does not know yet, and what is in a bag for one kind of item (a quiver, a soul bag): that room is no use for the loot.
 --   * Destroying is what the game's own question does on Yes (Blizzard_StaticPopup_Game/Mainline/GameDialogDefs.lua, DELETE_ITEM): the item on the
 --     cursor, then DeleteCursorItem. It needs a real press, so it is done straight from the press on A or the button and nowhere else. What is in
@@ -48,10 +48,21 @@ FB.TOOLS = {
 }
 -- and by the kind the game gives an item (Enum.ItemClass and its subclasses, ItemConstantsDocumentation.lua): reagents for spells, keys, profession
 -- gear, fishing poles
+-- What professions make things from: the game's kind for it (Enum.ItemClass.Tradegoods), or its own mark as a crafting reagent, which some food and
+-- drops have too (the 17th thing GetItemInfo gives; nothing while the game does not know the item yet).
+function FB.keepReagents() return UF.DB().fullBagsReagents ~= false end
+function FB.toggleReagents() UF.DB().fullBagsReagents = not FB.keepReagents() end
+local function reagent(id, class)
+    if class == 7 then return true end
+    if not C_Item.GetItemInfo then return false end
+    local ok, mark = pcall(function() return (select(17, C_Item.GetItemInfo(id))) end)
+    return ok and plain(mark) and mark == true
+end
 local function useful(id)
     if FB.TOOLS[id] then return true end
     if not (C_Item and C_Item.GetItemInfoInstant) then return false end
     local _, _, _, _, _, class, sub = C_Item.GetItemInfoInstant(id)
+    if FB.keepReagents() and reagent(id, class) then return true end
     return class == 5 or class == 13 or class == 19 or (class == 2 and sub == 20) or (class == 15 and sub == 1)
 end
 
