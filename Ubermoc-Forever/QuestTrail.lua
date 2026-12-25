@@ -456,31 +456,39 @@ function T.apart(stop, here)
 end
 
 ---------------------------------------------------------------- the dots
--- Round gold dots from two of the game's own textures (a white square under the round portrait mask).
+-- Round gold dots with a black edge, from two of the game's own textures (a white square under the round portrait mask).
+local function round(parent, layer, r, g, b)
+    local d = parent:CreateTexture(nil, layer)
+    d:SetTexture("Interface\\Buttons\\WHITE8x8")
+    d:SetVertexColor(r, g, b)
+    local mask = parent:CreateMaskTexture()
+    mask:SetTexture("Interface\\CharacterFrame\\TempPortraitAlphaMask", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+    mask:SetAllPoints(d)
+    d:AddMaskTexture(mask)
+    return d
+end
 local function dot(pool, parent, i)
     local d = pool[i]
     if not d then
-        d = parent:CreateTexture(nil, "OVERLAY")
-        d:SetTexture("Interface\\Buttons\\WHITE8x8")
-        d:SetVertexColor(1, 0.82, 0)
-        local mask = parent:CreateMaskTexture()
-        mask:SetTexture("Interface\\CharacterFrame\\TempPortraitAlphaMask", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
-        mask:SetAllPoints(d)
-        d:AddMaskTexture(mask)
+        d = round(parent, "OVERLAY", 1, 0.9, 0.1)
+        d.edge = round(parent, "ARTWORK", 0, 0, 0)          -- a layer lower, so no edge covers the dot beside it
+        d.edge:SetPoint("CENTER", d, "CENTER", 0, 0)
         pool[i] = d
     end
     return d
 end
 local function hideFrom(pool, n)
-    for i = n, pool.shown or 0 do pool[i]:Hide() end
+    for i = n, pool.shown or 0 do pool[i]:Hide(); pool[i].edge:Hide() end
     pool.shown = n - 1
 end
-local function put(pool, parent, i, x, y, size, corner)
+local function put(pool, parent, i, x, y, size, corner, edge)
     local d = dot(pool, parent, i)
     d:ClearAllPoints()
     d:SetPoint("CENTER", parent, corner, x, y)
     d:SetSize(size, size)
+    d.edge:SetSize(size + 2 * edge, size + 2 * edge)
     d:Show()
+    d.edge:Show()
 end
 
 -- a point on the minimap: to the right and up from its middle, in shares of its radius. `turn` is the way you face when the minimap turns.
@@ -489,7 +497,7 @@ function T.onMinimap(dx, dy, radius, turn)
     return (dx * s - dy * c) / radius, (dx * c + dy * s) / radius
 end
 
-T.MINI_GAP, T.MINI_SIZE = 9, 4        -- pixels between two dots on the minimap, and their size
+T.MINI_GAP, T.MINI_SIZE, T.MINI_EDGE = 10, 5, 1.5        -- pixels between two dots on the minimap, their size and the width of their black edge
 local mini, miniDots
 local function drawMinimap(r, here)
     if not (r and Minimap and C_Minimap and C_Minimap.GetViewRadius) then
@@ -518,14 +526,14 @@ local function drawMinimap(r, here)
         if square then out = math.max(math.abs(u), math.abs(v)) > 0.95 else out = u * u + v * v > 0.9 end
         if not out then
             n = n + 1
-            put(miniDots, mini, n, u * half, v * half, T.MINI_SIZE, "CENTER")
+            put(miniDots, mini, n, u * half, v * half, T.MINI_SIZE, "CENTER", T.MINI_EDGE)
         end
         if last then break end
     end
     hideFrom(miniDots, n + 1)
 end
 
-T.MAP_GAP, T.MAP_SIZE, T.MAP_MOST = 14, 7, 160    -- the same for the world map, in pixels of the screen, and the most dots there
+T.MAP_GAP, T.MAP_SIZE, T.MAP_EDGE, T.MAP_MOST = 20, 11, 2.5, 160    -- the same for the world map, in pixels of the screen, and the most dots there
 local big, bigDots, bigFor = nil, nil, {}
 local function onMap(cont, x, y, map)
     local id, pos = C_Map.GetMapPosFromWorldPos(cont, CreateVector2D(x, y), map)
@@ -568,7 +576,7 @@ local function drawMap(r)
             while carry <= len and len > 0 and n < T.MAP_MOST do
                 local u = carry / len
                 n = n + 1
-                put(bigDots, big, n, lx + u * (x - lx), -(ly + u * (y - ly)), size, "TOPLEFT")
+                put(bigDots, big, n, lx + u * (x - lx), -(ly + u * (y - ly)), size, "TOPLEFT", T.MAP_EDGE / scale)
                 carry = carry + gap
             end
             carry = carry - len

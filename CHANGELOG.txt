@@ -1,3 +1,6 @@
+Ubermoc-Forever 1.4.42
+- Improved: the dots of the quest arrow's way are easier to see. They have a black edge on both maps and are bigger, on the world map most of all.
+
 Ubermoc-Forever 1.4.41
 - Changed: every window of the addon has the look of the game's own. The Y menu, the upgrade window, the full bags window and the "are you sure" question have the frame and title plate of the game menu, and items stand on the name plate of the quest rewards.
 - Changed: the options have the check boxes, arrows, highlight and headings of the game's Settings window, and the lists of the Fading page and of the key binds open and close with its bars.

@@ -5027,6 +5027,8 @@ r = L("""function()
         at(0, 0); if found then found(way, 220) end; at(0, 0)
         T.draw(stop, here)
         local n = 0; for _, d in ipairs(dots) do if d.on then n = n + 1 end end
+        local bare = 0; for _, d in ipairs(dots) do if d.on and rawget(d, "edge") and not d.edge.on then bare = bare + 1 end end
+        assert(bare == 0 and rawget(dots[1], "edge"), "a dot without its black edge")
         out[#out + 1] = ("map %s %s %.0f,%.0f"):format(tostring(n > 5), tostring(level > layers.PIN_FRAME_LEVEL_MAP_EXPLORATION and level < layers.PIN_FRAME_LEVEL_AREA_POI), dots[1] and dots[1].x or -1, dots[1] and dots[1].y or -1)
         T.draw(); n = 0; for _, d in ipairs(dots) do if d.on then n = n + 1 end end; out[#out + 1] = "gone " .. n
         out[#out + 1] = tostring(T.mapLevel({}, canvas) > 2050)
