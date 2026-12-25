@@ -174,7 +174,7 @@ end
 -- (they are the only copy: plates.prevOnlyName and platerange.backup sit inside a setting, so they are carried over).
 UF.SETTINGS = { "menuSide", "fadeMouse", "fadeMouseBy", "fadeMouseOff", "fade", "fadeOwn", "fadePreset", "gbar", "aim", "qarrow", "qarrowWaypoint",
     "flightPins", "cinema", "cinemaEdges", "cinemaBars", "chat", "plates", "platerange", "vendor", "fastLoot", "fastLootLoop", "fullBags", "fullBagsPlace", "gameNav", "stickFlip",
-    "targetMenu", "diag" }
+    "targetMenu", "diag", "healthstone", "fearMacro" }
 local function putSettings(from)
     local d = UF.DB()
     local onlyName, range = d.plates and d.plates.prevOnlyName, d.platerange and d.platerange.backup

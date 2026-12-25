@@ -158,7 +158,7 @@ local function questPreview(f)
 end
 
 function P.build.quests(parent, area)
-    local Q, G, FP, T, X, V = UF.QuestArrow, UF.QuestGuide, UF.FlightPaths, UF.QuestTrail, UF.Crossing, UF.Leveling
+    local Q, G, FP, T, X, V, W = UF.QuestArrow, UF.QuestGuide, UF.FlightPaths, UF.QuestTrail, UF.Crossing, UF.Leveling, UF.Ways
     local GR = UF.Grind
     local route, steps
     local leveling = function() return Q.cfg().on and V.enabled() end
@@ -180,6 +180,8 @@ function P.build.quests(parent, area)
         onOff("Arrow in 3D", Q.solidOn, Q.toggleSolid, "The arrow lies flat like something on the ground and tilts up where your way climbs and down where it drops. Off: the flat arrow, which only turns. The tilt needs the way on foot.", on),
         onOff("Follow the way on foot", T.enabled, T.toggle, "The arrow leads you along roads, through gates and up stairs instead of straight at the stop, and says when the stop is above or below you. Off: it points straight at it.", on),
         onOff("Keep to the roads", T.roadsOn, T.toggleRoads, "The way follows roads and paths where that is not much further. Off: the shortest way across country. Hills too steep to walk up are gone round either way.", function() return on() and T.enabled() end),
+        onOff("Learn from my walking", W.enabled, W.toggle, "When you run against something the maps do not know, the arrow remembers the spot and leads you round it from then on. It also remembers steep slopes you did get up.", function() return on() and T.enabled() end),
+        act("Learned places", W.text, function() StaticPopup_Show("UBERMOCFOREVER_FORGETWAYS") end, "How many places the arrow has learned from your walking, on all your characters. Press to forget them.", function() local a, b = W.count(); return a + b > 0 end),
         onOff("Dots on the maps", T.dotsOn, T.toggleDots, "Shows the way as a line of dots on the minimap and the world map.", function() return on() and T.enabled() end),
         onOff("Boats, zeppelins and the tram", X.enabled, X.toggle, "When the next stop is across the water, or a ride gets you there much sooner, the arrow leads you to the right dock and says what to take. The Darnassus portal counts too.", on),
         onOff("Point at my map waypoint", G.waypointOn, G.toggleWaypoint, "When you put a waypoint on the map and no quest is focused, the arrow points at the waypoint.", on),
@@ -286,6 +288,13 @@ local function confirm(text, run)
         timeout = 0, whileDead = 1, hideOnEscape = 1, preferredIndex = 3,
     }
 end
+StaticPopupDialogs["UBERMOCFOREVER_FORGETWAYS"] = {
+    text = "Forget all the places the arrow has learned from your walking?", button1 = YES, button2 = NO,
+    OnAccept = function() UF.Ways.clear() end,
+    OnShow = function(self) UF.Nav.TakePopup(self) end,
+    OnHide = function(self) UF.Nav.ReleasePopup(self) end,
+    timeout = 0, whileDead = 1, hideOnEscape = 1, preferredIndex = 3,
+}
 StaticPopupDialogs["UBERMOCFOREVER_RESETALL"] = confirm("Set every setting of Ubermoc Forever back to how a new install has it?\n\nYour controller binds stay. The UI reloads.", UF.resetSettings)
 StaticPopupDialogs["UBERMOCFOREVER_UNDORESET"] = confirm("Bring back the settings you had before the reset?\n\nWhat you changed since then is lost. The UI reloads.", UF.undoReset)
 

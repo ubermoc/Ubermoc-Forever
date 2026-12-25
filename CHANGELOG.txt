@@ -1,3 +1,7 @@
+Ubermoc-Forever 1.4.30
+- Added: the quest arrow learns from your walking. Where you run against something the maps do not know, it leads you round it, and remembers it for every later trip. Steep slopes you did get up are remembered too. Quests page: "Learn from my walking" (on by default) and "Learned places".
+- Fixed: "Reset all settings" now covers the warlock macros too.
+
 Ubermoc-Forever 1.4.29
 - Fixed: the quest arrow led over hills and up slopes too steep to walk, such as the hill beside Northshire's gate. It now goes round them.
 - Added: the way keeps to roads and paths where that is not much further. Quests page: "Keep to the roads" (on by default).

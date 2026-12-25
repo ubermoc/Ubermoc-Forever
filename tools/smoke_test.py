@@ -2141,7 +2141,7 @@ r = L("""function()
     UbermocForeverDB, UnitClass, GetNumMacros = saved, class, macros
     return table.concat(out, ",")
 end""")()
-assert str(r) == "bars15/2,chat14/2,quests21/4,nameplates10/5,comfort17/3,tools11/3,comfort21/4", r
+assert str(r) == "bars15/2,chat14/2,quests23/4,nameplates10/5,comfort17/3,tools11/3,comfort21/4", r
 print("Pages: every line has a name and a value, switches and steps, and steps back to where it was: OK (%s)" % r)
 # Descriptions (Describe.lua): a title and text per button; the bottom panel follows the controller highlight, with a default
 # when nothing is highlighted or the highlighted button has none; the mouse tooltip uses the same words.
@@ -4756,6 +4756,47 @@ print("Quest data: loaded on the first question and once only: OK")
 ptoc = open(ADDON + "-Paths/Ubermoc-Forever-Paths.toc").read()
 assert ver(ptoc) == ver(mtoc), "the paths .toc has another version"
 assert "## LoadOnDemand: 1" in ptoc and "## Dependencies: Ubermoc-Forever" in ptoc and "-Paths" not in mtoc
+# What the way learns from your walking (Ways.lua): held while you run where the arrow points, and nothing else
+r = L("""function()
+    local UF, out = UbermocForever, {}
+    local W, d = UF.Ways, UF.DB()
+    local saved = { GetUnitSpeed, IsFalling, UF.QuestArrow.facing, UnitInVehicle }
+    local speed, falling, face, t = 7, false, 0, 1000
+    GetUnitSpeed = function() return speed end
+    IsFalling = function() return falling end
+    UnitInVehicle = nil
+    UF.QuestArrow.facing = function() return face end
+    d.ways = nil
+    -- three seconds of looks, moving `by` yards a second to the north; how often it was blocked
+    local x = 0
+    local function run(by, route)
+        t = t + 100
+        local n = 0
+        for i = 1, 30 do t = t + 0.1; x = x + by / 10; if W.feed(0, x, 0, 0, route, t) then n = n + 1 end end
+        return n .. ":" .. W.count()
+    end
+    out[#out + 1] = run(7)                          -- running
+    speed = 0; out[#out + 1] = run(0); speed = 7    -- standing
+    falling = true; out[#out + 1] = run(0); falling = false
+    face = 2; out[#out + 1] = run(0); face = 0      -- against something else than where the arrow points
+    face = nil; out[#out + 1] = run(0); face = 0    -- the game hides it
+    UF.QuestArrow.cfg().learn = false; out[#out + 1] = run(0); UF.QuestArrow.cfg().learn = nil
+    x = 100; out[#out + 1] = run(0)                 -- held
+    local s = d.ways.blocked[0][1]; out[#out + 1] = s[1] .. "," .. s[2] .. "," .. s[3]
+    out[#out + 1] = run(0) .. " x" .. d.ways.blocked[0][1][3]      -- again: the same place, wider
+    local a, b = { x = 0, y = 0 }, { x = 300, y = 0 }
+    out[#out + 1] = #W.round(0, a, b) .. W.round(0, a, b)[1].r .. #W.round(1, a, b) .. #W.round(0, { x = 2000, y = 0 }, { x = 3000, y = 0 })
+    x = 98; out[#out + 1] = run(7)                  -- walked through it: forgotten
+    x = 0; run(7, { climbs = { { x = 10, y = 0, face = true }, { x = 14, y = 0 } } })
+    out[#out + 1] = tostring(W.climbed(0, 10, 0)) .. tostring(W.climbed(0, 40, 0)) .. select(2, W.count()) .. W.text()
+    local way = { { x = 0, y = 0, z = 0 }, { x = 20, y = 0, z = 22 } }
+    out[#out + 1] = select(2, UF.QuestTrail.climbs(way)) .. "/" .. select(2, UF.QuestTrail.climbs(way, 0))      -- got up there: a hill, not a face
+    W.clear(); out[#out + 1] = W.text()
+    GetUnitSpeed, IsFalling, UF.QuestArrow.facing, UnitInVehicle = saved[1], saved[2], saved[3], saved[4]
+    return table.concat(out, " ; ")
+end""")()
+assert str(r) == ("0:0 ; 0:0 ; 0:0 ; 0:0 ; 0:0 ; 0:0 ; 1:1 ; 104,0,1 ; 1:1 x2 ; 11200 ; 0:0 ; truefalse11 place ; 880/176 ; Nothing yet"), r
+print("Ways: learns where you are held, forgets it when you get through, remembers slopes you got up: OK")
 # Quest trail: a way up a face is searched again round it, and the best one found is kept
 r = L("""function()
     local UF = UbermocForever

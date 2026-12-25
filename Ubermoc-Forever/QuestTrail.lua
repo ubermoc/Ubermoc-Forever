@@ -108,7 +108,7 @@ end
 -- The shortest way goes over the hill beside Northshire's gate, up faces the game slides you off, where the road through the gate is 70 yards
 -- further. So a way that was found is looked over, its climbs are made expensive, and it is searched again, until none is left or nothing new comes
 -- of it; the best of those ways is taken. Down a hill is as good as any way. Returns the climbs (where, how wide, yards up) and what they cost.
-function T.climbs(points)
+function T.climbs(points, cont)
     local out, cost, i = {}, 0, 1
     while i < #points do
         local a, run, hit = points[i], 0, nil
@@ -119,6 +119,7 @@ function T.climbs(points)
                 run = run + math.sqrt((b.x - c.x) ^ 2 + (b.y - c.y) ^ 2)
                 local up = b.z - a.z
                 local face = up >= T.FACE_MIN and up > run * T.FACE
+                if face and cont and UF.Ways.climbed(cont, (a.x + b.x) / 2, (a.y + b.y) / 2) then face = false end      -- you got up there
                 if face or up >= T.HILL_MIN and up > run * T.HILL then
                     hit, cost = k, cost + up * (face and T.FACE_COST or T.HILL_COST)
                     out[#out + 1] = { x = (a.x + b.x) / 2, y = (a.y + b.y) / 2, r = run / 2 + 8, up = up, face = face }
@@ -141,17 +142,25 @@ function T.learn(known, climbs)
     return new
 end
 
--- what the search charges for (the shape Path.lua asks for, Shortest Path Forever's Journey/Hazards.lua): climbs, and the ground off the roads
+-- what the search charges for (the shape Path.lua asks for, Shortest Path Forever's Journey/Hazards.lua): places where you were held
+-- before, climbs, and the ground off the roads
 local costs = 0
-function T.costs(list)
+function T.costs(known, list)
     costs = costs + 1
     local climbs = {}                                 -- its own copy: more are found later
-    for i, c in ipairs(list) do climbs[i] = c end
+    for _, c in ipairs(known) do climbs[#climbs + 1] = c end
+    for _, c in ipairs(list) do climbs[#climbs + 1] = c end
     local h = { key = "ubf" .. (#climbs > 0 and costs or 0) }
     if cfg().roads then h.roads, h.roadFactor = true, T.OFFROAD end
+    -- a climb costs the same all over; a place you were held at costs the most in its middle, so that from beside it the way leads away from it
+    local function at(c, d2)
+        if d2 >= c.r * c.r then return 1 end
+        return c.cost and 1 + c.cost * (1 - math.sqrt(d2) / c.r) or T.CLIMB_COST
+    end
     function h.Point(_, x, y)
-        for _, c in ipairs(climbs) do if (c.x - x) ^ 2 + (c.y - y) ^ 2 < c.r * c.r then return T.CLIMB_COST end end
-        return 1
+        local most = 1
+        for _, c in ipairs(climbs) do most = math.max(most, at(c, (c.x - x) ^ 2 + (c.y - y) ^ 2)) end
+        return most
     end
     function h.Charged(_, x0, y0, x1, y1)
         for _, c in ipairs(climbs) do if c.x + c.r > x0 and c.x - c.r < x1 and c.y + c.r > y0 and c.y - c.r < y1 then return true end end
@@ -160,12 +169,12 @@ function T.costs(list)
     h.Near = h.Charged
     function h.Chord(_, ax, ay, bx, by)
         local dx, dy = bx - ax, by - ay
-        local len2 = dx * dx + dy * dy
+        local len2, most = dx * dx + dy * dy, 1
         for _, c in ipairs(climbs) do
             local t = len2 > 0 and math.max(0, math.min(1, ((c.x - ax) * dx + (c.y - ay) * dy) / len2)) or 0
-            if (ax + t * dx - c.x) ^ 2 + (ay + t * dy - c.y) ^ 2 < c.r * c.r then return T.CLIMB_COST end
+            most = math.max(most, at(c, (ax + t * dx - c.x) ^ 2 + (ay + t * dy - c.y) ^ 2))
         end
-        return 1
+        return most
     end
     return h
 end
@@ -181,11 +190,13 @@ local function measure(points)
 end
 
 local avoid = {}               -- the climbs found on the ways to the stop searched last: a new way to it starts with them
-local function search(P, here, goal, key)
+local function search(P, here, goal, key, bx, by)          -- bx, by: go back there first
     cancel()
     searchedAt = now()
     if avoid.key ~= key then avoid = { key = key } end
-    local from, best = { x = here.wx, y = here.wy, z = P.Floor.Height(here.cont, here.wx, here.wy) }, nil
+    local known = UF.Ways.round(here.cont, { x = here.wx, y = here.wy }, goal)      -- where you could not go on before
+    local z = P.Floor.Height(here.cont, here.wx, here.wy)
+    local from, best = { x = bx or here.wx, y = by or here.wy, z = z }, nil
     local function take()
         if route and route.points == best.points then return end
         T.version = (T.version or 0) + 1
@@ -197,7 +208,8 @@ local function search(P, here, goal, key)
             if job ~= mine then return end
             job, jobKey = nil, nil
             if points and #points >= 2 then
-                local left, climbs, cost = measure(points), T.climbs(points)
+                if bx then points[1].back = true; table.insert(points, 1, { x = here.wx, y = here.wy, z = z }) end
+                local left, climbs, cost = measure(points), T.climbs(points, here.cont)
                 cost = cost + left[1]
                 if not best or cost < best.cost then best = { points = points, left = left, cost = cost, climbs = climbs } end
                 if round < T.ROUNDS and now() - searchedAt < T.PATIENCE and T.learn(avoid, climbs) then
@@ -214,7 +226,7 @@ local function search(P, here, goal, key)
             end
             T.why = nil
             take()
-        end, nil, T.costs(avoid), true)
+        end, nil, T.costs(known, avoid), true)
         job, jobKey = mine, key
     end
     look(1)
@@ -324,7 +336,7 @@ local function locate(r, x, y, z, now)
         local close = math.sqrt((joint.x - x) ^ 2 + (joint.y - y) ^ 2) < T.PASS
         -- on your floor, or a stair that starts on it
         local mine = not T.otherFloor(points, i + 1, t2, z) or not T.otherFloor(points, i + 1, 0, z)
-        if not (close or (d2 <= d and t2 > 0 and mine)) then break end
+        if not (close or (d2 <= d and t2 > 0 and mine and not joint.back)) then break end      -- back means all the way back
         i, t, d = i + 1, t2, d2
         if joint.jump then r.fallen = now end                     -- the trail drops off a ledge here
     end
@@ -407,7 +419,9 @@ function T.guide(stop, here)
         if yards < 5 then ax, ay = goal.x, goal.y end
         yards = math.max(yards, flat)
     end
-    return { bearing = UF.QuestGuide.bearing(ax - x, ay - y), yards = yards, level = level, slope = T.slope(r.points, r.at, r.along) }
+    local bearing = UF.QuestGuide.bearing(ax - x, ay - y)
+    if UF.Ways.feed(here.cont, x, y, bearing, r, t) and jobKey ~= key then search(P, here, goal, key, UF.Ways.back(x, y)) end      -- blocked: round it
+    return { bearing = bearing, yards = yards, level = level, slope = T.slope(r.points, r.at, r.along) }
 end
 
 -- the yards left on the trail to this stop, 0 when that is not the trail walked now
