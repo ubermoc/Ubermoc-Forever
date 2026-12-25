@@ -2168,7 +2168,7 @@ r = L("""function()
     UbermocForeverDB, UnitClass, GetNumMacros = saved, class, macros
     return table.concat(out, ",")
 end""")()
-assert str(r) == "bars15/2,chat14/2,quests26/4,nameplates10/5,comfort20/4,tools13/3,comfort25/5,gear20/2", r
+assert str(r) == "bars15/2,chat14/2,quests27/4,nameplates10/5,comfort20/4,tools13/3,comfort25/5,gear20/2", r
 print("Pages: every line has a name and a value, switches and steps, and steps back to where it was: OK (%s)" % r)
 # Descriptions (Describe.lua): a title and text per button; the bottom panel follows the controller highlight, with a default
 # when nothing is highlighted or the highlighted button has none; the mouse tooltip uses the same words.
@@ -4974,11 +4974,20 @@ r = L("""function()
     flags[4] = true; flags[1] = false
     list = FP.nodes()
     out[#out + 1] = tostring(FP.flagsTrusted(list)) .. "/" .. FP.learnFromWorldMap(list) .. "/" .. #FP.undiscovered(list, "Alliance")
-    -- the flight map: every node it lists is known
-    UF.DB().learned.taxi = {}
-    out[#out + 1] = FP.learnFromFlightMap({ { nodeID = 3 }, { nodeID = 4 } }) .. "/" .. #FP.undiscovered(FP.nodes(), "Alliance")
+    -- the flight map: what it calls current or reachable is yours, a distant one is not, and is forgotten when a flight goes straight there
+    UF.DB().flights = nil
+    local kinds, getType, paths, guid = { "REACHABLE", "CURRENT", "DISTANT" }, TaxiNodeGetType, UF.Paths, UF.guid
+    TaxiNodeGetType = function(slot) return kinds[slot] end
+    local listed = { { nodeID = 3, slotIndex = 1 }, { nodeID = 4, slotIndex = 2 }, { nodeID = 1, slotIndex = 3 } }
+    out[#out + 1] = FP.learnFromFlightMap(listed) .. "/" .. #FP.undiscovered(FP.nodes(), "Alliance")
+    FP.known()[1], FP.known()[9] = true, true
+    UF.Paths = { TaxiPaths = { { from = 4, to = 1 } } }
+    local v = FP.version; FP.learnFromFlightMap(listed)
+    assert(FP.known()[1] == nil and FP.known()[9] and FP.version == v + 1)
+    UF.guid = function() return "another" end; assert(next(FP.known()) == nil); UF.guid = guid      -- each character has its own
+    TaxiNodeGetType, UF.Paths = getType, paths
     -- the nearest one to find, for the faction only (Horde Camp is next to Near Post but is not ours)
-    UF.DB().learned.taxi = {}
+    UF.DB().flights = nil
     local n, d = FP.nearestUndiscovered(FP.nodes(), "Alliance", 1, 5000, 5000)
     out[#out + 1] = n.name .. "/" .. math.floor(d)
     local nh = FP.nearestUndiscovered(FP.nodes(), "Horde", 1, 5000, 5000)
@@ -4999,7 +5008,7 @@ r = L("""function()
     local dx = FP.placeOn(1500, { map = 1414, x = 0.9, y = 0.9 })                    -- outside that zone: not drawn there
     out[#out + 1] = ax .. "," .. ay .. " " .. string.format("%.2f,%.2f", bx, by) .. " " .. string.format("%.2f,%.2f", cx, cy) .. " " .. tostring(dx)
     -- the pins for a map: not found, not hidden, the faction's, on the map; the button and a right click take them away, show brings them back
-    UF.DB().learned.taxi = {}
+    UF.DB().flights = nil
     UF.DB().flightPins = nil
     local function names(map) local t = {} for _, p in ipairs(FP.pinsFor(map, "Alliance")) do t[#t + 1] = p.node.name end table.sort(t) return table.concat(t, "+") end
     out[#out + 1] = names(1414)
@@ -5008,7 +5017,7 @@ r = L("""function()
     FP.togglePins(); FP.unhideAll(); out[#out + 1] = FP.pinsName() .. ":" .. names(1414)
     FP.known()[4] = true; out[#out + 1] = names(1414)                              -- found: it goes
     C_Map.HasUserWaypoint, C_Map.GetUserWaypoint, C_Map.GetMapRectOnMap = nil, nil, nil
-    UF.DB().learned = nil
+    UF.DB().learned, UF.DB().flights = nil, nil
     UF.DB().flightPins = nil
     C_Map, C_TaxiMap, UnitFactionGroup, GetTaxiMapID = saved[1], saved[2], saved[3], saved[4]
     return table.concat(out, " | ")
@@ -6316,6 +6325,26 @@ r = L("""function()
     me = { map = 10, cont = 0, wx = 0, wy = 0 }; stop.map, stop.x, stop.y = 1, 50, 0
     out[#out + 1] = look()                                                 -- the boat is nearly as quick
     X.toggle(); out[#out + 1] = look(); G.invalidate(); G.again(); Q.update(); out[#out + 1] = Q.frame().text.__text .. "/" .. (Q.frame().noteText:gsub("\\n", "/")); X.toggle()
+    -- flights: only between points this character has found; two in a row are one ride; the master, the air, the switch; the stone against the flight
+    do
+        local FP, onTaxi, slotName = UF.FlightPaths, UnitOnTaxi, TaxiNodeName
+        local flights = UF.DB().flights
+        UF.DB().flights = nil
+        UF.Paths.TaxiNodes = { [1] = { map = 0, x = 100, y = 50, z = 0, name = "Stormwind, Elwynn", faction = "Alliance" }, [2] = { map = 0, x = 1500, y = 0, z = 0, name = "Middle, Land" },
+            [3] = { map = 0, x = 2950, y = 0, z = 0, name = "Darkshire, Duskwood", faction = "Alliance" } }
+        UF.Paths.TaxiPaths = { { from = 1, to = 2, seconds = 40 }, { from = 2, to = 3, seconds = 50 } }
+        stop = { map = 0, x = 3000, y = 100, label = "Turn in", quest = 7, kind = "turnin" }
+        local function go() t = t + 5; X.forget(); G.invalidate(); G.again(); local l = X.guide(stop, me); return l and l.label or "walk" end
+        FP.known()[1], FP.known()[3] = true, true; FP.version = FP.version + 1; out[#out + 1] = go()       -- the middle is not found
+        FP.known()[2] = true; FP.version = FP.version + 1; out[#out + 1] = go()
+        bind = "Goldshire"; out[#out + 1] = tostring(X.offer(stop, me))                                     -- the stone saves too little against the flight
+        me = { map = 10, cont = 0, wx = 95, wy = 50 }; out[#out + 1] = go()
+        TaxiNodeName = function() return "Darkshire, Duskwood" end
+        X.takeOff(4); UnitOnTaxi = function() return true end; out[#out + 1] = go() .. tostring(X.offer(stop, me)); UnitOnTaxi = function() return false end
+        X.toggleFly(); out[#out + 1] = go(); X.toggleFly()
+        UnitFactionGroup = function() return "Horde" end; out[#out + 1] = go(); UnitFactionGroup = function() return "Alliance" end
+        UF.DB().flights, UnitOnTaxi, TaxiNodeName = flights, onTaxi, slotName; FP.version = FP.version + 1
+    end
     for _, n in ipairs(names) do G[n] = kept[n] end
     UF.Paths, GetTime, UF.DB().qarrow, UnitFactionGroup, GetPlayerFacing, C_Map, C_Item, GetBindLocation, C_Timer = saved[1], saved[2], saved[3], saved[4], saved[5], saved[6], saved[7], saved[8], saved[9]
     UF.QuestData = quests
@@ -6325,7 +6354,9 @@ r = L("""function()
 end""")()
 near = "Or use your Hearthstone to Goldshire: about 9 min quicker"
 assert str(r).split(" | ") == [near, "3002 yd/Turn in/|cffffd100" + near + "|r", "nil", near, "nil", "falsenil", "nil", "nil", near.replace("Goldshire", "Nowhere Inn"), "0", "nil", "Far Inn1:40:0",
-    "nil", "Use your Hearthstone to Far Inn", "/Use your Hearthstone to Far Inn/Then: Turn in"], r
+    "nil", "Use your Hearthstone to Far Inn", "/Use your Hearthstone to Far Inn/Then: Turn in",
+    "walk", "Fly to Darkshire", "nil", "Talk to the flight master: fly to Darkshire", "Flying to Darkshirenil", "walk", "walk"], r
+print("Flights: only between the points found, several in a row are one ride, the words at the master and in the air: OK")
 print("Hearthstone: offered when it is much quicker, ready and its inn is known; learned from binding and landing: OK")
 
 # The dot catches what is near: the wider area on enemies only, given back, and only when the game allows it

@@ -1,9 +1,9 @@
 ----------------------------------------------------------------------
--- Ubermoc Forever: boats, zeppelins, the Deeprun Tram and the Darnassus portal (UF.Crossing), 1.4.14. When the quest arrow's stop lies across
+-- Ubermoc Forever: flights (1.4.63), boats, zeppelins, the Deeprun Tram and the Darnassus portal (UF.Crossing), 1.4.14. When the quest arrow's stop lies across
 -- the water, or a ride gets you there much sooner than walking, the arrow leads to the dock instead, says what to take, and goes on from the
 -- other side. More than one ride in a row is fine.
 -- The docks, lines and times are Shortest Path Forever's (cjber, GPL-3.0-or-later), in the folder Ubermoc-Forever-Paths (Data\\Routes.lua,
--- Transports.lua, Portals.lua). When a boat comes is not known here: half its round is counted as waiting.
+-- Transports.lua, Portals.lua, Taxi.lua). When a boat comes is not known here: half its round is counted as waiting.
 -- Walks are estimated for the choice (a straight line and a bit); the way to the dock itself is QuestTrail.lua's.
 -- Your Hearthstone too (1.4.62): when it is ready and gets you there much sooner, the arrow says so below the way (C.offer). How the place of your
 -- inn is learned, from binding and from landing, is after Shortest Path Forever's Transport/Teleports.lua.
@@ -104,26 +104,91 @@ function C.links()
     return links
 end
 
+---------------------------------------------------------------- flights
+-- The flight points and times are the Paths folder's too (Data\\Taxi.lua). Only flights between points this character has found (FlightPaths.lua).
+C.BOARD = 10           -- seconds: talking to the flight master
+function C.flyOn() return cfg().fly ~= false end
+function C.toggleFly() cfg().fly = not C.flyOn(); C.forget(); UF.QuestGuide.invalidate() end
+local function shortName(name) return (tostring(name or "?"):gsub(",.*$", "")) end
+
 ---------------------------------------------------------------- the choice
--- For every line: how soon you can be at its other end from where you stand, and the first ride of the way there.
-local function spread(here)
-    local all = C.enabled() and C.links() or {}
+-- Everything this character can ride now: { places, from = { [place] = links leaving it }, walks }. Made again when something about that changes.
+local net, netKey
+local function network()
+    local P = UF.QuestTrail.paths()
+    local rides, fly = C.enabled(), C.flyOn() and P and P.TaxiPaths and UF.FlightPaths
     local side = UnitFactionGroup and UnitFactionGroup("player")
     local race = UnitRace and select(3, UnitRace("player"))
-    local me = { x = here.wx, y = here.wy, region = C.region(here.cont, here.wx, here.wy) }
-    local f = { cont = here.cont, me = me }
-    for _, l in ipairs(all) do
-        if (not l.side or l.side == side) and (not l.race or l.race == race) then
-            f[#f + 1] = { link = l, first = l, secs = walk(me, l.from) + l.secs }
+    local class = UnitClass and select(2, UnitClass("player"))
+    local key = table.concat({ tostring(P), tostring(rides), tostring(fly and UF.FlightPaths.version), tostring(side), tostring(race), tostring(class), tostring(UF.guid()) }, ":")
+    if net and netKey == key then return net end
+    net, netKey = { places = {}, from = {}, walks = {} }, key
+    local function put(place)
+        if net.from[place] then return end
+        net.from[place], net.walks[place] = {}, {}
+        net.places[#net.places + 1] = place
+    end
+    local function add(l) put(l.from); put(l.to); table.insert(net.from[l.from], l) end
+    for _, l in ipairs(rides and C.links() or {}) do
+        if (not l.side or l.side == side) and (not l.race or l.race == race) then add(l) end
+    end
+    if fly then
+        local mine, at = UF.FlightPaths.known(), {}
+        local function point(id)
+            local n = P.TaxiNodes[id]
+            if not n or n.faction and n.faction ~= side or n.class and n.class ~= class or not (mine[id] or n.class) then return nil end
+            at[id] = at[id] or spot(n.map, n.x, n.y, n.z, shortName(n.name))
+            return at[id]
+        end
+        for _, p in ipairs(P.TaxiPaths) do
+            local a, b = point(p.from), point(p.to)
+            if a and b then add({ from = a, to = b, kind = "flight", secs = p.seconds, period = 0 }) end
         end
     end
-    local changed = true
-    while changed do
-        changed = false
-        for _, a in ipairs(f) do
-            for _, b in ipairs(f) do
-                local s = a.secs + walk(a.link.to, b.link.from) + b.link.secs
-                if s < b.secs - 0.001 then b.secs, b.first, changed = s, a.first, true end
+    return net
+end
+-- one flight with stops on the way is one ride: from where you get on to where you get off
+local through = setmetatable({}, { __mode = "k" })
+local function flight(from, to)
+    through[from] = through[from] or {}
+    through[from][to] = through[from][to] or { from = from, to = to, kind = "flight", secs = 0, period = 0 }
+    return through[from][to]
+end
+
+-- For every place: how soon you can be there from where you stand, and the first ride of the way (Dijkstra over the places).
+local function spread(here)
+    local n = network()
+    local me = { x = here.wx, y = here.wy, region = C.region(here.cont, here.wx, here.wy) }
+    local f = { cont = here.cont, me = me }
+    local open = {}
+    for _, p in ipairs(n.places) do open[p] = { place = p, secs = walk(me, p) } end
+    while true do
+        local e
+        for _, o in pairs(open) do if o.secs < math.huge and (not e or o.secs < e.secs) then e = o end end
+        if not e then break end
+        local p = e.place
+        open[p] = nil
+        if e.first then f[#f + 1] = e end
+        for _, l in ipairs(n.from[p]) do
+            local o = open[l.to]
+            if o then
+                local flies = l.kind == "flight"
+                local secs = e.secs + l.secs + (flies and not e.air and C.BOARD or 0)
+                if secs < o.secs then
+                    o.secs, o.air = secs, flies
+                    -- `air`: you come flying, and `one`: with nothing before it, so it is still the first ride
+                    o.one = flies and (not e.first or e.one)
+                    if o.one then o.start = e.one and e.start or p; o.first = flight(o.start, l.to)
+                    else o.first = e.first or l end
+                end
+            end
+        end
+        if e.first then                     -- on foot from here to the next one
+            local walks = n.walks[p]
+            for q, o in pairs(open) do
+                local w = walks[q]
+                if not w then w = walk(p, q); walks[q] = w end
+                if e.secs + w < o.secs then o.secs, o.first, o.air, o.one, o.start = e.secs + w, e.first, nil, nil, nil end
             end
         end
     end
@@ -140,7 +205,7 @@ end
 local function ride(f, goal)
     local best, first = math.huge, nil
     for _, e in ipairs(f) do
-        local s = e.secs + walk(e.link.to, goal)
+        local s = e.secs + walk(e.place, goal)
         if s < best then best, first = s, e.first end
     end
     return best, first
@@ -152,7 +217,7 @@ end
 
 -- the ride to take now on the way to `stop`, or nil: walk
 function C.first(stop, here)
-    local goal = C.enabled() and stop and here and goalOf(stop)
+    local goal = (C.enabled() or C.flyOn()) and stop and here and goalOf(stop)
     local f = goal and reach(here)
     if not f then return nil end
     local secs, first = ride(f, goal)
@@ -217,7 +282,7 @@ local inn, innField, innSide
 local function fromHome()
     local h = C.home()
     if not h then return nil end
-    local lines = C.enabled() and C.links() or false             -- the maps may come later: then it is worked out again
+    local lines = network()             -- another one once the maps are there or a flight is found: then it is worked out again
     if not (inn and innField and inn.cont == h.cont and inn.x == h.x and inn.y == h.y and innSide == lines) then
         innField, innSide = spread({ cont = h.cont, wx = h.x, wy = h.y }), lines
     end
@@ -233,7 +298,7 @@ end
 -- the words for the arrow when the stone gets you to `stop` much sooner, else nil
 local offerFor, offerAt, offer
 function C.offer(stop, here)
-    if not (C.hearthOn() and stop and here) or on.aboard then return nil end
+    if not (C.hearthOn() and stop and here) or on.aboard or UnitOnTaxi and UnitOnTaxi("player") then return nil end
     local t = GetTime()
     if offerFor == stop and t >= offerAt and t - offerAt < C.LOOK then return offer end
     offerFor, offerAt, offer = stop, t, nil
@@ -285,7 +350,7 @@ ev:SetScript("OnEvent", function(_, ...) UF.try("Crossing.onEvent", C.onEvent, .
 
 -- for QuestGuide.lua, when nothing of `points` is on your continent: the one you can be at first, or nil
 function C.across(here, points)
-    if not ((C.enabled() or C.hearthOn()) and here and points and #points > 0) then return nil end
+    if not ((C.enabled() or C.hearthOn() or C.flyOn()) and here and points and #points > 0) then return nil end
     local f = reach(here)
     local best, bestSecs = nil, math.huge
     for _, pt in ipairs(points) do
@@ -338,7 +403,7 @@ function C.watch(link, here)
     local t = GetTime()
     if UnitOnTaxi and UnitOnTaxi("player") then C.forget(); return end
     local me = { x = here.wx, y = here.wy }
-    if link and not on.aboard and link.kind ~= "portal" and link.kind ~= "tram" and link.from.cont == here.cont and far(me, link.from.ship) < C.DOCK then
+    if link and not on.aboard and link.kind ~= "portal" and link.kind ~= "tram" and link.kind ~= "flight" and link.from.cont == here.cont and far(me, link.from.ship) < C.DOCK then
         if on.link ~= link then on.moved, on.seen = 0, nil end
         on.link, on.at = link, t
     end
@@ -357,10 +422,17 @@ function C.watch(link, here)
 end
 
 ---------------------------------------------------------------- for the arrow
-local KIND = { boat = "Boat", zeppelin = "Zeppelin", tram = "Deeprun Tram", portal = "Portal" }
+local flying             -- the name of the flight point you took off for
+function C.takeOff(slot) flying = TaxiNodeName and plain(TaxiNodeName(slot)); flying = flying and shortName(flying) end
+if hooksecurefunc and TakeTaxiNode then hooksecurefunc("TakeTaxiNode", function(slot) UF.try("Crossing.takeOff", C.takeOff, slot) end) end
+local KIND = { flight = "Fly", boat = "Boat", zeppelin = "Zeppelin", tram = "Deeprun Tram", portal = "Portal" }
 -- { riding, label } on board; { stop, yards, bearing, label } on the way to a dock; nil: walk
 function C.guide(stop, here)
-    if not (C.enabled() and stop and here) then return nil end
+    if not ((C.enabled() or C.flyOn()) and stop and here) then return nil end
+    if C.flyOn() and UnitOnTaxi and UnitOnTaxi("player") then
+        C.forget()
+        return { riding = true, label = flying and "Flying to " .. flying or "In the air" }
+    end
     local sailed = on.aboard
     local link = not sailed and C.first(stop, here) or nil
     C.watch(link, here)
@@ -374,6 +446,10 @@ function C.guide(stop, here)
     local what = KIND[link.kind] .. " to " .. link.to.name
     local there = math.max(yards, UF.QuestTrail.left(link.stop)) < C.HERE and     -- at the foot of a tower there is still the stair
          link.kind ~= "portal" and link.kind ~= "tram" and not UF.QuestTrail.apart(link.stop, here)
+    if link.kind == "flight" then
+        what = (math.max(yards, UF.QuestTrail.left(link.stop)) < C.HERE and "Talk to the flight master: fly to " or "Fly to ") .. link.to.name
+        return { stop = link.stop, yards = yards, bearing = UF.QuestGuide.bearing(dx, dy), label = what }
+    end
     -- or you stand on the boat, which has only just cast off
     if there or on.link == link and yards < C.DOCK * 2 and speed() == 0 then what = "Wait here: " .. what:lower():sub(1, 1) .. what:sub(2) end
     return { stop = link.stop, yards = yards, bearing = UF.QuestGuide.bearing(dx, dy), label = what }

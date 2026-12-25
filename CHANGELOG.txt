@@ -1,3 +1,7 @@
+Ubermoc-Forever 1.4.63
+- Added: the quest arrow takes flights too: when flying is quicker it leads you to the flight master and says where to fly (Quests page, Flights when they are quicker).
+- Fixed: the flight paths you have not found show on the map again. Opening a flight master's map marked all of them as found. What you have found is now kept for each character: open the map of a flight master once.
+
 Ubermoc-Forever 1.4.62
 - Added: the quest arrow says when your Hearthstone is the quicker way to the next stop (Quests page, Hearthstone when it is quicker).
 

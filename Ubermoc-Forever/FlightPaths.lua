@@ -1,12 +1,12 @@
 ----------------------------------------------------------------------
 -- Ubermoc Forever: flight paths you have not found yet. The positions of every flight master come from the game itself
 -- (C_TaxiMap.GetTaxiNodesForMap, on the two continent maps), and which of them you already know is learned from what the game says:
---   * the flight map: every flight point it lists is one you have discovered (ThePath's finding for Forever, kept as a rule here), so opening
---     the flight map at any master marks them all, and the master you are talking to
+--   * the flight map: of the points it lists you have those the game calls CURRENT or REACHABLE. DISTANT ones are listed too, and are not yours
+--     (Shortest Path Forever, Transport/Taxi.lua: recorded at Stormwind's master, 5 known and 13 DISTANT). Until 1.4.63 all were marked.
 --   * the world map's own flag (isUndiscovered), used only when the game really says: a list with at least one `true` in it. A flag that is
 --     always false or missing says nothing (the scan of 1.3.171 could not tell: it turned "missing" into false), so it is then ignored
---   * the moment of discovery: TAXI_NODE_STATUS_CHANGED while you stand at a flight master marks the nearest one
--- What is known is kept in DB.learned.taxi and only grows. The world map then shows the flight masters of your faction that you have not found
+--   * the moment of discovery: the game's words for it (ERR_NEWTAXIPATH) while you stand at a flight master mark the nearest one
+-- What is known is kept for each character in DB.flights (since 1.4.63). The world map then shows the flight masters of your faction that you have not found
 -- as pins (the layer at the end of this file, drawn the way ForeverPlusPlus draws its own, which is MIT-licensed like this addon: our frames
 -- on the map canvas through a map data provider). A pin goes away when you find the flight path. You can always remove them: the button turns
 -- all of them off, a right click hides one pin, `/ubf flightpaths show` brings the hidden ones back. A left click puts the game's own map
@@ -27,12 +27,20 @@ local function plain(v)
 end
 
 local function known()
-    local d = UF.DB()
-    d.learned = d.learned or {}
-    d.learned.taxi = d.learned.taxi or {}
-    return d.learned.taxi
+    local d, g = UF.DB(), UF.guid() or "?"
+    d.flights = d.flights or {}
+    d.flights[g] = d.flights[g] or {}
+    return d.flights[g]
 end
 FP.known = known
+FP.version = 0           -- counts up with every change, for Crossing.lua
+local function mark(id, yes)
+    local k = known()
+    if (k[id] or false) == yes then return false end
+    k[id] = yes or nil
+    FP.version = FP.version + 1
+    return true
+end
 
 -- every flight master the game puts on the continent maps: { id, name, map, x, y, faction, flag }, flag being the game's isUndiscovered as it
 -- is: true, false or nil
@@ -76,20 +84,28 @@ end
 -- mark nodes as known from the world map's flags, when they can be trusted
 function FP.learnFromWorldMap(list)
     if not FP.flagsTrusted(list) then return 0 end
-    local k, added = known(), 0
+    local added = 0
     for _, n in ipairs(list) do
-        if n.flag == false and not k[n.id] then k[n.id] = true; added = added + 1 end
+        if n.flag == false and mark(n.id, true) then added = added + 1 end
     end
     return added
 end
 
--- the flight map is open: every node it lists is discovered (the ones listed by GetAllTaxiNodes, whatever their state)
+-- the flight map is open: the points it calls CURRENT or REACHABLE are yours. One it calls DISTANT is not, when a flight goes there straight from
+-- one of yours: it could be reached otherwise. (Farther ones may be yours on a network of their own: left as they are.) Returns how many are new.
 function FP.learnFromFlightMap(nodes)
-    local k, added = known(), 0
-    if type(nodes) ~= "table" then return 0 end
+    local added, mine, distant = 0, {}, {}
+    if type(nodes) ~= "table" or not TaxiNodeGetType then return 0 end
     for _, n in ipairs(nodes) do
-        local id = type(n) == "table" and plain(n.nodeID)
-        if id and not k[id] then k[id] = true; added = added + 1 end
+        local id, slot = type(n) == "table" and plain(n.nodeID), type(n) == "table" and plain(n.slotIndex)
+        local kind = id and slot and TaxiNodeGetType(slot)
+        if kind == "CURRENT" or kind == "REACHABLE" then
+            mine[id] = true
+            if mark(id, true) then added = added + 1 end
+        elseif kind == "DISTANT" then distant[id] = true end
+    end
+    for _, p in ipairs(UF.Paths and UF.Paths.TaxiPaths or {}) do
+        if mine[p.from] and distant[p.to] and not mine[p.to] then mark(p.to, false) end
     end
     return added
 end
@@ -136,8 +152,7 @@ function FP.onStatusChanged()
     local p = T and T.read and T.read()
     if not p then return end
     local n = FP.nearestTo(FP.nodes(), p.cont, p.wx, p.wy, FP.NEAR)
-    if n and not known()[n.id] then
-        known()[n.id] = true
+    if n and mark(n.id, true) then
         UF.say("Flight path found: " .. n.name)
         FP.refreshPins()
     end
@@ -352,12 +367,14 @@ function FP.start()
     started = true
     local ev = CreateFrame("Frame")
     ev:RegisterEvent("TAXIMAP_OPENED")
-    ev:RegisterEvent("TAXI_NODE_STATUS_CHANGED")
+    -- the status event comes for any master you walk up to, found or not: only a game without the words for finding one falls back on it
+    local found = _G.ERR_NEWTAXIPATH
+    ev:RegisterEvent(found and "UI_INFO_MESSAGE" or "TAXI_NODE_STATUS_CHANGED")
     ev:RegisterEvent("ADDON_LOADED")
-    ev:SetScript("OnEvent", function(_, event, name)
+    ev:SetScript("OnEvent", function(_, event, name, text)
         if event == "TAXIMAP_OPENED" then UF.try("FlightPaths.map", FP.onFlightMap)
         elseif event == "ADDON_LOADED" then if name == "Blizzard_WorldMap" then UF.try("FlightPaths.attach", FP.attach) end
-        else UF.try("FlightPaths.status", FP.onStatusChanged) end
+        elseif event == "TAXI_NODE_STATUS_CHANGED" or name == found or text == found then UF.try("FlightPaths.status", FP.onStatusChanged) end
     end)
     UF.try("FlightPaths.attach", FP.attach)
 end
