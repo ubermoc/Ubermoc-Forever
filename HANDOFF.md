@@ -4,11 +4,11 @@
 
 **2026-12-25 (1.4.61, same branch as 1.4.58; offline tests only):** the author's report: standing at a focused quest's turn-in the arrow went on to the next quest. `G.showing` now stays on people (turn-ins and pick-ups), on a focused quest and with the narrow choices, until it is done. Only kills and places to go to, with nothing focused, still go on at 15 yards.
 
-**2026-12-25 (1.4.60, same branch as 1.4.58; offline tests only):** two more choices in "Arrow goes to": Finish lowest level and Turn in lowest level (`G.lowestFirst`, `G.questLevel`: the quest log's level). Quests on this continent come first, whatever their level.
+**2026-12-25 (1.4.60, same branch as 1.4.58; confirmed in the game by the user):** two more choices in "Arrow goes to": Finish lowest level and Turn in lowest level (`G.lowestFirst`, `G.questLevel`: the quest log's level). Quests on this continent come first, whatever their level.
 
-**2026-12-25 (1.4.59, same branch as 1.4.58; offline tests only):** the two narrow choices ignore the focused quest. Seen in the game: Manhunt was focused, 1125 yards away, and the arrow passed a turn-in close by.
+**2026-12-25 (1.4.59, same branch as 1.4.58; confirmed in the game by the user):** the two narrow choices ignore the focused quest. Seen in the game: Manhunt was focused, 1125 yards away, and the arrow passed a turn-in close by.
 
-**2026-12-25 (1.4.58, branch `ubermoc/arrow-turnins`, cut from `ubermoc/quest-complete`; offline tests only):** "Arrow goes to" on the Quests page: Everything (as before, the default), Quests to finish, Ready to turn in (`G.only`, `DB.arrowOnly`). The last two leave out the leveling guide and new quests; your own waypoint still comes first while no quest is focused. With none left the arrow's place says so.
+**2026-12-25 (1.4.58, branch `ubermoc/arrow-turnins`, cut from `ubermoc/quest-complete`; confirmed in the game by the user):** "Arrow goes to" on the Quests page: Everything (as before, the default), Quests to finish, Ready to turn in (`G.only`, `DB.arrowOnly`). The last two leave out the leveling guide and new quests; your own waypoint still comes first while no quest is focused. With none left the arrow's place says so.
 
 **2026-12-25 (1.4.57, branch `ubermoc/quest-complete`, cut from `ubermoc/quest-continue`; offline tests only):** the reward page with several rewards starts on the first one (it used to put A on Complete Quest, which the game refuses until one is chosen); A picks, and on the picked reward A is Complete Quest, with its picture on that button (`G.picked`, `G.mustChoose`).
 
