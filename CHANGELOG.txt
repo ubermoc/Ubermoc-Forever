@@ -1,9 +1,10 @@
 Ubermoc-Forever 1.4.8
 - New: Reload UI, on the Tools page: what typing /reload does, with one press. Not in a fight.
+- New: the Select button reloads the UI while the options window is open. Everywhere else it does what you bound it to.
 - New: the version is in the title of the options window, on every page.
 - New: Reset all settings, on the Tools page. Every setting goes back to how a new install has it; your controller binds and the flight paths you found stay. It asks first, and Undo the reset brings your settings back.
-- Changed: the kill marker's skull sits in the row of your debuffs on the nameplate, after the last icon and in the same size.
-- Tests: cases for the reset, its undo, the version in the title and the place of the skull.
+- Changed: the kill marker's skull sits in the row of your debuffs on the nameplate, after the last icon, and is a little bigger.
+- Tests: cases for the reset, its undo, the Select button, the version in the title and the place of the skull.
 
 Ubermoc-Forever 1.4.7
 - Fixed: Reset all on the Fading page, while a preset was on, also threw away your own settings behind My own. It clears the page now and My own is kept.

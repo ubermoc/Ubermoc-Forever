@@ -406,10 +406,11 @@ function PK.description() return PK.descriptionFor(PK.classToken()) end
 ---------------------------------------------------------------- the marker
 local objs = setmetatable({}, { __mode = "k" })   -- plate unit frame -> { dots = piece, press = piece }
 
--- Where the skull goes: the next free place in the plate's row of debuff icons, in their size. The icons fill the row from its bottom left corner to
+-- Where the skull goes: the next free place in the plate's row of debuff icons, a little bigger than them. The icons fill the row from its bottom left corner to
 -- the right and then a line up (NamePlateAuraListTemplate, NamePlateAurasMixin:RefreshList and UpdateAuraScale), each 25 x the aura scale
 -- (NamePlateConstants.AURA_ITEM_HEIGHT). Only shown icons are counted: what they are is secret. nil when the plate has no such row on screen.
 PK.ICON, PK.STRIDE = 25, 8
+PK.BIGGER = 1.35      -- the skull against a debuff icon; it grows up and to the right, so it covers neither the icons nor the name
 function PK.slot(uf)
     local auras = uf.AurasFrame
     local list = type(auras) == "table" and auras.DebuffListFrame
@@ -430,7 +431,7 @@ local function place(o, uf)
     o.placed, o.list, o.x, o.y, o.size = true, list, x, y, size
     for _, p in ipairs({ o.dots, o.press }) do
         p.bar:ClearAllPoints()
-        p.bar:SetSize(size or 26, size or 26)
+        p.bar:SetSize((size or 26) * PK.BIGGER, (size or 26) * PK.BIGGER)
         if list then p.bar:SetPoint("BOTTOMLEFT", list, "BOTTOMLEFT", x, y)
         else p.bar:SetPoint("BOTTOM", uf.name or uf, "TOP", 0, 2) end
     end

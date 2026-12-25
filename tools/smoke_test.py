@@ -2687,7 +2687,7 @@ r = L("""function()
         end })
     end
     CreateFrame = function(kind) local o = obj(); if kind == "StatusBar" then bars[#bars + 1] = o end; return o end
-    local function look() PK.show(uf, "nameplate1", 10, 0); out[#out + 1] = bars[1].at .. " " .. bars[1].w .. (bars[2].at == bars[1].at and "" or " APART") end
+    local function look() PK.show(uf, "nameplate1", 10, 0); out[#out + 1] = bars[1].at .. " " .. string.format("%.0f", bars[1].w) .. (bars[2].at == bars[1].at and "" or " APART") end
     look()                          -- no debuff icon: the first place
     shown = 2; look()               -- after two icons
     local before = moves; look(); out[#out + 1] = moves - before     -- nothing changed: not moved again
@@ -2696,7 +2696,7 @@ r = L("""function()
     CreateFrame = realCreate
     return table.concat(out, "|")
 end""")()
-want = "BOTTOMLEFT row 0.0 0.0 20.0|BOTTOMLEFT row 40.0 0.0 20.0|BOTTOMLEFT row 40.0 0.0 20.0|0|BOTTOMLEFT row 0.0 20.0 20.0|BOTTOM name 0 2 26"
+want = "BOTTOMLEFT row 0.0 0.0 27|BOTTOMLEFT row 40.0 0.0 27|BOTTOMLEFT row 40.0 0.0 27|0|BOTTOMLEFT row 0.0 20.0 27|BOTTOM name 0 2 35"
 assert str(r) == want, "\n" + str(r) + "\n" + want
 print("PlateKill: the skull takes the next free place in the row of debuffs, above the name when there is no row: OK")
 src = open(ADDON + "/PlateKill.lua", encoding="utf-8").read()
@@ -5044,6 +5044,26 @@ r = L("""function()
 end""")()
 assert str(r) == "Ubermoc Forever,Ubermoc Forever 9.8.7", r
 print("Options window: the version is in the title: OK")
+
+r = L("""function()
+    local UF, w = UbermocForever, UbermocForeverOptions
+    local out, bound = {}, {}
+    local saved = { SetOverrideBindingClick, ClearOverrideBindings, InCombatLockdown }
+    SetOverrideBindingClick = function(_, _, key, name) bound[key] = name end
+    ClearOverrideBindings = function() for k in pairs(bound) do bound[k] = nil end end
+    InCombatLockdown = function() return false end
+    local b = _G[UF.RELOAD_BUTTON]
+    out[#out + 1] = b:GetAttribute("type") .. b:GetAttribute("macrotext")
+    local other = UF.Nav.Push({}, nil, true, true)
+    w:Hide(); UF.Nav.Update(other, {}); out[#out + 1] = tostring(bound.PADBACK)
+    w:Show(); out[#out + 1] = tostring(bound.PADBACK)
+    w:Hide(); out[#out + 1] = tostring(bound.PADBACK)
+    UF.Nav.Pop(other)
+    SetOverrideBindingClick, ClearOverrideBindings, InCombatLockdown = saved[1], saved[2], saved[3]
+    return table.concat(out, ",")
+end""")()
+assert str(r) == "macro/reload,nil,UbermocForeverReload,nil", r
+print("Options window: Select reloads the UI while it is open, and is given back when it closes: OK")
 
 print("VERSION", L("UbermocForever").getVersion())
 print("ALL TESTS PASSED")

@@ -256,7 +256,7 @@ function P.build.tools(parent, area)
         onOff("Reverse right stick scrolling", function() return d().stickFlip and true or false end, function() d().stickFlip = not d().stickFlip end, "The right stick scrolls lists and text. On turns the direction round."),
         onOff("Interact opens the target's menu", UF.TargetMenu.enabled, function() UF.TargetMenu.set(not UF.TargetMenu.enabled()) end, "When your target is someone you cannot interact with, the interact button opens their menu (whisper, invite, inspect)."),
         { head = "Reload and reset" },
-        act("Reload UI", "Reload", UF.reload, "Does what typing /reload does: the game loads its windows and addons again. Use it after an update, or when something looks stuck. Not in a fight."),
+        act("Reload UI", "Reload", UF.reload, "Does what typing /reload does: the game loads its windows and addons again. Use it after an update, or when something looks stuck. The Select button does it too while this window is open. Not in a fight."),
         act("Reset all settings", "Reset", function() StaticPopup_Show("UBERMOCFOREVER_RESETALL") end, "Puts every setting on these pages back to how a new install has it. Your controller binds and the flight paths you found stay. It asks you first, and you can undo it."),
         act("Undo the reset", function() return UF.canUndoReset() and "Undo" or "Nothing to undo" end, function() StaticPopup_Show("UBERMOCFOREVER_UNDORESET") end, "Brings back the settings you had before you pressed Reset.", UF.canUndoReset),
         { head = "When something is wrong" },
