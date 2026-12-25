@@ -252,6 +252,25 @@ function G.holdBagBar(on)
     if UF.Fade and UF.Fade.hold then pcall(UF.Fade.hold, "bags", on) end
 end
 
+-- The game's pop-outs with items to choose from: the one of a gear slot, and the one of the profession windows (Blizzard_ProfessionsRecipeFlyoutInstance.lua:
+-- one frame without a name, a child of the recipe's page while it is open).
+local craftFly
+function G.flyout()
+    local eq = _G.EquipmentFlyoutFrame
+    if shown(eq) then return eq end
+    if not (_G.IsProfessionsItemFlyoutOpen and _G.IsProfessionsItemFlyoutOpen()) then return nil end
+    if not craftFly then
+        local w = _G.ProfessionsFrame
+        for _, page in ipairs({ w and w.CraftingPage or false, w and w.OrdersPage and w.OrdersPage.OrderView and w.OrdersPage.OrderView.OrderDetails or false }) do
+            local form = page and (page.SchematicForm or page.SchematicFormContainer)
+            for _, c in ipairs(form and form.GetChildren and { form:GetChildren() } or {}) do
+                if type(c) == "table" and c.UndoItem and c.HideUnownedCheckbox and c.ScrollBox then craftFly = c end
+            end
+        end
+    end
+    return craftFly and craftFly:IsVisible() and craftFly or nil
+end
+
 -- The two buffers are reused (cleared at entry): every caller reads the result at once, so none keeps it across a second call.
 local winList, winSeen = {}, {}
 function G.windows()
@@ -264,8 +283,9 @@ function G.windows()
     local menu = _G.UbermocForeverItemMenu
     if shown(menu) then return { menu }, nil end   -- the item menu is on top of everything
     -- the game's equipment flyout (the items that fit a gear slot, opened from the character window) takes the highlight like a menu
-    local fly = _G.EquipmentFlyoutFrame
-    if shown(fly) then return { fly }, nil end
+    -- (and the choice of items or reagents in a profession window)
+    local fly = G.flyout()
+    if fly then return { fly }, nil end
     local list, seen = winList, winSeen
     for i = #list, 1, -1 do list[i] = nil end
     for k in pairs(seen) do seen[k] = nil end
@@ -613,6 +633,11 @@ local function buttons()
         rclicker:HookScript("PostClick", function()
             if InCombatLockdown() or not focus then return end
             if G.applyAt then G.syncApply(); return end      -- X just applied the talents: nothing else for this press
+            if G.enchantAt then
+                if G.enchantAt == "pick" then UF.try("X opens the items to enchant", G.enchantPick) end      -- else X pressed Enchant itself
+                G.syncApply()
+                return
+            end
             local idx = mailIndex(focus)
             if idx then pcall(takeMail, idx); return end
             -- X on a bag item at the auction house: into the sell slot, the way the game's right click does it
@@ -724,6 +749,38 @@ function G.applyButton(f)
     if b:IsVisible() and b:IsEnabled() then return b end
 end
 
+-- The enchanting window (ProfessionsFrame; Blizzard_ProfessionsRecipeSchematicForm.lua, enchantSlot), the author's wish (1.4.77): X opens the choice of
+-- items for the enchant that is shown, A picks one, and from then on X presses Enchant, as often as you like. From anywhere in the window.
+-- "pick": no item yet. "enchant": it can be made. "wait": an item is there but the button is off (something is missing); X does nothing then,
+-- because its right click would take the item out again.
+function G.enchantOn() return UF.DB().navEnchant ~= false end
+local function enchantParts()
+    local w = _G.ProfessionsFrame
+    local page = w and w.CraftingPage
+    local form = page and page.SchematicForm
+    return w, page, form, form and form.enchantSlot
+end
+function G.enchantMode(f)
+    local w, page, form, slot = enchantParts()
+    if not (f and slot and G.enchantOn()) or G.placing or popup or not shown(w) or not G.inside(f, w) or #openMenus() > 0 then return nil end
+    if not (slot.IsVisible and slot:IsVisible()) or not (page.CreateButton and form.GetTransaction) or G.flyout() then return nil end
+    local t = form:GetTransaction()
+    if not (t and t.GetEnchantAllocation and page.CreateButton:IsVisible()) then return nil end
+    if not t:GetEnchantAllocation() then return "pick" end
+    return page.CreateButton:IsEnabled() and "enchant" or "wait"
+end
+-- Opens the choice of items: the slot has no OnClick, it acts on the mouse going down (as A does on it, see the clicker's PostClick).
+function G.enchantPick()
+    local _, _, _, slot = enchantParts()
+    local b = slot and slot.Button
+    local down = b and b.GetScript and b:GetScript("OnMouseDown")
+    if not down or InCombatLockdown() then return false end
+    down(b, "LeftButton")
+    if G.kick then G.kick() end
+    return true
+end
+function G.toggleEnchant() UF.DB().navEnchant = not G.enchantOn(); G.syncApply() end
+
 -- Y takes a point out of the talent under the highlight, as in the game's controller mode (GAMEPAD_FACE_TOP, "Remove point"): the talent's own right click.
 function G.canTakeOut(f)
     local w = _G.PlayerSpellsFrame
@@ -793,6 +850,9 @@ function G.xAction(f)
     if tr then return { type = "click", clickbutton = tr } end
     local apply = G.applyButton(f)
     if apply then return { type = "click", clickbutton = apply } end
+    local mode = G.enchantMode(f)
+    if mode == "enchant" then return { type = "click", clickbutton = _G.ProfessionsFrame.CraftingPage.CreateButton } end
+    if mode or (G.flyout() and G.flyout() ~= _G.EquipmentFlyoutFrame) then return nil end       -- "pick" is done in the PostClick hook; in the choice itself A picks
     if mailIndex(f) then return nil end       -- X takes the mail in the PostClick hook, with no target
     local right = UF.ItemMenu and UF.ItemMenu.rightClickAction
     if not right then return { type = "click", clickbutton = f } end
@@ -821,6 +881,8 @@ function G.xLabel(f)
     if not f then return nil end
     if trainButton(f) then return "Train" end
     if G.applyButton(f) then return "Apply" end
+    local mode = G.enchantMode(f)
+    if mode then return mode == "enchant" and "Enchant" or mode == "pick" and "Choose item" or nil end
     local mi = mailIndex(f)
     if mi and mailTakeable(mi) then return "Take all" end
     if UF.ItemMenu and UF.ItemMenu.auctionSlot and UF.ItemMenu.auctionSlot(f) then return "Auction" end
@@ -879,7 +941,7 @@ local function setTargets()
     -- (type "item" or a macro) and a plain button gets the plain click, never both
     for _, k in ipairs({ "type", "item", "clickbutton", "macrotext" }) do G.setAttrBoth(rc, k, nil) end
     for k, v in pairs(G.xAction(focus) or {}) do G.setAttrBoth(rc, k, v) end
-    G.applyAt, G.pressAt = G.applyButton(focus), G.pressFor(focus)
+    G.applyAt, G.pressAt, G.enchantAt = G.applyButton(focus), G.pressFor(focus), G.enchantMode(focus)
     local closer
     if G.placing then
         closer = nil   -- B cancels the placing (fallbackClose)
@@ -901,7 +963,7 @@ end
 
 -- The changes come and go without the highlight moving: X follows.
 function G.syncApply()
-    if not InCombatLockdown() and (G.applyButton(focus) ~= G.applyAt or G.pressFor(focus) ~= G.pressAt) then setTargets() end
+    if not InCombatLockdown() and (G.applyButton(focus) ~= G.applyAt or G.pressFor(focus) ~= G.pressAt or G.enchantMode(focus) ~= G.enchantAt) then setTargets() end
 end
 function G.toggleApply() UF.DB().navApply = not G.applyOn(); G.syncApply() end
 
@@ -909,6 +971,10 @@ function G.fallbackClose()
     if G.placing then G.endPlace(true); return end
     if closeMenus() then return end
     local w = G.windowOfFocus() or wins[#wins]
+    if w and w ~= _G.EquipmentFlyoutFrame and w == G.flyout() then
+        if _G.CloseProfessionsItemFlyout then secureCall(_G.CloseProfessionsItemFlyout) end      -- the highlight goes back by itself (G.flyoutFrom)
+        return
+    end
     if w and w == _G.EquipmentFlyoutFrame then
         -- B closes the flyout (the game's own function), and the highlight goes back to the gear slot
         if w.button then G.restore = w.button end
@@ -2047,6 +2113,9 @@ function G.update()
         elseif G.popupFrom and wins[1] ~= itemMenu and not (G.popupFrom.IsVisible and G.popupFrom:IsVisible()) then
             G.popupFrom = nil
         end
+        -- where the highlight was when a pop-out with items opened: looked at before the pop-out takes it
+        local fly = wins[1] and wins[1] == G.flyout() and wins[1] or nil
+        local from = G.flyoutFrom or (fly and focus and not G.inside(focus, fly) and focus) or nil
         -- a window that has just opened (the letter you opened in the mail) takes the highlight
         local now, fresh = {}, nil
         for _, w in ipairs(wins) do
@@ -2054,7 +2123,7 @@ function G.update()
             if not G.known[w] and not (G.popupFrom and G.under and G.under[w]) then fresh = w end
         end
         G.known = now
-        if not popup and n == 0 and wins[1] ~= itemMenu and wins[1] ~= _G.EquipmentFlyoutFrame then
+        if not popup and n == 0 and wins[1] ~= itemMenu and wins[1] ~= G.flyout() then
             G.under = now                                 -- the windows themselves, with nothing on top of them
             if G.popupFrom then
                 if not fresh then G.restore = G.restore or G.popupFrom end
@@ -2081,8 +2150,8 @@ function G.update()
             return
         end
         -- the flyout closed (an item was chosen, or it was closed): the highlight goes back to the gear slot it came from
-        if wins[1] and wins[1] == _G.EquipmentFlyoutFrame then
-            G.flyoutFrom = wins[1].button or G.flyoutFrom
+        if fly then
+            G.flyoutFrom = fly.button or from
         elseif G.flyoutFrom then
             G.restore = G.restore or G.flyoutFrom
             G.flyoutFrom = nil
@@ -2095,7 +2164,7 @@ function G.update()
         local menu = _G.UbermocForeverItemMenu
         local needNew = (popup and focus and not G.inside(focus, popup))
             or (wins[1] and wins[1] == menu and focus and not G.inside(focus, menu))
-            or (wins[1] and wins[1] == _G.EquipmentFlyoutFrame and focus and not G.inside(focus, wins[1]))
+            or (wins[1] and wins[1] == fly and focus and not G.inside(focus, wins[1]))
             or (#wins == 1 and focus and wins[1].ubfMenuLike == nil and #openMenus() > 0 and not G.inside(focus, wins[1]))
         if G.retry then
             -- a move that scrolled the list first: the new buttons are there a moment later

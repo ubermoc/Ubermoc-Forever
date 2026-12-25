@@ -2204,7 +2204,7 @@ r = L("""function()
     UbermocForeverDB, UnitClass, GetNumMacros = saved, class, macros
     return table.concat(out, ",")
 end""")()
-assert str(r) == "bars16/2,chat15/2,quests31/5,nameplates10/5,comfort21/5,tools13/3,comfort30/6,gear20/2", r
+assert str(r) == "bars16/2,chat15/2,quests31/5,nameplates10/5,comfort21/5,tools14/3,comfort30/6,gear20/2", r
 print("Pages: every line has a name and a value, switches and steps, and steps back to where it was: OK (%s)" % r)
 # Descriptions (Describe.lua): a title and text per button; the bottom panel follows the controller highlight, with a default
 # when nothing is highlighted or the highlighted button has none; the mouse tooltip uses the same words.
@@ -6498,6 +6498,68 @@ r = L("""function()
 end""")()
 assert str(r) == "Say+Party+Guild+1. General+4. LookingForGroup+Reply to Anna+Yell,clickfalse,false,trueSay,You now write in: 1. General.,CHANNEL1CHANNEL0nilfalse,1. General,CHANNEL1nil,You now write in: Reply to Anna.,WHISPERAnna-Realm,You now write in: Guild.,GUILDfalse,nil,true,false,false,false", r
 print("Chat channels: hold View, choose, let go; a tap is the map: OK")
+
+# The enchanting window: X opens the choice of items, A picks, X enchants again and again (GameNav.lua G.enchantMode)
+r2 = L("""function()
+    local UF = UbermocForever
+    local G, out = UF.GameNav, {}
+    local names = { "ProfessionsFrame", "IsProfessionsItemFlyoutOpen", "CloseProfessionsItemFlyout", "EquipmentFlyoutFrame" }
+    local old, db, getp = {}, UF.DB().navEnchant, rawget(_G, "GetUIPanel")
+    for _, n in ipairs(names) do old[n] = rawget(_G, n) end
+    UF.DB().navEnchant = nil
+    EquipmentFlyoutFrame = nil
+    local function box(parent, x, y, w, h)
+        local b = { on = true, kids = {}, scripts = {} }
+        b.IsShown = function() return b.on end
+        b.IsVisible = function() return b.on and (not parent or parent:IsVisible()) end
+        b.IsEnabled = function() return b.enabled ~= false end
+        b.GetCenter = function() return x, y end; b.GetWidth = function() return w end; b.GetHeight = function() return h end
+        b.GetEffectiveScale = function() return 1 end; b.GetParent = function() return parent end; b.GetName = function() end
+        b.GetScript = function(_, s) return b.scripts[s] end
+        b.GetChildren = function() return table.unpack(b.kids) end
+        if parent then parent.kids[#parent.kids + 1] = b end
+        return b
+    end
+    local w = box(nil, 400, 300, 800, 600)
+    local page = box(w, 400, 300, 800, 600); w.CraftingPage = page
+    local form = box(page, 400, 300, 400, 500); page.SchematicForm = form
+    page.CreateButton = box(page, 700, 20, 80, 22)
+    local recipe = box(page, 100, 300, 200, 20)
+    local slot = box(form, 400, 100, 60, 60); form.enchantSlot = slot
+    slot.Button = box(slot, 400, 100, 40, 40)
+    local item
+    form.GetTransaction = function() return { GetEnchantAllocation = function() return item end } end
+    local fly = box(form, 500, 100, 200, 150); fly.on = false
+    fly.UndoItem, fly.HideUnownedCheckbox, fly.ScrollBox = {}, {}, {}
+    slot.Button.scripts.OnMouseDown = function(_, b) if b == "LeftButton" then fly.on = true else item = nil end end
+    ProfessionsFrame = w
+    IsProfessionsItemFlyoutOpen = function() return fly.on end
+    CloseProfessionsItemFlyout = function() fly.on = false end
+    GetUIPanel = function(side) return side == "left" and w or nil end
+    local x = UbermocForeverGameRClick
+    local function press() for _, h in ipairs(rawget(x, "__hooks").PostClick) do h(x, "LeftButton") end end
+    local function now()
+        local c = x.__attr.clickbutton
+        return (c == page.CreateButton and "create" or c == recipe and "recipe" or c == slot.Button and "slot" or tostring(c)) .. ":" .. tostring(G.xLabel(G.focusFrame()))
+    end
+    G.update(); G.testFocus(recipe); G.syncApply()
+    out[#out + 1] = now()                                                       -- no item yet, from a recipe in the list
+    press(); out[#out + 1] = tostring(fly.on) .. tostring((G.windows())[1] == fly) .. tostring(G.enchantMode(recipe))
+    G.update(); out[#out + 1] = tostring(G.closer) .. tostring(G.focusFrame() == recipe)
+    G.fallbackClose(); out[#out + 1] = tostring(fly.on) .. tostring(w.on)       -- B closes only the choice
+    G.update(); out[#out + 1] = tostring(G.focusFrame() == recipe)              -- and the highlight is back where it was
+    press(); item = {}; fly.on = false; G.testFocus(recipe); G.syncApply(); out[#out + 1] = now()       -- an item was picked: X enchants
+    press(); press(); out[#out + 1] = tostring(fly.on) .. tostring(item ~= nil) .. now()     -- again and again, the item stays
+    page.CreateButton.enabled = false; G.testFocus(slot.Button); G.syncApply(); press(); out[#out + 1] = now() .. tostring(item ~= nil)    -- something is missing: nothing, and the item is not taken out
+    page.CreateButton.enabled = true; slot.on = false; G.testFocus(recipe); G.syncApply(); out[#out + 1] = now(); slot.on = true      -- not an enchant: the right click as always
+    G.toggleEnchant(); out[#out + 1] = now(); G.toggleEnchant(); out[#out + 1] = now()
+    w.on = false; GetUIPanel = function() end; G.update()
+    for _, n in ipairs(names) do rawset(_G, n, old[n]) end
+    rawset(_G, "GetUIPanel", getp); UF.DB().navEnchant = db; G.lastRect, G.enchantAt, G.flyoutFrom = nil, nil, nil
+    return table.concat(out, " ")
+end""")()
+assert str(r2) == "nil:Choose item truetruenil nilfalse falsetrue true create:Enchant falsetruecreate:Enchant nil:niltrue recipe:Right-click recipe:Right-click create:Enchant", r2
+print("Enchanting: X opens the items, then enchants as often as it is pressed: OK")
 
 # The item of a quest (QuestGuide.questItem): at the stop or in the area, only when carried and usable; on the button, used by a long press on Start
 r = L("""function()

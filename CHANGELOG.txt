@@ -1,3 +1,7 @@
+Ubermoc-Forever 1.4.77
+- Added: in the enchanting window X shows the items you can enchant. Pick one with A, and X presses Enchant from then on, as often as you like. Switch on the Tools page.
+- Fixed: the reset on the Tools page left out the newest switches.
+
 Ubermoc-Forever 1.4.76
 - Added: choose your chat channel with the controller. Hold View (Select) for half a second, pick a channel from the list and let go; the next time you open the chat you write there. A tap still opens the map. Switch on the Chat page.
 
