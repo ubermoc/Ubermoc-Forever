@@ -66,7 +66,8 @@ local function plan()
     if not G then return out end
     local q, g = _G.QuestFrame, _G.GossipFrame
     if shown(q) then
-        local a = G.direct or (G.focusFrame and G.focusFrame())
+        local at = G.focusFrame and G.focusFrame()
+        local a = G.direct or (at and G.pressFor(at)) or at
         local an = a and a.GetName and a:GetName()
         if an and ACCEPT[an] then out[a] = "PAD1" end
         local b = G.dialogCloser and G.dialogCloser(q)

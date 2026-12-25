@@ -4398,6 +4398,7 @@ r = L("""function()
     G.update()
     local without = tostring(G.legendTexts().PAD4) .. "/" .. tostring(G.barLegend.texts.PAD4) .. "/" .. tostring(G.barLegend.items[4]:IsShown())
     G.windows = savedWins
+    G.dialogAccept, G.dialogStart = savedAccept, savedStart
     GetTime = savedTime
     return engaged .. "|" .. with .. "|" .. without
 end""")()
@@ -4582,6 +4583,46 @@ r2 = L("""function()
     return table.concat(out, " ")
 end""")()
 assert str(r2) == "talent:Right-click apply:Apply Right-click talent:Right-click apply:Apply talent:Right-click apply:Apply 1nil Remove/Apply 0RightButtonnil:talent:Right-click 0 Remove (hold: undo all) 2/0 0 Hold: undo all 1nil 0", r2
+r3 = L("""function()
+    local UF = UbermocForever
+    local G, out = UF.GameNav, {}
+    local names = { "QuestFrame", "QuestFrameGreetingPanel", "QuestFrameDetailPanel", "QuestFrameProgressPanel", "QuestFrameRewardPanel", "QuestInfoFrame",
+        "QuestFrameAcceptButton", "QuestFrameCompleteQuestButton", "QuestFrameCompleteButton" }
+    local saved, wins = {}, G.windows
+    for _, n in ipairs(names) do saved[n] = rawget(_G, n); rawset(_G, n, nil) end
+    local function box(name, parent, y)
+        local b = { on = true, able = true, GetCenter = function() return 100, y or 100 end, GetWidth = function() return 100 end, GetHeight = function() return 20 end,
+            GetEffectiveScale = function() return 1 end, GetParent = function() return parent end, GetName = function() return name end, GetScript = function() end }
+        b.IsShown = function() return b.on end; b.IsVisible = b.IsShown; b.IsEnabled = function() return b.able end
+        return b
+    end
+    local q = box("QuestFrame"); QuestFrame = q
+    QuestFrameGreetingPanel, QuestFrameProgressPanel, QuestFrameRewardPanel = box("a", q), box("b", q), box("c", q)
+    QuestFrameProgressPanel.on, QuestFrameRewardPanel.on = false, false
+    local go, done = box("QuestFrameCompleteButton", q), box("QuestFrameCompleteQuestButton", q)
+    go.on, done.on = false, false
+    QuestFrameCompleteButton, QuestFrameCompleteQuestButton = go, done
+    local title, item, choice = box("QuestTitleButton1", q), box("QuestProgressItem1", q), box("QuestInfoRewardsFrameQuestInfoItem1", q)
+    local a = UbermocForeverGameClick
+    local function target() local c = a:GetAttribute("clickbutton"); return c == go and "Continue" or c == done and "Complete" or type(c) == "table" and c.GetName and c:GetName() or tostring(c) end
+    G.windows = function() return { q } end; G.update()
+    G.testFocus(title); G.settle = 0; G.update(); out[#out + 1] = target()
+    -- the quest picked from the list: the same window, its next page
+    QuestFrameGreetingPanel.on, title.on, QuestFrameProgressPanel.on, go.on = false, false, true, true
+    G.update(); out[#out + 1] = target() .. tostring(G.direct == go)
+    -- the highlight brought to the item: A still continues, and follows the button
+    G.direct = nil; G.testFocus(item); out[#out + 1] = target()
+    go.able = false; G.update(); out[#out + 1] = target(); go.able = true; G.update(); out[#out + 1] = target()
+    -- a reward to choose is chosen, one to look at is not
+    go.on, done.on, QuestFrameProgressPanel.on, QuestFrameRewardPanel.on = false, true, false, true
+    QuestInfoFrame = { chooseItems = true }; G.update(); G.direct = nil; G.testFocus(choice); out[#out + 1] = target()
+    QuestInfoFrame = {}; G.testFocus(choice); out[#out + 1] = target()
+    G.windows = function() return {} end; G.update(); G.windows, G.lastRect, G.applyAt, G.pressAt, G.settle = wins, nil, nil, nil, nil
+    for _, n in ipairs(names) do rawset(_G, n, saved[n]) end
+    return table.concat(out, " ")
+end""")()
+assert str(r3) == "QuestTitleButton1 Continuetrue Continue QuestProgressItem1 Continue QuestInfoRewardsFrameQuestInfoItem1 Complete", r3
+print("Quest window: each page starts on its own button, and A on an item to look at presses it: OK")
 print("Talents: X applies the changes while there are any, and is the right click the rest of the time; Y takes a point out, held it undoes all: OK")
 print("Highlight: back on the bag item after the Y menu and the game's question, a new window still takes it: OK")
 

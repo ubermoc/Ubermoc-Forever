@@ -1,3 +1,6 @@
+Ubermoc-Forever 1.4.56
+- Fixed: when you turn in a quest, A is on Continue again instead of on the item the quest asks for.
+
 Ubermoc-Forever 1.4.55
 - Added: hold Y in the talent window to take back all the points you just placed.
 

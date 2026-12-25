@@ -1,5 +1,7 @@
 # WHERE THINGS STAND (read this first), newest entry on top
 
+**2026-12-25 (1.4.56, branch `ubermoc/quest-continue`, cut from `ubermoc/talents-apply`; offline tests only):** seen on the author's screen: on the page with what a quest asks for, the highlight sat on the item and A did nothing. Two changes: a new page of the same quest window starts over (`G.questPage`; before, the highlight went to the nearest button), and A on an item that is only to look at presses Continue, Accept or Complete (`G.pressFor`), with the A picture on that button. Which way the highlight got there that time is not known.
+
 **2026-12-25 (1.4.55, same branch as 1.4.53; offline tests only):** Y held for half a second in the talent window presses its Undo button (`G.talentY`, `Nav.Held`). A held press that loses its release to a rebind counts as let go.
 
 **2026-12-25 (1.4.54, same branch as 1.4.53; offline tests only):** Y in the talent window takes a point out (`G.takeOut`: the talent's own right click, when `CanRefundRank` says yes), also while changes wait. Same switch as X.

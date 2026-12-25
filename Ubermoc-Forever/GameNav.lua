@@ -673,6 +673,23 @@ end
 
 G.dialogCloser = dialogCloser
 
+-- A quest item that is only there to be looked at: what the quest asks for, and the rewards while there is nothing to choose. Clicking one does nothing
+-- (QuestInfoItem_OnClick), so A presses the window's Continue, Accept or Complete from there (the author's screen, 1.4.56).
+function G.pressFor(f)
+    local q = _G.QuestFrame
+    if not (f and shown(q) and G.inside(f, q)) then return nil end
+    local n = f.GetName and f:GetName()
+    if type(n) ~= "string" then return nil end
+    if n:find("^QuestProgressItem%d+$") or (n:find("QuestInfoItem%d+$") and not (_G.QuestInfoFrame and _G.QuestInfoFrame.chooseItems)) then return G.dialogAccept() end
+end
+-- Which page the quest window shows: they all share the one window.
+function G.questPage()
+    if not shown(_G.QuestFrame) then return nil end
+    for _, n in ipairs({ "QuestFrameGreetingPanel", "QuestFrameDetailPanel", "QuestFrameProgressPanel", "QuestFrameRewardPanel" }) do
+        if shown(_G[n]) then return n end
+    end
+end
+
 local function trainButton(f)
     local t = _G.ClassTrainerFrame
     if f and shown(t) and G.inside(f, t) then
@@ -829,7 +846,7 @@ end
 local function setTargets()
     if InCombatLockdown() then return end
     local c, b, rc = buttons()
-    local target = (not G.placing) and (flyoutOpener(focus) or focus or G.direct) or nil
+    local target = (not G.placing) and (flyoutOpener(focus) or G.pressFor(focus) or focus or G.direct) or nil
     local mark = G.markerOf(target)
     if mark then
         markBtn:SetAttribute("marker", mark == 0 and 1 or mark)
@@ -847,7 +864,7 @@ local function setTargets()
     -- (type "item" or a macro) and a plain button gets the plain click, never both
     for _, k in ipairs({ "type", "item", "clickbutton", "macrotext" }) do G.setAttrBoth(rc, k, nil) end
     for k, v in pairs(G.xAction(focus) or {}) do G.setAttrBoth(rc, k, v) end
-    G.applyAt = G.applyButton(focus)
+    G.applyAt, G.pressAt = G.applyButton(focus), G.pressFor(focus)
     local closer
     if G.placing then
         closer = nil   -- B cancels the placing (fallbackClose)
@@ -869,7 +886,7 @@ end
 
 -- The changes come and go without the highlight moving: X follows.
 function G.syncApply()
-    if not InCombatLockdown() and G.applyButton(focus) ~= G.applyAt then setTargets() end
+    if not InCombatLockdown() and (G.applyButton(focus) ~= G.applyAt or G.pressFor(focus) ~= G.pressAt) then setTargets() end
 end
 function G.toggleApply() UF.DB().navApply = not G.applyOn(); G.syncApply() end
 
@@ -1766,7 +1783,7 @@ local function release()
     if entry and UF.diag then UF.diag("ours", "window buttons given back") end
     if entry then UF.Nav.Pop(entry); entry = nil end
     focus = nil
-    G.direct, G.popupFrom, G.under = nil, nil, nil
+    G.direct, G.popupFrom, G.under, G.page = nil, nil, nil, nil
     drawAt(nil)
     if G.placing then G.endPlace(true) end
     UF.try("GameNav.tooltipHide", tooltipHide)
@@ -2083,6 +2100,17 @@ function G.update()
             rescan()
             local d = G.dialogStart and G.dialogStart()
             if d and d ~= focus and d ~= G.direct then startFocus() end
+        end
+        -- The next page of the same quest window (a quest picked from its list, then what it asks for): it starts over, on its own button. Without this
+        -- the highlight went to whatever was nearest to where it had been: an item the quest asks for.
+        local page = G.questPage()
+        if page ~= G.page and (page or not shown(_G.QuestFrame)) then
+            local was = G.page
+            G.page = page
+            if was and page and not fresh and not popup and n == 0 and wins[1] ~= itemMenu then
+                rescan(); startFocus()
+                G.settle, G.userMoved = (GetTime and GetTime() or 0) + 2.5, false
+            end
         end
         if G.direct then
             -- the quest window's action can change (Accept, then Complete): follow it, or leave direct mode
