@@ -6696,6 +6696,7 @@ r = L("""function()
     d.bestReward, d.leveling, d.arrowArea, d.zoom, d.graphics = false, false, false, { to = 2, own = 1.5 }, { target = 90, own = { a = "1" } }
     UF.resetSettings()
     out[#out + 1] = tostring(d.bestReward) .. tostring(d.leveling) .. tostring(d.arrowArea) .. tostring(d.zoom.to) .. d.zoom.own .. tostring(d.graphics.target) .. d.graphics.own.a
+    assert(UF.SEED.qarrow.on == true and d.qarrow.on == true, "the quest arrow is on for a new install and after a reset")
     UF.undoReset()
     out[#out + 1] = tostring(d.bestReward) .. tostring(d.leveling) .. tostring(d.arrowArea) .. d.zoom.to .. d.zoom.own .. d.graphics.target .. d.graphics.own.a
     d.bestReward, d.leveling, d.arrowArea, d.zoom, d.graphics, d.beforeReset = was[1], was[2], was[3], was[4], was[5], was[6]

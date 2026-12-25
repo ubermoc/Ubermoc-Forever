@@ -1,3 +1,6 @@
+Ubermoc-Forever 1.4.85
+- Changed: the quest arrow is on from the start for new players. If you have the addon already, yours stays as you have it.
+
 Ubermoc-Forever 1.4.84
 - Fixed: Reset all settings left five of them as they were: the leveling guide, the coin on the best reward, the arrow pointing down in a quest's area, zooming out and the target frame rate.
 - Fixed: quest marks that were missing on creatures' nameplates are looked at again when you target something, when a fight is over and when the quest data has loaded.
