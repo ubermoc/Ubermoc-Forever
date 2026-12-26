@@ -1,6 +1,6 @@
 # Ubermoc-Forever
 
-Current version: 1.4.93. Made for World of Warcraft: Forever only.
+Current version: 1.4.94. Made for World of Warcraft: Forever only.
 
 A default look for World of Warcraft: Forever that works 100% with a controller. It is designed for the **Steam Deck** and the **Steam Controller** and also works with PlayStation 5, Xbox and Nintendo Switch controllers. It uses only Blizzard's own art, frames and button pictures, so it looks like it has always been part of the game.
 
@@ -127,6 +127,7 @@ A default look for World of Warcraft: Forever that works 100% with a controller.
   - Trainers: A selects a skill, X trains it.
   - Talents: A puts a point in, Y takes one out (hold it to take back everything you just placed), X applies your changes.
   - Enchanting: X shows the items you can enchant, A picks one, and X enchants it, as often as you like.
+  - Crafting: pick a recipe with A, and X creates all you have the reagents for.
   - Mailbox: X on a mail with an item or money takes everything in it.
 - Y opens a small menu on what the highlight is over:
   - A bag item: use or sell (at a vendor: both; at the auction house: Sell at auction, and Post auction once an item waits in the sell slot; X puts a bag item into the sell slot), use on the piece it fits (poisons, sharpening stones and oils on your weapons, armor kits on the armor they name, scopes on your ranged weapon), what your professions can do with it (disenchant, prospect, mill, open a locked box with Pick Lock or a skeleton key, or open the profession whose recipes use it), pick up, delete, sort bags.

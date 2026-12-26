@@ -1,3 +1,7 @@
+Ubermoc-Forever 1.4.94
+- Added: X creates all in the crafting window: pick a recipe with A, and X presses Create All while you have the reagents. The button line shows how many. On a recipe you have not picked, X stays the right click. "X creates all" on the Game page turns it off
+
+
 Ubermoc-Forever 1.4.93
 - Added: a way back to the leveling guide after a waypoint, a dungeon or a quest you focused: Y in the window of dungeons and grinding spots, or "Arrow back to the guide" on the Quests page
 - Improved: the waypoint on a dungeon's entrance goes away once you are inside, so the arrow follows the guide again when you come out

@@ -1,5 +1,7 @@
 # WHERE THINGS STAND (read this first), newest entry on top
 
+**2026-12-25 (1.4.94, branch ubermoc/polish; offline tests only):** `G.craftAll` (GameNav.lua): X is the game's `CreateAllButton` in `ProfessionsFrame.CraftingPage`, the same way X presses Enchant. In the list of recipes only on the one that is shown.
+
 **2026-12-25 (1.4.93, branch ubermoc/polish; offline tests only):** `V.away` and `V.goBack` (Grind.lua): what the arrow follows instead of the guide, and taking that away (the way to a dungeon, the map waypoint, a focused quest). Y in the window, a line on the Quests page. `V.entered` drops the waypoint when it is a dungeon's entrance.
 
 **2026-12-25 (1.4.92, branch ubermoc/polish; offline tests only):** the author confirmed that Edit Mode with the controller works (1.4.89), and asked for the left stick and for buttons on the question at the end. The stick: `E.sticks` changes `Cursor` and `Movement` in the game's controller setup (`C_GamePad.GetConfig({})`, `SetConfig`, `ApplyConfigs`); the game keeps that, so the old axes stay in `editSticks` until given back (leaving, logging out, a fight, the next login). The question: `E.watch` looks every frame and gives B to us while it is open, so that B's release can move the pointer (a move is only allowed as the answer to a press). The buttons are never clicked by our code: it would carry our taint into closing Edit Mode.

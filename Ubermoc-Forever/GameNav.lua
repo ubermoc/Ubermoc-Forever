@@ -640,6 +640,7 @@ local function buttons()
         rclicker:HookScript("PostClick", function()
             if InCombatLockdown() or not focus then return end
             if G.applyAt then G.syncApply(); return end      -- X just applied the talents: nothing else for this press
+            if G.craftAt then G.syncApply(); return end      -- X just pressed Create All
             if G.enchantAt then
                 if G.enchantAt == "pick" then UF.try("X opens the items to enchant", G.enchantPick) end      -- else X pressed Enchant itself
                 G.syncApply()
@@ -786,6 +787,24 @@ function G.enchantPick()
     if G.kick then G.kick() end
     return true
 end
+-- The crafting window, the author's wish (1.4.94): X is the game's own Create All for the recipe that is shown, while it can be made. On another
+-- recipe of the list X stays the right click (favourite), so that nothing is made that you do not see.
+function G.craftOn() return UF.DB().navCraft ~= false end
+function G.craftAll(f)
+    local w, page, form, slot = enchantParts()
+    local b = page and page.CreateAllButton
+    if not (f and b and form and G.craftOn()) or G.placing or popup or not shown(w) or not G.inside(f, page) or #openMenus() > 0 or G.flyout() then return nil end
+    if slot and slot.IsVisible and slot:IsVisible() then return nil end       -- an enchant: X enchants
+    if not (b:IsVisible() and b:IsEnabled()) then return nil end
+    if page.RecipeList and G.inside(f, page.RecipeList) then
+        local node = f.GetElementData and f:GetElementData()
+        local data = type(node) == "table" and node.GetData and node:GetData()
+        local row, now = type(data) == "table" and data.recipeInfo, form.GetRecipeInfo and form:GetRecipeInfo()
+        if not (row and now and row.recipeID == now.recipeID) then return nil end
+    end
+    return b
+end
+function G.toggleCraft() UF.DB().navCraft = not G.craftOn(); G.syncApply() end
 function G.toggleEnchant() UF.DB().navEnchant = not G.enchantOn(); G.syncApply() end
 
 -- Y takes a point out of the talent under the highlight, as in the game's controller mode (GAMEPAD_FACE_TOP, "Remove point"): the talent's own right click.
@@ -859,6 +878,8 @@ function G.xAction(f)
     if apply then return { type = "click", clickbutton = apply } end
     local mode = G.enchantMode(f)
     if mode == "enchant" then return { type = "click", clickbutton = _G.ProfessionsFrame.CraftingPage.CreateButton } end
+    local all = G.craftAll(f)
+    if all then return { type = "click", clickbutton = all } end
     if mode or (G.flyout() and G.flyout() ~= _G.EquipmentFlyoutFrame) then return nil end       -- "pick" is done in the PostClick hook; in the choice itself A picks
     if mailIndex(f) then return nil end       -- X takes the mail in the PostClick hook, with no target
     local right = UF.ItemMenu and UF.ItemMenu.rightClickAction
@@ -890,6 +911,8 @@ function G.xLabel(f)
     if G.applyButton(f) then return "Apply" end
     local mode = G.enchantMode(f)
     if mode then return mode == "enchant" and "Enchant" or mode == "pick" and "Choose item" or nil end
+    local all = G.craftAll(f)
+    if all then local text = all.GetText and all:GetText(); return type(text) == "string" and text ~= "" and text or "Create All" end      -- with the number
     local mi = mailIndex(f)
     if mi and mailTakeable(mi) then return "Take all" end
     if UF.ItemMenu and UF.ItemMenu.auctionSlot and UF.ItemMenu.auctionSlot(f) then return "Auction" end
@@ -948,7 +971,7 @@ local function setTargets()
     -- (type "item" or a macro) and a plain button gets the plain click, never both
     for _, k in ipairs({ "type", "item", "clickbutton", "macrotext" }) do G.setAttrBoth(rc, k, nil) end
     for k, v in pairs(G.xAction(focus) or {}) do G.setAttrBoth(rc, k, v) end
-    G.applyAt, G.pressAt, G.enchantAt = G.applyButton(focus), G.pressFor(focus), G.enchantMode(focus)
+    G.applyAt, G.pressAt, G.enchantAt, G.craftAt = G.applyButton(focus), G.pressFor(focus), G.enchantMode(focus), G.craftAll(focus)
     local closer
     if G.placing then
         closer = nil   -- B cancels the placing (fallbackClose)
@@ -970,7 +993,8 @@ end
 
 -- The changes come and go without the highlight moving: X follows.
 function G.syncApply()
-    if not InCombatLockdown() and (G.applyButton(focus) ~= G.applyAt or G.pressFor(focus) ~= G.pressAt or G.enchantMode(focus) ~= G.enchantAt) then setTargets() end
+    if not InCombatLockdown() and (G.applyButton(focus) ~= G.applyAt or G.pressFor(focus) ~= G.pressAt or G.enchantMode(focus) ~= G.enchantAt
+        or G.craftAll(focus) ~= G.craftAt) then setTargets() end
 end
 function G.toggleApply() UF.DB().navApply = not G.applyOn(); G.syncApply() end
 

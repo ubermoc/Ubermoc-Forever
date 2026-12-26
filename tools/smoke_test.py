@@ -2204,7 +2204,7 @@ r = L("""function()
     UbermocForeverDB, UnitClass, GetNumMacros = saved, class, macros
     return table.concat(out, ",")
 end""")()
-assert str(r) == "screen31/4,quests32/5,combat16/3,bags30/4,game24/5,combat24/4,bags31/4", r
+assert str(r) == "screen31/4,quests32/5,combat16/3,bags30/4,game25/5,combat24/4,bags31/4", r
 print("Pages: every line has a name and a value, switches and steps, and steps back to where it was: OK (%s)" % r)
 # Descriptions (Describe.lua): a title and text per button; the bottom panel follows the controller highlight, with a default
 # when nothing is highlighted or the highlighted button has none; the mouse tooltip uses the same words.
@@ -6670,13 +6670,26 @@ r2 = L("""function()
     page.CreateButton.enabled = false; G.testFocus(slot.Button); G.syncApply(); press(); out[#out + 1] = now() .. tostring(item ~= nil)    -- something is missing: nothing, and the item is not taken out
     page.CreateButton.enabled = true; slot.on = false; G.testFocus(recipe); G.syncApply(); out[#out + 1] = now(); slot.on = true      -- not an enchant: the right click as always
     G.toggleEnchant(); out[#out + 1] = now(); G.toggleEnchant(); out[#out + 1] = now()
+    -- crafting: X is Create All on the recipe that is shown, not on another one of the list, and not without the reagents
+    slot.on = false
+    local list, all = box(page, 100, 300, 200, 500), box(page, 600, 20, 80, 22)
+    page.RecipeList, page.CreateAllButton = list, all
+    all.GetText = function() return "Create All [5]" end
+    form.GetRecipeInfo = function() return { recipeID = 7 } end
+    local function row(id, y) local r = box(list, 100, y, 200, 20); r.GetElementData = function() return { GetData = function() return { recipeInfo = { recipeID = id } } end } end return r end
+    local mine, other, icon = row(7, 200), row(8, 170), box(form, 400, 400, 40, 40)
+    local function craft(f) G.testFocus(f); G.syncApply(); return (x.__attr.clickbutton == all and "all" or "other") .. ":" .. tostring(G.xLabel(f)) end
+    out[#out + 1] = "| " .. craft(mine) .. " " .. craft(other) .. " " .. craft(icon)
+    all.enabled = false; G.syncApply(); out[#out + 1] = craft(icon); all.enabled = true
+    G.toggleCraft(); out[#out + 1] = craft(icon); G.toggleCraft(); out[#out + 1] = craft(icon)
+    slot.on = true; out[#out + 1] = craft(mine); UF.DB().navCraft = nil
     w.on = false; GetUIPanel = function() end; G.update()
     for _, n in ipairs(names) do rawset(_G, n, old[n]) end
-    rawset(_G, "GetUIPanel", getp); UF.DB().navEnchant = db; G.lastRect, G.enchantAt, G.flyoutFrom = nil, nil, nil
+    rawset(_G, "GetUIPanel", getp); UF.DB().navEnchant = db; G.craftAt = nil; G.lastRect, G.enchantAt, G.flyoutFrom = nil, nil, nil
     return table.concat(out, " ")
 end""")()
-assert str(r2) == "nil:Choose item truetruenil nilfalse falsetrue true create:Enchant falsetruecreate:Enchant nil:niltrue recipe:Right-click recipe:Right-click create:Enchant", r2
-print("Enchanting: X opens the items, then enchants as often as it is pressed: OK")
+assert str(r2) == "nil:Choose item truetruenil nilfalse falsetrue true create:Enchant falsetruecreate:Enchant nil:niltrue recipe:Right-click recipe:Right-click create:Enchant | all:Create All [5] other:Right-click all:Create All [5] other:Right-click other:Right-click all:Create All [5] other:Enchant", r2
+print("Enchanting: X opens the items, then enchants as often as it is pressed; crafting: X creates all: OK")
 
 # Find my best graphics (Zoom.lua, UF.Graphics) on a pretend computer: each level costs what the table says
 r2 = L("""function()
