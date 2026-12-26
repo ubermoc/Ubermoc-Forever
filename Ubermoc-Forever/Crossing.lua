@@ -16,6 +16,7 @@ UF.Crossing = C
 C.WALK = 7             -- yards a second on foot
 C.DETOUR = 1.3         -- a way on foot is about this much longer than the straight line
 C.SAVES = 60           -- seconds a ride must save before it is taken where you could walk too
+C.FLY_SAVES = 30       -- and a flight: nothing to wait for, so its time is known better
 C.HERE = 20            -- yards: this close to the spot at the dock you are there
 C.DOCK = 60            -- yards from where the boat lies: on it, or beside it
 C.LOOK = 1             -- seconds between two looks at how you move
@@ -221,7 +222,29 @@ function C.first(stop, here)
     local f = goal and reach(here)
     if not f then return nil end
     local secs, first = ride(f, goal)
-    if first and secs + C.SAVES < walk(f.me, goal) then return first end
+    if first and secs + (first.kind == "flight" and C.FLY_SAVES or C.SAVES) < walk(f.me, goal) then return first end
+end
+-- A quest is often done in several places, and the nearest of them need not be the one you are at first: from Stormwind the goretusks just over the border
+-- of Westfall are nearer, those beside Sentinel Hill's flight master sooner (the author's report, 1.4.90). The one of `points` that a ride gets you to
+-- sooner than you walk to `near`, or nil. The one chosen before needs no head start, so it does not change back and forth.
+C.FAR = 600            -- yards: a stop closer than this is simply walked to
+local sooner
+function C.sooner(here, points, near)
+    local goal = (C.enabled() or C.flyOn()) and here and near and goalOf(near)
+    local f = goal and reach(here)
+    if not f or #f == 0 or far(f.me, goal) < C.FAR then sooner = nil; return nil end
+    local best, bestSecs, by = nil, walk(f.me, goal), nil
+    for _, pt in ipairs(points) do
+        local g = goalOf(pt)
+        if g then
+            local secs, first = ride(f, g)
+            local need = pt == sooner and 0 or first and first.kind == "flight" and C.FLY_SAVES or C.SAVES
+            -- and it is a ride you would be sent on: walking to that spot must not be about as quick
+            if first and secs + need < (best and bestSecs + need or bestSecs) and secs + (first.kind == "flight" and C.FLY_SAVES or C.SAVES) < walk(f.me, g) then best, bestSecs, by = pt, secs, first end
+        end
+    end
+    sooner = best
+    return best, by
 end
 
 local on = {}            -- link: the ride you are at or on; aboard; at = since when; x, y, seen: the last look; moved, ground: looks in a row

@@ -570,8 +570,31 @@ function G.aim()
     end
     lastFrom = G.here()
     local a, why = G.search()
+    if a then a = G.bySooner(lastFrom, a) end
     lastAim, lastAt, lastWhy = a, now, why
     return a, why
+end
+
+-- The same quest in another place, when a flight or a boat gets you there sooner than you walk to the nearest one (Crossing.lua, C.sooner).
+function G.bySooner(here, a)
+    local id = a.point.quest
+    if not (id and here and a.yards and not a.across and a.trail and a.trail[1] == a.point and UF.Crossing and UF.Crossing.sooner) then return a end
+    if a.mode == "pickup" or a.mode == "waypoint" then return a end
+    local per, same = questTargets(), {}
+    for _, pt in ipairs(per[id] or NONE) do if pt.kind == a.point.kind then same[#same + 1] = pt end end
+    if #same < 2 then return a end
+    local ok, pt = UF.try("Crossing.sooner", UF.Crossing.sooner, here, same, a.point)
+    if not (ok and pt) or pt == a.point then return a end
+    local _, y, b = G.nearest(here, { pt })
+    if not y then return a end
+    pt.yards = y
+    local trail = { pt }
+    if a.mode == "guide" then for i = 2, #a.trail do trail[i] = a.trail[i] end
+    else trail = G.trail(here, per, nil, pt, G.lowestFirst() and G.questLevel or nil) end
+    local out = {}
+    for k, v in pairs(a) do out[k] = v end
+    out.point, out.yards, out.bearing, out.trail = pt, y, b, trail
+    return out
 end
 
 -- nothing of `points` on this continent: the one a boat, a zeppelin or the like brings you to first (Crossing.lua), without yards and bearing

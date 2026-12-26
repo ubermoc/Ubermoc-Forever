@@ -1,3 +1,8 @@
+Ubermoc-Forever 1.4.90
+- Fixed: the quest arrow takes a flight into account when it picks where to do a quest. From Stormwind it sent you on foot to the nearest creatures over the border of Westfall, though the same ones stand beside the flight master of Sentinel Hill
+- Improved: a flight is suggested when it saves half a minute (it was a minute)
+
+
 Ubermoc-Forever 1.4.89
 - Added: moving things in the game's Edit Mode with the controller. The D-pad puts the game's pointer on the next piece or button, the right stick moves it freely, A selects, and holding A drags a piece. On from the start; "Move things in Edit Mode" on the Game page turns it off
 

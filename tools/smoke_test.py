@@ -6411,6 +6411,13 @@ r = L("""function()
     side = "Alliance"; X.toggle(); out[#out + 1] = tostring(X.enabled()) .. tostring((look())); X.toggle()
     G.targetsFor = function() return { { map = 0, x = 0, y = 900, label = "Here", quest = 7 } } end
     a = look(); out[#out + 1] = ("%s:%d:%s"):format(a.point.label, a.yards, tostring(X.guide(a.point, me)))      -- nothing to cross
+    -- one quest in two places: the one a ride gets you to sooner, only of the same kind
+    local sooner, asked = X.sooner, 0
+    X.sooner = function(_, pts) asked = #pts; return pts[2] end
+    G.targetsFor = function() return { { map = 0, x = 0, y = 900, label = "Here", quest = 7, kind = "kill" }, { map = 0, x = 0, y = 1700, label = "By the master", quest = 7, kind = "kill" }, { map = 0, x = 0, y = 1000, label = "Turn in", quest = 7, kind = "turnin" } } end
+    a = look(); assert(a.point.label == "By the master" and a.yards == 1700 and a.trail[1] == a.point and asked == 2, a.point.label .. asked)
+    X.sooner = function() end; a = look(); assert(a.point.label == "Here")
+    X.sooner = sooner
     -- in the quest's blue area: down, 0 yards, the words stay, no way to follow; not for another area of it, a person, another floor, or switched off
     local mini, blob, floor, drawn, guided = C_Minimap, true, T.apart, "", 0
     local draw, guide, pics = T.draw, T.guide, Q.showPicture
