@@ -4,6 +4,9 @@
 -- ShouldDisplay) answers "no" for a friendly player while the game's setting nameplateShowOnlyNameForFriendlyPlayerUnits is
 -- on (lines 9-11), and the "Friendly: name only" option (Nameplates.lua) switches exactly that setting on. NPCs and enemies
 -- keep their level (the same function answers yes for them).
+-- Since 1.4.95 an enemy's level stands there too under "Enemies: name only" (the author's wish: the same place for both). The game's own badge, at the
+-- right end of the hidden health bar, goes to alpha 0 meanwhile (Nameplates.lua), so ours does what it did: the colour for how hard the enemy is, the
+-- skull for one far above you, and the frame round the number of your target and your focus.
 -- So for those plates we draw the level ourselves: our own font string, to the left of the name, in the game's colour for a
 -- unit you cannot attack (UNIT_LEVEL_NON_ATTACKABLE, used by CompactUnitFrame_UpdateLevel, CompactUnitFrame.lua:1726-1728).
 -- The level comes from UnitLevel(unit), whose documentation gives no secret return (UnitDocumentation.lua:2474-2490); a secret
@@ -28,6 +31,15 @@ local function db()
     return d.plates
 end
 
+function PL.enemyOn()
+    local d = db()
+    return d.enemyLevel ~= false
+end
+function PL.toggleEnemy()
+    db().enemyLevel = not PL.enemyOn()
+    local N = UF.Nameplates
+    if N and N.applyAll then N.applyAll() end
+end
 function PL.enabled() return db().friendlyLevel == true end
 function PL.toggle()
     local d = db()
@@ -51,6 +63,34 @@ local function color()
     local c = _G.UNIT_LEVEL_NON_ATTACKABLE
     if type(c) == "table" and type(c.r) == "number" then return c.r, c.g, c.b end
     return 0.75, 0.75, 0.75
+end
+
+-- an enemy's: the game's own colour for the difference between its level and yours
+function PL.enemyColor(uf, unit)
+    local ok, r, g, b = pcall(function()
+        local c = uf.PlayerLevelDiffFrame:GetDifficultyColor(plain(UnitLevel(unit)) - plain(UnitLevel("player")))
+        return c.r, c.g, c.b
+    end)
+    if ok and type(b) == "number" then return r, g, b end
+    return 1, 0.82, 0
+end
+-- the frame round the number of your target (white) and your focus (orange), as the game's badge has it (NameplateLevelFrameMixin:UpdateSelectionBorder)
+local function plateOf(unit)
+    if not (C_NamePlate and C_NamePlate.GetNamePlateForUnit) then return nil end
+    local ok, plate = pcall(C_NamePlate.GetNamePlateForUnit, unit)
+    return ok and type(plate) == "table" and plate.UnitFrame or nil
+end
+function PL.marks()
+    local target, focus = plateOf("target"), plateOf("focus")
+    for uf, o in pairs(objs) do
+        if o and o.border then
+            local on = o.enemy and (uf == target or uf == focus)
+            if on then
+                if uf == target then o.border:SetVertexColor(1, 1, 1) else o.border:SetVertexColor(1, 0.49, 0.039) end
+            end
+            o.border:SetShown(on and true or false)
+        end
+    end
 end
 
 -- The size and the outline. The font as it comes is 9 high, while the game makes the name 16 or so high, by the player's nameplate size
@@ -89,6 +129,11 @@ function PL.make(uf)
     end
     pcall(o.fs.SetTextColor, o.fs, color())
     o.fs:Hide()
+    o.border = holder:CreateTexture(nil, "BACKGROUND")
+    o.border:SetAtlas("ui-hud-nameplates-levelindicator-rectangle-selected")
+    o.border:SetPoint("TOPLEFT", o.fs, "TOPLEFT", -3, 3)
+    o.border:SetPoint("BOTTOMRIGHT", o.fs, "BOTTOMRIGHT", 3, -3)
+    o.border:Hide()
     return o
 end
 
@@ -96,16 +141,26 @@ function PL.piece(uf)
     local o = uf and objs[uf]
     return o or nil
 end
+-- our number on this plate while it shows (PlateRare.lua and PlateQuest.lua put their pictures beside it)
+function PL.shown(uf)
+    local o = PL.piece(uf)
+    return o and o.fs and o.fs.IsShown and o.fs:IsShown() and o.fs or nil
+end
 
 function PL.clear(uf)
     local o = uf and objs[uf]
-    if o then pcall(o.fs.Hide, o.fs) end
+    if not o then return end
+    pcall(o.fs.Hide, o.fs)
+    o.enemy = nil
+    if o.border then o.border:Hide() end
 end
 
 -- `wanted`: this plate is one whose level the game hides (a friendly player under the game's name-only setting)
-function PL.show(uf, unit, wanted)
+-- `enemy`: it is an enemy under "Enemies: name only". The answer is true while our number stands there.
+function PL.show(uf, unit, wanted, enemy)
     if not uf then return end
-    if not (wanted and PL.enabled()) then PL.clear(uf); return end
+    if enemy then wanted = PL.enemyOn() else wanted = wanted and PL.enabled() end
+    if not wanted then PL.clear(uf); return end
     local text = PL.levelText(unit)
     if not text then PL.clear(uf); return end
     local o = objs[uf]
@@ -116,7 +171,14 @@ function PL.show(uf, unit, wanted)
     if not o then return end
     PL.fit(o)
     if UF.NameHealth then UF.NameHealth.beside(o.fs, uf, 4) end
-    pcall(o.fs.SetTextColor, o.fs, color())
+    if enemy and text == "??" and CreateAtlasMarkup then      -- far above you: the game's skull, as on its own badge
+        local ok, skull = pcall(CreateAtlasMarkup, "ui-hud-nameplates-levelindicator-skull", PL.height(), PL.height())
+        if ok and skull then text = skull end
+    end
+    if enemy then pcall(o.fs.SetTextColor, o.fs, PL.enemyColor(uf, unit)) else pcall(o.fs.SetTextColor, o.fs, color()) end
     pcall(o.fs.SetText, o.fs, text)
     pcall(o.fs.Show, o.fs)
+    o.enemy = enemy and true or nil
+    if o.border then PL.marks() end
+    return true
 end

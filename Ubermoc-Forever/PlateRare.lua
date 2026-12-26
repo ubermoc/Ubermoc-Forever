@@ -73,7 +73,11 @@ function PR.show(uf, unit)
     end
     if not o then return end
     o.icon:SetAtlas(art)
-    if UF.NameHealth then UF.NameHealth.beside(o.icon, uf, 2) end
+    local lv = UF.PlateLevel and UF.PlateLevel.shown(uf)      -- to the left of the level, when ours is there
+    if lv then
+        o.icon:ClearAllPoints()
+        o.icon:SetPoint("RIGHT", lv, "LEFT", -4, 0)
+    elseif UF.NameHealth then UF.NameHealth.beside(o.icon, uf, 2) end
     o.icon:Show()
     o.shown = true
     UF.Nameplates.hide(uf.ClassificationFrame)

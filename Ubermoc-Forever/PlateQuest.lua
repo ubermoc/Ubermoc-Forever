@@ -162,14 +162,14 @@ function PQ.show(uf, unit)
     if not want or want.done then PQ.clear(uf); return end
     local o = pieces(uf)
     if not o then return end
-    -- beside the level text we draw on friendly player plates (PlateLevel.lua), else beside the name
-    local lv = UF.PlateLevel and UF.PlateLevel.piece(uf)
+    -- beside a rare's star, else beside the level we draw (PlateLevel.lua), else beside the name
+    local lv = UF.PlateLevel and UF.PlateLevel.shown(uf)
     local PR = UF.PlateRare
-    if PR then UF.try("PlateRare.show", PR.show, uf, unit) end      -- a rare's star stands next to the name, and the mark to the left of it
-    local anchor = (lv and lv.fs and lv.fs.IsShown and lv.fs:IsShown()) and lv.fs or (PR and PR.piece(uf))
+    if PR then UF.try("PlateRare.show", PR.show, uf, unit) end      -- the mark goes to the left of the star
+    local anchor = PR and PR.piece(uf) or lv
     if anchor then
         pcall(o.icon.ClearAllPoints, o.icon)
-        pcall(o.icon.SetPoint, o.icon, "RIGHT", anchor, "LEFT", -2, 0)
+        pcall(o.icon.SetPoint, o.icon, "RIGHT", anchor, "LEFT", anchor == lv and -4 or -2, 0)
     elseif UF.NameHealth then UF.NameHealth.beside(o.icon, uf, 2) end
     if PQ.enabled() then pcall(o.icon.Show, o.icon) else pcall(o.icon.Hide, o.icon) end
     if PQ.textEnabled() and want.text then

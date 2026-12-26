@@ -2204,7 +2204,7 @@ r = L("""function()
     UbermocForeverDB, UnitClass, GetNumMacros = saved, class, macros
     return table.concat(out, ",")
 end""")()
-assert str(r) == "screen31/4,quests32/5,combat16/3,bags30/4,game25/5,combat24/4,bags31/4", r
+assert str(r) == "screen31/4,quests32/5,combat17/3,bags30/4,game25/5,combat25/4,bags31/4", r
 print("Pages: every line has a name and a value, switches and steps, and steps back to where it was: OK (%s)" % r)
 # Descriptions (Describe.lua): a title and text per button; the bottom panel follows the controller highlight, with a default
 # when nothing is highlighted or the highlighted button has none; the mouse tooltip uses the same words.
@@ -2667,17 +2667,34 @@ r = L("""function()
     isPlayer = true; attack = true; UF.Nameplates.style(plate); out[#out + 1] = shownOnPlate()   -- an enemy player
     attack = false; UbermocForeverDB.plates.friendly = false; UF.Nameplates.style(plate)
     out[#out + 1] = shownOnPlate()                                 -- Friendly name-only Off: the game shows it
+    -- an enemy under Enemies: name only: ours, in the game's colour for it, the frame on the target, and the game's badge at alpha 0
+    local badge = { a = 1, GetAlpha = function(s) return s.a end, SetAlpha = function(s, a) s.a = a end, GetDifficultyColor = function(_, d) return { r = d, g = 0, b = 0 } end }
+    local cn, markup, border = C_NamePlate, rawget(_G, "CreateAtlasMarkup"), { SetVertexColor = function() end, Hide = function(s) s.on = false end }
+    border.SetShown = function(s, on) s.on = on end
+    local at = {}
+    C_NamePlate = { GetNamePlateForUnit = function(u) return at[u] end }
+    CreateAtlasMarkup = function() return "skull" end
+    plate.UnitFrame.PlayerLevelDiffFrame = badge
+    local o = PL.piece(plate.UnitFrame); o.border = border; o.fs.SetTextColor = function(_, c) o.red = c end
+    UnitLevel = function(u) return u == "player" and 10 or level end
+    attack, level = true, 13
+    UF.Nameplates.style(plate); out[#out + 1] = shownOnPlate() .. o.fs.text .. ":" .. o.red .. ":" .. badge.a .. tostring(border.on)
+    at.target = plate; UF.Nameplates._frame.__scripts.OnEvent(nil, "PLAYER_TARGET_CHANGED"); out[#out + 1] = tostring(border.on)
+    level = -1; UF.Nameplates.style(plate); out[#out + 1] = o.fs.text
+    PL.toggleEnemy(); UF.Nameplates.style(plate); out[#out + 1] = shownOnPlate() .. badge.a .. tostring(border.on); PL.toggleEnemy()
+    UF.Nameplates.style(plate); attack = false; UF.Nameplates.style(plate); out[#out + 1] = shownOnPlate() .. badge.a        -- the plate goes to an NPC
+    C_NamePlate = cn; rawset(_G, "CreateAtlasMarkup", markup)
     PL.make = realMake
     UnitLevel, issecretvalue, UnitIsPlayer, UnitCanAttack = saved[1], saved[2], saved[3], saved[4]
     UbermocForeverDB.plates = saved[5]
     return table.concat(out, "|")
 end""")()
-assert str(r) == "37/nil|??|??|nil|nil|true:60:Fonts/X.TTF18THICKOUTLINE:Fonts/X.TTF23THICKOUTLINE|false|false:false:1|true|false|false|false", r
+assert str(r) == "37/nil|??|??|nil|nil|true:60:Fonts/X.TTF18THICKOUTLINE:Fonts/X.TTF23THICKOUTLINE|false|false:false:1|true|false|true|false|true13:3:0false|true|skull|false1false|false1", r
 src = open(ADDON + "/PlateLevel.lua", encoding="utf-8").read()
 for bad in ["hooksecurefunc", "OnUpdate", "SetAlpha", "UnitHealth", "UnitName", "GetText", "GetStringWidth"]:
     assert bad not in src, "PlateLevel.lua contains " + bad
 assert '"SystemFont_NamePlate_Outlined"' in src, "the level has no outline"
-print("PlateLevel: the level of a friendly player under name-only is drawn, secrets and errors are survived, NPCs and enemies are left to the game: OK")
+print("PlateLevel: the level of a friendly player under name-only is drawn, secrets and errors are survived, NPCs are left to the game, an enemy's stands there too: OK")
 # PlateQuest (PlateQuest.lua): a quest mark and the progress on nameplates. FAKE(C51): the stub UnitIsRelatedToActiveQuest returns a
 # plain bool (claim C51: no secret return). FAKE(C53) FAKE(C55): the stub tooltip lines have the type and leftText
 # of TooltipInfoSharedDocumentation.lua (QuestObjective 8, QuestTitle 17), and the objective text is the unit tooltip's "name: a/b".

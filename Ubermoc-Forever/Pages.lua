@@ -245,6 +245,7 @@ function S.nameplates()
         onOff("Friendly: name only", function() return N.enabled("friendly") end, function() N.toggle("friendly") end, "Friendly nameplates show only the name. For players this switches on the game's own setting, and Off gives your old value back."),
         onOff("Name shows health", function() return H.db().health end, function() H.toggle("health") end, "The name works as the health bar: the part for lost health turns white. Needs one of the two name-only switches.", any),
         onOff("Health percent", function() return H.db().percent end, function() H.toggle("percent") end, "Writes the health in percent beside the name. Needs one of the two name-only switches.", any),
+        onOff("Enemy level before the name", UF.PlateLevel.enemyOn, UF.PlateLevel.toggleEnemy, "The level of an enemy stands to the left of the name, like the level of a friendly player. Off: where the game puts it, at the right end. Needs Enemies: name only.", function() return N.enabled("enemy") end),
         onOff("Level of friendly players", UF.PlateLevel.enabled, UF.PlateLevel.toggle, "The game leaves out the level of friendly players in its name-only mode. This writes it to the left of the name.", function() return N.enabled("friendly") end),
         onOff("See players from further away", UF.PlateRange.enabled, UF.PlateRange.toggle, "The game shows nameplates of NPCs from 45 yards and of players from 40. This sets both to 45, the furthest the game allows. Off gives your old values back."),
         { head = "Marks beside the name" },

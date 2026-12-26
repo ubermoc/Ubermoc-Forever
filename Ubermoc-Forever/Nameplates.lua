@@ -130,7 +130,9 @@ function N.style(plate)
             local okP, p = pcall(UnitIsPlayer, unit)
             isPlayer = okP and plain(p) == true
         end
-        pcall(PL.show, uf, unit, isPlayer)
+        local ok, ours = pcall(PL.show, uf, unit, isPlayer, kind == "enemy" and wanted)
+        local badge = uf.PlayerLevelDiffFrame
+        if badge then if ok and ours and kind == "enemy" then N.hide(badge) else N.restore(badge) end end
     end
     if UF.PlateRare then UF.try("PlateRare.show", UF.PlateRare.show, uf, unit) end
 end
@@ -207,6 +209,10 @@ f:RegisterEvent("UNIT_FACTION")
 f:RegisterEvent("UNIT_CLASSIFICATION_CHANGED")   -- PlateRare
 f:RegisterEvent("UNIT_NAME_UPDATE")          -- a name the game did not have yet when the plate appeared (it was left as "Unknown")
 f:RegisterEvent("NAME_PLATE_UNIT_REMOVED")   -- NameHealth: a plate that goes away lets go of its unit's health events
+f:RegisterEvent("UNIT_LEVEL")                -- PlateLevel, as the four below: a new level of theirs or yours, your target and your focus
+f:RegisterEvent("PLAYER_LEVEL_UP")
+f:RegisterEvent("PLAYER_TARGET_CHANGED")
+f:RegisterEvent("PLAYER_FOCUS_CHANGED")
 f:RegisterEvent("PLAYER_LOGIN")
 f:RegisterEvent("PLAYER_ENTERING_WORLD")
 f:RegisterEvent("PLAYER_REGEN_ENABLED")
@@ -216,6 +222,14 @@ f:SetScript("OnEvent", function(_, event, unit)
             if UF.diag then UF.diag("ours", "nameplate setting written") end
             N.syncCVar()
         end
+        return
+    end
+    if event == "PLAYER_TARGET_CHANGED" or event == "PLAYER_FOCUS_CHANGED" then
+        if UF.PlateLevel then UF.try("PlateLevel.marks", UF.PlateLevel.marks) end
+        return
+    end
+    if event == "PLAYER_LEVEL_UP" then
+        if C_Timer and C_Timer.After then C_Timer.After(1, N.applyAll) end      -- the game knows the new level a moment later
         return
     end
     if event == "PLAYER_LOGIN" or event == "PLAYER_ENTERING_WORLD" then
@@ -236,6 +250,6 @@ f:SetScript("OnEvent", function(_, event, unit)
         end
         return
     end
-    if (event == "UNIT_NAME_UPDATE" or event == "UNIT_CLASSIFICATION_CHANGED") and not (type(unit) == "string" and unit:find("^nameplate")) then return end      -- party, target ...: not a plate
+    if (event == "UNIT_NAME_UPDATE" or event == "UNIT_LEVEL" or event == "UNIT_CLASSIFICATION_CHANGED") and not (type(unit) == "string" and unit:find("^nameplate")) then return end      -- party, target ...: not a plate
     N.later(unit)
 end)
