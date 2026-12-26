@@ -2204,7 +2204,7 @@ r = L("""function()
     UbermocForeverDB, UnitClass, GetNumMacros = saved, class, macros
     return table.concat(out, ",")
 end""")()
-assert str(r) == "screen31/4,quests31/5,combat16/3,bags30/4,game23/5,combat24/4,bags31/4", r
+assert str(r) == "screen31/4,quests31/5,combat16/3,bags30/4,game24/5,combat24/4,bags31/4", r
 print("Pages: every line has a name and a value, switches and steps, and steps back to where it was: OK (%s)" % r)
 # Descriptions (Describe.lua): a title and text per button; the bottom panel follows the controller highlight, with a default
 # when nothing is highlighted or the highlighted button has none; the mouse tooltip uses the same words.
@@ -6921,6 +6921,85 @@ r = L("""function()
 end""")()
 assert str(r) == "230,230,297,400", r
 print("Y menu: as wide as its longest entry, up to a limit: OK")
+
+r = L("""function()
+    local UF = UbermocForever
+    local G, Nav, d = UF.GameNav, UF.Nav, UF.DB()
+    local E = G.edit
+    local names = { "SetCursorPosition", "GetCursorPosition", "SetGamePadCursorControl", "IsGamePadCursorControlEnabled", "CanAutoSetGamePadCursorControl",
+        "IsMouseButtonDown", "EditModeManagerFrame", "EditModeSystemSettingsDialog", "GetCVar", "SetCVar", "C_GamePad", "InCombatLockdown", "C_Timer", "SetOverrideBinding" }
+    local saved, out = {}, {}
+    for _, n in ipairs(names) do saved[n] = rawget(_G, n) end
+    local editing, others, scan, scale, wide, high = UF.Fade.editing, Nav.CountOthers, G.scan, UIParent.GetEffectiveScale, UIParent.GetWidth, UIParent.GetHeight
+    local cv = { GamePadCursorLeftClick = "PADRTRIGGER", GamePadCursorRightClick = "PADRSHOULDER", GamePadCursorAutoDisableSticks = "1" }
+    local x, y, factor, on, down, fight, b, later = 100, 100, 1, false, false, false, nil, nil
+    local function sel(l, bt, w, h, hidden)
+        return { Selection = { IsVisible = function() return not hidden end, GetCenter = function() return l + w / 2, bt + h / 2 end,
+            GetWidth = function() return w end, GetHeight = function() return h end, GetEffectiveScale = function() return 1 end } }
+    end
+    rawset(_G, "GetCVar", function(k) return cv[k] end)
+    rawset(_G, "SetCVar", function(k, v) cv[k] = v end)
+    rawset(_G, "SetCursorPosition", function(a, c) x, y = a * factor, c * factor end)
+    rawset(_G, "GetCursorPosition", function() return x, y end)
+    rawset(_G, "SetGamePadCursorControl", function(v) on = v end)
+    rawset(_G, "IsGamePadCursorControlEnabled", function() return on end)
+    rawset(_G, "CanAutoSetGamePadCursorControl", function() return true end)
+    rawset(_G, "IsMouseButtonDown", function() return down end)
+    rawset(_G, "C_GamePad", { IsEnabled = function() return true end, GetActiveDeviceID = function() return 1 end })
+    rawset(_G, "InCombatLockdown", function() return fight end)
+    rawset(_G, "C_Timer", { After = function(_, fn) later = fn end })
+    rawset(_G, "SetOverrideBinding", function(_, _, key, command) if key == "PAD2" then b = command end end)
+    rawset(_G, "EditModeSystemSettingsDialog", nil)
+    -- the window covers 400 to 600 across, 300 to 500 up; one piece is hidden, one has its middle under the window
+    rawset(_G, "EditModeManagerFrame", { IsShown = function() return true end, GetCenter = function() return 500, 400 end, GetWidth = function() return 200 end,
+        GetHeight = function() return 200 end, GetEffectiveScale = function() return 1 end,
+        registeredSystemFrames = { sel(80, 80, 40, 40), sel(280, 80, 40, 40), sel(180, 80, 40, 40, true), sel(80, 380, 800, 40) } })
+    UF.Fade.editing = function() return true end
+    Nav.CountOthers = function() return 0 end
+    G.scan = function() return {} end
+    UIParent.GetEffectiveScale = function() return 1 end
+    UIParent.GetWidth = function() return 1000 end
+    UIParent.GetHeight = function() return 700 end
+    d.editUnit = nil
+    G.update()
+    out[#out + 1] = tostring(E.entry ~= nil) .. tostring(on) .. cv.GamePadCursorLeftClick .. cv.GamePadCursorAutoDisableSticks .. tostring(b)
+    E.move("RIGHT"); out[#out + 1] = x .. ":" .. y             -- over the hidden piece to the next
+    E.move("UP"); out[#out + 1] = x .. ":" .. y                -- the wide one, on the spot beside the window
+    x, y = 300, 100
+    down = true
+    E.move("LEFT"); out[#out + 1] = x .. ":" .. y .. E.texts().PAD1
+    down = false
+    local held = Nav.Held
+    Nav.Held = function() return 7 end                          -- a held D-pad: one move for one press
+    x, y, E.press = 100, 100, nil
+    E.move("RIGHT"); x = 100; E.move("RIGHT"); out[#out + 1] = x .. ""
+    Nav.Held = held
+    -- the game wants the other unit: seen once, right from then on
+    UIParent.GetEffectiveScale = function() return 0.5 end
+    UIParent.GetWidth = function() return 2000 end
+    UIParent.GetHeight = function() return 1400 end
+    x, y, factor = 100, 100, 0.5
+    E.move("RIGHT"); later(); out[#out + 1] = x .. "/" .. tostring(d.editUnit)
+    x, y = 100, 100
+    E.move("RIGHT"); later(); out[#out + 1] = x .. "/" .. tostring(d.editUnit)
+    -- a fight: the settings go back when it is over; then the switch, and leaving
+    fight = true
+    G.update(); out[#out + 1] = tostring(E.entry ~= nil) .. cv.GamePadCursorLeftClick
+    fight = false
+    UF.Fade.editing = function() return false end
+    G.update(); out[#out + 1] = cv.GamePadCursorLeftClick .. cv.GamePadCursorAutoDisableSticks .. tostring(d.editCursor) .. tostring(on)
+    UF.Fade.editing = function() return true end
+    E.toggle(); out[#out + 1] = tostring(E.wanted()); E.toggle(); out[#out + 1] = tostring(E.wanted())
+    G.update(); UF.Fade.editing = function() return false end; E.leave()
+    out[#out + 1] = cv.GamePadCursorLeftClick .. tostring(E.entry)
+    d.editUnit, d.editPointer = nil, nil
+    UF.Fade.editing, Nav.CountOthers, G.scan, UIParent.GetEffectiveScale, UIParent.GetWidth, UIParent.GetHeight = editing, others, scan, scale, wide, high
+    for _, n in ipairs(names) do rawset(_G, n, saved[n]) end
+    return table.concat(out, ",")
+end""")()
+print("Edit Mode raw:", r)
+assert str(r).replace(".0", "") == "truetruePAD10TOGGLEGAMEMENU,300:100,90:400,296:100Let go to drop,100,150/2,300/2,falsePAD1,PADRTRIGGER1nilfalse,false,true,PADRTRIGGERnil", r
+print("Edit Mode: the D-pad moves the game's pointer from piece to piece, A is its mouse button, all given back after: OK")
 
 # The item of a quest (QuestGuide.questItem): at the stop or in the area, only when carried and usable; on the button, used by a long press on Start
 r = L("""function()

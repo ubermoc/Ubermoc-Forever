@@ -12,7 +12,7 @@
 local _, UF = ...
 
 -- (the triggers and D-pad are used by the bar shown over the game's own windows, see GameNav.lua)
-local ROLES = { "PAD1", "PAD2", "PAD3", "PAD4", "PADLSHOULDER", "PADRSHOULDER", "PADLTRIGGER", "PADRTRIGGER", "PADDUP", "PADBACK" }
+local ROLES = { "PAD1", "PAD2", "PAD3", "PAD4", "PADLSHOULDER", "PADRSHOULDER", "PADLTRIGGER", "PADRTRIGGER", "PADDUP", "PADRSTICK", "PADBACK" }
 
 -- How much a legend of this natural width is shrunk to fit the room it has: not at all when it fits, else down to a quarter smaller.
 local MIN_SCALE = 0.75

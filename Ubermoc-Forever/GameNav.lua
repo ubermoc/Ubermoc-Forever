@@ -1759,6 +1759,7 @@ local function getBar()
 end
 
 local function legendTexts()
+    if G.edit.entry then return G.edit.texts() end
     local t = { PADDUP = "Move" }
     local inMenu = wins[1] and wins[1] == _G.UbermocForeverItemMenu
     if G.placing then
@@ -2084,7 +2085,198 @@ function G.focusFrame() return focus end
 function G.enabled() return UF.DB().gameNav ~= false end
 function G.active() return entry ~= nil end
 
+----------------------------------------------------------------------
+-- The game's Edit Mode (1.4.89). Its pieces are moved with the mouse only: they are plain frames that listen for the button going down and for a
+-- drag, and calling those functions from here would taint what Edit Mode saves (the action bars then break in a fight). So nothing of it is
+-- called: the game's own controller pointer does the work. While Edit Mode is open the pointer stays on, A is its left mouse button (held: drag),
+-- the right stick moves it, and the D-pad puts it on the next piece or button. An addon may place the pointer once for each press of a
+-- controller button (InputDocumentation.lua, SetCursorPosition), so a held D-pad does not repeat here.
+----------------------------------------------------------------------
+local E = {}
+G.edit = E
+local EDIT_CVARS = { GamePadCursorLeftClick = "PAD1", GamePadCursorAutoDisableSticks = "0" }
+local EDIT_DIALOGS = { "EditModeUnsavedChangesDialog", "EditModeLayoutDialog", "EditModeImportLayoutDialog" }
+local EDIT_WINDOWS = { "EditModeManagerFrame", "EditModeSystemSettingsDialog" }
+local NUDGE = 4
+function E.enabled() return UF.DB().editPointer ~= false end
+function E.toggle() UF.DB().editPointer = not E.enabled() end
+
+function E.wanted()
+    if not (G.enabled() and E.enabled()) or InCombatLockdown() or G.placing then return false end
+    if not (_G.SetCursorPosition and _G.SetGamePadCursorControl) then return false end
+    if not (C_GamePad and C_GamePad.IsEnabled and C_GamePad.IsEnabled()) then return false end
+    if C_GamePad.GetActiveDeviceID and not C_GamePad.GetActiveDeviceID() then return false end
+    return UF.Fade ~= nil and UF.Fade.editing() and UF.Nav.CountOthers(E.entry or entry) == 0
+end
+
+-- The game's two settings we change, kept in the saved settings until they are given back (a reload in Edit Mode must not lose them).
+function E.take()
+    local db = UF.DB()
+    db.editCursor = db.editCursor or {}
+    for name, value in pairs(EDIT_CVARS) do
+        local ok, now = pcall(GetCVar, name)
+        if ok and now ~= nil then
+            if db.editCursor[name] == nil then db.editCursor[name] = now end
+            UF.try("Edit Mode: " .. name, SetCVar, name, value)
+        end
+    end
+end
+function E.giveBack()
+    local db = UF.DB()
+    if not db.editCursor or InCombatLockdown() then return end
+    for name, value in pairs(db.editCursor) do UF.try("Edit Mode: " .. name, SetCVar, name, value) end
+    db.editCursor = nil
+end
+
+function E.pointer(on)
+    if IsGamePadCursorControlEnabled and IsGamePadCursorControlEnabled() == on then return end
+    UF.try("Edit Mode: the pointer", SetGamePadCursorControl, on)
+end
+
+-- Is something held with A right now? (only read, never written)
+function E.holding()
+    if IsMouseButtonDown and IsMouseButtonDown("LeftButton") then return true end
+    return false
+end
+
+-- Where to put the pointer on a piece: its middle, or another spot of it when one of Edit Mode's windows lies over the middle.
+function E.spot(r, over, w, h)
+    local dx, dy = math.min(10, (r.r - r.l) / 2), math.min(10, (r.t - r.b) / 2)
+    local spots = { { r.cx, r.cy }, { r.l + dx, r.cy }, { r.r - dx, r.cy }, { r.cx, r.t - dy }, { r.cx, r.b + dy },
+        { r.l + dx, r.t - dy }, { r.r - dx, r.t - dy }, { r.l + dx, r.b + dy }, { r.r - dx, r.b + dy } }
+    for _, p in ipairs(spots) do
+        local free = p[1] >= 0 and p[2] >= 0 and p[1] <= w and p[2] <= h
+        for _, o in ipairs(over) do
+            if p[1] >= o.l and p[1] <= o.r and p[2] >= o.b and p[2] <= o.t then free = false end
+        end
+        if free then return p[1], p[2] end
+    end
+end
+
+-- Everything the D-pad can go to: a question or an open menu alone, else the buttons of the two windows and every piece.
+function E.nodes()
+    for _, n in ipairs(POPUPS) do if shown(_G[n]) then return G.scan({ _G[n] }) end end
+    local drop = openMenus()
+    if #drop > 0 then return G.scan(drop) end
+    for _, n in ipairs(EDIT_DIALOGS) do if shown(_G[n]) then return G.scan({ _G[n] }) end end
+    local windows, over = {}, {}
+    for _, n in ipairs(EDIT_WINDOWS) do
+        if shown(_G[n]) then
+            windows[#windows + 1] = _G[n]
+            over[#over + 1] = rectOf(_G[n])
+        end
+    end
+    local out = G.scan(windows)
+    local s = UIParent:GetEffectiveScale() or 1
+    local w, h = (UIParent:GetWidth() or 0) * s, (UIParent:GetHeight() or 0) * s
+    local pieces = _G.EditModeManagerFrame and _G.EditModeManagerFrame.registeredSystemFrames
+    for _, piece in ipairs(type(pieces) == "table" and pieces or {}) do
+        local sel = piece.Selection
+        if type(sel) == "table" and sel.IsVisible and sel:IsVisible() then
+            local r = rectOf(sel)
+            local x, y
+            if r then x, y = E.spot(r, over, w, h) end
+            if x then
+                r.cx, r.cy, r.frame = x, y, sel
+                out[#out + 1] = r
+            end
+        end
+    end
+    return out
+end
+
+-- The place the pointer is on: the smallest piece or button under it, else just the spot.
+function E.at(list, x, y)
+    local best, area
+    for _, n in ipairs(list) do
+        if x >= n.l and x <= n.r and y >= n.b and y <= n.t then
+            local a = (n.r - n.l) * (n.t - n.b)
+            if not area or a < area then best, area = n, a end
+        end
+    end
+    return best or { cx = x, cy = y, l = x, r = x, t = y, b = y }
+end
+
+-- The game does not say in which unit it wants the place: the one GetCursorPosition answers in, or that of UIParent. Looked at after the first
+-- time: when the pointer stands the scale of the interface away from where it was sent, it is the other one, and that is remembered.
+function E.unitFrom(k, askedX, askedY, gotX, gotY, scale)
+    if askedX <= 0 or askedY <= 0 then return k end
+    local rx, ry = gotX / askedX, gotY / askedY
+    if math.abs(rx - ry) > 0.03 or math.abs(rx - 1) <= 0.03 or rx <= 0 then return k end
+    local new = k / rx
+    for _, known in ipairs({ 1, 1 / scale }) do if math.abs(new / known - 1) < 0.04 then return known end end
+    return k
+end
+function E.put(x, y, look)
+    local db = UF.DB()
+    local k = db.editUnit or 1
+    UF.try("Edit Mode: placing the pointer", SetCursorPosition, x * k, y * k)
+    if look then
+        C_Timer.After(0.03, function()
+            local gx, gy = GetCursorPosition()
+            local new = E.unitFrom(k, x, y, gx or 0, gy or 0, UIParent:GetEffectiveScale() or 1)
+            if new ~= k then db.editUnit = new end
+        end)
+    end
+end
+
+local STEP = { UP = { 0, 1 }, DOWN = { 0, -1 }, LEFT = { -1, 0 }, RIGHT = { 1, 0 } }
+function E.move(dir)
+    local press = UF.Nav.Held("PADD" .. dir)
+    if press and press == E.press then return end        -- still the same press: the game takes only one move for it
+    E.press = press
+    E.pointer(true)
+    local x, y = GetCursorPosition()
+    if E.holding() then
+        E.put(x + STEP[dir][1] * NUDGE, y + STEP[dir][2] * NUDGE)
+        return
+    end
+    local list = E.nodes()
+    local nxt = G.pick(list, E.at(list, x, y), dir)
+    if nxt then E.put(nxt.cx, nxt.cy, true) end
+end
+
+function E.texts()
+    if E.holding() then return { PAD1 = "Let go to drop", PADDUP = "Small steps", PADRSTICK = "Move" } end
+    return { PAD1 = "Select (hold: move)", PAD2 = "Close", PADDUP = "Next piece", PADRSTICK = "Pointer" }
+end
+
+local function nothing() end
+function E.enter()
+    if entry then release() end
+    -- X, Y and the bumpers do nothing here, so that no spell goes off; A is ours only while the pointer is off, to bring it back
+    E.entry = UF.Nav.Push({
+        PADDUP = function() E.move("UP") end, PADDDOWN = function() E.move("DOWN") end,
+        PADDLEFT = function() E.move("LEFT") end, PADDRIGHT = function() E.move("RIGHT") end,
+        PAD1 = function() E.pointer(true) end, PAD3 = nothing, PAD4 = nothing, PADLSHOULDER = nothing, PADRSHOULDER = nothing,
+    }, { PAD2 = { command = "TOGGLEGAMEMENU" } }, true)      -- the game's own Esc: see G.escB
+    E.take()
+    E.pointer(true)
+end
+function E.leave()
+    if not E.entry then return end
+    E.giveBack()                 -- first: what the windows switch off (Nav.manageClicks) is looked at again when the entry goes
+    UF.Nav.Pop(E.entry)
+    E.entry, E.press = nil, nil
+    if CanAutoSetGamePadCursorControl and CanAutoSetGamePadCursorControl(false) then E.pointer(false) end
+    release()                    -- the legend
+end
+
+-- True while Edit Mode has the controller: nothing else of this file runs then.
+function E.update()
+    if not E.wanted() then
+        E.leave()
+        if UF.DB().editCursor then E.giveBack() end        -- after a reload in Edit Mode, or a fight that began in it
+        return false
+    end
+    if not E.entry then E.enter() end
+    wins, popup = { _G.EditModeManagerFrame }, nil
+    UF.try("GameNav.updateBar", updateBar)
+    return true
+end
+
 function G.update()
+    if E.update() then return end
     local want = false
     if not (G.enabled() and not InCombatLockdown()) and bagBarHeld then
         -- the window list is not read now (combat, or navigation off): the bag bar's fading comes back once no bag is open
@@ -2266,7 +2458,7 @@ G._ticker = ticker   -- for the offline test
 -- so the highlight lands on its first entry at once. Nothing runs here: the scan itself happens in the ticker's OnUpdate.
 function G.kick() acc = 0.15 end
 ticker:RegisterEvent("PLAYER_REGEN_DISABLED")
-ticker:SetScript("OnEvent", function() release() end)
+ticker:SetScript("OnEvent", function() G.edit.leave(); release() end)
 
 -- /ubf tabs: what is open and which tab groups were found in it (for when a window's tabs do not answer).
 function G.report()

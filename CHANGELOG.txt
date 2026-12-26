@@ -1,3 +1,7 @@
+Ubermoc-Forever 1.4.89
+- Added: moving things in the game's Edit Mode with the controller. The D-pad puts the game's pointer on the next piece or button, the right stick moves it freely, A selects, and holding A drags a piece. On from the start; "Move things in Edit Mode" on the Game page turns it off
+
+
 Ubermoc-Forever 1.4.88
 - Fixed: the Y menu is as wide as its longest line; long item names ran out over the edges of the buttons
 
