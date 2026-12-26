@@ -579,7 +579,7 @@ end
 function G.bySooner(here, a)
     local id = a.point.quest
     if not (id and here and a.yards and not a.across and a.trail and a.trail[1] == a.point and UF.Crossing and UF.Crossing.sooner) then return a end
-    if a.mode == "pickup" or a.mode == "waypoint" then return a end
+    if a.mode == "pickup" or a.mode == "waypoint" or a.mode == "dungeon" then return a end
     local per, same = questTargets(), {}
     for _, pt in ipairs(per[id] or NONE) do if pt.kind == a.point.kind then same[#same + 1] = pt end end
     if #same < 2 then return a end
@@ -643,6 +643,11 @@ function G.search()
     if not way and not (d and d.Q) then return nil, G.noData() end
     local here = G.here()
     if not here then return nil, "the game does not give your position here" end
+    -- on the way to a dungeon and its quests, chosen in the window of the dungeons (Grind.lua); a quest you focus yourself comes first
+    if d and d.Q and UF.Grind and UF.Grind.run and not (focus and G.picked()) and UF.Grind.run() then
+        local ok, a = UF.try("Dungeon way", UF.Grind.guide, here, questTargets())
+        if ok and a then return a end
+    end
     -- the waypoint you put on the map yourself, while no quest is focused (a flight path pin sets it too, FlightPaths.lua)
     if way then
         local pt, y, b = G.nearest(here, { way })

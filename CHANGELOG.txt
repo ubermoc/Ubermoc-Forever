@@ -1,3 +1,8 @@
+Ubermoc-Forever 1.4.91
+- Added: X on a dungeon in the window of dungeons and grinding spots has the quest arrow lead you to everyone who has one of its quests for you, the nearest first, and then to the entrance. A quest that comes at the end of others leads through those. X again stops it
+- Added: the quests you already have are ticked in that window
+
+
 Ubermoc-Forever 1.4.90
 - Fixed: the quest arrow takes a flight into account when it picks where to do a quest. From Stormwind it sent you on foot to the nearest creatures over the border of Westfall, though the same ones stand beside the flight master of Sentinel Hill
 - Improved: a flight is suggested when it saves half a minute (it was a minute)

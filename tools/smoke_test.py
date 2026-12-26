@@ -7008,6 +7008,57 @@ print("Edit Mode raw:", r)
 assert str(r).replace(".0", "") == "truetruePAD10TOGGLEGAMEMENU,300:100,90:400,296:100Let go to drop,100,150/2,300/2,falsePAD1,PADRTRIGGER1nilfalse,false,true,PADRTRIGGERnil", r
 print("Edit Mode: the D-pad moves the game's pointer from piece to piece, A is its mouse button, all given back after: OK")
 
+r = L("""function()
+    local UF = UbermocForever
+    local V, G, out = UF.Grind, UF.QuestGuide, {}
+    local names = { "here", "world", "data", "waypoint", "focused", "picked", "logQuests", "targetsFor", "player" }
+    local kept, dungeons, quests = {}, UF.DUNGEONS, UF.DUNGEON_QUESTS
+    for _, n in ipairs(names) do kept[n] = G[n] end
+    local log0, inst, say, cont, way = C_QuestLog, IsInInstance, UF.say, 0, nil
+    local done, have, focus, mine = {}, {}, nil, false
+    UF.say = function() end
+    local me = { map = 0, cont = 0, wx = 0, wy = 0 }
+    UF.DUNGEONS = { { 0, 90000, 0, 10, 20, "The Deadmines", 1, home = "N" } }                -- FAKE: the place is in yards, the entrance at 900
+    UF.DUNGEON_QUESTS = { [1] = { { 1, "Bandanas", 15, 10, 0, 0 }, { 2, "Brotherhood", 15, 10, 0, 0 }, { 3, "Too high", 15, 19, 0, 0 } } }
+    local function npc(x) return { n = "N" .. x, s = {} } end
+    G.data = function() return { Q = { [1] = { n = "Bandanas", r = 10, s = { { 1 } } }, [2] = { n = "Brotherhood", r = 10, ps = { 20 }, s = { { 2 } } }, [20] = { n = "Before it", r = 5, s = { { 3 } } } }, N = {}, O = {}, I = {} } end
+    local at = { [1] = 500, [2] = 700, [20] = 100 }
+    local points = G.pickupPoints
+    G.pickupPoints = function(ids) return { { map = 0, x = at[ids[1]], y = 0, quest = ids[1], kind = "pickup", label = "Pick up " .. ids[1] } } end
+    G.here = function() return me end
+    G.world = function(m, x, y) return m, x, y end
+    G.waypoint = function() return way end
+    G.focused = function() return focus end
+    G.picked = function() return mine end
+    G.player = function() return { level = 15, race = 1, class = 1, faction = "A" } end
+    G.logQuests = function() local l = {}; for id in pairs(have) do l[#l + 1] = id end return l end
+    G.targetsFor = function(id) return { { map = 0, x = at[id] + 50, y = 0, quest = id, kind = "kill", label = "Do " .. id } } end
+    C_QuestLog = { IsQuestFlaggedCompleted = function(id) return done[id] or false end, IsOnQuest = function(id) return have[id] or false end, IsComplete = function() return false end }
+    local function look()
+        G.invalidate(); G.again()
+        local a = G.search()
+        local l = {}
+        for i, p in ipairs(a and a.trail or {}) do l[i] = p.label end
+        out[#out + 1] = (a and a.mode or "none") .. "=" .. table.concat(l, ">")
+    end
+    V.start(UF.DUNGEONS[1])
+    look()                                              -- the quest before the second one first, then the other, then the entrance
+    have[20] = true; look()                             -- you have it: do it
+    have[20], done[20], have[1] = nil, true, true; look()  -- done; one of the dungeon's own you have is done in there
+    have[2] = true; look()                              -- all fetched: the entrance
+    way = { map = 0, x = 5, y = 5, label = "Your map waypoint", kind = "waypoint" }; look(); way = nil
+    focus, mine = 1, true; look(); focus, mine = nil, false
+    IsInInstance = function() return true, "party" end
+    V.entered(); out[#out + 1] = tostring((V.run()))
+    for _, n in ipairs(names) do G[n] = kept[n] end
+    G.pickupPoints, UF.DUNGEONS, UF.DUNGEON_QUESTS, C_QuestLog, IsInInstance, UF.say = points, dungeons, quests, log0, inst, say
+    G.invalidate(); G.again()
+    return table.concat(out, " | ")
+end""")()
+print("dungeon way:", r)
+assert str(r) == "dungeon=Pick up 20>Pick up 1>The Deadmines: the entrance | dungeon=Do 20>Pick up 1>The Deadmines: the entrance | dungeon=Pick up 2>The Deadmines: the entrance | dungeon=The Deadmines: the entrance | waypoint=Your map waypoint | focused=Do 1>Do 2 | nil", r
+print("Dungeons: the arrow fetches a dungeon's quests, through those before them, then leads to the entrance: OK")
+
 # The item of a quest (QuestGuide.questItem): at the stop or in the area, only when carried and usable; on the button, used by a long press on Start
 r = L("""function()
     local UF = UbermocForever
