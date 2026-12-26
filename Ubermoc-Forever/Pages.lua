@@ -130,14 +130,16 @@ end
 -- Quests: with a picture of the arrow at the size, place and opacity it has
 ----------------------------------------------------------------------
 local function questPreview(f)
-    local Q = UF.QuestArrow
-    local sky = UF.Rows.color(f, "BACKGROUND", 0.33, 0.43, 0.5, 1)
-    sky:SetPoint("TOPLEFT"); sky:SetPoint("RIGHT"); sky:SetHeight(86)
-    local land = UF.Rows.color(f, "BACKGROUND", 0.25, 0.31, 0.19, 1)
-    land:SetPoint("TOPLEFT", 0, -86); land:SetPoint("BOTTOMRIGHT")
-    for i = 1, 8 do
-        local b = UF.Rows.color(f, "BORDER", 0.09, 0.08, 0.07, 1)
-        b:SetSize(10, 10); b:SetPoint("BOTTOM", (i - 4.5) * 12, 6)
+    local Q, L = UF.QuestArrow, UF.Look
+    L.scene(f, f.w or 260, f.h or 160)
+    local word = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")      -- as over the game's own preview of nameplates
+    word:SetPoint("TOPLEFT", 10, -10); word:SetText(_G.PREVIEW or "Preview")
+    for i = 1, 8 do                                  -- the action bar: empty slots of the game's
+        for layer, atlas in pairs({ BORDER = "UI-HUD-ActionBar-IconFrame-Background", ARTWORK = "UI-HUD-ActionBar-IconFrame" }) do
+            local b = L.art(f, layer, atlas, 0.09, 0.08, 0.07, 1)
+            b:ClearAllPoints()
+            b:SetSize(14, 14); b:SetPoint("BOTTOM", (i - 4.5) * 15, 6)
+        end
     end
     local a = f:CreateTexture(nil, "ARTWORK")
     a:SetTexture(Q.ART)

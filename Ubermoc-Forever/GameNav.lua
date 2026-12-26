@@ -1804,19 +1804,26 @@ function G.tabsBelow(w, groups)
     return low and (wr.b - low) / (UIParent:GetEffectiveScale() or 1) or 0
 end
 
--- The legend hangs from the window the highlight is in, under its tabs (inside its bottom edge when there is no room left on
--- the screen, and above the action bars while a spell is being placed).
+-- The legend hangs from the window the highlight is in, under its tabs. A window that reaches down to the edge of the screen has it on top; inside
+-- its bottom edge, over what the window shows, only when there is no room there either. While a spell is being placed: above the action bars.
+-- wr: the window's rectangle, drop: its tabs, h: the legend's height, scale and top: the screen's.
+function G.legendSide(wr, drop, h, scale, top)
+    if wr.b / scale - drop >= h then return "under" end
+    return wr.t and top - wr.t / scale >= h and "over" or "in"
+end
 local anchoredTo, hung, hangs
 local function anchorBar(b)
     local w = (not G.placing) and (G.windowOfFocus() or wins[#wins]) or nil
     local wr = w and rectOf(w)
     local drop = w and math.floor(G.tabsBelow(w) + 0.5) or 0
-    local room = wr and wr.b / (UIParent:GetEffectiveScale() or 1) - drop >= (b:GetHeight() or 46)
-    if w == anchoredTo and drop == hung and room == hangs then return end
-    anchoredTo, hung, hangs = w, drop, room
+    local side = wr and G.legendSide(wr, drop, b:GetHeight() or 46, UIParent:GetEffectiveScale() or 1, UIParent:GetHeight() or 0)
+    if w == anchoredTo and drop == hung and side == hangs then return end
+    anchoredTo, hung, hangs = w, drop, side
     b:ClearAllPoints()
-    if w and room then
+    if side == "under" then
         b:SetPoint("TOP", w, "BOTTOM", 0, -drop)
+    elseif side == "over" then
+        b:SetPoint("BOTTOM", w, "TOP", 0, 0)
     elseif w then
         b:SetPoint("BOTTOM", w, "BOTTOM", 0, 14)
     else

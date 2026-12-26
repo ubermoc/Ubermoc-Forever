@@ -312,6 +312,32 @@ function L.actionFrame(f, icon)
 end
 
 -- What appears on the screen comes up softly, like the game's own marker of a quest. Going away is at once.
+-- The back of a small picture of the screen: the painting Forever shows behind your class's talents (Blizzard_PlayerSpells/Camelot/ClassTalents/
+-- Blizzard_ClassTalentUtil.lua, SpecializationVisuals), cut from its middle to the shape of the picture; else the panel of the previews in the
+-- game's own Settings (Nameplates.xml, NamePlatePreviewTemplate).
+function L.scene(f, w, h)
+    local t = f:CreateTexture(nil, "BACKGROUND")
+    t:SetAllPoints(f)
+    local class = UnitClassBase and UnitClassBase("player")
+    local name = "talent-background-" .. (type(class) == "string" and class:lower() or "?")
+    local i = L.has(name) and C_Texture.GetAtlasInfo(name)
+    if i and i.width and i.leftTexCoord then
+        t:SetAtlas(name)
+        local left, right, top, bottom = i.leftTexCoord, i.rightTexCoord, i.topTexCoord, i.bottomTexCoord
+        local part = (w / h) / (i.width / i.height)      -- how much of its width shows; over 1: how much of its height does not
+        if part < 1 then
+            local cut = (right - left) * (1 - part) / 2
+            left, right = left + cut, right - cut
+        else
+            local cut = (bottom - top) * (1 - 1 / part) / 2
+            top, bottom = top + cut, bottom - cut
+        end
+        t:SetTexCoord(left, right, top, bottom)
+    elseif L.has("options_frame_child") then t:SetAtlas("options_frame_child")
+    else t:SetColorTexture(0.11, 0.1, 0.1, 1) end
+    return t
+end
+
 function L.fadeIn(f)
     local g = f.ubfIn
     if not g then

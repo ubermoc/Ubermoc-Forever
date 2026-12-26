@@ -129,7 +129,7 @@ function R.line(parent, width, spec, after)
     UF.Look.art(b, "HIGHLIGHT", "Options_List_Hover", 1, 1, 1, 0.06)
     R.focusBox(b)
     b.label = text(b, "GameFontHighlight")
-    b.label:SetPoint("LEFT", 12, 0)
+    b.label:SetPoint("LEFT", width < 420 and 12 or 24, 0)      -- a little further in than the headings of a page
     -- The column, from the right edge of the line: an arrow, then `mid` wide for the box or the slider (which ends at `right`), and the other arrow, which
     -- begins at `left`. A check box stands at `left` too, and a red button in the middle, or over all of it on a short line.
     local narrow = width < 420
@@ -324,7 +324,7 @@ function R.page(parent, area, items, opts)
             end)
             P.heads[#P.heads + 1], all[#all + 1] = h, h
         else
-            local b = R.line(child, width, it, function() P.refresh() end)
+            local b = R.line(child, width - 8, it, function() P.refresh() end)
             b.navScroll, b.section = sf, h
             P.lines[#P.lines + 1], all[#all + 1] = b, b
             if #h.lines == 0 then P.starts[#P.starts + 1] = #P.lines end
@@ -349,7 +349,7 @@ function R.page(parent, area, items, opts)
                 local on = isOpen and R.usable(b.spec)
                 if on then
                     b:ClearAllPoints()
-                    b:SetPoint("TOPLEFT", child, "TOPLEFT", 0, -y)
+                    b:SetPoint("TOPLEFT", child, "TOPLEFT", 4, -y)
                     y = y + R.H
                 end
                 b:SetShown(on)

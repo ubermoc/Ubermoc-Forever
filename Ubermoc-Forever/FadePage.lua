@@ -195,10 +195,7 @@ function P.build(parent, inset)
     picture:SetSize(COLW, PIC_H)
     picture:SetPoint("TOPLEFT", page, "TOPLEFT", 0, -50)
     UF.Look.rim(page, picture)
-    local sky = R.color(picture, "BACKGROUND", 0.33, 0.43, 0.5, 1)
-    sky:SetPoint("TOPLEFT"); sky:SetPoint("TOPRIGHT"); sky:SetHeight(PIC_H * 0.55)
-    local land = R.color(picture, "BACKGROUND", 0.25, 0.31, 0.19, 1)
-    land:SetPoint("BOTTOMLEFT"); land:SetPoint("BOTTOMRIGHT"); land:SetHeight(PIC_H * 0.45)
+    UF.Look.scene(picture, COLW, PIC_H)
     boxes = {}
     for i, part in ipairs(PICTURE) do
         local b = CreateFrame("Button", nil, picture)

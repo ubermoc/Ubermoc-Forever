@@ -6873,6 +6873,48 @@ end""")()
 assert str(r) == "resting yes | mouse true | fight true | reveal 1>0.4 | plates 2", r
 print("After the audit: the fading rests and wakes, quest marks are looked at again on a new target and after a fight: OK")
 
+# Touch-ups of 1.4.87: the painting behind the small pictures, lines cut in two, the number over a macro's name, where the legend goes
+r = L("""function()
+    local UF = UbermocForever
+    local out, LK, Q, B, G = {}, UF.Look, UF.QuestArrow, UF.GamepadBar, UF.GameNav
+    -- the painting of your class, cut to the picture's shape; the panel of the game's previews without it
+    local bars = rawget(_G, "C_ActionBar")
+    rawset(_G, "C_ActionBar", bars or {})
+    local saved = { C_Texture.GetAtlasInfo, UnitClassBase, C_ActionBar.UsesActionText }
+    UnitClassBase = function() return "WARLOCK", 9 end
+    local set
+    local canvas = { CreateTexture = function()
+        local t = {}
+        t.SetAllPoints = function() end; t.SetColorTexture = function() set = "plain" end
+        t.SetAtlas = function(_, a) set = a end
+        t.SetTexCoord = function(_, l, r, top, b) set = set .. (" %.3f %.3f %.3f %.3f"):format(l, r, top, b) end
+        return t
+    end }
+    C_Texture.GetAtlasInfo = function(a) if a == "talent-background-warlock" then return { width = 1600, height = 600, leftTexCoord = 0, rightTexCoord = 0.8, topTexCoord = 0.5, bottomTexCoord = 1 } end end
+    LK.scene(canvas, 200, 150); out[#out + 1] = set                       -- half its width, from the middle
+    LK.scene(canvas, 800, 150); out[#out + 1] = set                       -- a wide picture: half its height
+    C_Texture.GetAtlasInfo = function(a) if a == "options_frame_child" then return {} end end
+    LK.scene(canvas, 200, 150); out[#out + 1] = set
+    C_Texture.GetAtlasInfo = function() end
+    LK.scene(canvas, 200, 150); out[#out + 1] = set
+    C_Texture.GetAtlasInfo, UnitClassBase = saved[1], saved[2]
+    -- a line too long for the words under the arrow is cut near its middle, a short one and an endless one are left alone
+    local function six(s) return 6 * #s end
+    out[#out + 1] = (Q.twoLines("Then: Murloc Gills: Longshore Murloc Gill from Murloc Raider", six):gsub(string.char(10), "/"))
+    out[#out + 1] = Q.twoLines("Westfall, level 13", six) .. "," .. tostring(Q.twoLines(("word "):rep(40), six):find(string.char(10)))
+    -- the number on a button with a macro's name stands above the name
+    C_ActionBar.UsesActionText = function(slot) return slot == 5 end
+    out[#out + 1] = B.numberUp({ action = 5 }, true) .. "," .. B.numberUp({ action = 6 }, true) .. "," .. B.numberUp({ action = 5 }, false)
+    C_ActionBar.UsesActionText = saved[3]
+    rawset(_G, "C_ActionBar", bars)
+    -- the legend: under the window, on top of one that reaches down to the edge, inside only one that fills the screen
+    out[#out + 1] = G.legendSide({ b = 200, t = 900 }, 30, 46, 1, 1000) .. "," .. G.legendSide({ b = 60, t = 700 }, 30, 46, 1, 1000) .. "," .. G.legendSide({ b = 0, t = 1000 }, 0, 46, 1, 1000)
+    return table.concat(out, "|")
+end""")()
+assert str(r) == ("talent-background-warlock 0.200 0.600 0.500 1.000|talent-background-warlock 0.000 0.800 0.625 0.875|options_frame_child|plain|"
+    "Then: Murloc Gills: Longshore/Murloc Gill from Murloc Raider|Westfall, level 13,nil|13,5,5|under,over,in"), r
+print("Touch-ups: the class painting behind the previews, long lines cut in two, the number over a macro's name, the legend beside a low window: OK")
+
 # The item of a quest (QuestGuide.questItem): at the stop or in the area, only when carried and usable; on the button, used by a long press on Start
 r = L("""function()
     local UF = UbermocForever

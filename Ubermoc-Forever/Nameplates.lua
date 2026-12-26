@@ -116,9 +116,13 @@ function N.style(plate)
     local unit = plate.namePlateUnitToken
     if type(unit) ~= "string" then unit = uf.unit end
     local kind = N.kindOf(unit)
-    local list = N.parts(uf)
-    local NH = UF.NameHealth
-    local PL = UF.PlateLevel
+    local wanted, NH, PL = N.wanted(kind), UF.NameHealth, UF.PlateLevel
+    for _, p in ipairs(N.parts(uf)) do if wanted then N.hide(p) else N.restore(p) end end
+    if NH then
+        local d = db()
+        if wanted and (d.health or d.percent) then NH.show(uf, unit, d) else NH.clear(uf) end
+    end
+    -- what stands beside the name comes after it
     if PL then
         -- a friendly PLAYER under "Friendly: name only": the game hides its level itself in that mode (PlateLevel.lua)
         local isPlayer = false
@@ -129,15 +133,6 @@ function N.style(plate)
         pcall(PL.show, uf, unit, isPlayer)
     end
     if UF.PlateRare then UF.try("PlateRare.show", UF.PlateRare.show, uf, unit) end
-    if N.wanted(kind) then
-        for _, p in ipairs(list) do N.hide(p) end
-        if not NH then return end
-        local d = db()
-        if d.health or d.percent then NH.show(uf, unit, d) else NH.clear(uf) end
-    else
-        for _, p in ipairs(list) do N.restore(p) end
-        if NH then NH.clear(uf) end
-    end
 end
 
 function N.applyAll()
@@ -145,6 +140,7 @@ function N.applyAll()
     local ok, plates = pcall(C_NamePlate.GetNamePlates)
     if not ok or type(plates) ~= "table" then return end
     for _, plate in ipairs(plates) do pcall(N.style, plate) end   -- one plate failing must not stop the rest
+    if UF.PlateQuest then UF.PlateQuest.applyAll() end            -- its mark stands beside what may have changed
 end
 
 -- a plate the game will not show us (includeForbidden defaults to false, NamePlateDocumentation.lua:11): nil, do nothing

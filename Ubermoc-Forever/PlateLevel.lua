@@ -115,6 +115,7 @@ function PL.show(uf, unit, wanted)
     end
     if not o then return end
     PL.fit(o)
+    if UF.NameHealth then UF.NameHealth.beside(o.fs, uf, 4) end
     pcall(o.fs.SetTextColor, o.fs, color())
     pcall(o.fs.SetText, o.fs, text)
     pcall(o.fs.Show, o.fs)

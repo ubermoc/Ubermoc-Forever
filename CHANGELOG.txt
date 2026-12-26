@@ -1,3 +1,12 @@
+Ubermoc-Forever 1.4.87
+- Fixed: a player's level, a rare's star and the quest mark stand right beside the name; beside a short name there was a wide gap
+- Improved: the pictures on the Quests and Fading pages show the painting of your class behind them instead of flat blue and green
+- Improved: the trigger pictures stand level with the tabs of the options, and the lines of a section a little further in than its heading
+- Improved: a long line under the quest arrow is cut in the middle, so no single word is left on a line
+- Improved: on the gamepad bar the number of a macro stands above its name, not on it
+- Improved: the button legend goes on top of a window that reaches down to the edge of the screen, instead of over what it shows
+
+
 Ubermoc-Forever 1.4.86
 - Changed: the options are made of the pieces of the game's own Settings window: its check boxes, its boxes with arrows, sliders, red buttons and thin scroll bar, in one column. Sizes, opacity and seconds have a slider.
 - Added: sounds. Our windows make the sounds the game makes for the same thing. Sounds, on the Game page, turns them off.

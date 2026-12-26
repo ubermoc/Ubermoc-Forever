@@ -440,7 +440,6 @@ local function build()
     -- The tabs, with the triggers' pictures at both ends, and which controller this is
     tabs = {}
     local lt = oneLine(win:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge"))
-    lt:SetPoint("BOTTOMLEFT", inset, "TOPLEFT", 8, 6)
     local rt = oneLine(win:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge"))
     local prev
     for i, p in ipairs(PAGES) do
@@ -448,7 +447,9 @@ local function build()
         if prev then b:SetPoint("BOTTOMLEFT", prev, "BOTTOMRIGHT", b.gameTab and 6 or 2, 0) else b:SetPoint("BOTTOMLEFT", inset, "TOPLEFT", 42, b.gameTab and -2 or 4) end
         tabs[i], prev = b, b
     end
-    rt:SetPoint("BOTTOMLEFT", prev, "BOTTOMRIGHT", 14, 8)
+    -- level with the words on the tabs; from their bottom edge, which stays where it is when a tab opens
+    lt:SetPoint("RIGHT", tabs[1], "BOTTOMLEFT", -6, 12)
+    rt:SetPoint("LEFT", prev, "BOTTOMRIGHT", 6, 12)
     info = oneLine(win:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"))
     info:SetPoint("TOPRIGHT", win, "TOPRIGHT", -32, -6)      -- on the title bar, beside the X
     info:SetJustifyH("RIGHT")
@@ -642,7 +643,7 @@ local function build()
         picture:SetShown(draw ~= nil)
         descTitle:ClearAllPoints()
         if draw then descTitle:SetPoint("TOPLEFT", picture, "BOTTOMLEFT", 4, -12) else descTitle:SetPoint("TOPLEFT", side, "TOPLEFT", 12, -12) end
-        lt:SetText(UF.glyph("PADLTRIGGER")); rt:SetText(UF.glyph("PADRTRIGGER"))
+        lt:SetText(UF.legendGlyph("PADLTRIGGER", 22)); rt:SetText(UF.legendGlyph("PADRTRIGGER", 22))
         markTabs()
         UF.RefreshOptions()
         -- the highlight moves to the new page, so the words on the right are about it (they stayed those of the page before)

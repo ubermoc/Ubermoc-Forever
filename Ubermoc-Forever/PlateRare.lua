@@ -73,6 +73,7 @@ function PR.show(uf, unit)
     end
     if not o then return end
     o.icon:SetAtlas(art)
+    if UF.NameHealth then UF.NameHealth.beside(o.icon, uf, 2) end
     o.icon:Show()
     o.shown = true
     UF.Nameplates.hide(uf.ClassificationFrame)

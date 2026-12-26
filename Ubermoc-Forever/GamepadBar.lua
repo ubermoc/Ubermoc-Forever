@@ -324,10 +324,25 @@ local function take(btn)
     styleCooldown(btn, true)
 end
 
+-- A macro's name stands along the bottom of its button, and the game writes the number (what is left of an item, or of what a spell uses up) over it:
+-- there it stands above the name. The game's own place: ActionButtonTemplate.xml, 5 in and 5 up.
+function B.numberUp(btn, ours)
+    local slot = ours and actionOf(btn)
+    if not (slot and C_ActionBar and C_ActionBar.UsesActionText) then return 5 end
+    local _, named = UF.try("GamepadBar.numberUp", C_ActionBar.UsesActionText, slot)
+    if issecretvalue and issecretvalue(named) then return 5 end
+    return named == true and 13 or 5
+end
+
 local function dress(btn, hide)   -- the game's key text goes: our own button pictures (below) say what each button is bound to
     pcall(function()
         if btn.HotKey and btn.HotKey.SetAlpha then btn.HotKey:SetAlpha(hide and 0 or 1) end
     end)
+    local n = btn.Count
+    if type(n) == "table" and n.SetPoint then
+        n:ClearAllPoints()
+        n:SetPoint("BOTTOMRIGHT", btn, "BOTTOMRIGHT", -5, B.numberUp(btn, hide))
+    end
 end
 
 -- Cooldowns: the game's own countdown numbers stay, the dark swipe goes, and the edge (a bright line, the game's own edge texture) sweeps round

@@ -253,6 +253,16 @@ function NH.show(uf, unit, opts)
     return true
 end
 
+-- What stands at the left of a name (the level, a rare's star, a quest's mark) is fastened to our own text while that is there: it is as wide as its
+-- words. The game's is as wide as the plate, which left a hole beside a short name (seen on the author's screen).
+function NH.beside(piece, uf, gap)
+    local o = objs[uf]
+    local name = o and o.shown and o.ours or uf.name
+    if not name then return end
+    pcall(piece.ClearAllPoints, piece)
+    pcall(piece.SetPoint, piece, "RIGHT", name, "LEFT", -gap, 0)
+end
+
 -- health changed: the bar value and the percent text, nothing else
 function NH.update(uf, unit)
     local o = objs[uf]

@@ -278,9 +278,11 @@ local function build()
     -- under the distance: what the stop is, and the one after it
     arrow.note = arrow:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     arrow.note:SetPoint("TOP", arrow.text, "BOTTOM", 0, -2)
-    arrow.note:SetWidth(300)
+    arrow.note:SetWidth(Q.WORDS)
     -- a font string only wraps when it is asked to (claim C166), and a stop's words can be long
     arrow.note:SetWordWrap(true)
+    arrow.ruler = arrow:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")      -- never shown: how wide a line is
+    arrow.ruler:Hide()
     -- the games handler names for a frame that registers for drags (claim C37): start keeps it moving,
     -- stop leaves the place saved for this character
     arrow:SetScript("OnDragStart", function(self)
@@ -328,11 +330,25 @@ function Q.showFinding(f, what)
     return Q.FINDING[what]
 end
 
+-- A line wider than the words may be is cut at the space nearest its middle: left to the game, its last word stood on a line of its own.
+-- width(text): how wide it is drawn. A line that needs more than two is left to the game.
+Q.WORDS = 300
+function Q.twoLines(line, width)
+    if width(line) <= Q.WORDS then return line end
+    local best, at
+    for i in line:gmatch("() ") do
+        local longer = math.max(width(line:sub(1, i - 1)), width(line:sub(i + 1)))
+        if longer <= Q.WORDS and not (best and best <= longer) then best, at = longer, i end
+    end
+    return at and line:sub(1, at - 1) .. "\n" .. line:sub(at + 1) or line
+end
+
 -- the line under the distance: the stop and the one after it, put away when there is nothing to say
 function Q.setNote(f, text)
     if not f.note then return end
     if f.noteText ~= text then
-        f.note:SetText(text or "")
+        local function width(s) f.ruler:SetText(s); return f.ruler:GetStringWidth() or 0 end
+        f.note:SetText(((text or ""):gsub("[^\n]+", function(line) return Q.twoLines(line, width) end)))
         f.noteText = text
     end
     local want = (text ~= nil and text ~= "") and true or false
