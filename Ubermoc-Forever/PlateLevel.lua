@@ -4,7 +4,7 @@
 -- ShouldDisplay) answers "no" for a friendly player while the game's setting nameplateShowOnlyNameForFriendlyPlayerUnits is
 -- on (lines 9-11), and the "Friendly: name only" option (Nameplates.lua) switches exactly that setting on. NPCs and enemies
 -- keep their level (the same function answers yes for them).
--- Since 1.4.95 an enemy's level stands there too under "Enemies: name only" (the author's wish: the same place for both). The game's own badge, at the
+-- Since 1.4.95 an enemy's level stands there too under "Enemies: name only", and since 1.4.96 a friendly NPC's (the author's wish: the same place for all). The game's own badge, at the
 -- right end of the hidden health bar, goes to alpha 0 meanwhile (Nameplates.lua), so ours does what it did: the colour for how hard the enemy is, the
 -- skull for one far above you, and the frame round the number of your target and your focus.
 -- So for those plates we draw the level ourselves: our own font string, to the left of the name, in the game's colour for a
@@ -84,7 +84,7 @@ function PL.marks()
     local target, focus = plateOf("target"), plateOf("focus")
     for uf, o in pairs(objs) do
         if o and o.border then
-            local on = o.enemy and (uf == target or uf == focus)
+            local on = o.badge and (uf == target or uf == focus)
             if on then
                 if uf == target then o.border:SetVertexColor(1, 1, 1) else o.border:SetVertexColor(1, 0.49, 0.039) end
             end
@@ -151,15 +151,16 @@ function PL.clear(uf)
     local o = uf and objs[uf]
     if not o then return end
     pcall(o.fs.Hide, o.fs)
-    o.enemy = nil
+    o.badge = nil
     if o.border then o.border:Hide() end
 end
 
 -- `wanted`: this plate is one whose level the game hides (a friendly player under the game's name-only setting)
--- `enemy`: it is an enemy under "Enemies: name only". The answer is true while our number stands there.
-function PL.show(uf, unit, wanted, enemy)
+-- `kind`: "enemy" or "npc" for a plate that has the game's own badge, which ours stands in for. The answer is true while our number stands there.
+function PL.show(uf, unit, wanted, kind)
     if not uf then return end
-    if enemy then wanted = PL.enemyOn() else wanted = wanted and PL.enabled() end
+    local enemy = kind == "enemy"
+    wanted = wanted and (enemy and PL.enemyOn() or not enemy and PL.enabled())
     if not wanted then PL.clear(uf); return end
     local text = PL.levelText(unit)
     if not text then PL.clear(uf); return end
@@ -171,14 +172,14 @@ function PL.show(uf, unit, wanted, enemy)
     if not o then return end
     PL.fit(o)
     if UF.NameHealth then UF.NameHealth.beside(o.fs, uf, 4) end
-    if enemy and text == "??" and CreateAtlasMarkup then      -- far above you: the game's skull, as on its own badge
+    if kind and text == "??" and CreateAtlasMarkup then      -- far above you: the game's skull, as on its own badge
         local ok, skull = pcall(CreateAtlasMarkup, "ui-hud-nameplates-levelindicator-skull", PL.height(), PL.height())
         if ok and skull then text = skull end
     end
     if enemy then pcall(o.fs.SetTextColor, o.fs, PL.enemyColor(uf, unit)) else pcall(o.fs.SetTextColor, o.fs, color()) end
     pcall(o.fs.SetText, o.fs, text)
     pcall(o.fs.Show, o.fs)
-    o.enemy = enemy and true or nil
+    o.badge = kind and true or nil
     if o.border then PL.marks() end
     return true
 end

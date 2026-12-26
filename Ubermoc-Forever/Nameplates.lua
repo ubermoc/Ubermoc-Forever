@@ -125,14 +125,15 @@ function N.style(plate)
     -- what stands beside the name comes after it
     if PL then
         -- a friendly PLAYER under "Friendly: name only": the game hides its level itself in that mode (PlateLevel.lua)
-        local isPlayer = false
+        -- the others have the game's badge at the right: ours stands in for it, so that every level is in the same place
+        local isPlayer
         if kind == "friendly" and N.wanted("friendly") and UnitIsPlayer then
             local okP, p = pcall(UnitIsPlayer, unit)
-            isPlayer = okP and plain(p) == true
+            if okP then isPlayer = plain(p) end      -- a secret answer: nil, left to the game
         end
-        local ok, ours = pcall(PL.show, uf, unit, isPlayer, kind == "enemy" and wanted)
+        local ok, ours = pcall(PL.show, uf, unit, wanted and (kind == "enemy" or isPlayer ~= nil), kind == "enemy" and "enemy" or isPlayer == false and "npc" or nil)
         local badge = uf.PlayerLevelDiffFrame
-        if badge then if ok and ours and kind == "enemy" then N.hide(badge) else N.restore(badge) end end
+        if badge then if ok and ours then N.hide(badge) else N.restore(badge) end end
     end
     if UF.PlateRare then UF.try("PlateRare.show", UF.PlateRare.show, uf, unit) end
 end

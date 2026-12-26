@@ -2663,7 +2663,7 @@ r = L("""function()
     local function shownOnPlate() local o = PL.piece(plate.UnitFrame); return tostring(o and o.fs.shown) end
     UF.Nameplates.style(plate)
     out[#out + 1] = shownOnPlate()
-    isPlayer = false; UF.Nameplates.style(plate); out[#out + 1] = shownOnPlate()   -- an NPC: the game shows its level
+    isPlayer = false; UF.Nameplates.style(plate); out[#out + 1] = shownOnPlate()   -- an NPC: ours, in the same place
     isPlayer = true; attack = true; UF.Nameplates.style(plate); out[#out + 1] = shownOnPlate()   -- an enemy player
     attack = false; UbermocForeverDB.plates.friendly = false; UF.Nameplates.style(plate)
     out[#out + 1] = shownOnPlate()                                 -- Friendly name-only Off: the game shows it
@@ -2682,19 +2682,22 @@ r = L("""function()
     at.target = plate; UF.Nameplates._frame.__scripts.OnEvent(nil, "PLAYER_TARGET_CHANGED"); out[#out + 1] = tostring(border.on)
     level = -1; UF.Nameplates.style(plate); out[#out + 1] = o.fs.text
     PL.toggleEnemy(); UF.Nameplates.style(plate); out[#out + 1] = shownOnPlate() .. badge.a .. tostring(border.on); PL.toggleEnemy()
+    UbermocForeverDB.plates.friendly = true; isPlayer = false
     UF.Nameplates.style(plate); attack = false; UF.Nameplates.style(plate); out[#out + 1] = shownOnPlate() .. badge.a        -- the plate goes to an NPC
+    PL.toggle(); UF.Nameplates.style(plate); out[#out + 1] = shownOnPlate() .. badge.a; PL.toggle()       -- Off: the game's badge is back
+    isPlayer = "secret"; issecretvalue = function(v) return v == "secret" end; UF.Nameplates.style(plate); out[#out + 1] = shownOnPlate() .. badge.a; issecretvalue = saved[2]
     C_NamePlate = cn; rawset(_G, "CreateAtlasMarkup", markup)
     PL.make = realMake
     UnitLevel, issecretvalue, UnitIsPlayer, UnitCanAttack = saved[1], saved[2], saved[3], saved[4]
     UbermocForeverDB.plates = saved[5]
     return table.concat(out, "|")
 end""")()
-assert str(r) == "37/nil|??|??|nil|nil|true:60:Fonts/X.TTF18THICKOUTLINE:Fonts/X.TTF23THICKOUTLINE|false|false:false:1|true|false|true|false|true13:3:0false|true|skull|false1false|false1", r
+assert str(r) == "37/nil|??|??|nil|nil|true:60:Fonts/X.TTF18THICKOUTLINE:Fonts/X.TTF23THICKOUTLINE|false|false:false:1|true|true|true|false|true13:3:0false|true|skull|false1false|true0|false1|false1", r
 src = open(ADDON + "/PlateLevel.lua", encoding="utf-8").read()
 for bad in ["hooksecurefunc", "OnUpdate", "SetAlpha", "UnitHealth", "UnitName", "GetText", "GetStringWidth"]:
     assert bad not in src, "PlateLevel.lua contains " + bad
 assert '"SystemFont_NamePlate_Outlined"' in src, "the level has no outline"
-print("PlateLevel: the level of a friendly player under name-only is drawn, secrets and errors are survived, NPCs are left to the game, an enemy's stands there too: OK")
+print("PlateLevel: the level of a friendly player under name-only is drawn, secrets and errors are survived, an NPC's and an enemy's stand there too: OK")
 # PlateQuest (PlateQuest.lua): a quest mark and the progress on nameplates. FAKE(C51): the stub UnitIsRelatedToActiveQuest returns a
 # plain bool (claim C51: no secret return). FAKE(C53) FAKE(C55): the stub tooltip lines have the type and leftText
 # of TooltipInfoSharedDocumentation.lua (QuestObjective 8, QuestTitle 17), and the objective text is the unit tooltip's "name: a/b".
