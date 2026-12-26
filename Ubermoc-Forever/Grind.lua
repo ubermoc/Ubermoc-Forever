@@ -137,6 +137,7 @@ end
 ----------------------------------------------------------------------
 local W, H, LIST_W, CARD_H, HEAD_H = 800, 556, 412, 58, 22
 local MAP_W, MAP_H, TEXT_W = 300, 200, 336
+local BELOW = -10 - MAP_H           -- the lower edge of the map
 local win, legend, cards, entry, back, level, marked
 local detail = { dungeon = {} }          -- dungeon: what V.dungeons said about the ones in the list
 
@@ -193,7 +194,7 @@ local function showDetail(s)
         if m and m[2] then r.level:SetTextColor(levelColor(m[3] or m[2])) end
     end
     detail.note:ClearAllPoints()
-    detail.note:SetPoint("TOPLEFT", detail.map:GetParent(), "TOPLEFT", 11, -MAP_H - 64 - #rows * 17)
+    detail.note:SetPoint("TOPLEFT", detail.map:GetParent(), "TOPLEFT", 11, BELOW - 58 - #rows * 17)
     detail.note:SetText(e and V.dungeonRemarks(e) or V.remarks(s))
 end
 
@@ -246,8 +247,13 @@ local function fill(l)
     detail.dungeon = {}
     for i, e in ipairs(best) do list[i] = e.d; detail.dungeon[e.d] = e end
     for _, s in ipairs(spots) do if #list < V.SHOW then list[#list + 1] = s end end
-    local function heading(h) h:ClearAllPoints(); h:SetPoint("TOPLEFT", win, "TOPLEFT", 16, y - 5); y = y - HEAD_H end
+    local function heading(h)
+        h:ClearAllPoints(); h:SetPoint("TOPLEFT", win, "TOPLEFT", 16, y - 4)
+        y = y - HEAD_H
+        h.line:ClearAllPoints(); h.line:SetPoint("TOPLEFT", win, "TOPLEFT", 12, y + 3)
+    end
     win.heads[1]:SetShown(#best > 0)
+    win.heads[1].line:SetShown(#best > 0)
     if #best > 0 then heading(win.heads[1]) end
     for i, b in ipairs(cards) do
         local s = list[i]
@@ -274,7 +280,7 @@ local function fill(l)
 end
 function V.turn(dir)
     local l = math.max(V.LOW, math.min(V.TOP, level + dir))
-    if l ~= level then fill(l) end
+    if l ~= level then UF.Look.sound("tab"); fill(l) end
 end
 
 -- the map waypoint on a spot; the quest arrow follows it while no quest is focused
@@ -285,6 +291,7 @@ function V.go(s)
         return false
     end
     marked = s
+    UF.Look.sound("place")
     if cards then mark() end
     return true
 end
@@ -318,6 +325,7 @@ local function build()
     win.heads = { text(win, "GameFontNormal"), text(win, "GameFontNormal") }
     win.heads[1]:SetText("Best dungeons for this level")
     win.heads[2]:SetText("Grinding spots")
+    for _, h in ipairs(win.heads) do h.line = UF.Look.divider(win, LIST_W) end
 
     local side = CreateFrame("Frame", nil, win)
     side:SetPoint("TOPLEFT", win, "TOPLEFT", LIST_W + 18, -66)
@@ -326,20 +334,21 @@ local function build()
     detail.map = CreateFrame("Frame", nil, side)
     detail.map.tiles = {}
     detail.map:SetSize(MAP_W, MAP_H)
-    detail.map:SetPoint("TOP", 0, -6)
+    detail.map:SetPoint("TOP", 0, -10)
+    UF.Look.rim(side, detail.map)
     if detail.map.SetClipsChildren then detail.map:SetClipsChildren(true) end      -- the last pictures of a map reach past its edge
     detail.pin = detail.map:CreateTexture(nil, "OVERLAY")
     detail.pin:SetSize(30, 30)
     UF.try("Grind pin", detail.pin.SetAtlas, detail.pin, "Waypoint-MapPin-Tracked")
     detail.title = text(side, "GameFontNormalLarge", "LEFT", TEXT_W)
-    detail.title:SetPoint("TOPLEFT", side, "TOPLEFT", 11, -MAP_H - 14)
+    detail.title:SetPoint("TOPLEFT", side, "TOPLEFT", 11, BELOW - 8)
     detail.zone = text(side, "GameFontHighlight", "LEFT", TEXT_W)
-    detail.zone:SetPoint("TOPLEFT", side, "TOPLEFT", 11, -MAP_H - 34)
+    detail.zone:SetPoint("TOPLEFT", side, "TOPLEFT", 11, BELOW - 28)
     detail.mobs = {}
     for i = 1, 6 do
         local r = { name = text(side, "GameFontHighlight", "LEFT", TEXT_W - 80), level = text(side, "GameFontNormal", "RIGHT", 70) }
-        r.name:SetPoint("TOPLEFT", side, "TOPLEFT", 11, -MAP_H - 57 - (i - 1) * 17)
-        r.level:SetPoint("TOPRIGHT", side, "TOPRIGHT", -11, -MAP_H - 57 - (i - 1) * 17)
+        r.name:SetPoint("TOPLEFT", side, "TOPLEFT", 11, BELOW - 51 - (i - 1) * 17)
+        r.level:SetPoint("TOPRIGHT", side, "TOPRIGHT", -11, BELOW - 51 - (i - 1) * 17)
         detail.mobs[i] = r
     end
     detail.note = text(side, "GameFontGreenSmall", "LEFT", TEXT_W)
@@ -364,6 +373,7 @@ local function build()
         PAD2 = function() win:Hide() end,
     }
     win:SetScript("OnShow", function()
+        UF.Look.sound("open")
         back = UF.Nav.focus
         entry = UF.Nav.Push(navMap)
         win.lb:SetText(UF.glyph("PADLSHOULDER")); win.rb:SetText(UF.glyph("PADRSHOULDER"))
@@ -372,6 +382,7 @@ local function build()
         fill(math.max(V.LOW, math.min(V.TOP, UF.QuestGuide.player().level or V.LOW)))
     end)
     win:SetScript("OnHide", function()
+        UF.Look.sound("close")
         if entry then UF.Nav.Pop(entry); entry = nil end
         UF.Nav.ClearFocus()
         if back and back.IsVisible and back:IsVisible() then UF.Nav.SetFocus(back) end      -- the line it was opened from

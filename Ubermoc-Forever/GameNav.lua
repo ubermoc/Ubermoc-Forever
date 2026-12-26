@@ -422,7 +422,7 @@ local function getCursor()
     return cursor
 end
 
--- The pointer of the game's own controller mode, at the left of what is highlighted and moving a little: its picture, place, size and movement
+-- The pointer of the game's own controller mode, at the left of what is highlighted: its picture, place, size, the way it comes in and how it moves
 -- (SmartNavigation.xml: SmartNavigationPointerTemplate, 32 wide with 10 of it over the button). On by default, a line on the Game page.
 function G.pointerOn() return UF.DB().navPointer ~= false end
 function G.togglePointer() UF.DB().navPointer = not G.pointerOn(); if cursor and cursor.pointer then cursor.pointer:SetShown(G.pointerOn()) end end
@@ -431,23 +431,30 @@ function G.buildPointer(c)
     p:SetSize(10, 10)
     p:SetPoint("LEFT", c, "LEFT", -20, 0)
     p:EnableMouse(false)
-    p.art = p:CreateTexture(nil, "OVERLAY", nil, 3)
+    local hand = CreateFrame("Frame", nil, p)
+    hand:SetAllPoints(p)
+    hand:EnableMouse(false)
+    p.art = hand:CreateTexture(nil, "OVERLAY", nil, 3)
     p.art:SetAtlas("gamepad-largecursor-white", true)
     p.art:SetScale(0.8)
     p.art:SetPoint("LEFT")
     local color = _G.GAMEPAD_SMARTNAV_CURSOR_COLOR
     if color and color.GetRGB then p.art:SetVertexColor(color:GetRGB()) else p.art:SetVertexColor(1, 0.82, 0) end
-    local move = p:CreateAnimationGroup()
-    move:SetLooping("REPEAT")
-    for order, x in ipairs({ 4, -4 }) do
-        local t = move:CreateAnimation("Translation")
-        t:SetTarget(p.art)
-        t:SetOffset(x, 0)
-        t:SetDuration(0.5)
+    local move, come = p:CreateAnimationGroup(), p:CreateAnimationGroup()
+    local function part(group, kind, order, seconds, smooth)
+        local t = group:CreateAnimation(kind)
+        t:SetTarget(hand)
         t:SetOrder(order)
-        t:SetSmoothing("IN_OUT")
+        t:SetDuration(seconds)
+        t:SetSmoothing(smooth)
+        return t
     end
-    p:SetScript("OnShow", function() move:Play() end)
+    move:SetLooping("REPEAT")
+    for order, x in ipairs({ 4, -4 }) do part(move, "Translation", order, 1, "IN_OUT"):SetOffset(x, 0) end
+    local seen, size = part(come, "Alpha", 1, 0.25, "IN"), part(come, "Scale", 1, 0.25, "IN")
+    seen:SetFromAlpha(0); seen:SetToAlpha(1)
+    size:SetScaleFrom(1.5, 1.5); size:SetScaleTo(1, 1)
+    p:SetScript("OnShow", function() move:Play(); come:Play() end)
     p:SetShown(G.pointerOn())
     c.pointer = p
 end

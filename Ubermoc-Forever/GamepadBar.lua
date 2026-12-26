@@ -523,7 +523,9 @@ local function extraFor(k)
         f.bg = f:CreateTexture(nil, "BACKGROUND", nil, -1)
         f.bg:SetAllPoints(f)
         f.icon = f:CreateTexture(nil, "ARTWORK")
-        f.icon:SetPoint("TOPLEFT", f, "TOPLEFT", 3, -3); f.icon:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -3, 3)
+        f.fit = UF.Look.actionFrame(f, f.icon)       -- the frame of the game's own buttons beside it
+        local gap = f.fit and 0 or 3
+        f.icon:SetPoint("TOPLEFT", f, "TOPLEFT", gap, -gap); f.icon:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -gap, gap)
         f.fs = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
         f.fs:SetPoint("CENTER", f, "CENTER", 0, 0)
         f.fs:SetJustifyH("CENTER")
@@ -537,6 +539,7 @@ local function iconSlot(k, x, s, icon, name)
     local f = extraFor(k)
     f:ClearAllPoints(); f:SetPoint("BOTTOMLEFT", root, "BOTTOMLEFT", x, 0); f:SetSize(s, s)
     f.bg:SetAtlas(SLOT_ART)
+    if f.fit then f.fit(s) end
     f.fs:SetWidth(s - 4); f.fs:SetText(name)
     if icon then f.icon:SetTexture(icon); f.icon:Show(); f.fs:Hide() else f.icon:Hide(); f.fs:Show() end
     f:Show()

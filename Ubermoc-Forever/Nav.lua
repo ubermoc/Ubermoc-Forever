@@ -225,27 +225,46 @@ end)
 ----------------------------------------------------------------------
 -- Our question windows: A is the first button (Yes), B the second (No)
 ----------------------------------------------------------------------
+-- Which controller button presses it stands on each button, the way the game draws it there in its own controller mode (FrameReformUtility.lua): 0.8 of
+-- the button's height, close before the words, which move over so that both are in the middle. That mode draws its own, so ours stay away then. The
+-- windows are the game's and used for its own questions too: on closing, the words go back to where its template has them.
+local PAD_PX, marks = 16, {}
+local function mark(b, pad)
+    local fs = b and b:IsShown() and b.GetFontString and b:GetFontString()
+    if not fs or (_G.InputUtil and InputUtil.IsGamepadUIEnabled and InputUtil.IsGamepadUIEnabled()) then return end
+    local o = marks[b]
+    if not o then
+        o = CreateFrame("Frame", nil, b)
+        o:EnableMouse(false)
+        o:SetSize(PAD_PX, PAD_PX)
+        o.text = o:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+        o.text:SetPoint("CENTER")
+        marks[b] = o
+    end
+    o.text:SetText(UF.legendGlyph(pad, PAD_PX))
+    fs:ClearAllPoints()
+    fs:SetPoint("CENTER", b, "CENTER", (PAD_PX + 3) / 2, 1)
+    o:ClearAllPoints()
+    o:SetPoint("RIGHT", fs, "LEFT", -3, 0)
+    o:Show()
+end
+local function unmark(b)
+    local o = b and marks[b]
+    if not (o and o:IsShown()) then return end
+    o:Hide()
+    local fs = b:GetFontString()
+    fs:ClearAllPoints()
+    fs:SetPoint("CENTER", b, "CENTER", 0, 1)
+end
+Nav._marks = marks      -- for the offline test
+local function buttonsOf(dialog)
+    return dialog.GetButton1 and dialog:GetButton1(), dialog.GetButton2 and dialog:GetButton2(), dialog.GetButton3 and dialog:GetButton3()
+end
+
 -- secure: keys pressed through a secure button instead (see Push)
 function Nav.TakePopup(dialog, secure)
-    local b1 = dialog.GetButton1 and dialog:GetButton1()
-    local b2 = dialog.GetButton2 and dialog:GetButton2()
-    local b3 = dialog.GetButton3 and dialog:GetButton3()
-    -- the window says which controller button does what (the game's own button pictures), under its own text
-    pcall(function()
-        local fs = dialog.GetTextFontString and dialog:GetTextFontString()
-        if not fs then return end
-        local parts = {}
-        local function add(pad, b)
-            if b and b:IsShown() and b.GetText and b:GetText() and b:GetText() ~= "" then
-                parts[#parts + 1] = (UF.glyph and UF.glyph(pad) or pad) .. " " .. b:GetText()
-            end
-        end
-        add("PAD1", b1); add("PAD2", b2); add("PAD3", b3)
-        if #parts > 0 then
-            fs:SetText((fs:GetText() or "") .. "\n\n" .. table.concat(parts, "     "))
-            if dialog.Resize then dialog:Resize(dialog.which) end
-        end
-    end)
+    local b1, b2, b3 = buttonsOf(dialog)
+    UF.try("Popup pictures", function() mark(b1, "PAD1"); mark(b2, "PAD2"); mark(b3, "PAD3") end)
     dialog.ubfNav = Nav.Push({
         PAD1 = function() if b1 and b1:IsEnabled() then b1:Click() end end,
         PAD2 = function() if b2 and b2:IsShown() then b2:Click() end end,
@@ -254,6 +273,8 @@ function Nav.TakePopup(dialog, secure)
 end
 
 function Nav.ReleasePopup(dialog)
+    local b1, b2, b3 = buttonsOf(dialog)
+    UF.try("Popup pictures", function() unmark(b1); unmark(b2); unmark(b3) end)
     if dialog.ubfNav then Nav.Pop(dialog.ubfNav); dialog.ubfNav = nil end
 end
 

@@ -125,7 +125,7 @@ function PQ.make(uf)
     o.icon = holder:CreateTexture(nil, "OVERLAY")
     o.icon:SetSize(16, 16)
     if o.icon.SetAtlas then pcall(o.icon.SetAtlas, o.icon, "QuestNormal") end
-    o.text = holder:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    o.text = holder:CreateFontString(nil, "OVERLAY", "GameFontNormalSmallOutline")
     local name = uf.name
     if name then
         pcall(o.icon.SetPoint, o.icon, "RIGHT", name, "LEFT", -2, 0)

@@ -15,6 +15,9 @@ local function step(label, text, fn, desc, more)
 end
 local function act(label, text, run, desc, enabled) return { label = label, kind = "action", text = text, run = run, desc = desc, enabled = enabled } end
 
+-- a number between two others gets a slider, as in the game's Settings
+local function amount(get, range, enabled) return { enabled = enabled, share = function() return (get() - range[1]) / (range[2] - range[1]) end } end
+
 ----------------------------------------------------------------------
 -- The opacity lines, the same on Bars, Chat and Fading: key() is the part they are about
 ----------------------------------------------------------------------
@@ -75,9 +78,9 @@ function S.bars()
     local items = {
         { head = "Gamepad bar" },
         onOff("Gamepad bar", on, B.toggle, "One row of action buttons at the bottom of the screen. It shows action bar 1, and bars 2, 3 and 4 while you hold the modifier buttons. Each button shows the controller button it is bound to. Off puts the game's own bars back."),
-        step("Button size", function() return B.cfg().size .. " px" end, B.nextSize, "How big the buttons in the row are.", { enabled = on }),
-        step("Gap", function() return B.cfg().gap .. " px" end, B.nextGap, "The space between the buttons.", { enabled = on }),
-        step("Height", function() return B.cfg().raise .. " px" end, B.nextRaise, "How far the row sits above the bottom edge of the screen.", { enabled = on }),
+        step("Button size", function() return B.cfg().size .. " px" end, B.nextSize, "How big the buttons in the row are.", amount(function() return B.cfg().size end, B.SIZE_RANGE, on)),
+        step("Gap", function() return B.cfg().gap .. " px" end, B.nextGap, "The space between the buttons.", amount(function() return B.cfg().gap end, B.GAP_RANGE, on)),
+        step("Height", function() return B.cfg().raise .. " px" end, B.nextRaise, "How far the row sits above the bottom edge of the screen.", amount(function() return B.cfg().raise end, B.RAISE_RANGE, on)),
         onOff("Hide empty buttons", function() return B.cfg().hideEmpty end, B.toggleEmpty, "Buttons with nothing on them are left out and the rest are spaced evenly in the middle. In a fight the change waits until the fight is over.", on),
         onOff("Stay on page 1", B.keepPage, B.toggleKeepPage, "The game can turn action bar 1 to another page, and then it looks as if your buttons were cleared. On turns it back to page 1 at once, or after a fight. Off lets you use the other pages.", on),
         onOff("Colored face buttons", function() return B.cfg().faceColor end, B.toggleColor, "On uses the game's colored A, B, X and Y pictures. Off draws them in black and white, to match the rest of the screen.", on),
@@ -100,8 +103,8 @@ function S.chat()
     local items = {
         { head = "Chat" },
         onOff("Lines fade out", function() return Ch.cfg().on end, Ch.toggle, "Each chat line fades away a few seconds after it arrives. Off gives the game's own timing back."),
-        step("Seconds a line stays", Ch.visibleName, Ch.nextVisible, "How long a line stays before it fades. A chat window that hides itself stays open this long after a message, too."),
-        step("Seconds to fade", Ch.fadeName, Ch.nextFade, "How long the fading takes."),
+        step("Seconds a line stays", Ch.visibleName, Ch.nextVisible, "How long a line stays before it fades. A chat window that hides itself stays open this long after a message, too.", amount(function() return Ch.get("visible") end, Ch.VISIBLE)),
+        step("Seconds to fade", Ch.fadeName, Ch.nextFade, "How long the fading takes.", amount(function() return Ch.get("fade") end, Ch.FADE)),
         onOff("New message shows chat", function() return Ch.cfg().reveal end, Ch.toggleReveal, "A chat window you have made see-through comes back when a message arrives, then fades again. Combat log lines do not count."),
         onOff("Channel list", UF.ChatPick.on, UF.ChatPick.toggle, function() return "Hold " .. UF.label("PADBACK") .. " for half a second: a list shows the channels you can write in. Choose one with the D-pad, the right stick or the bumpers and let go. The next time you open the chat you write there. A tap still opens the map. Not in a fight." end),
         onOff("Edit box on top", UF.ChatEdit.on, UF.ChatEdit.toggle, "Puts the box you type in above the chat window. In a fight it moves when the fight is over."),
@@ -179,7 +182,7 @@ function S.quests()
         { head = "Quest arrow" },
         onOff("Quest arrow", on, Q.toggle, "A small arrow that points at the next thing to do: the nearest unfinished part of the quest you focused in the tracker, or where to turn it in. With no quest focused it takes the nearest from your whole log, and with an empty log the nearest quest you can pick up. The distance and the stop after it are written below."),
         step("Arrow goes to", G.onlyName, G.nextOnly, "Everything: the leveling guide or the nearest thing to do, turn-ins and new quests too. Quests to finish: only the closest quest you still have to complete. Ready to turn in: only quests you have completed. Both take the closest one, then the next closest. A quest you focus yourself comes first until you have handed it in. Finish lowest level and Turn in lowest level do the same with the lowest quest level first.", { enabled = on }),
-        step("Size", Q.sizeName, Q.nextSize, "How wide the arrow is on the screen.", { enabled = on }),
+        step("Size", Q.sizeName, Q.nextSize, "How wide the arrow is on the screen.", amount(Q.sizePx, { Q.SIZESTEPS[1], Q.SIZESTEPS[#Q.SIZESTEPS] }, on)),
         step("Place", Q.positionName, Q.nextPosition, "Where the arrow sits on the screen. You can also drag the arrow with a mouse or the trackpad; then it says Custom.", { enabled = on }),
         step("Opacity", Q.opacityName, function(dir) Q.nextOpacity(-dir) end, "How solid the arrow and its text are.", { enabled = on, share = function() return Q.cfg().opacity / 100 end }),
         onOff("Arrow in 3D", Q.solidOn, Q.toggleSolid, "The arrow lies flat like something on the ground and tilts up where your way climbs and down where it drops. Off: the flat arrow, which only turns. The tilt needs the way on foot.", on),
@@ -385,6 +388,7 @@ function S.controller()
     return {
         { head = "Controller" },
         onOff("Move through game windows", function() return d().gameNav ~= false end, function() d().gameNav = (d().gameNav == false) end, "The D-pad moves a highlight through the game's own windows (bags, vendors, quests, map), A and X are left and right click and B closes. Off leaves the buttons to your binds."),
+        onOff("Sounds", UF.Look.soundsOn, UF.Look.toggleSounds, "Our windows make the sounds the game makes for the same thing: opening, closing, a tab, a check box."),
         onOff("Pointer on what is selected", UF.GameNav.pointerOn, UF.GameNav.togglePointer, "The game's own controller pointer shows beside what the highlight is on, in every window, so you can find it at a glance.", function() return d().gameNav ~= false end),
         onOff("X and Y in the talent window", UF.GameNav.applyOn, UF.GameNav.toggleApply, "X applies your changes while there are any to apply. Y takes a point out of the talent you are on, and held for half a second it takes back everything you just placed. The same buttons as the game's own controller mode.", function() return d().gameNav ~= false end),
         onOff("X enchants", UF.GameNav.enchantOn, UF.GameNav.toggleEnchant, "In the enchanting window X shows the items you can put the enchant on. Pick one with A, and X presses Enchant from then on, as often as you like.", function() return d().gameNav ~= false end),

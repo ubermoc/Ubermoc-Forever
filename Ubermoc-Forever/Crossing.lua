@@ -357,14 +357,16 @@ local function buildStone()
     b:SetAttribute("type", "item")
     b.icon = b:CreateTexture(nil, "ARTWORK")
     b.icon:SetAllPoints(b)
+    local fit = UF.Look.actionFrame(b, b.icon)        -- it looks like a button of the action bars
+    if fit then fit(C.STONE_PX) else b:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD") end
     b.cd = CreateFrame("Cooldown", nil, b, "CooldownFrameTemplate")
-    b.cd:SetAllPoints(b)
-    b.glow = b:CreateTexture(nil, "OVERLAY")          -- held long enough: let go
-    b.glow:SetAllPoints(b)
-    b.glow:SetTexture("Interface\\Buttons\\CheckButtonHilight")
+    local gap = fit and C.STONE_PX * 3 / 45 or 0      -- the cooldown stays inside the frame, as it does there
+    b.cd:ClearAllPoints()
+    b.cd:SetPoint("TOPLEFT", gap, -gap); b.cd:SetPoint("BOTTOMRIGHT", -gap, gap)
+    b.cd:SetDrawEdge(false); b.cd:SetDrawBling(false)
+    b.glow = UF.Look.art(b, "OVERLAY", "UI-HUD-ActionBar-IconFrame-Mouseover", 1, 1, 1, 0.3)      -- held long enough: let go
     b.glow:SetBlendMode("ADD")
     b.glow:Hide()
-    b:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
     b.hint = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     b:SetScript("OnUpdate", function(self) self.glow:SetShown(UF.startHeld()) end)
     b:Hide()
@@ -373,7 +375,9 @@ end
 function C.stoneItem() return stone and stone.item end
 -- as see-through as the arrow (that may change in a fight too)
 function C.fadeStone(a)
-    if stone and type(a) == "number" and stone.alpha ~= a then stone.alpha = a; stone:SetAlpha(a) end
+    if not (stone and type(a) == "number") then return end
+    if stone.alpha ~= a then stone.alpha = a; stone:SetAlpha(a) end
+    if stone.fresh then stone.fresh = nil; UF.Look.fadeIn(stone) end
 end
 local function cooling()          -- a quest's item can need a pause
     if not (stone and stone.item and stone:IsShown() and C_Item.GetItemCooldown) then return end
@@ -412,7 +416,7 @@ function C.showStone(x, y, left, item)
     end
     local hint = GetBindingAction("PADFORWARD") == UF.START_BIND and "Hold " .. UF.glyph("PADFORWARD") or ""
     if stone.words ~= hint then stone.words = hint; stone.hint:SetText(hint) end
-    if not stone:IsShown() then stone:Show() end
+    if not stone:IsShown() then stone:Show(); stone.fresh = true end
 end
 
 -- learning where your inn is: where you stand when you bind, and where the stone sets you down (the first jump no mount could make)

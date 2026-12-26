@@ -187,7 +187,7 @@ end
 
 local function say(text)
     local fs = X.popup and X.popup.GetTextFontString and X.popup:GetTextFontString()
-    if fs then fs:SetText(text .. "\n\n" .. (UF.glyph and UF.glyph("PAD1") or "A") .. " Stop") end
+    if fs then fs:SetText(text) end
 end
 local function progress()
     local r = X.run
@@ -362,7 +362,7 @@ StaticPopupDialogs["UBERMOCFOREVER_GRAPHICS"] = popup({
     button1 = "Start", button2 = CANCEL or "Cancel", OnAccept = function() later(X.start) end,
 })
 StaticPopupDialogs["UBERMOCFOREVER_GRAPHICSRUN"] = popup({
-    text = "Finding your best graphics", button1 = "Stop",
+    text = "Finding your best graphics\n\nStand still, and leave the camera alone.", button1 = "Stop",      -- as high as it gets: the window is not measured again
     OnAccept = function() X.stop("You stopped the graphics test.") end,
     OnShow = function(self) X.popup = self; UF.Nav.TakePopup(self) end,
     OnHide = function(self) UF.Nav.ReleasePopup(self); X.popup = nil; X.stop("You stopped the graphics test.") end,

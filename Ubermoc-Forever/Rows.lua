@@ -1,10 +1,10 @@
 ----------------------------------------------------------------------
 -- Ubermoc Forever: the lines of the options window: one setting per line, its name on the left and its value on the right.
--- A page is a list of lines (Pages.lua): headings that open and close, switches (the game's check box), values that step (the game's page arrows, with a bar when
--- the value is a share of something) and things to do. Up and down go from line to line, left and right change the value, A steps forward
+-- A page is a list of lines (Pages.lua): headings that open and close, switches (a check box), choices (in a box between two arrows), amounts (a slider
+-- between two arrows) and things to do (a red button). Up and down go from line to line, left and right change the value, A steps forward
 -- (or switches, or does it), X steps back. Every line says what it does in the description panel (Describe.lua).
--- The check box, the arrows, the highlight and the line under a heading are those of the game's Settings window (Look.lua); without them the older
--- UI-CheckBox-Up / -Check and UI-SpellbookIcon-Prev/NextPage-Up (Interface\Buttons).
+-- All of it is drawn with the pieces of the game's Settings window and stands in one column, as it does there (Blizzard_Settings_Shared/
+-- Blizzard_SettingControls.xml, Look.lua); without them the older UI-CheckBox-Up / -Check and UI-SpellbookIcon-Prev/NextPage-Up (Interface\Buttons).
 ----------------------------------------------------------------------
 local ADDON, UF = ...
 local R = {}
@@ -13,8 +13,11 @@ UF.Rows = R
 R.H = 30            -- a line
 R.BAR = 28          -- a heading
 local GOLD = { 1, 0.82, 0.12 }
-local SLIDER = { [-1] = "Minimal_SliderBar_Button_Left", [1] = "Minimal_SliderBar_Button_Right" }      -- the arrows of the game's Settings
+local SLIDER = { [-1] = "Minimal_SliderBar_Button_Left", [1] = "Minimal_SliderBar_Button_Right" }      -- the arrows of the game's Settings, at a slider
+local STEPPER = { [-1] = "SteppersDecrementButtonTemplate", [1] = "SteppersIncrementButtonTemplate" }     -- ... and at a choice
+local CHOICE = "common-dropdown-c-button"
 local ARROW = { [-1] = "Interface\\Buttons\\UI-SpellbookIcon-PrevPage-Up", [1] = "Interface\\Buttons\\UI-SpellbookIcon-NextPage-Up" }
+local ARROW_W = 26
 
 local function color(parent, layer, r, g, b, a)
     local t = parent:CreateTexture(nil, layer)
@@ -82,7 +85,40 @@ end
 
 local function val(v) if type(v) == "function" then return v() end return v end
 
--- One line. spec: { label, kind = "toggle" | "step" | "action", get, set, text, step, share, run, desc, enabled }
+-- One of the two arrows of a line
+local function arrow(b, dir, slider)
+    local a
+    if not slider and UF.Look.has(CHOICE) then
+        local ok, made = pcall(CreateFrame, "Button", nil, b, STEPPER[dir])
+        a = ok and made or nil
+    end
+    if not a then
+        a = CreateFrame("Button", nil, b)
+        a:SetSize(ARROW_W, 25)
+        local t = a:CreateTexture(nil, "ARTWORK")
+        if UF.Look.has(SLIDER[dir]) then
+            t:SetAtlas(SLIDER[dir], true)
+            t:SetPoint(dir == 1 and "LEFT" or "RIGHT")        -- close to the end of the slider
+        else
+            t:SetSize(24, 24); t:SetPoint("CENTER"); t:SetTexture(ARROW[dir])
+        end
+    end
+    a:SetScript("OnClick", function() b.ufStep(dir) end)
+    return a
+end
+
+-- The words on a red button, which is as wide as they need, from least to most.
+local function fitButton(go, words, least, most)
+    local fs = go:GetFontString()
+    if fs then fs:SetWordWrap(false); fs:SetWidth(0) end
+    go:SetText(words)
+    local w = tonumber(go:GetTextWidth()) or 0
+    local wide = math.max(least, math.min(most, w + 30))
+    go:SetWidth(wide)
+    if fs and w > wide - 20 then fs:SetWidth(wide - 20) end
+end
+
+-- One line. spec: { label, kind = "toggle" | "step" | "action", get, set, text, step, share, run, desc, enabled }. share: how much of all there is, 0 to 1.
 function R.line(parent, width, spec, after)
     local b = CreateFrame("Button", nil, parent)
     b:SetSize(width, R.H)
@@ -94,60 +130,82 @@ function R.line(parent, width, spec, after)
     R.focusBox(b)
     b.label = text(b, "GameFontHighlight")
     b.label:SetPoint("LEFT", 12, 0)
+    -- The column, from the right edge of the line: an arrow, then `mid` wide for the box or the slider (which ends at `right`), and the other arrow, which
+    -- begins at `left`. A check box stands at `left` too, and a red button in the middle, or over all of it on a short line.
     local narrow = width < 420
-    b.value = text(b, "GameFontNormal", spec.kind == "step" and "CENTER" or "RIGHT")
+    local mid, right = narrow and 76 or 200, -6 - ARROW_W - 4
+    local left = right - mid - 5 - ARROW_W
 
     local function done() if after then after() end end
+    local lit                -- shows that a red button is under the highlight or the mouse
     if spec.kind == "toggle" then
         local box = b:CreateTexture(nil, "ARTWORK")
-        box:SetSize(24, 24); box:SetPoint("RIGHT", -8, 0)
         b.tick = b:CreateTexture(nil, "OVERLAY")
-        b.tick:SetSize(24, 24); b.tick:SetPoint("CENTER", box, "CENTER", 0, 0)
         if UF.Look.has("checkbox-minimal") and UF.Look.has("checkmark-minimal") then
-            box:SetAtlas("checkbox-minimal"); b.tick:SetAtlas("checkmark-minimal")
+            box:SetAtlas("checkbox-minimal", true); b.tick:SetAtlas("checkmark-minimal", true)
         else
-            box:SetTexture("Interface\\Buttons\\UI-CheckBox-Up"); b.tick:SetTexture("Interface\\Buttons\\UI-CheckBox-Check")
+            box:SetSize(24, 24); box:SetTexture("Interface\\Buttons\\UI-CheckBox-Up")
+            b.tick:SetSize(24, 24); b.tick:SetTexture("Interface\\Buttons\\UI-CheckBox-Check")
         end
-        b.value:SetPoint("RIGHT", box, "LEFT", -4, 0)
-        b.ufStep = function() if val(spec.enabled) ~= false then spec.set(); done() end end
+        box:SetPoint("LEFT", b, "RIGHT", left, 0)
+        b.tick:SetPoint("CENTER", box, "CENTER", 0, 0)
+        b.value = text(b, "GameFontNormal")
+        b.value:SetPoint("LEFT", box, "RIGHT", 4, 0)
+        b.label:SetPoint("RIGHT", box, "LEFT", -8, 0)
+        b.ufStep = function()
+            if val(spec.enabled) == false then return end
+            spec.set()
+            UF.Look.sound(spec.get() and "on" or "off")
+            done()
+        end
         b:SetScript("OnClick", b.ufStep)
-        b.label:SetPoint("RIGHT", b.value, "LEFT", -8, 0)
     elseif spec.kind == "step" then
-        local function arrow(dir)
-            local a = CreateFrame("Button", nil, b)
-            a:SetSize(24, 24)
-            local t = a:CreateTexture(nil, "ARTWORK")
-            if UF.Look.has(SLIDER[dir]) then
-                t:SetPoint("CENTER"); t:SetSize(11, 19); t:SetAtlas(SLIDER[dir])
-            else
-                t:SetAllPoints(a); t:SetTexture(ARROW[dir])
-            end
-            a:SetScript("OnClick", function() b.ufStep(dir) end)
-            return a
-        end
-        b.fwd, b.back = arrow(1), arrow(-1)
+        b.fwd, b.back = arrow(b, 1, spec.share), arrow(b, -1, spec.share)
         b.fwd:SetPoint("RIGHT", -6, 0)
-        local w = narrow and 60 or 170
-        b.value:SetPoint("RIGHT", b.fwd, "LEFT", -2, 0)
-        b.value:SetWidth(w)
-        b.back:SetPoint("RIGHT", b.value, "LEFT", -2, 0)      -- the arrows stand in the same two columns on every line
-        local left = b.back
-        if spec.share then      -- how much: a bar before the arrows
-            b.track = color(b, "BORDER", 1, 1, 1, 0.12)
-            b.track:SetSize(narrow and 56 or 120, 6)
-            b.track:SetPoint("RIGHT", b.back, "LEFT", -6, 0)
-            b.bar = color(b, "ARTWORK", 0.86, 0.62, 0.2, 1)
-            b.bar:SetPoint("LEFT", b.track, "LEFT", 0, 0); b.bar:SetHeight(6)
-            left = b.track
+        b.back:SetPoint("LEFT", b, "RIGHT", left, 0)      -- the arrows stand in the same two columns on every line
+        if spec.share then
+            b.slider = UF.Look.slider(b, mid)
+            b.slider:SetPoint("RIGHT", right, 0)
+            b.value = text(b, "GameFontNormal", "RIGHT")
+            b.value:SetPoint("RIGHT", b.back, "LEFT", 8, 0)
+            b.label:SetPoint("RIGHT", b.value, "LEFT", -8, 0)
+        else
+            if UF.Look.has(CHOICE) then
+                local box = b:CreateTexture(nil, "BORDER")      -- the art has a soft edge of 7 round the box itself, which is 25 high
+                box:SetAtlas(CHOICE)
+                box:SetPoint("TOPLEFT", b, "RIGHT", right - mid - 7, 19.5)
+                box:SetPoint("BOTTOMRIGHT", b, "RIGHT", right + 7, -19.5)
+            end
+            b.value = text(b, "GameFontNormal", "CENTER")
+            b.value:SetPoint("RIGHT", right - 10, 0)
+            b.value:SetWidth(mid - 20)
+            b.label:SetPoint("RIGHT", b.back, "LEFT", -6, 0)
         end
-        b.label:SetPoint("RIGHT", left, "LEFT", -6, 0)
-        b.ufStep = function(dir) if val(spec.enabled) ~= false then spec.step(dir or 1); done() end end
+        b.ufStep = function(dir)
+            if val(spec.enabled) == false then return end
+            spec.step(dir or 1)
+            UF.Look.sound("on")
+            done()
+        end
         b.ufBack = function() b.ufStep(-1) end
         b:SetScript("OnClick", function(_, button) b.ufStep(button == "RightButton" and -1 or 1) end)
     else
-        b.value:SetPoint("RIGHT", -12, 0)
-        b.label:SetPoint("RIGHT", b.value, "LEFT", -8, 0)
-        b:SetScript("OnClick", function() if val(spec.enabled) ~= false then spec.run(); done() end end)
+        local go = CreateFrame("Button", nil, b, "UIPanelButtonTemplate")
+        go:SetHeight(22)
+        go:SetPoint("RIGHT", narrow and -6 or right, 0)
+        go:EnableMouse(false)                                  -- the line takes the click
+        function go:SetWords(words) fitButton(self, words, narrow and -left - 6 or mid, narrow and 190 or 300) end
+        b.value = go
+        b.label:SetPoint("RIGHT", go, "LEFT", -8, 0)
+        lit = function(on) if on then go:LockHighlight() else go:UnlockHighlight() end end
+        local focus = b.ufFocus
+        b.ufFocus = function(_, on) focus(b, on); lit(on) end
+        b:SetScript("OnClick", function()
+            if val(spec.enabled) == false then return end
+            UF.Look.sound("press")
+            spec.run()
+            done()
+        end)
     end
 
     if spec.secure then      -- pressed through a secure button of ours (its name), with A and with the mouse
@@ -158,6 +216,15 @@ function R.line(parent, width, spec, after)
     end
 
     UF.Describe.fn(b, function() return val(spec.title) or val(spec.label), val(spec.desc) end)
+    for _, a in ipairs(b.fwd and { b.fwd, b.back } or {}) do      -- the mouse on an arrow is on its line
+        UF.Describe.part(a, b)
+        a:HookScript("OnEnter", function() b:LockHighlight() end)
+        a:HookScript("OnLeave", function() b:UnlockHighlight() end)
+    end
+    if lit then
+        b:HookScript("OnEnter", function() lit(true) end)
+        b:HookScript("OnLeave", function() lit(UF.Nav.focus == b) end)
+    end
 
     function b:Refresh()
         self.label:SetText(val(spec.label))
@@ -169,14 +236,9 @@ function R.line(parent, width, spec, after)
             if v then self.value:SetTextColor(GOLD[1], GOLD[2], GOLD[3]) else self.value:SetTextColor(0.6, 0.6, 0.6) end
         elseif spec.kind == "step" then
             self.value:SetText(spec.text())
-            if self.bar then
-                local s = spec.share()
-                self.track:SetShown(s ~= nil)
-                self.bar:SetShown(s ~= nil and s > 0)
-                if s and s > 0 then self.bar:SetWidth(math.max(1, (self.track.ufW or (narrow and 56 or 120)) * math.min(1, s))) end
-            end
+            if self.slider then self.slider:SetShare(spec.share()) end
         else
-            self.value:SetText(val(spec.text) or "")
+            self.value:SetWords(val(spec.text) or "")
         end
         self:SetAlpha(on and 1 or 0.4)
     end
@@ -222,11 +284,11 @@ function R.page(parent, area, items, opts)
     frame:SetPoint("BOTTOMRIGHT", area, "BOTTOMRIGHT", -8, 8)
     frame:Hide()
     P.frame = frame
-    local sf = CreateFrame("ScrollFrame", nil, frame, "UIPanelScrollFrameTemplate")
+    local sf = UF.Look.scroll(frame, 2 * R.H)
     sf:SetPoint("TOPLEFT", 0, 0)
     sf:SetPoint("BOTTOMRIGHT", -24, 0)
     local child = CreateFrame("Frame", nil, sf)
-    local width = opts.width or 560
+    local width = opts.width or 588
     child:SetSize(width, 10)
     sf:SetScrollChild(child)
     P.scroll = sf
@@ -240,6 +302,7 @@ function R.page(parent, area, items, opts)
     end
     local function open(h)               -- nil closes
         place().open = h and h.head or nil
+        UF.Look.sound(h and "on" or "off")
         P.refresh()
         -- the new height is known a moment later: what has the highlight is brought into view again
         local b = UF.Nav.focus

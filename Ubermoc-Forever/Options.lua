@@ -13,7 +13,7 @@ local _, UF = ...
 local WIN_W, WIN_H = 920, 606
 local SIDE_W = 270            -- the panel on the right
 local ROW_H = 30
-local LIST_W = 570            -- width of the bind rows
+local LIST_W = 588            -- width of the bind rows
 local win, inset, content, picker, legend, info, layerButtons, rows, hovered
 local area                     -- the part of the inset the pages use (the rest is the panel on the right)
 local layer = 1
@@ -81,8 +81,8 @@ function UF.RefreshOptions()
     -- layer buttons: what to hold
     local okS, sp = pcall(GetCVar, "GamePadEmulateShift")
     local okC, cp = pcall(GetCVar, "GamePadEmulateCtrl")
-    local sg = (okS and sp and sp ~= "NONE") and UF.glyph(sp) or "Shift"
-    local cg = (okC and cp and cp ~= "NONE") and UF.glyph(cp) or "Ctrl"
+    local sg = (okS and sp and sp ~= "NONE") and UF.legendGlyph(sp, 18) or "Shift"
+    local cg = (okC and cp and cp ~= "NONE") and UF.legendGlyph(cp, 18) or "Ctrl"
     layerButtons[1]:SetText("Base")
     layerButtons[2]:SetText("Hold " .. sg)
     layerButtons[3]:SetText("Hold " .. cg)
@@ -166,10 +166,10 @@ local function buildPicker()
     cancel:SetSize(90, 22)
     cancel:SetPoint("TOPRIGHT", -10, -8)
     cancel:SetText(CANCEL or "Cancel")
-    cancel:SetScript("OnClick", function() picker:Hide() end)
+    cancel:SetScript("OnClick", function() UF.Look.sound("off"); picker:Hide() end)
     picker.cancel = cancel
 
-    local sf = CreateFrame("ScrollFrame", nil, picker, "UIPanelScrollFrameTemplate")
+    local sf = UF.Look.scroll(picker, 2 * ITEM_H)
     sf:SetPoint("TOPLEFT", 8, -42)
     sf:SetPoint("BOTTOMRIGHT", -28, 8)
     local list = CreateFrame("Frame", nil, sf)
@@ -226,11 +226,19 @@ local function buildPicker()
         local was = g.open
         for _, other in ipairs(picker.groups) do other.open = false end
         g.open = not was
+        UF.Look.sound(g.open and "on" or "off")
         relayout()
         -- keep the highlight on the header and in view once the layout has settled
         C_Timer.After(0, function()
             if picker:IsShown() then UF.Nav.SetFocus(g.header) end
         end)
+    end
+
+    local function choose(cmd)
+        if not UF.setBind(UF.combo(layer, picker.pad), cmd) then return end
+        UF.Look.sound("on")
+        picker:Hide()
+        UF.RefreshOptions()
     end
 
     local function build()
@@ -239,9 +247,7 @@ local function buildPicker()
         -- Exit first, so it is there even if the categories cannot be built
         local exit = newLine(list, ITEM_H, "GameFontHighlight", 12)
         exit.label:SetText("Exit / game menu (Start)")
-        exit:SetScript("OnClick", function()
-            if UF.setBind(UF.combo(layer, picker.pad), UF.START_BIND) then picker:Hide(); UF.RefreshOptions() end
-        end)
+        exit:SetScript("OnClick", function() choose(UF.START_BIND) end)
         picker.exit = exit
 
         local okGroups, groups = pcall(collectGroups)
@@ -263,9 +269,7 @@ local function buildPicker()
             for _, cmd in ipairs(g.cmds) do
                 local b = newLine(list, ITEM_H, "GameFontHighlight", 40)
                 b.label:SetText(UF.actionName(cmd))
-                b:SetScript("OnClick", function()
-                    if UF.setBind(UF.combo(layer, picker.pad), cmd) then picker:Hide(); UF.RefreshOptions() end
-                end)
+                b:SetScript("OnClick", function() choose(cmd) end)
                 g.items[#g.items + 1] = b
             end
         end
@@ -465,18 +469,20 @@ local function build()
         local idx = 1
         for i, id in ipairs(order) do if id == d.layout then idx = i end end
         d.layout = order[UF.stepIndex(idx, #order, dir)]
+        UF.Look.sound("on")
         UF.RefreshOptions()
     end)
 
     -- The four layers, then the list.
     layerButtons = {}
+    local function toLayer(n) layer = n; UF.Look.sound("tab"); UF.RefreshOptions() end
     local widths = { 94, 134, 134, 160 }
     for i = 1, 4 do
         local b = CreateFrame("Button", nil, win, "UIPanelButtonTemplate")
-        b:SetSize(widths[i], 24)
-        if i == 1 then b:SetPoint("TOPLEFT", area, "TOPLEFT", 10, -40)
+        b:SetSize(widths[i], 22)
+        if i == 1 then b:SetPoint("TOPLEFT", area, "TOPLEFT", 10, -41)
         else b:SetPoint("LEFT", layerButtons[i - 1], "RIGHT", 6, 0) end
-        b:SetScript("OnClick", function() layer = i; UF.RefreshOptions() end)
+        b:SetScript("OnClick", function() toLayer(i) end)
         -- glow over the game's own button highlight art (ButtonHilight-Square, Blizzard button template art), on the active layer button and
         -- covering it exactly, so the layer you are binding is obvious when the bumpers change it (UF.KEYBIND_GLOW, Core.lua)
         local h = UF.KEYBIND_GLOW
@@ -490,7 +496,7 @@ local function build()
         layerButtons[i] = b
     end
 
-    local sf = CreateFrame("ScrollFrame", nil, win, "UIPanelScrollFrameTemplate")
+    local sf = UF.Look.scroll(win, 2 * ROW_H)
     sf:SetPoint("TOPLEFT", area, "TOPLEFT", 10, -72)
     sf:SetPoint("BOTTOMRIGHT", area, "BOTTOMRIGHT", -32, 8)
     win.scroll = sf
@@ -525,6 +531,7 @@ local function build()
         r.btn.ufFocus = function(_, on) r.ufFocus(r, on) end
         local function choose()
             if InCombatLockdown() then UF.say("Binds can't be changed in combat."); return end
+            UF.Look.sound("on")
             picker:Open(pad)
         end
         r:SetScript("OnClick", choose)
@@ -542,11 +549,16 @@ local function build()
 
     local reset = bottomButton("Set defaults", 120)
     reset:SetPoint("BOTTOMRIGHT", win, "BOTTOMRIGHT", -6, 4)
-    local function askDefaults() if UF.DB().layout == "auto" then UF.try("Options.detect", UF.detect) end; StaticPopup_Show("UBERMOCFOREVER_RESET", (UF.SETS[UF.activeSet()] or {}).name or "this controller") end
+    local function askDefaults()
+        if UF.DB().layout == "auto" then UF.try("Options.detect", UF.detect) end
+        UF.Look.sound("press")
+        StaticPopup_Show("UBERMOCFOREVER_RESET", (UF.SETS[UF.activeSet()] or {}).name or "this controller")
+    end
     reset:SetScript("OnClick", askDefaults)
     undoBtn = bottomButton("Undo defaults", 120)
     undoBtn:SetPoint("RIGHT", reset, "LEFT", -1, 0)
     undoBtn:SetScript("OnClick", function()
+        UF.Look.sound("press")
         if UF.undoDefaults() then UF.say("Your binds from before are back."); UF.RefreshOptions() end
     end)
 
@@ -640,7 +652,8 @@ local function build()
         win.updateLegend()
     end
     win.showPage = showPage
-    for i, b in ipairs(tabs) do b:SetScript("OnClick", function() showPage(i) end) end
+    local function turnTo(n) UF.Look.sound("tab"); showPage(n) end
+    for i, b in ipairs(tabs) do b:SetScript("OnClick", function() turnTo(i) end) end
 
     -- The legend fits the page and the highlighted button.
     local legendKey
@@ -702,10 +715,10 @@ local function build()
             else UF.FadePage.move(dir, tabs) end
         else Nav.Move(dir, navRows, startRow()) end
     end
-    local function turnPage(dir) if not pickerOpen() then showPage(UF.stepIndex(pageNo, #PAGES, dir)) end end
+    local function turnPage(dir) if not pickerOpen() then turnTo(UF.stepIndex(pageNo, #PAGES, dir)) end end
     local function bumper(dir)
         if pickerOpen() then return end
-        if pageNo == 1 then layer = UF.stepIndex(layer, 4, dir); UF.RefreshOptions()
+        if pageNo == 1 then toLayer(UF.stepIndex(layer, 4, dir))
         elseif pageNo ~= 3 then PAGES[pageNo].built.section(dir) end
     end
     local navMap = {
@@ -719,7 +732,7 @@ local function build()
         PADLSHOULDER = function() bumper(-1) end,
         PADRSHOULDER = function() bumper(1) end,
         PAD2 = function()
-            if pickerOpen() then picker:Hide() elseif pageNo == 3 and UF.FadePage.back() then return else win:Hide() end
+            if pickerOpen() then picker.cancel:Click() elseif pageNo == 3 and UF.FadePage.back() then return else win:Hide() end
         end,
         PAD3 = function()
             if pickerOpen() then return end
@@ -733,6 +746,7 @@ local function build()
                 local combo = UF.combo(layer, r.pad)
                 -- an Exit row has no bind to clear: clearing it turns the Escape button off
                 if UF.isExitRow(combo, r.pad) then UF.clearExit() else UF.setBind(combo, nil) end
+                UF.Look.sound("off")
                 UF.RefreshOptions()
             end
         end,
@@ -753,8 +767,10 @@ local function build()
         local last = not opened and UF.DB().optPlace and UF.DB().optPlace.page      -- after a reload: the page from before it
         opened = true
         showPage(last and PAGES[last] and last or pageNo)      -- the page it was closed on, on the line it was left
+        UF.Look.sound("open")
     end)
     win:SetScript("OnHide", function()
+        UF.Look.sound("close")
         local built = PAGES[pageNo].built
         if built then built.remember() end
         picker:Hide()

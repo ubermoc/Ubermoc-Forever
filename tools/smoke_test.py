@@ -1055,7 +1055,7 @@ src = open(ADDON + "/ApplyConfirm.lua", encoding="utf-8").read()
 code = src.split("local _, UF", 1)[1]
 assert "CreateLegend" not in code and "legend" not in code, "the legend under the buttons is gone"
 assert "yesGlyph" not in code and "noGlyph" not in code, "the pictures are inside the buttons now"
-assert 'yesBtn:SetText((UF.glyph and UF.glyph("PAD1") or "A")' in code and 'noBtn:SetText((UF.glyph and UF.glyph("PAD2") or "B")' in code
+assert 'yesBtn:SetWords("PAD1"' in code and 'noBtn:SetWords("PAD2"' in code
 assert "b:SetNormalFontObject(" in code and 'continueFS:SetText(info.question or "Continue?")' in code
 im = open(ADDON + "/ItemMenu.lua", encoding="utf-8").read()
 assert "Continue?" not in im, "the question line belongs to the dialog, not to the body text"
@@ -2204,7 +2204,7 @@ r = L("""function()
     UbermocForeverDB, UnitClass, GetNumMacros = saved, class, macros
     return table.concat(out, ",")
 end""")()
-assert str(r) == "screen31/4,quests31/5,combat16/3,bags30/4,game22/5,combat24/4,bags31/4", r
+assert str(r) == "screen31/4,quests31/5,combat16/3,bags30/4,game23/5,combat24/4,bags31/4", r
 print("Pages: every line has a name and a value, switches and steps, and steps back to where it was: OK (%s)" % r)
 # Descriptions (Describe.lua): a title and text per button; the bottom panel follows the controller highlight, with a default
 # when nothing is highlighted or the highlighted button has none; the mouse tooltip uses the same words.
@@ -4728,6 +4728,87 @@ r = L("""function()
 end""")()
 assert str(r) == "141/141/0 294/294/230 85/85/0 DialogBorderTemplate+DialogHeaderTemplate true nilnil nil Plain false", r
 print("Look: title plates, group bars and highlights, with the game's art and without it: OK")
+# The lines of the options, the sounds, and the pictures on our buttons and on the game's question windows (Look.lua, Rows.lua, Nav.lua)
+r = L("""function()
+    local UF = UbermocForever
+    local K, R, Nav = UF.Look, UF.Rows, UF.Nav
+    local keepKit, keepPlay, db, atlas = SOUNDKIT, PlaySound, UbermocForeverDB, C_Texture.GetAtlasInfo
+    UbermocForeverDB = { seedChecked = true }
+    local heard, out = {}, {}
+    SOUNDKIT = setmetatable({}, { __index = function(_, k) return (k:gsub("IG_CHARACTER_INFO_", "WIN_"):gsub("IG_MAINMENU_", ""):gsub("OPTION_CHECKBOX_", "")) end })
+    PlaySound = function(k) heard[#heard + 1] = k end
+    local function sounds() local s = table.concat(heard, "+"); heard = {}; return s end
+    local function say(...) local t = { ... }; for i = 1, #t do t[i] = tostring(t[i]) end; out[#out + 1] = table.concat(t, " ") end
+    for _, real in ipairs({ true, false }) do                    -- with the art of the game's Settings, and without it
+        C_Texture.GetAtlasInfo = function() return real and { width = 20, height = 20 } or nil end
+        for _, width in ipairs({ 588, 316 }) do
+            local on, n, share, ran, lit = false, 1, 0.5, 0, nil
+            local a = R.line(UIParent, width, { label = "Switch", kind = "toggle", get = function() return on end, set = function() on = not on end })
+            a:Refresh(); a:Click(); a:Refresh()
+            local was = a.value.__text .. tostring(a.tick:IsShown()); a:Click(); a:Refresh()
+            say(was, a.value.__text .. tostring(a.tick:IsShown()), sounds())
+            local c = R.line(UIParent, width, { label = "Choice", kind = "step", text = function() return "n" .. n end, step = function(d) n = n + d end })
+            c.fwd:Click(); c.fwd:Click(); c.back:Click(); c.__scripts.OnClick(c, "RightButton"); c:Click(); c:Refresh()
+            say(c.value.__text, c.slider == nil, sounds())
+            local s = R.line(UIParent, width, { label = "Amount", kind = "step", text = function() return "x" end, share = function() return share end, step = function(d) share = share + d / 2 end })
+            local at; rawset(s.slider.knob, "SetPoint", function(_, _, _, _, x) at = x end)
+            s:Refresh(); local mid = at; s.fwd:Click(); s:Refresh(); local top = at; share = 9; s:Refresh(); local over = at; share = 0; s:Refresh(); local low = at
+            share = nil; s:Refresh(); say(low, mid, top, over, s.slider.knob:IsShown(), s.slider.__alpha); sounds()
+            local free = true
+            local d = R.line(UIParent, width, { label = "Do it", kind = "action", text = "Go", run = function() ran = ran + 1 end, enabled = function() return free end })
+            rawset(d.value, "LockHighlight", function() lit = true end); rawset(d.value, "UnlockHighlight", function() lit = false end)
+            d:Refresh(); d:Click(); free = false; d:Click(); d.ufFocus(d, true); local l = lit; d.ufFocus(d, false)
+            say(d.value.__text, ran, l, lit, sounds())
+        end
+    end
+    -- off in the options: silent
+    K.toggleSounds(); K.sound("on"); say(K.soundsOn(), sounds()); K.toggleSounds(); K.sound("on"); say(K.soundsOn(), sounds())
+    -- the window itself
+    local w = UbermocForeverOptions
+    local function press(key) local b = _G["UbermocForeverNav_" .. key]; b.__scripts.OnClick(b, "LeftButton", true); b.__scripts.OnClick(b, "LeftButton", false) end
+    w:Hide(); sounds(); w:Show(); say(sounds()); press("PADRTRIGGER"); say(sounds()); press("PADLTRIGGER"); press("PADRSHOULDER"); say(sounds()); press("PAD2"); say(sounds())
+    w:Show(); w.showPage(1); sounds()
+    -- a red button: the picture goes while it cannot be pressed
+    C_Texture.GetAtlasInfo = atlas
+    local b, able = K.button(UIParent, 100, 30), true
+    rawset(b, "IsEnabled", function() return able end)
+    b:SetWords("PAD1", "Go"); local one = b.__text; able = false; b:SetWords("PAD1", "Go")
+    say(one == UF.legendGlyph("PAD1", 24) .. " Go", b.__text)
+    -- an item: the border of its quality, and how many
+    local item = C_Item
+    C_Item = { GetItemQualityByID = function(l) return l end, GetItemQualityColor = function(q) return q / 10, 0, 0 end }
+    local icon = K.itemIcon(UIParent, 37)
+    icon:SetItem(5, 3, 4); local x = tostring(icon.rim:IsShown()) .. icon.many.__text; icon:SetItem(5, 1, 1); say(x, tostring(icon.rim:IsShown()) .. "[" .. icon.many.__text .. "]")
+    C_Item = item
+    -- a question of the game's: the pictures stand on its buttons while it is ours, and everything is put back after it
+    local function popupButton(shown)
+        local p, fs = CreateFrame("Button"), CreateFrame("Frame")
+        rawset(fs, "SetPoint", function(_, _, _, _, dx, dy) p.at = dx .. "/" .. dy end)
+        rawset(p, "GetFontString", function() return fs end)
+        p:SetShown(shown)
+        return p
+    end
+    local yes, no, third = popupButton(true), popupButton(true), popupButton(false)
+    local words = CreateFrame("Frame"); words:SetText("Sure?")
+    local q = { GetButton1 = function() return yes end, GetButton2 = function() return no end, GetButton3 = function() return third end, GetTextFontString = function() return words end }
+    Nav.TakePopup(q)
+    local m = Nav._marks
+    say(yes.at, no.at, tostring(third.at), m[yes].text.__text == UF.legendGlyph("PAD1", 16), m[no].text.__text == UF.legendGlyph("PAD2", 16), m[third] == nil, words.__text)
+    Nav.ReleasePopup(q)
+    say(yes.at, no.at, m[yes]:IsShown(), m[no]:IsShown(), q.ubfNav == nil)
+    local util = InputUtil
+    InputUtil = { IsGamepadUIEnabled = function() return true end }          -- the game's own controller mode draws them itself
+    Nav.TakePopup(q); say(yes.at, m[yes]:IsShown()); Nav.ReleasePopup(q); say(yes.at)
+    InputUtil = util
+    SOUNDKIT, PlaySound, UbermocForeverDB = keepKit, keepPlay, db
+    return table.concat(out, " | ")
+end""")()
+want = ["Ontrue Offfalse ON+OFF | n2 true ON+ON+ON+ON+ON | %s false 0.5 | Go 1 true false OPTION" % knob
+        for knob in ("10.0 100.0 190.0 190.0", "10.0 38.0 66.0 66.0", "3 100.0 197 197", "3 38.0 73 73")]
+want += ["false ", "true ON", "WIN_OPEN", "WIN_TAB", "WIN_TAB+WIN_TAB", "WIN_CLOSE", "true Go", "true4 false[]",
+         "9.5/1 9.5/1 nil true true true Sure?", "0/1 0/1 false false true", "0/1 false", "0/1"]
+assert str(r) == " | ".join(want), r
+print("Look: switches, choices, sliders and red buttons, their sounds, item borders, and the pictures on the game's question windows: OK")
 lua_files = {f: open(ADDON + "/" + f, encoding="utf-8").read() for f in os.listdir(ADDON) if f.endswith(".lua")}
 plain = [f for f, s in lua_files.items() if "UI-DialogBox-Border" in s and f != "Look.lua"]
 assert not plain, "a window with a frame of its own instead of Look.lua's: %s" % plain

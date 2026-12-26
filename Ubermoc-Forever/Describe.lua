@@ -39,6 +39,12 @@ local function wire(b)
     b:SetScript("OnLeave", leave)
 end
 
+-- a part of b that takes the mouse itself (the arrows of a line): the mouse on it counts as on b
+function D.part(a, b)
+    a:HookScript("OnEnter", function() enter(b) end)
+    a:HookScript("OnLeave", function() leave(b) end)
+end
+
 -- a fixed title and text
 function D.set(b, title, text)
     if not b then return end

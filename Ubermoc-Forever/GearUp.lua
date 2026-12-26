@@ -178,25 +178,8 @@ function U.move(dx, dy)
     place(p.fx + dx / UIParent:GetWidth(), p.fy + dy / UIParent:GetHeight())
 end
 
-local function row(y, head)
-    local r = {}
-    r.head = win:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    r.head:SetPoint("TOPLEFT", win, "TOPLEFT", 24, y)
-    r.head:SetText(head)
-    r.icon = win:CreateTexture(nil, "ARTWORK")
-    r.icon:SetSize(32, 32)
-    r.icon:SetPoint("TOPLEFT", win, "TOPLEFT", 24, y - 15)
-    r.name = win:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-    r.name:SetPoint("LEFT", r.icon, "RIGHT", 8, 0)
-    r.name:SetWidth(380)
-    UF.Look.itemPlate(win, r.icon, 392)
-    r.name:SetJustifyH("LEFT")
-    r.name:SetWordWrap(false)
-    return r
-end
 local function button(point, x, run)
-    local b = CreateFrame("Button", nil, win, "UIPanelButtonTemplate")
-    b:SetSize(150, 28)
+    local b = UF.Look.button(win, 150, 28)
     b:SetPoint(point, win, point, x, 20)
     b:SetScript("OnClick", run)
     return b
@@ -205,7 +188,7 @@ local function build()
     if win then return end
     win = CreateFrame("Frame", "UbermocForeverGearUp", UIParent, "BackdropTemplate")
     win:SetFrameStrata("FULLSCREEN_DIALOG")
-    win:SetSize(480, 252)
+    win:SetSize(480, 264)
     UF.Look.dialog(win)
     win:EnableMouse(true)
     win:SetMovable(true)
@@ -217,10 +200,10 @@ local function build()
         if x then place(x / UIParent:GetWidth(), y / UIParent:GetHeight()) end
     end)
     win.title = UF.Look.header(win, 380)
-    win.new = row(-42, "Put this on")
-    win.old = row(-96, "instead of this")
+    win.new = UF.Look.itemRow(win, -42, "Put this on", 392)
+    win.old = UF.Look.itemRow(win, -102, "instead of this", 392)
     win.what = win:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-    win.what:SetPoint("TOPLEFT", win, "TOPLEFT", 24, -152)
+    win.what:SetPoint("TOPLEFT", win, "TOPLEFT", 24, -163)
     win.what:SetSize(432, 48)
     win.what:SetJustifyH("LEFT")
     win.what:SetJustifyV("TOP")
@@ -229,14 +212,15 @@ local function build()
     -- the game's tooltips side by side on top of the window: what you wear left, the new one right
     win.tipOld = CreateFrame("GameTooltip", "UbermocForeverGearUpOld", win, "GameTooltipTemplate")
     win.tipNew = CreateFrame("GameTooltip", "UbermocForeverGearUpNew", win, "GameTooltipTemplate")
+    win:Hide()
     win:SetScript("OnHide", function()
         if closing then return end
         if win:IsShown() then close(); U.soon(1); return end        -- the whole screen was hidden: asked again
         if item then pending[item.key], known[item.key], every = nil, true, nil end      -- Escape: not now
         close()
     end)
+    UF.Look.heard(win, "ask", "answered")
     if UISpecialFrames then table.insert(UISpecialFrames, "UbermocForeverGearUp") end
-    win:Hide()
 end
 local function tip(t, point, x, how, ...)
     t:SetOwner(win, "ANCHOR_NONE")
@@ -248,10 +232,10 @@ end
 local function show()
     local c = item
     win.title:SetText(c.old > 0 and ("Upgrade: %d%% better"):format(math.floor(c.gain / c.old * 100 + 0.5)) or "Upgrade")
-    win.new.icon:SetTexture(c.icon)
+    win.new.icon:SetItem(c.icon, c.link)
     win.new.name:SetText(c.link)
     win.old.head:SetText(c.oldLink and "instead of this" or "in an empty slot")
-    win.old.icon:SetTexture(c.oldLink and GetInventoryItemTexture and GetInventoryItemTexture("player", c.slot) or nil)
+    win.old.icon:SetItem(c.oldLink and GetInventoryItemTexture and GetInventoryItemTexture("player", c.slot) or nil, c.oldLink)
     win.old.name:SetText((c.oldLink or "") .. (c.off and (" and " .. c.off) or ""))
     local both = c.oldStats
     if c.off then
@@ -260,8 +244,8 @@ local function show()
         for k, v in pairs(S.stats(c.off) or {}) do if k ~= "DPS" then both[k] = (both[k] or 0) + v end end
     end
     win.what:SetText(S.difference(c.stats, both))
-    win.yes:SetText(UF.glyph("PAD1") .. " Equip")
-    win.no:SetText(UF.glyph("PAD2") .. " Not now")
+    win.yes:SetWords("PAD1", "Equip")
+    win.no:SetWords("PAD2", "Not now")
     tip(win.tipNew, c.oldLink and "BOTTOMLEFT" or "BOTTOM", c.oldLink and 2 or 0, "SetBagItem", c.bag, c.at)
     if c.oldLink then tip(win.tipOld, "BOTTOMRIGHT", -2, "SetInventoryItem", "player", c.slot) else win.tipOld:Hide() end
 end

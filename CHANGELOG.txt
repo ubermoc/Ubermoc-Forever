@@ -1,3 +1,11 @@
+Ubermoc-Forever 1.4.86
+- Changed: the options are made of the pieces of the game's own Settings window: its check boxes, its boxes with arrows, sliders, red buttons and thin scroll bar, in one column. Sizes, opacity and seconds have a slider.
+- Added: sounds. Our windows make the sounds the game makes for the same thing. Sounds, on the Game page, turns them off.
+- Changed: the upgrade, full bags and "are you sure" windows and the Y menu have the red buttons of the game menu, with the controller button on them. Items have the border of their quality, and how many there are.
+- Changed: our questions show the controller button on each button, instead of in a line under the question.
+- Changed: the button beside the quest arrow, and our own slots in the gamepad bar, have the frame of the game's action buttons. The arrow comes up softly, and the pointer on what is selected comes in and moves like the game's own.
+- Changed: the quest count on nameplates has an outline, flight paths you have not found light up under the mouse, and the window with dungeons and grinding spots has a rim round its map and a line under its headings.
+
 Ubermoc-Forever 1.4.85
 - Changed: the quest arrow is on from the start for new players. If you have the addon already, yours stays as you have it.
 

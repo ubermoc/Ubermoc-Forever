@@ -341,6 +341,8 @@ function Q.setNote(f, text)
     end
 end
 
+local function appear(f) if not f:IsShown() then f:Show(); UF.Look.fadeIn(f) end end
+
 -- no direction to show: only what to do now and where it goes from there
 local function onlyWords(f, label, stop)
     Q.why = nil
@@ -350,7 +352,7 @@ local function onlyWords(f, label, stop)
     Q.showFinding(f, nil)
     Q.setNote(f, label .. (stop and "\nThen: " .. (stop.label or "?") or ""))
     if UF.QuestTrail then UF.try("QuestTrail.draw", UF.QuestTrail.draw) end
-    if not f:IsShown() then f:Show() end
+    appear(f)
 end
 -- Where you were going is kept for the tram, also over a /reload in there.
 local function keepStop(a, stop)
@@ -502,7 +504,7 @@ local function update()
     Q.setNote(f, note)
     Q.showDistance(f, yards, false, level)
     if UF.QuestTrail then UF.try("QuestTrail.draw", UF.QuestTrail.draw, not there and goal or nil, spot) end
-    if not f:IsShown() then f:Show() end
+    appear(f)
 end
 
 -- the button follows what the arrow shows

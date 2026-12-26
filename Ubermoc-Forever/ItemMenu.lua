@@ -460,12 +460,11 @@ local function build()
     menu.CloseButton = close
     entries = {}
     for i = 1, MAX do
-        local b = CreateFrame("Button", "UbermocForeverItemMenuEntry" .. i, menu, "SecureActionButtonTemplate,UIPanelButtonTemplate")
+        local b = UF.Look.button(menu, 230, 28, "UbermocForeverItemMenuEntry" .. i, true)
         b.ubfNavOk = true
         b:RegisterForClicks("AnyUp")
         b:SetAttribute("useOnKeyDown", false)
-        b:SetSize(230, 24)
-        b:SetPoint("TOP", menu, "TOP", 0, -34 - (i - 1) * 28)
+        b:SetPoint("TOP", menu, "TOP", 0, -32 - (i - 1) * 28)
         b:HookScript("PostClick", function(self)
             if M.reopen then
                 local back = M.reopen
@@ -487,6 +486,7 @@ local function build()
         if UF.GameNav and not UF.GameNav.placing then UF.GameNav.restore = back end
     end)
     menu:Hide()
+    UF.Look.heard(menu, "on", "off")
 end
 
 local count = 0

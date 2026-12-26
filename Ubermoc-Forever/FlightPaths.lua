@@ -275,10 +275,10 @@ local function onEnter(pin)
     local n = pin.node
     if not (n and GameTooltip) then return end
     GameTooltip:SetOwner(pin, "ANCHOR_RIGHT")
-    GameTooltip:SetText(n.name)
+    GameTooltip:SetText(n.name, 1, 1, 1)                   -- white, gold and green, as on the game's own pins
     GameTooltip:AddLine("Flight path not found yet", 1, 0.82, 0)
-    GameTooltip:AddLine("A or click: put your map waypoint here", 0.7, 0.7, 0.7)
-    GameTooltip:AddLine("X or right-click: hide this pin", 0.7, 0.7, 0.7)
+    GameTooltip:AddLine(UF.glyph("PAD1") .. " or click: put your map waypoint here", 0.1, 1, 0.1)
+    GameTooltip:AddLine(UF.glyph("PAD3") .. " or right-click: hide this pin", 0.1, 1, 0.1)
     GameTooltip:Show()
 end
 
@@ -293,6 +293,10 @@ local function newPin(canvas)
     local pin = CreateFrame("Button", nil, canvas)      -- a button, so the D-pad finds it (GameNav.lua looks for buttons): A and X are its two clicks
     pin.tex = pin:CreateTexture(nil, "ARTWORK")
     pin.tex:SetAllPoints()
+    pin.lit = pin:CreateTexture(nil, "HIGHLIGHT")
+    pin.lit:SetAllPoints()
+    pin.lit:SetBlendMode("ADD")
+    pin.lit:SetAlpha(0.4)
     pin:EnableMouse(true)
     pin:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     pin:SetScript("OnEnter", onEnter)
@@ -323,9 +327,11 @@ local function draw()
         if not pin then pin = newPin(map:GetCanvas()); pins[count] = pin end
         pin.node, pin.x, pin.y, pin.mapID = p.node, p.x, p.y, mapID
         local art = p.node.atlas
-        local okS = art and pcall(pin.tex.SetAtlas, pin.tex, art)
-        local okG, got = pcall(pin.tex.GetAtlas, pin.tex)
-        if not (okS and okG and got == art) then pin.tex:SetTexture(FALLBACK) end
+        for _, t in ipairs({ pin.tex, pin.lit }) do
+            local okS = art and pcall(t.SetAtlas, t, art)
+            local okG, got = pcall(t.GetAtlas, t)
+            if not (okS and okG and got == art) then t:SetTexture(FALLBACK) end
+        end
         local manager = map.GetPinFrameLevelsManager and map:GetPinFrameLevelsManager()
         if manager and manager.GetValidFrameLevel then
             local okL, level = pcall(manager.GetValidFrameLevel, manager, "PIN_FRAME_LEVEL_DUNGEON_ENTRANCE")
