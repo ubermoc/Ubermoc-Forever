@@ -6915,6 +6915,13 @@ assert str(r) == ("talent-background-warlock 0.200 0.600 0.500 1.000|talent-back
     "Then: Murloc Gills: Longshore/Murloc Gill from Murloc Raider|Westfall, level 13,nil|13,5,5|under,over,in"), r
 print("Touch-ups: the class painting behind the previews, long lines cut in two, the number over a macro's name, the legend beside a low window: OK")
 
+r = L("""function()
+    local W = UbermocForever.ItemMenu.widthFor
+    return W({}) .. "," .. W({ 100, 194 }) .. "," .. W({ 100, 260.2 }) .. "," .. W({ 900 })
+end""")()
+assert str(r) == "230,230,297,400", r
+print("Y menu: as wide as its longest entry, up to a limit: OK")
+
 # The item of a quest (QuestGuide.questItem): at the stop or in the area, only when carried and usable; on the button, used by a long press on Start
 r = L("""function()
     local UF = UbermocForever

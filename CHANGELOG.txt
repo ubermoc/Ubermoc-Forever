@@ -1,3 +1,7 @@
+Ubermoc-Forever 1.4.88
+- Fixed: the Y menu is as wide as its longest line; long item names ran out over the edges of the buttons
+
+
 Ubermoc-Forever 1.4.87
 - Fixed: a player's level, a rare's star and the quest mark stand right beside the name; beside a short name there was a wide gap
 - Improved: the pictures on the Quests and Fading pages show the painting of your class behind them instead of flat blue and green

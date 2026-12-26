@@ -495,10 +495,29 @@ local function reset()
     for _, e in ipairs(entries) do e:Hide() end
 end
 
--- As high as its entries, and wide enough for the title plate beside the X.
+-- As high as its entries, and wide enough for the longest of them ("Use on Hands: Willow Gloves of the Eagle") and for the title plate beside
+-- the X. A name that is longer still ends in dots.
+local NARROW, WIDEST, ENDS = 230, 400, 36        -- ENDS: the button's own two ends, which the words stay clear of
+function M.widthFor(widths)
+    local w = NARROW
+    for _, one in ipairs(widths) do w = math.max(w, math.min(WIDEST, math.ceil(one) + ENDS)) end
+    return w
+end
 local function fit()
+    local words, widths = {}, {}
+    for i = 1, count do
+        local fs = entries[i].GetFontString and entries[i]:GetFontString()
+        if type(fs) == "table" then
+            fs:SetWordWrap(false)
+            fs:SetWidth(0)              -- as wide as the words
+            words[#words + 1], widths[#widths + 1] = fs, tonumber(fs:GetStringWidth()) or 0
+        end
+    end
+    local w = M.widthFor(widths)
+    for i, fs in ipairs(words) do if widths[i] > w - ENDS then fs:SetWidth(w - ENDS) end end
+    for i = 1, count do entries[i]:SetWidth(w) end
     menu:SetHeight(52 + count * 28)
-    menu:SetWidth(math.max(260, (title.width or 0) + 72))
+    menu:SetWidth(math.max(w + 30, (title.width or 0) + 72))
 end
 
 local function add(label, attrs, pre, keepOpen)
