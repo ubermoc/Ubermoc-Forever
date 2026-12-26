@@ -731,7 +731,7 @@ r = L("""function()
                  IsObjectType = function(_, t) return t == kind end, IsMouseEnabled = function() return true end,
                  IsVisible = function() return true end,
                  GetCenter = function() return cx, cy end, GetWidth = function() return 32 end,
-                 GetHeight = function() return 32 end, GetEffectiveScale = function() return 1 end,
+                 GetTop = function() return cy + 16 end, GetHeight = function() return 32 end, GetEffectiveScale = function() return 1 end,
                  GetChildren = function() return end, GetParent = function() return parent end,
                  Click = function() end, GetScript = function() return nil end }
     end
@@ -756,19 +756,27 @@ r = L("""function()
     G.windows = function() return { win2 } end
     G.update()
     out[#out + 1] = claim()
-    -- 3. stacked side tabs with nothing to scroll: the triggers page the tabs
+    -- 3. stacked side tabs with nothing to scroll: the bumpers have them, the triggers stay the player's
     local win3 = node("ThirdFrame", "Frame", nil, 300, 300)
     local tabs = {}
     for i = 1, 3 do
         local t = node("ThirdTab" .. i, "Frame", win3, 300, 500 - i * 40)
         t.SelectedTexture = { IsShown = function() return i == 2 end }
         t.TabGlow = {}
+        t.GetScript = function(_, n) if n == "OnMouseUp" then return function() end end end
         tabs[i] = t
     end
     win3.GetChildren = function() return tabs[1], tabs[2], tabs[3] end
+    b2.IsVisible = function() return false end      -- its window is gone
     G.windows = function() return { win3 } end
     G.update()
     out[#out + 1] = claim()
+    -- 3b. tabs across the top as well: now the triggers have the side ones
+    local top = {}
+    for i = 1, 2 do top[i] = node("ThirdTop" .. i, "Button", win3, 200 + i * 60, 520) end
+    win3.Tabs = top
+    UF.GameNav.forgetTabs(); G.update()
+    out[#out + 1] = claim(); win3.Tabs = nil; UF.GameNav.forgetTabs()
     -- 4. back to a window with nothing to do: the triggers are given back, and the entry's map is rebuilt only when
     -- the claim changes (2 changes so far: taken at 2, given back here)
     G.windows = function() return { win } end
@@ -780,8 +788,42 @@ r = L("""function()
     for i = #stash, 1, -1 do UF.Nav._stack[#UF.Nav._stack + 1] = stash[i] end
     return table.concat(out, "|")
 end""")()
-assert str(r) == "true,true,false:free|true:taken|true:taken|false:free,2", r
+assert str(r) == "true,true,false:free|true:taken|false:free|true:taken|false:free,4", r
 print("The triggers are only claimed when they have something to do, and given back when they have nothing: OK")
+# A list longer than its window: the D-pad goes through it row by row and the list moves along, before the button below it (1.4.99)
+r = L("""function()
+    local G, UF = UbermocForever.GameNav, UbermocForever
+    local out, savedWins, scroll = {}, G.windows, 0
+    local function node(kind, parent, cx, cy, w, h)
+        return { GetName = function() end, IsShown = function() return true end, IsVisible = function() return true end,
+                 IsObjectType = function(_, t) return t == kind end, IsMouseEnabled = function() return true end,
+                 GetCenter = function() return cx, type(cy) == "function" and cy() or cy end, GetWidth = function() return w end, GetHeight = function() return h end,
+                 GetTop = function() return (type(cy) == "function" and cy() or cy) + h / 2 end, GetBottom = function() return (type(cy) == "function" and cy() or cy) - h / 2 end,
+                 GetEffectiveScale = function() return 1 end, GetChildren = function() end, GetParent = function() return parent end, Click = function() end, GetScript = function() end }
+    end
+    local win = node("Frame", nil, 200, 200, 400, 400)
+    local sc = node("ScrollFrame", win, 200, 250, 200, 100)              -- shows 5 of 12 rows of 20
+    sc.GetVerticalScrollRange = function() return 140 end; sc.GetVerticalScroll = function() return scroll end; sc.SetVerticalScroll = function(_, v) scroll = v end
+    local rows, below = {}, node("Button", win, 200, 150, 200, 20)
+    for i = 1, 12 do rows[i] = node("Button", sc, 200, function() return 310 - i * 20 + scroll end, 200, 20) end
+    sc.GetChildren = function() return table.unpack(rows) end
+    win.GetChildren = function() return sc, below end
+    G.windows = function() return { win } end
+    G.update(); G.testFocus(rows[1]); out[1] = scroll .. ""
+    local function at() local f = G.focusFrame(); if f == below then return "below" end for i, x in ipairs(rows) do if x == f then return i .. "" end end return "?" end
+    local seen, first = {}, nil
+    for _ = 1, 12 do G.testMove("DOWN"); seen[#seen + 1] = at(); if scroll > 0 and not first then first = at() end end
+    out[#out + 1] = table.concat(seen, " ") .. "@" .. scroll
+    seen = {}; for _ = 1, 12 do G.testMove("UP"); seen[#seen + 1] = at() end
+    out[#out + 1] = table.concat(seen, " ") .. "@" .. scroll
+    -- a text that scrolls, with nothing more to pick in it: straight on to the button, and the text stays where it was
+    sc.GetChildren = function() return rows[1] end
+    G.testFocus(rows[1]); scroll = 0; G.testMove("DOWN"); out[#out + 1] = at() .. "@" .. scroll
+    G.windows = savedWins; G.update()
+    return table.concat(out, "|")
+end""")()
+assert str(r).replace(".0", "") == "0|2 3 4 5 6 7 8 9 10 11 12 below@140|12 11 10 9 8 7 6 5 4 3 2 1@0|below@0", r
+print("A long list: the D-pad goes row by row and the list moves along, then on to what is below it: OK")
 # X on a bag item: the game's own right click is a protected action on the game's button, and a button stored by
 # our code is refused by the secure click (C141), so X goes through the string actions instead. 1.3.152: X is the
 # game's right click on EVERY item in a slot - the item's own use for a recipe, a hearthstone, a poison or an armor

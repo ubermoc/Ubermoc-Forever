@@ -8,10 +8,9 @@
 --                  (using an item, picking it up) work the way a mouse click would
 --   B              closes the window the highlight is in (its own close button, or for a question window its second
 --                  button); the highlight then jumps to another open window, so B three times closes three windows
---   bumpers        the previous / next tab or page of the group of tabs nearest the highlight, wrapping round
---   triggers       the previous / next side page (the tabs stacked down the right of the professions window, the spellbook
---                  and others); in a window without them, scroll the list the highlight is in (it also scrolls by itself
---                  to show the highlight)
+--   bumpers        the previous / next tab or page of the group of tabs nearest the highlight, wrapping round; the side tabs too
+--   triggers       scroll the list the highlight is in (the D-pad moves it along as well); in a window with tabs across the top
+--                  and down the side, the side ones while the highlight is not in a list
 --
 -- How it was designed (docs/RESEARCH-NAVIGATION.md, sections 2, 5 and 7): the highlight and the secure click on the
 -- highlighted button are what ConsolePort does; the bumpers for tabs, a modal question window and the closing steps are
@@ -1213,8 +1212,28 @@ local function scrollPixels(sc, px)
     local H = r.t - r.b
     local range = H / vis - H
     if range <= 0 then return nil end
-    pcall(sc.SetScrollPercentage, sc, math.max(0, math.min(1, cur + px / range)))
+    pcall(sc.SetScrollPercentage, sc, math.max(0, math.min(1, cur + px / range)), true)      -- at once: the rows are looked at right after
     return cur
+end
+
+-- Can this list go further? up, down, or either way when `dir` is nil. An answer that cannot be had counts as yes.
+local function room(sc, kind, dir)
+    if kind == "frame" then
+        local cur, range = sc.GetVerticalScroll and sc:GetVerticalScroll() or 0, sc:GetVerticalScrollRange() or 0
+        if dir == nil then return range > 1 end
+        return dir == "DOWN" and cur < range - 1 or dir == "UP" and cur > 1
+    end
+    if not (sc.GetScrollPercentage and sc.GetVisibleExtentPercentage) then return true end
+    local okv, vis = pcall(sc.GetVisibleExtentPercentage, sc)
+    if okv and vis and vis >= 1 then return false end
+    local okc, cur = pcall(sc.GetScrollPercentage, sc)
+    if dir == nil or not (okc and cur) then return true end
+    return dir == "DOWN" and cur < 0.999 or dir == "UP" and cur > 0.001
+end
+-- the list the highlight is in, when there is something to scroll
+local function scrollable(f)
+    local sc, kind = scrollerOf(f)
+    if sc and room(sc, kind) then return sc, kind end
 end
 
 -- Bring the highlighted button into view, moving the list only as far as needed (never to one of its ends).
@@ -1454,8 +1473,15 @@ end
 -- (docs/RESEARCH-NAVIGATION.md, InputActionBinding.lua). Before this the triggers were claimed for every window, so
 -- a bar bind on a trigger did nothing whenever any window was open -- even one with nothing to scroll, which is what
 -- the legend shows (the legend and the claim must agree).
+-- Since 1.4.99 (the author's wish): the triggers scroll the list the highlight is in, and the bumpers change the page, side tabs included. Only in a
+-- window with both kinds of tabs do the triggers still step the side ones, while the highlight is not in a list.
+local function sidePages()
+    local side = pickGroup(true)
+    local other = side and pickGroup()
+    return other and other.buttons[1] ~= side.buttons[1] and side or nil
+end
 local function triggersUsable()
-    return pickGroup(true) ~= nil or scrollerOf(focus) ~= nil
+    return scrollable(focus) ~= nil or sidePages() ~= nil
 end
 G.triggersUsable = triggersUsable       -- for the offline test
 
@@ -1727,6 +1753,39 @@ function G.columnFor(cur, dir)
     return G.ranAt
 end
 
+-- Up and down keep to the list they are in until its end, a row at a time: at the edge of what is seen the list moves on by about a row and the next
+-- one is taken, before anything outside of it (the author's wish, 1.4.99: from the last row in view the highlight went to the buttons below the list).
+-- True when that was done. A list with nothing more to pick that way (the text of a quest) is put back, and the move goes on outside of it.
+local function inList(list, sc)
+    local out = {}
+    for _, n in ipairs(list) do if scrollerOf(n.frame) == sc then out[#out + 1] = n end end
+    return out
+end
+local function scrollTo(sc, kind, px)
+    if kind == "box" then return scrollPixels(sc, px) ~= nil end
+    local s = sc.GetEffectiveScale and sc:GetEffectiveScale() or 1
+    local cur, range = sc:GetVerticalScroll() or 0, sc:GetVerticalScrollRange() or 0
+    sc:SetVerticalScroll(math.max(0, math.min(range, cur + px / (s > 0 and s or 1))))
+    return true
+end
+local function moveInList(dir, cur, nxt)
+    local sc, kind = scrollerOf(focus)
+    if not sc or nxt and scrollerOf(nxt.frame) == sc or not room(sc, kind, dir) then return false end
+    local column, was = G.columnFor(cur, dir), nil
+    if kind == "box" then was = sc.GetScrollPercentage and sc:GetScrollPercentage() else was = sc:GetVerticalScroll() end
+    local step = math.max(16, cur.t - cur.b) * 1.5
+    for _ = 1, 6 do
+        if not room(sc, kind, dir) or not scrollTo(sc, kind, dir == "DOWN" and step or -step) then break end
+        rescan()
+        local here = nodeOf(focus) or rectOf(focus) or cur      -- scrolled out of view itself: from where it is now
+        local n = G.pick(inList(nodes, sc), here, dir, column)
+        if n then setFocus(n.frame); G.ranTo = n.frame; return true end
+    end
+    if kind == "box" then if was then UF.try("GameNav: the list back", sc.SetScrollPercentage, sc, was, true) end else sc:SetVerticalScroll(was or 0) end
+    rescan()
+    return false
+end
+
 local function move(dir)
     G.userMoved = true
     rescan()
@@ -1746,6 +1805,7 @@ local function move(dir)
     end
     if not cur then setFocus(startNode()); return end
     local nxt = G.pick(nodes, cur, dir, G.columnFor(cur, dir))
+    if (dir == "UP" or dir == "DOWN") and moveInList(dir, cur, nxt) then return end
     if nxt then setFocus(nxt.frame); G.ranTo = nxt.frame; return end
     -- nothing further in view: a list that can still scroll that way scrolls half a page, then the move is tried again
     if (dir == "UP" or dir == "DOWN") and focus then
@@ -1761,6 +1821,7 @@ local function move(dir)
         end
     end
 end
+G.testMove = move         -- for the offline test
 
 ----------------------------------------------------------------------
 -- The legend bar: what each button does right now, in the footer the game hangs under its own windows for a controller. A button is
@@ -1807,10 +1868,10 @@ local function legendTexts()
         local kind = UF.ItemMenu and UF.ItemMenu.kind(focus)
         if kind then t.PAD4 = (kind == "spell") and "Bind" or "Options" elseif G.undoButton(focus) then t.PAD4 = G.canTakeOut(focus) and "Remove (hold: undo all)" or "Hold: undo all"
         elseif G.canTakeOut(focus) then t.PAD4 = "Remove" end
-        if scrollerOf(focus) then t.PADLTRIGGER, t.PADRTRIGGER = "", "Scroll" end
+        if scrollable(focus) then t.PADLTRIGGER, t.PADRTRIGGER = "", "Scroll" end
     end
-    if pickGroup(true) then t.PADLTRIGGER, t.PADRTRIGGER = "", "Page" end
-    if pickGroup() then t.PADLSHOULDER, t.PADRSHOULDER = "", "Tab" end
+    if not t.PADRTRIGGER and sidePages() then t.PADLTRIGGER, t.PADRTRIGGER = "", "Page" end
+    if pickGroup() then t.PADLSHOULDER, t.PADRSHOULDER = "", sidePages() and "Tab" or "Page" end
     return t
 end
 G.legendTexts = legendTexts   -- for the offline test
@@ -2014,12 +2075,12 @@ local function entryMaps()
         PADLSHOULDER = function() stepTab(-1) end,
         PADRSHOULDER = function() stepTab(1) end,
     }
-    -- the side tabs when the window has them, else scroll the list, and only then: with nothing stacked and nothing to
+    -- scroll the list, else the side tabs of a window that has both kinds, and only then: with nothing stacked and nothing to
     -- scroll the triggers stay the player's own bind (see triggersUsable above)
     claimedTriggers = triggersUsable()
     if claimedTriggers then
-        map.PADLTRIGGER = function() if not stepTab(-1, true) then scrollBy(-1) end end
-        map.PADRTRIGGER = function() if not stepTab(1, true) then scrollBy(1) end end
+        map.PADLTRIGGER = function() if scrollable(focus) then scrollBy(-1) else stepTab(-1, true) end end
+        map.PADRTRIGGER = function() if scrollable(focus) then scrollBy(1) else stepTab(1, true) end end
     end
     G.escBound = G.escB
     return map, {

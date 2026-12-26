@@ -1,3 +1,7 @@
+Ubermoc-Forever 1.4.99
+Changed: the D-pad goes through a long list row by row and the list moves along with it, to its end.
+Changed: the triggers scroll the list you are in; the bumpers change pages and tabs, the ones down the side too.
+
 Ubermoc-Forever 1.4.98
 - Added: auction prices. Open the auction house and the prices of everything for sale are read and saved, at most once in 15 minutes. From then on the tooltip of an item says what it goes for, wherever you are: the lowest price for one, for the whole stack, how many were for sale, and when. Both parts have their switch on the Bags and gear page
 
