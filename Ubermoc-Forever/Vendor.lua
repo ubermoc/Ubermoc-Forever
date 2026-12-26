@@ -127,3 +127,184 @@ end
 local f = CreateFrame("Frame")
 f:RegisterEvent("MERCHANT_SHOW")
 f:SetScript("OnEvent", function() V.onMerchantShow() end)
+
+----------------------------------------------------------------------
+-- Auction prices (UF.Prices), 1.4.98: the whole auction house is read when you open it, and an item's tooltip then says what it goes for, anywhere.
+--
+-- C_AuctionHouse.ReplicateItems (AuctionHouseDocumentation.lua:946, "to query the entire auction house"): one request, which the game answers at most
+-- once in about 15 minutes for an account; REPLICATE_ITEM_LIST_UPDATE says the list is there. Item, number, bid and buyout are there at once, names and
+-- links come later (warcraft.wiki.gg, C_AuctionHouse.ReplicateItems), so prices are kept by item: gear whose stats differ by its suffix has one price.
+-- It leaves the auction window alone, unlike a search. Another addon's scan is used as well. The list is read in slices of a few milliseconds.
+-- Kept: the lowest buyout for one, how many are up, and the day, for each realm and faction; the goblins' auction houses apart. An item that is not up
+-- now keeps its last price.
+----------------------------------------------------------------------
+local P = {}
+UF.Prices = P
+P.WAIT = 15 * 60          -- seconds between two scans
+P.SLICE = 4               -- milliseconds a frame
+local MANY = 100000       -- number and day are kept as one: day * MANY + number
+
+local function plain(v)
+    if issecretvalue and issecretvalue(v) then return nil end
+    return v
+end
+local function now() return (GetServerTime and GetServerTime()) or time() end
+
+function P.scanOn() return UF.DB().ahScan ~= false end
+function P.toggleScan() UF.DB().ahScan = not P.scanOn() end
+function P.tipOn() return UF.DB().ahTip ~= false end
+function P.toggleTip() UF.DB().ahTip = not P.tipOn() end
+
+-- the auction houses of the goblins: Booty Bay, Gadgetzan and Everlook have their own prices
+local GOBLIN = { [1434] = true, [1446] = true, [1452] = true }
+function P.key(here)
+    local realm = GetNormalizedRealmName and GetNormalizedRealmName() or GetRealmName and GetRealmName() or "?"
+    local side = UnitFactionGroup and UnitFactionGroup("player") or "Neutral"
+    if here and C_Map and C_Map.GetBestMapForUnit and GOBLIN[C_Map.GetBestMapForUnit("player") or 0] then side = "Goblin" end
+    return realm .. "-" .. side
+end
+function P.book(key, make)
+    local d = UF.DB()
+    if make then
+        d.prices = d.prices or {}
+        d.prices[key] = d.prices[key] or { p = {}, n = {}, at = 0 }
+    end
+    return d.prices and d.prices[key]
+end
+
+-- what is known of an item: copper for one, how many were up, days ago
+function P.of(id)
+    local b = id and P.book(P.key())
+    local price = b and b.p[id]
+    if not price then return nil end
+    local n = b.n[id] or 0
+    return price, n % MANY, math.max(0, math.floor(now() / 86400) - math.floor(n / MANY))
+end
+function P.count()
+    local b, n = P.book(P.key()), 0
+    for _ in pairs(b and b.p or {}) do n = n + 1 end
+    return n, b and b.at or 0
+end
+
+-- one auction into the list; false when the game no longer has it
+function P.read(i, out)
+    local _, _, count, _, _, _, _, _, _, buyout, _, _, _, _, _, _, id = C_AuctionHouse.GetReplicateItemInfo(i)
+    count, buyout, id = plain(count), plain(buyout), plain(id)
+    if type(id) ~= "number" or type(count) ~= "number" or id <= 0 then return false end
+    if count > 0 and type(buyout) == "number" and buyout > 0 then      -- without a buyout there is only a bid
+        local one = math.max(1, math.floor(buyout / count))
+        if not out.p[id] or one < out.p[id] then out.p[id] = one end
+        out.n[id] = (out.n[id] or 0) + count
+    end
+    return true
+end
+function P.keep(out, key)
+    local b, day, items = P.book(key, true), math.floor(now() / 86400), 0
+    for id, price in pairs(out.p) do
+        b.p[id], b.n[id] = price, day * MANY + math.min(out.n[id], MANY - 1)
+        items = items + 1
+    end
+    b.at = now()
+    return items
+end
+
+local worker = CreateFrame("Frame")
+worker:Hide()
+P._worker = worker      -- for the offline test
+function P.start()
+    local total = C_AuctionHouse.GetNumReplicateItems()
+    if P.job or type(total) ~= "number" or total == 0 then return end
+    P.asked = nil
+    P.job = { i = 0, total = total, bad = 0, out = { p = {}, n = {} }, key = P.key(true) }
+    worker:Show()
+end
+function P.work()
+    local j = P.job
+    if not j then worker:Hide(); return end
+    local clock = debugprofilestop
+    local stop = clock and clock() + P.SLICE
+    for k = 1, 5000 do
+        if j.i >= j.total then break end
+        if not P.read(j.i, j.out) then j.bad = j.bad + 1 end
+        j.i = j.i + 1
+        if stop and k % 50 == 0 and clock() > stop then break end
+    end
+    if j.i < j.total then return end
+    P.job = nil
+    worker:Hide()
+    if j.bad > j.total / 2 then return end      -- the list was gone before we were through
+    local items = P.keep(j.out, j.key)
+    UF.DB().pricesAt = now()
+    UF.say("Auction prices saved for " .. items .. " items.")
+end
+worker:SetScript("OnUpdate", function()
+    local ok = UF.try("Auction prices: reading", P.work)
+    if not ok then P.job = nil; worker:Hide() end
+end)
+
+function P.ready() return now() - (UF.DB().pricesAt or 0) >= P.WAIT end
+function P.ask()
+    if P.job or not (P.open and C_AuctionHouse and C_AuctionHouse.ReplicateItems) then return false end
+    P.asked = now()
+    UF.try("Auction prices: asking", C_AuctionHouse.ReplicateItems)
+    return true
+end
+function P.shown()
+    P.open = true
+    if P.scanOn() and P.ready() and C_Timer then
+        C_Timer.After(1, function() if P.open and P.ready() then P.ask() end end)      -- the window comes first
+    end
+end
+-- the line on the options page
+function P.text()
+    if P.job then return "Reading" end
+    local n = P.count()
+    return n > 0 and (n .. " items") or "None yet"
+end
+function P.about()
+    local n, at = P.count()
+    if n == 0 then return "Open the auction house and wait a moment: the prices are read and saved by themselves." end
+    local ago = math.max(0, now() - at)
+    local when = ago < 3600 and "less than an hour ago" or ago < 86400 and math.floor(ago / 3600) .. " hours ago" or math.floor(ago / 86400) .. " days ago"
+    return "Prices of " .. n .. " items are saved, last read " .. when .. ". Each visit to the auction house reads them again, at most once in 15 minutes. Press at the auction house to read them now."
+end
+function P.press()
+    if P.ask() then UF.say("Asking for the auction prices. The game answers at most once in 15 minutes.")
+    else UF.say("Open the auction house first.") end
+end
+
+-- The tooltip: only for an item you can sell, and not in a fight.
+local function stackAt(tip)
+    local owner = tip.GetOwner and tip:GetOwner()
+    if type(owner) ~= "table" or not (owner.GetBagID and owner.GetID) then return 1, false end
+    local ok, bag = pcall(owner.GetBagID, owner)
+    local slot = ok and owner:GetID()
+    if not (ok and type(bag) == "number" and type(slot) == "number" and slot > 0 and C_Container and C_Container.GetContainerItemInfo) then return 1, false end
+    local info = C_Container.GetContainerItemInfo(bag, slot)
+    if type(info) ~= "table" then return 1, false end
+    return plain(info.stackCount) or 1, plain(info.isBound) and true or false
+end
+function P.tip(tip, data)
+    if not P.tipOn() or tip ~= _G.GameTooltip and tip ~= _G.ItemRefTooltip or InCombatLockdown() then return end
+    local id = type(data) == "table" and plain(data.id)
+    if type(id) ~= "number" then return end
+    local price, up, days = P.of(id)
+    if not price then return end
+    local n, bound = stackAt(tip)
+    if bound then return end
+    tip:AddDoubleLine("Auction house", V.coinText(price), 1, 0.82, 0, 1, 1, 1)
+    if n > 1 then tip:AddDoubleLine("All " .. n, V.coinText(price * n), 1, 0.82, 0, 1, 1, 1) end
+    tip:AddLine(up .. " for sale, " .. (days == 0 and "seen today" or days == 1 and "seen yesterday" or "seen " .. days .. " days ago"), 0.5, 0.5, 0.5)
+end
+if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and Enum and Enum.TooltipDataType then
+    TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, function(tip, data) UF.try("Auction prices: the tooltip", P.tip, tip, data) end)
+end
+
+local ah = CreateFrame("Frame")
+P._frame = ah      -- for the offline test
+for _, e in ipairs({ "AUCTION_HOUSE_SHOW", "AUCTION_HOUSE_CLOSED", "REPLICATE_ITEM_LIST_UPDATE" }) do UF.try("Auction prices: " .. e, ah.RegisterEvent, ah, e) end
+ah:SetScript("OnEvent", function(_, event)
+    if event == "AUCTION_HOUSE_SHOW" then P.shown()
+    elseif event == "AUCTION_HOUSE_CLOSED" then P.open = false
+    elseif not P.job and (P.asked or P.scanOn() and P.ready()) then P.start() end      -- it comes many times while names load: only the first counts
+end)

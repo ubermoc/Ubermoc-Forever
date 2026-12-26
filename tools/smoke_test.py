@@ -731,7 +731,7 @@ r = L("""function()
                  IsObjectType = function(_, t) return t == kind end, IsMouseEnabled = function() return true end,
                  IsVisible = function() return true end,
                  GetCenter = function() return cx, cy end, GetWidth = function() return 32 end,
-                 GetHeight = function() return 32 end, GetEffectiveScale = function() return 1 end,
+                 GetTop = function() return cy + 16 end, GetHeight = function() return 32 end, GetEffectiveScale = function() return 1 end,
                  GetChildren = function() return end, GetParent = function() return parent end,
                  Click = function() end, GetScript = function() return nil end }
     end
@@ -756,19 +756,27 @@ r = L("""function()
     G.windows = function() return { win2 } end
     G.update()
     out[#out + 1] = claim()
-    -- 3. stacked side tabs with nothing to scroll: the triggers page the tabs
+    -- 3. stacked side tabs with nothing to scroll: the bumpers have them, the triggers stay the player's
     local win3 = node("ThirdFrame", "Frame", nil, 300, 300)
     local tabs = {}
     for i = 1, 3 do
         local t = node("ThirdTab" .. i, "Frame", win3, 300, 500 - i * 40)
         t.SelectedTexture = { IsShown = function() return i == 2 end }
         t.TabGlow = {}
+        t.GetScript = function(_, n) if n == "OnMouseUp" then return function() end end end
         tabs[i] = t
     end
     win3.GetChildren = function() return tabs[1], tabs[2], tabs[3] end
+    b2.IsVisible = function() return false end      -- its window is gone
     G.windows = function() return { win3 } end
     G.update()
     out[#out + 1] = claim()
+    -- 3b. tabs across the top as well: now the triggers have the side ones
+    local top = {}
+    for i = 1, 2 do top[i] = node("ThirdTop" .. i, "Button", win3, 200 + i * 60, 520) end
+    win3.Tabs = top
+    UF.GameNav.forgetTabs(); G.update()
+    out[#out + 1] = claim(); win3.Tabs = nil; UF.GameNav.forgetTabs()
     -- 4. back to a window with nothing to do: the triggers are given back, and the entry's map is rebuilt only when
     -- the claim changes (2 changes so far: taken at 2, given back here)
     G.windows = function() return { win } end
@@ -780,8 +788,42 @@ r = L("""function()
     for i = #stash, 1, -1 do UF.Nav._stack[#UF.Nav._stack + 1] = stash[i] end
     return table.concat(out, "|")
 end""")()
-assert str(r) == "true,true,false:free|true:taken|true:taken|false:free,2", r
+assert str(r) == "true,true,false:free|true:taken|false:free|true:taken|false:free,4", r
 print("The triggers are only claimed when they have something to do, and given back when they have nothing: OK")
+# A list longer than its window: the D-pad goes through it row by row and the list moves along, before the button below it (1.4.99)
+r = L("""function()
+    local G, UF = UbermocForever.GameNav, UbermocForever
+    local out, savedWins, scroll = {}, G.windows, 0
+    local function node(kind, parent, cx, cy, w, h)
+        return { GetName = function() end, IsShown = function() return true end, IsVisible = function() return true end,
+                 IsObjectType = function(_, t) return t == kind end, IsMouseEnabled = function() return true end,
+                 GetCenter = function() return cx, type(cy) == "function" and cy() or cy end, GetWidth = function() return w end, GetHeight = function() return h end,
+                 GetTop = function() return (type(cy) == "function" and cy() or cy) + h / 2 end, GetBottom = function() return (type(cy) == "function" and cy() or cy) - h / 2 end,
+                 GetEffectiveScale = function() return 1 end, GetChildren = function() end, GetParent = function() return parent end, Click = function() end, GetScript = function() end }
+    end
+    local win = node("Frame", nil, 200, 200, 400, 400)
+    local sc = node("ScrollFrame", win, 200, 250, 200, 100)              -- shows 5 of 12 rows of 20
+    sc.GetVerticalScrollRange = function() return 140 end; sc.GetVerticalScroll = function() return scroll end; sc.SetVerticalScroll = function(_, v) scroll = v end
+    local rows, below = {}, node("Button", win, 200, 150, 200, 20)
+    for i = 1, 12 do rows[i] = node("Button", sc, 200, function() return 310 - i * 20 + scroll end, 200, 20) end
+    sc.GetChildren = function() return table.unpack(rows) end
+    win.GetChildren = function() return sc, below end
+    G.windows = function() return { win } end
+    G.update(); G.testFocus(rows[1]); out[1] = scroll .. ""
+    local function at() local f = G.focusFrame(); if f == below then return "below" end for i, x in ipairs(rows) do if x == f then return i .. "" end end return "?" end
+    local seen, first = {}, nil
+    for _ = 1, 12 do G.testMove("DOWN"); seen[#seen + 1] = at(); if scroll > 0 and not first then first = at() end end
+    out[#out + 1] = table.concat(seen, " ") .. "@" .. scroll
+    seen = {}; for _ = 1, 12 do G.testMove("UP"); seen[#seen + 1] = at() end
+    out[#out + 1] = table.concat(seen, " ") .. "@" .. scroll
+    -- a text that scrolls, with nothing more to pick in it: straight on to the button, and the text stays where it was
+    sc.GetChildren = function() return rows[1] end
+    G.testFocus(rows[1]); scroll = 0; G.testMove("DOWN"); out[#out + 1] = at() .. "@" .. scroll
+    G.windows = savedWins; G.update()
+    return table.concat(out, "|")
+end""")()
+assert str(r).replace(".0", "") == "0|2 3 4 5 6 7 8 9 10 11 12 below@140|12 11 10 9 8 7 6 5 4 3 2 1@0|below@0", r
+print("A long list: the D-pad goes row by row and the list moves along, then on to what is below it: OK")
 # X on a bag item: the game's own right click is a protected action on the game's button, and a button stored by
 # our code is refused by the secure click (C141), so X goes through the string actions instead. 1.3.152: X is the
 # game's right click on EVERY item in a slot - the item's own use for a recipe, a hearthstone, a poison or an armor
@@ -1055,7 +1097,7 @@ src = open(ADDON + "/ApplyConfirm.lua", encoding="utf-8").read()
 code = src.split("local _, UF", 1)[1]
 assert "CreateLegend" not in code and "legend" not in code, "the legend under the buttons is gone"
 assert "yesGlyph" not in code and "noGlyph" not in code, "the pictures are inside the buttons now"
-assert 'yesBtn:SetText((UF.glyph and UF.glyph("PAD1") or "A")' in code and 'noBtn:SetText((UF.glyph and UF.glyph("PAD2") or "B")' in code
+assert 'yesBtn:SetWords("PAD1"' in code and 'noBtn:SetWords("PAD2"' in code
 assert "b:SetNormalFontObject(" in code and 'continueFS:SetText(info.question or "Continue?")' in code
 im = open(ADDON + "/ItemMenu.lua", encoding="utf-8").read()
 assert "Continue?" not in im, "the question line belongs to the dialog, not to the body text"
@@ -1834,6 +1876,7 @@ r = L("""function()
     UnitIsInteractable = function() return t.interact end
     local out = {}
     local function w() out[#out + 1] = tostring(T.wants()) end
+    local slots = GetInventoryItemID; GetInventoryItemID = function() end      -- no fishing pole in hand
     w()                                  -- a friendly you cannot interact with: menu
     t.interact = true; w()               -- something you can talk to: the key does its normal job
     t.interact = false; t.loot = true; w()   -- lootable: left to the key
@@ -1853,11 +1896,56 @@ r = L("""function()
     out[#out + 1] = tostring(_G.__calls.overrides.PADLSTICK) .. tostring(_G.__calls.overrides["SHIFT-PADLSTICK"])
     T.set(false)
     out[#out + 1] = tostring(_G.__calls.overrides.PADLSTICK)
-    T.set(true)
+    T.set(true); GetInventoryItemID = slots
     return table.concat(out, ",")
 end""")()
 assert str(r) == "true,false,false,false,true,false,true,true,false,truetrue,nil", r
 print("Target menu: follows the game's interact order, a skinnable soft target keeps the key: OK")
+# One button fishing: the interact button casts with a pole in hand, is the game's own while the line is out, and the sound comes back
+r = L("""function()
+    local UF = UbermocForever
+    local F, T, C = UF.Fishing, UF.TargetMenu, _G.__calls
+    local names = { "UnitExists", "UnitIsGameObject", "UnitIsInInteractRange", "GetInventoryItemID", "C_Item", "C_Spell", "GetTime", "GetCVar", "SetCVar", "C_CVar", "IsMounted", "InCombatLockdown", "InputUtil" }
+    local saved, out = {}, {}
+    for _, n in ipairs(names) do saved[n] = _G[n] end
+    local now, item, unit, object, target, fight, mount = 5000, 25, false, false, false, false, false
+    local cv = { Sound_EnableSFX = "1", Sound_SFXVolume = "0.5", Sound_MusicVolume = "0.4", Sound_AmbienceVolume = "0.6", SoftTargetInteract = "1", SoftTargetInteractRange = "20" }
+    GetTime = function() return now end
+    GetInventoryItemID = function() return item end
+    C_Item = { GetItemInfoInstant = function(id) return id, "", "", "", 1, 2, id == 6256 and 20 or 7 end }
+    C_Spell = { GetSpellName = function(id) return (id == 7620 or id == 7731) and "Fishing" or "Drain Life" end }
+    GetCVar = function(k) return cv[k] end; SetCVar = function(k, v) cv[k] = v end
+    C_CVar = { SetTempCVar = function(k, v) cv[k] = tostring(v) end, RemoveTempCVar = function(k) cv[k] = "gone" end }
+    InputUtil = { IsGamepadUIEnabled = function() return true end }
+    IsMounted = function() return mount end; InCombatLockdown = function() return fight end
+    UnitExists = function(u) if u == "softinteract" then return unit end return target end
+    UnitIsGameObject = function(u) return u == "softinteract" and object end; UnitIsInInteractRange = function() return true end
+    local function key() return C.overrides.PADLSTICK and "ours" or "game" end
+    local function say(...) out[#out + 1] = table.concat({ ... }, " ") end
+    local function sounds() return cv.Sound_SFXVolume .. "/" .. cv.Sound_MusicVolume .. "/" .. cv.Sound_AmbienceVolume .. "/" .. cv.SoftTargetInteractRange end
+    F.apply(); say(key())                                             -- a sword in hand
+    item = 6256; F.event("PLAYER_EQUIPMENT_CHANGED"); say(key(), _G.UbermocForeverFish.__attr.spell)
+    unit = true; F.tick(1); say(key()); unit = false                  -- somebody to talk to
+    object = true; F.tick(1); say(key()); object = false              -- a mailbox
+    mount = true; F.tick(1); say(key()); mount = false; F.tick(1); say(key())
+    F.event("UNIT_SPELLCAST_CHANNEL_START", "player", "x", 689); say(key(), sounds())      -- another spell
+    F.event("UNIT_SPELLCAST_CHANNEL_START", "party1", "x", 7620); say(key())
+    target = true; F.event("UNIT_SPELLCAST_CHANNEL_START", "player", "x", 7731); say(key(), tostring(T.wants()), sounds()); target = false
+    F.event("UNIT_SPELLCAST_CHANNEL_STOP", "player"); object = true; F.tick(1); say(key(), sounds()); object = false     -- the bobber still floats there
+    now = now + 6; F.tick(1); say(key(), sounds(), tostring(UF.DB().fishSoundOwn))
+    F.event("PLAYER_REGEN_DISABLED"); say(key()); fight = true; F.tick(1); fight = false; F.event("PLAYER_REGEN_ENABLED"); say(key())
+    item = 25; F.tick(1); say(key()); now = now + 40; F.tick(1); say(key())        -- the pole is put away: half a minute more
+    F.event("UNIT_SPELLCAST_CHANNEL_START", "player", "x", 7620); F.event("UNIT_SPELLCAST_CHANNEL_STOP", "player"); say(key())
+    cv.Sound_MusicVolume = "0.8"; F.event("PLAYER_STARTED_MOVING"); say(key(), sounds())      -- walked off; the music was changed by hand meanwhile
+    item = 6256; F.toggle(); say(key()); F.toggle(); say(key())
+    F.toggleSound(); F.event("UNIT_SPELLCAST_CHANNEL_START", "player", "x", 7620); say(sounds()); F.event("PLAYER_LOGOUT"); F.event("UNIT_SPELLCAST_CHANNEL_STOP", "player"); F.toggleSound()
+    item = 25; now = now + 60; F.tick(1); say(key())
+    for _, n in ipairs(names) do _G[n] = saved[n] end
+    return table.concat(out, ",")
+end""")()
+assert str(r) == ("game,ours Fishing,game,game,game,ours,ours 0.5/0.4/0.6/20,ours,game false 1/0.05/0.1/30,ours 1/0.05/0.1/20,ours 0.5/0.4/0.6/20 nil,game,ours,ours,game,"
+                  "ours,game 0.5/0.8/0.6/20,game,ours,0.5/0.8/0.6/30,game"), r
+print("One button fishing: cast, take, cast again, given back for a fight, and the sound comes back: OK")
 # Cinematic: nameplates are put back, but not during combat (the game does not allow it)
 r = L("""function()
     local UF = UbermocForever
@@ -2204,7 +2292,7 @@ r = L("""function()
     UbermocForeverDB, UnitClass, GetNumMacros = saved, class, macros
     return table.concat(out, ",")
 end""")()
-assert str(r) == "screen31/4,quests31/5,combat16/3,bags30/4,game22/5,combat24/4,bags31/4", r
+assert str(r) == "screen31/4,quests32/5,combat17/3,bags33/5,game27/5,combat25/4,bags34/5", r
 print("Pages: every line has a name and a value, switches and steps, and steps back to where it was: OK (%s)" % r)
 # Descriptions (Describe.lua): a title and text per button; the bottom panel follows the controller highlight, with a default
 # when nothing is highlighted or the highlighted button has none; the mouse tooltip uses the same words.
@@ -2379,7 +2467,7 @@ r = L("""function()
     w.showPage(1)
     return table.concat(out, ",")
 end""")()
-assert str(r) == "1of7,Game,Binds,Loot and vendors4,Fast loot9,Full bags: make room8,Sell grey items,true,true,Sell grey items,Sell grey items,Loot and vendors,Loot and vendors4,9,4,Move the bars,Button size,1,Gamepad bar", r
+assert str(r) == "1of7,Game,Binds,Loot and vendors5,Fast loot10,Save auction prices8,Sell grey items,true,true,Sell grey items,Sell grey items,Loot and vendors,Loot and vendors5,10,5,Move the bars,Button size,1,Gamepad bar", r
 print("Options: tabs, headings, left and right change values, the highlight follows the page: OK")
 # Fading: the lines of a part, B back to the part, X undoes, Y hides; presets keep your own settings
 r = L("""function()
@@ -2663,21 +2751,41 @@ r = L("""function()
     local function shownOnPlate() local o = PL.piece(plate.UnitFrame); return tostring(o and o.fs.shown) end
     UF.Nameplates.style(plate)
     out[#out + 1] = shownOnPlate()
-    isPlayer = false; UF.Nameplates.style(plate); out[#out + 1] = shownOnPlate()   -- an NPC: the game shows its level
+    isPlayer = false; UF.Nameplates.style(plate); out[#out + 1] = shownOnPlate()   -- an NPC: ours, in the same place
     isPlayer = true; attack = true; UF.Nameplates.style(plate); out[#out + 1] = shownOnPlate()   -- an enemy player
     attack = false; UbermocForeverDB.plates.friendly = false; UF.Nameplates.style(plate)
     out[#out + 1] = shownOnPlate()                                 -- Friendly name-only Off: the game shows it
+    -- an enemy under Enemies: name only: ours, in the game's colour for it, the frame on the target, and the game's badge at alpha 0
+    local badge = { a = 1, GetAlpha = function(s) return s.a end, SetAlpha = function(s, a) s.a = a end, GetDifficultyColor = function(_, d) return { r = d, g = 0, b = 0 } end }
+    local cn, markup, border = C_NamePlate, rawget(_G, "CreateAtlasMarkup"), { SetVertexColor = function() end, Hide = function(s) s.on = false end }
+    border.SetShown = function(s, on) s.on = on end
+    local at = {}
+    C_NamePlate = { GetNamePlateForUnit = function(u) return at[u] end }
+    CreateAtlasMarkup = function() return "skull" end
+    plate.UnitFrame.PlayerLevelDiffFrame = badge
+    local o = PL.piece(plate.UnitFrame); o.border = border; o.fs.SetTextColor = function(_, c) o.red = c end
+    UnitLevel = function(u) return u == "player" and 10 or level end
+    attack, level = true, 13
+    UF.Nameplates.style(plate); out[#out + 1] = shownOnPlate() .. o.fs.text .. ":" .. o.red .. ":" .. badge.a .. tostring(border.on)
+    at.target = plate; UF.Nameplates._frame.__scripts.OnEvent(nil, "PLAYER_TARGET_CHANGED"); out[#out + 1] = tostring(border.on)
+    level = -1; UF.Nameplates.style(plate); out[#out + 1] = o.fs.text
+    PL.toggleEnemy(); UF.Nameplates.style(plate); out[#out + 1] = shownOnPlate() .. badge.a .. tostring(border.on); PL.toggleEnemy()
+    UbermocForeverDB.plates.friendly = true; isPlayer = false
+    UF.Nameplates.style(plate); attack = false; UF.Nameplates.style(plate); out[#out + 1] = shownOnPlate() .. badge.a        -- the plate goes to an NPC
+    PL.toggle(); UF.Nameplates.style(plate); out[#out + 1] = shownOnPlate() .. badge.a; PL.toggle()       -- Off: the game's badge is back
+    isPlayer = "secret"; issecretvalue = function(v) return v == "secret" end; UF.Nameplates.style(plate); out[#out + 1] = shownOnPlate() .. badge.a; issecretvalue = saved[2]
+    C_NamePlate = cn; rawset(_G, "CreateAtlasMarkup", markup)
     PL.make = realMake
     UnitLevel, issecretvalue, UnitIsPlayer, UnitCanAttack = saved[1], saved[2], saved[3], saved[4]
     UbermocForeverDB.plates = saved[5]
     return table.concat(out, "|")
 end""")()
-assert str(r) == "37/nil|??|??|nil|nil|true:60:Fonts/X.TTF18THICKOUTLINE:Fonts/X.TTF23THICKOUTLINE|false|false:false:1|true|false|false|false", r
+assert str(r) == "37/nil|??|??|nil|nil|true:60:Fonts/X.TTF18THICKOUTLINE:Fonts/X.TTF23THICKOUTLINE|false|false:false:1|true|true|true|false|true13:3:0false|true|skull|false1false|true0|false1|false1", r
 src = open(ADDON + "/PlateLevel.lua", encoding="utf-8").read()
 for bad in ["hooksecurefunc", "OnUpdate", "SetAlpha", "UnitHealth", "UnitName", "GetText", "GetStringWidth"]:
     assert bad not in src, "PlateLevel.lua contains " + bad
 assert '"SystemFont_NamePlate_Outlined"' in src, "the level has no outline"
-print("PlateLevel: the level of a friendly player under name-only is drawn, secrets and errors are survived, NPCs and enemies are left to the game: OK")
+print("PlateLevel: the level of a friendly player under name-only is drawn, secrets and errors are survived, an NPC's and an enemy's stand there too: OK")
 # PlateQuest (PlateQuest.lua): a quest mark and the progress on nameplates. FAKE(C51): the stub UnitIsRelatedToActiveQuest returns a
 # plain bool (claim C51: no secret return). FAKE(C53) FAKE(C55): the stub tooltip lines have the type and leftText
 # of TooltipInfoSharedDocumentation.lua (QuestObjective 8, QuestTitle 17), and the objective text is the unit tooltip's "name: a/b".
@@ -2707,6 +2815,17 @@ r = L("""function()
     out[#out + 1] = st("target")                                   -- a percent objective
     lines = { line(22, "Defias Thug"), line(8, "Defias Thug slain: 1/2"), line(18, "Friend") }
     out[#out + 1] = st("target")                                   -- other lines are ignored
+    do      -- in a group: another one's progress does not count; a quest ready to hand in; an objective with no number
+        local un = rawget(_G, "UnitName"); rawset(_G, "UnitName", function() return "Me" end)
+        local ready = function(l) return l.ready end
+        local function p(...) local s = PQ.parse({ ... }, ready); return tostring(s.any) .. tostring(s.done) .. tostring(s.text) end
+        local t1, t2 = { type = 17, leftText = "A", ready = true }, { type = 17, leftText = "B", ready = false }
+        assert(p(line(17, "x"), line(18, "Me"), line(8, "Thug: 8/8"), line(18, "Friend"), line(8, "Thug: 2/8")) == "truetruenil")
+        assert(p(t1) == "truetruenil" and p(t1, line(8, "Speak to him")) == "truetruenil" and p(t2) == "truefalsenil")
+        assert(p(t1, line(8, "Thug: 1/8"), t2, line(8, "Boar: 1/4")) == "truefalse1/4")
+        assert(p({ type = 8, leftText = "Defeat him", completed = true }) == "truetruenil" and p({ type = 8, leftText = "Defeat him", completed = false }) == "truefalsenil")
+        rawset(_G, "UnitName", un)
+    end
     lines = {}
     out[#out + 1] = st("target")                                   -- related, but no objective line: marked, no text
     related = false
@@ -2770,7 +2889,7 @@ end""")()
 assert str(r) == ("open:3/8|done:nil|open:2/4|open:45%|open:1/2|open:nil|none|none|open:nil|none|"
                   "true/true/3/8|true/false/false|false/false/false|true/true|false/false|false/1|true/2/8|false"), r
 print("PlateQuest: related units are marked with their progress, finished and unrelated ones are not, secrets and errors are survived, the two options and the events work: OK")
-src = open(ADDON + "/PlateQuest.lua", encoding="utf-8").read()
+src = open(ADDON + "/PlateQuest.lua", encoding="utf-8").read().replace('UnitName and plain(UnitName("player"))', "")      # your own name is never hidden
 for bad in ["hooksecurefunc", "OnUpdate", "SetAlpha", "UnitHealth", "UnitName", "GetText", "GetStringWidth"]:
     assert bad not in src, "PlateQuest.lua contains " + bad
 print("PlateQuest: no hook, no update loop, nothing read back, nothing written on a game frame: OK")
@@ -3461,6 +3580,62 @@ r = L("""function()
 end""")()
 assert str(r) == "staggered:3:timers:1,one:321:timers:1,two:3:timers:1,+32,+321,+321:timers:0,next:one:Instant loop,two:Staggered loop", r
 print("Fast loot loops: Staggered one per tick, Instant all at once, newest first, loop button switches and is labelled: OK")
+
+# Auction prices (Vendor.lua, UF.Prices). FAKE: the game's list of auctions, the clock, a tooltip
+r = L("""function()
+    local UF = UbermocForever
+    local P, d, out = UF.Prices, UF.DB(), {}
+    local names = { "C_AuctionHouse", "GetServerTime", "GetNormalizedRealmName", "UnitFactionGroup", "C_Map", "C_Container", "GameTooltip", "InCombatLockdown", "debugprofilestop", "C_Timer", "issecretvalue" }
+    local old = {}
+    for _, n in ipairs(names) do old[n] = rawget(_G, n) end
+    local say, said = UF.say, nil
+    UF.say = function(s) said = s end
+    local prices, at = d.prices, d.pricesAt
+    d.prices, d.pricesAt = nil, nil
+    local clock, map, fight, asks, ms = 86400 * 100, 1453, false, 0, 0
+    rawset(_G, "GetServerTime", function() return clock end); rawset(_G, "GetNormalizedRealmName", function() return "Realm" end)
+    rawset(_G, "UnitFactionGroup", function() return "Alliance" end); rawset(_G, "C_Map", { GetBestMapForUnit = function() return map end })
+    rawset(_G, "InCombatLockdown", function() return fight end); rawset(_G, "C_Timer", { After = function(_, fn) fn() end })
+    rawset(_G, "issecretvalue", nil)
+    rawset(_G, "debugprofilestop", function() ms = ms + 3; return ms end)
+    local list = {}
+    local function put(id, count, buyout) list[#list + 1] = { id, count, buyout } end
+    for i = 1, 300 do put(1000 + i, 1, 50) end
+    put(7, 5, 500); put(7, 2, 150); put(7, 1, 0); put(8, 1, 0)       -- 75 for one is the lowest; a bid alone is no price
+    rawset(_G, "C_AuctionHouse", { ReplicateItems = function() asks = asks + 1 end, GetNumReplicateItems = function() return #list end,
+        GetReplicateItemInfo = function(i) local a = list[i + 1]; if not a then return end return nil, nil, a[2], 1, nil, 1, nil, 0, 0, a[3], 0, nil, nil, nil, nil, 0, a[1], false end })
+    local ev = function(e) P._frame.__scripts.OnEvent(P._frame, e) end
+    local function run() local n = 0; while P.job do P.work(); n = n + 1 end return n end
+    out[#out + 1] = P.text()
+    ev("AUCTION_HOUSE_SHOW"); ev("REPLICATE_ITEM_LIST_UPDATE"); ev("REPLICATE_ITEM_LIST_UPDATE")
+    local frames = run()
+    out[#out + 1] = asks .. tostring(frames > 1) .. said .. table.concat({ P.of(7) }, "/") .. tostring((P.of(8)))
+    ev("REPLICATE_ITEM_LIST_UPDATE"); out[#out + 1] = tostring(P.job)                     -- the same list again, and a visit too soon: nothing
+    ev("AUCTION_HOUSE_CLOSED"); ev("AUCTION_HOUSE_SHOW"); out[#out + 1] = asks .. ""
+    -- two days later: a new price, what is not up keeps its old one; the goblins' prices stay apart
+    clock = clock + 2 * 86400; list = {}; put(9, 1, 40)
+    ev("AUCTION_HOUSE_SHOW"); ev("REPLICATE_ITEM_LIST_UPDATE"); run(); out[#out + 1] = asks .. ":" .. table.concat({ P.of(7) }, "/") .. ":" .. table.concat({ P.of(9) }, "/")
+    clock, map, list = clock + 1000, 1434, {}; put(9, 1, 9999); ev("AUCTION_HOUSE_SHOW"); ev("REPLICATE_ITEM_LIST_UPDATE"); run()
+    out[#out + 1] = tostring((P.of(9))) .. "/" .. d.prices["Realm-Goblin"].p[9]
+    -- the list goes away while it is read: nothing is written
+    clock = clock + 1000; map = 1453; for i = 1, 400 do put(9, 1, 5) end; ev("AUCTION_HOUSE_SHOW"); ev("REPLICATE_ITEM_LIST_UPDATE"); P.work(); list = {}; run(); out[#out + 1] = tostring((P.of(9)))
+    -- the tooltip
+    local lines, stack, bound = {}, 4, false
+    local tip = { AddDoubleLine = function(_, a, b) lines[#lines + 1] = a .. "=" .. b end, AddLine = function(_, a) lines[#lines + 1] = a end,
+        GetOwner = function() return { GetBagID = function() return 0 end, GetID = function() return 3 end } end }
+    rawset(_G, "GameTooltip", tip); rawset(_G, "C_Container", { GetContainerItemInfo = function() return { stackCount = stack, isBound = bound } end })
+    local coin = C_CurrencyInfo; C_CurrencyInfo = nil
+    local function show(id) lines = {}; P.tip(tip, { id = id }); return "[" .. table.concat(lines, ";") .. "]" end
+    out[#out + 1] = show(7); stack = 1; out[#out + 1] = show(9) .. show(8); bound = true; out[#out + 1] = show(7); bound = false
+    fight = true; out[#out + 1] = show(7); fight = false; P.toggleTip(); out[#out + 1] = show(7); P.toggleTip()
+    C_CurrencyInfo = coin
+    P.open = nil; UF.say = say; d.prices, d.pricesAt, d.ahTip = prices, at, nil
+    for _, n in ipairs(names) do rawset(_G, n, old[n]) end
+    return table.concat(out, " | ")
+end""")()
+assert str(r) == ("None yet | 1trueAuction prices saved for 301 items.75/7/0nil | nil | 1 | 2:75/7/2:40/1/0 | 40/9999 | 40 | "
+    "[Auction house=0g 0s 75c;All 4=0g 3s 0c;7 for sale, seen 2 days ago] | [Auction house=0g 0s 40c;1 for sale, seen today][] | [] | [] | []"), r
+print("Auction prices: read in slices when the auction house opens, kept by realm and faction, shown in the tooltip: OK")
 
 # Vendor: the guild bank pays a repair only when allowed and both the allowance and the bank cover it, else your own money
 r = L("""function()
@@ -4728,6 +4903,87 @@ r = L("""function()
 end""")()
 assert str(r) == "141/141/0 294/294/230 85/85/0 DialogBorderTemplate+DialogHeaderTemplate true nilnil nil Plain false", r
 print("Look: title plates, group bars and highlights, with the game's art and without it: OK")
+# The lines of the options, the sounds, and the pictures on our buttons and on the game's question windows (Look.lua, Rows.lua, Nav.lua)
+r = L("""function()
+    local UF = UbermocForever
+    local K, R, Nav = UF.Look, UF.Rows, UF.Nav
+    local keepKit, keepPlay, db, atlas = SOUNDKIT, PlaySound, UbermocForeverDB, C_Texture.GetAtlasInfo
+    UbermocForeverDB = { seedChecked = true }
+    local heard, out = {}, {}
+    SOUNDKIT = setmetatable({}, { __index = function(_, k) return (k:gsub("IG_CHARACTER_INFO_", "WIN_"):gsub("IG_MAINMENU_", ""):gsub("OPTION_CHECKBOX_", "")) end })
+    PlaySound = function(k) heard[#heard + 1] = k end
+    local function sounds() local s = table.concat(heard, "+"); heard = {}; return s end
+    local function say(...) local t = { ... }; for i = 1, #t do t[i] = tostring(t[i]) end; out[#out + 1] = table.concat(t, " ") end
+    for _, real in ipairs({ true, false }) do                    -- with the art of the game's Settings, and without it
+        C_Texture.GetAtlasInfo = function() return real and { width = 20, height = 20 } or nil end
+        for _, width in ipairs({ 588, 316 }) do
+            local on, n, share, ran, lit = false, 1, 0.5, 0, nil
+            local a = R.line(UIParent, width, { label = "Switch", kind = "toggle", get = function() return on end, set = function() on = not on end })
+            a:Refresh(); a:Click(); a:Refresh()
+            local was = a.value.__text .. tostring(a.tick:IsShown()); a:Click(); a:Refresh()
+            say(was, a.value.__text .. tostring(a.tick:IsShown()), sounds())
+            local c = R.line(UIParent, width, { label = "Choice", kind = "step", text = function() return "n" .. n end, step = function(d) n = n + d end })
+            c.fwd:Click(); c.fwd:Click(); c.back:Click(); c.__scripts.OnClick(c, "RightButton"); c:Click(); c:Refresh()
+            say(c.value.__text, c.slider == nil, sounds())
+            local s = R.line(UIParent, width, { label = "Amount", kind = "step", text = function() return "x" end, share = function() return share end, step = function(d) share = share + d / 2 end })
+            local at; rawset(s.slider.knob, "SetPoint", function(_, _, _, _, x) at = x end)
+            s:Refresh(); local mid = at; s.fwd:Click(); s:Refresh(); local top = at; share = 9; s:Refresh(); local over = at; share = 0; s:Refresh(); local low = at
+            share = nil; s:Refresh(); say(low, mid, top, over, s.slider.knob:IsShown(), s.slider.__alpha); sounds()
+            local free = true
+            local d = R.line(UIParent, width, { label = "Do it", kind = "action", text = "Go", run = function() ran = ran + 1 end, enabled = function() return free end })
+            rawset(d.value, "LockHighlight", function() lit = true end); rawset(d.value, "UnlockHighlight", function() lit = false end)
+            d:Refresh(); d:Click(); free = false; d:Click(); d.ufFocus(d, true); local l = lit; d.ufFocus(d, false)
+            say(d.value.__text, ran, l, lit, sounds())
+        end
+    end
+    -- off in the options: silent
+    K.toggleSounds(); K.sound("on"); say(K.soundsOn(), sounds()); K.toggleSounds(); K.sound("on"); say(K.soundsOn(), sounds())
+    -- the window itself
+    local w = UbermocForeverOptions
+    local function press(key) local b = _G["UbermocForeverNav_" .. key]; b.__scripts.OnClick(b, "LeftButton", true); b.__scripts.OnClick(b, "LeftButton", false) end
+    w:Hide(); sounds(); w:Show(); say(sounds()); press("PADRTRIGGER"); say(sounds()); press("PADLTRIGGER"); press("PADRSHOULDER"); say(sounds()); press("PAD2"); say(sounds())
+    w:Show(); w.showPage(1); sounds()
+    -- a red button: the picture goes while it cannot be pressed
+    C_Texture.GetAtlasInfo = atlas
+    local b, able = K.button(UIParent, 100, 30), true
+    rawset(b, "IsEnabled", function() return able end)
+    b:SetWords("PAD1", "Go"); local one = b.__text; able = false; b:SetWords("PAD1", "Go")
+    say(one == UF.legendGlyph("PAD1", 24) .. " Go", b.__text)
+    -- an item: the border of its quality, and how many
+    local item = C_Item
+    C_Item = { GetItemQualityByID = function(l) return l end, GetItemQualityColor = function(q) return q / 10, 0, 0 end }
+    local icon = K.itemIcon(UIParent, 37)
+    icon:SetItem(5, 3, 4); local x = tostring(icon.rim:IsShown()) .. icon.many.__text; icon:SetItem(5, 1, 1); say(x, tostring(icon.rim:IsShown()) .. "[" .. icon.many.__text .. "]")
+    C_Item = item
+    -- a question of the game's: the pictures stand on its buttons while it is ours, and everything is put back after it
+    local function popupButton(shown)
+        local p, fs = CreateFrame("Button"), CreateFrame("Frame")
+        rawset(fs, "SetPoint", function(_, _, _, _, dx, dy) p.at = dx .. "/" .. dy end)
+        rawset(p, "GetFontString", function() return fs end)
+        p:SetShown(shown)
+        return p
+    end
+    local yes, no, third = popupButton(true), popupButton(true), popupButton(false)
+    local words = CreateFrame("Frame"); words:SetText("Sure?")
+    local q = { GetButton1 = function() return yes end, GetButton2 = function() return no end, GetButton3 = function() return third end, GetTextFontString = function() return words end }
+    Nav.TakePopup(q)
+    local m = Nav._marks
+    say(yes.at, no.at, tostring(third.at), m[yes].text.__text == UF.legendGlyph("PAD1", 16), m[no].text.__text == UF.legendGlyph("PAD2", 16), m[third] == nil, words.__text)
+    Nav.ReleasePopup(q)
+    say(yes.at, no.at, m[yes]:IsShown(), m[no]:IsShown(), q.ubfNav == nil)
+    local util = InputUtil
+    InputUtil = { IsGamepadUIEnabled = function() return true end }          -- the game's own controller mode draws them itself
+    Nav.TakePopup(q); say(yes.at, m[yes]:IsShown()); Nav.ReleasePopup(q); say(yes.at)
+    InputUtil = util
+    SOUNDKIT, PlaySound, UbermocForeverDB = keepKit, keepPlay, db
+    return table.concat(out, " | ")
+end""")()
+want = ["Ontrue Offfalse ON+OFF | n2 true ON+ON+ON+ON+ON | %s false 0.5 | Go 1 true false OPTION" % knob
+        for knob in ("10.0 100.0 190.0 190.0", "10.0 38.0 66.0 66.0", "3 100.0 197 197", "3 38.0 73 73")]
+want += ["false ", "true ON", "WIN_OPEN", "WIN_TAB", "WIN_TAB+WIN_TAB", "WIN_CLOSE", "true Go", "true4 false[]",
+         "9.5/1 9.5/1 nil true true true Sure?", "0/1 0/1 false false true", "0/1 false", "0/1"]
+assert str(r) == " | ".join(want), r
+print("Look: switches, choices, sliders and red buttons, their sounds, item borders, and the pictures on the game's question windows: OK")
 lua_files = {f: open(ADDON + "/" + f, encoding="utf-8").read() for f in os.listdir(ADDON) if f.endswith(".lua")}
 plain = [f for f, s in lua_files.items() if "UI-DialogBox-Border" in s and f != "Look.lua"]
 assert not plain, "a window with a frame of its own instead of Look.lua's: %s" % plain
@@ -6330,6 +6586,13 @@ r = L("""function()
     side = "Alliance"; X.toggle(); out[#out + 1] = tostring(X.enabled()) .. tostring((look())); X.toggle()
     G.targetsFor = function() return { { map = 0, x = 0, y = 900, label = "Here", quest = 7 } } end
     a = look(); out[#out + 1] = ("%s:%d:%s"):format(a.point.label, a.yards, tostring(X.guide(a.point, me)))      -- nothing to cross
+    -- one quest in two places: the one a ride gets you to sooner, only of the same kind
+    local sooner, asked = X.sooner, 0
+    X.sooner = function(_, pts) asked = #pts; return pts[2] end
+    G.targetsFor = function() return { { map = 0, x = 0, y = 900, label = "Here", quest = 7, kind = "kill" }, { map = 0, x = 0, y = 1700, label = "By the master", quest = 7, kind = "kill" }, { map = 0, x = 0, y = 1000, label = "Turn in", quest = 7, kind = "turnin" } } end
+    a = look(); assert(a.point.label == "By the master" and a.yards == 1700 and a.trail[1] == a.point and asked == 2, a.point.label .. asked)
+    X.sooner = function() end; a = look(); assert(a.point.label == "Here")
+    X.sooner = sooner
     -- in the quest's blue area: down, 0 yards, the words stay, no way to follow; not for another area of it, a person, another floor, or switched off
     local mini, blob, floor, drawn, guided = C_Minimap, true, T.apart, "", 0
     local draw, guide, pics = T.draw, T.guide, Q.showPicture
@@ -6582,13 +6845,26 @@ r2 = L("""function()
     page.CreateButton.enabled = false; G.testFocus(slot.Button); G.syncApply(); press(); out[#out + 1] = now() .. tostring(item ~= nil)    -- something is missing: nothing, and the item is not taken out
     page.CreateButton.enabled = true; slot.on = false; G.testFocus(recipe); G.syncApply(); out[#out + 1] = now(); slot.on = true      -- not an enchant: the right click as always
     G.toggleEnchant(); out[#out + 1] = now(); G.toggleEnchant(); out[#out + 1] = now()
+    -- crafting: X is Create All on the recipe that is shown, not on another one of the list, and not without the reagents
+    slot.on = false
+    local list, all = box(page, 100, 300, 200, 500), box(page, 600, 20, 80, 22)
+    page.RecipeList, page.CreateAllButton = list, all
+    all.GetText = function() return "Create All [5]" end
+    form.GetRecipeInfo = function() return { recipeID = 7 } end
+    local function row(id, y) local r = box(list, 100, y, 200, 20); r.GetElementData = function() return { GetData = function() return { recipeInfo = { recipeID = id } } end } end return r end
+    local mine, other, icon = row(7, 200), row(8, 170), box(form, 400, 400, 40, 40)
+    local function craft(f) G.testFocus(f); G.syncApply(); return (x.__attr.clickbutton == all and "all" or "other") .. ":" .. tostring(G.xLabel(f)) end
+    out[#out + 1] = "| " .. craft(mine) .. " " .. craft(other) .. " " .. craft(icon)
+    all.enabled = false; G.syncApply(); out[#out + 1] = craft(icon); all.enabled = true
+    G.toggleCraft(); out[#out + 1] = craft(icon); G.toggleCraft(); out[#out + 1] = craft(icon)
+    slot.on = true; out[#out + 1] = craft(mine); UF.DB().navCraft = nil
     w.on = false; GetUIPanel = function() end; G.update()
     for _, n in ipairs(names) do rawset(_G, n, old[n]) end
-    rawset(_G, "GetUIPanel", getp); UF.DB().navEnchant = db; G.lastRect, G.enchantAt, G.flyoutFrom = nil, nil, nil
+    rawset(_G, "GetUIPanel", getp); UF.DB().navEnchant = db; G.craftAt = nil; G.lastRect, G.enchantAt, G.flyoutFrom = nil, nil, nil
     return table.concat(out, " ")
 end""")()
-assert str(r2) == "nil:Choose item truetruenil nilfalse falsetrue true create:Enchant falsetruecreate:Enchant nil:niltrue recipe:Right-click recipe:Right-click create:Enchant", r2
-print("Enchanting: X opens the items, then enchants as often as it is pressed: OK")
+assert str(r2) == "nil:Choose item truetruenil nilfalse falsetrue true create:Enchant falsetruecreate:Enchant nil:niltrue recipe:Right-click recipe:Right-click create:Enchant | all:Create All [5] other:Right-click all:Create All [5] other:Right-click other:Right-click all:Create All [5] other:Enchant", r2
+print("Enchanting: X opens the items, then enchants as often as it is pressed; crafting: X creates all: OK")
 
 # Find my best graphics (Zoom.lua, UF.Graphics) on a pretend computer: each level costs what the table says
 r2 = L("""function()
@@ -6674,6 +6950,9 @@ r2 = L("""function()
     id = 199; out[#out + 1] = now()                           -- its meat is all there already: no mark
     meat = 0; G.invalidate(); out[#out + 1] = now()
     id = 114; out[#out + 1] = now(); id = 620; out[#out + 1] = now()
+    -- the game still calls it related: no mark when our data knows every open quest and none needs it; marked when there is a quest it does not know
+    related = true; out[#out + 1] = now()
+    local lq = G.logQuests; G.logQuests = function() return { 22, 777 } end; out[#out + 1] = now(); G.logQuests = lq; related = false
     -- the game hides who it is in a fight: what is known of this plate stays, until the plate is another creature's
     id = 454; now(); local hidden = {}; UnitGUID = function() return hidden end; issecretvalue = function(v) return v == hidden end
     out[#out + 1] = now(); PQ._frame.__scripts.OnEvent(PQ._frame, "NAME_PLATE_UNIT_REMOVED", "nameplate7"); out[#out + 1] = now()
@@ -6683,7 +6962,7 @@ r2 = L("""function()
     rawset(_G, "UnitGUID", guid); rawset(_G, "issecretvalue", secret); G.invalidate()
     return table.concat(out, " ")
 end""")()
-assert str(r2) == "open2/8 open1/3 nil open0/3 open5/20 nil open1/3 nil nil nil", r2
+assert str(r2) == "open2/8 open1/3 nil open0/3 open5/20 nil donenil opennil open1/3 nil nil nil", r2
 print("PlateQuest: creatures that only drop something for a quest are marked too: OK")
 
 # 1.4.84, after the audit: a reset takes the five settings it missed and keeps the player's own values; the arrow does not search again while you stand
@@ -6791,6 +7070,219 @@ r = L("""function()
 end""")()
 assert str(r) == "resting yes | mouse true | fight true | reveal 1>0.4 | plates 2", r
 print("After the audit: the fading rests and wakes, quest marks are looked at again on a new target and after a fight: OK")
+
+# Touch-ups of 1.4.87: the painting behind the small pictures, lines cut in two, the number over a macro's name, where the legend goes
+r = L("""function()
+    local UF = UbermocForever
+    local out, LK, Q, B, G = {}, UF.Look, UF.QuestArrow, UF.GamepadBar, UF.GameNav
+    -- the painting of your class, cut to the picture's shape; the panel of the game's previews without it
+    local bars = rawget(_G, "C_ActionBar")
+    rawset(_G, "C_ActionBar", bars or {})
+    local saved = { C_Texture.GetAtlasInfo, UnitClassBase, C_ActionBar.UsesActionText }
+    UnitClassBase = function() return "WARLOCK", 9 end
+    local set
+    local canvas = { CreateTexture = function()
+        local t = {}
+        t.SetAllPoints = function() end; t.SetColorTexture = function() set = "plain" end
+        t.SetAtlas = function(_, a) set = a end
+        t.SetTexCoord = function(_, l, r, top, b) set = set .. (" %.3f %.3f %.3f %.3f"):format(l, r, top, b) end
+        return t
+    end }
+    C_Texture.GetAtlasInfo = function(a) if a == "talent-background-warlock" then return { width = 1600, height = 600, leftTexCoord = 0, rightTexCoord = 0.8, topTexCoord = 0.5, bottomTexCoord = 1 } end end
+    LK.scene(canvas, 200, 150); out[#out + 1] = set                       -- half its width, from the middle
+    LK.scene(canvas, 800, 150); out[#out + 1] = set                       -- a wide picture: half its height
+    C_Texture.GetAtlasInfo = function(a) if a == "options_frame_child" then return {} end end
+    LK.scene(canvas, 200, 150); out[#out + 1] = set
+    C_Texture.GetAtlasInfo = function() end
+    LK.scene(canvas, 200, 150); out[#out + 1] = set
+    C_Texture.GetAtlasInfo, UnitClassBase = saved[1], saved[2]
+    -- a line too long for the words under the arrow is cut near its middle, a short one and an endless one are left alone
+    local function six(s) return 6 * #s end
+    out[#out + 1] = (Q.twoLines("Then: Murloc Gills: Longshore Murloc Gill from Murloc Raider", six):gsub(string.char(10), "/"))
+    out[#out + 1] = Q.twoLines("Westfall, level 13", six) .. "," .. tostring(Q.twoLines(("word "):rep(40), six):find(string.char(10)))
+    -- the number on a button with a macro's name stands above the name
+    C_ActionBar.UsesActionText = function(slot) return slot == 5 end
+    out[#out + 1] = B.numberUp({ action = 5 }, true) .. "," .. B.numberUp({ action = 6 }, true) .. "," .. B.numberUp({ action = 5 }, false)
+    C_ActionBar.UsesActionText = saved[3]
+    rawset(_G, "C_ActionBar", bars)
+    -- the legend: under the window, on top of one that reaches down to the edge, inside only one that fills the screen
+    out[#out + 1] = G.legendSide({ b = 200, t = 900 }, 30, 46, 1, 1000) .. "," .. G.legendSide({ b = 60, t = 700 }, 30, 46, 1, 1000) .. "," .. G.legendSide({ b = 0, t = 1000 }, 0, 46, 1, 1000)
+    return table.concat(out, "|")
+end""")()
+assert str(r) == ("talent-background-warlock 0.200 0.600 0.500 1.000|talent-background-warlock 0.000 0.800 0.625 0.875|options_frame_child|plain|"
+    "Then: Murloc Gills: Longshore/Murloc Gill from Murloc Raider|Westfall, level 13,nil|13,5,5|under,over,in"), r
+print("Touch-ups: the class painting behind the previews, long lines cut in two, the number over a macro's name, the legend beside a low window: OK")
+
+r = L("""function()
+    local W = UbermocForever.ItemMenu.widthFor
+    return W({}) .. "," .. W({ 100, 194 }) .. "," .. W({ 100, 260.2 }) .. "," .. W({ 900 })
+end""")()
+assert str(r) == "230,230,297,400", r
+print("Y menu: as wide as its longest entry, up to a limit: OK")
+
+r = L("""function()
+    local UF = UbermocForever
+    local G, Nav, d = UF.GameNav, UF.Nav, UF.DB()
+    local E = G.edit
+    local names = { "SetCursorPosition", "GetCursorPosition", "SetGamePadCursorControl", "IsGamePadCursorControlEnabled", "CanAutoSetGamePadCursorControl",
+        "IsMouseButtonDown", "EditModeManagerFrame", "EditModeSystemSettingsDialog", "GetCVar", "SetCVar", "C_GamePad", "InCombatLockdown", "C_Timer", "SetOverrideBinding" }
+    local saved, out = {}, {}
+    for _, n in ipairs(names) do saved[n] = rawget(_G, n) end
+    local editing, others, scan, scale, wide, high = UF.Fade.editing, Nav.CountOthers, G.scan, UIParent.GetEffectiveScale, UIParent.GetWidth, UIParent.GetHeight
+    local cv = { GamePadCursorLeftClick = "PADRTRIGGER", GamePadCursorRightClick = "PADRSHOULDER", GamePadCursorAutoDisableSticks = "1" }
+    local x, y, factor, on, down, fight, b, later = 100, 100, 1, false, false, false, nil, nil
+    local function sel(l, bt, w, h, hidden)
+        return { Selection = { IsVisible = function() return not hidden end, GetCenter = function() return l + w / 2, bt + h / 2 end,
+            GetWidth = function() return w end, GetHeight = function() return h end, GetEffectiveScale = function() return 1 end } }
+    end
+    rawset(_G, "GetCVar", function(k) return cv[k] end)
+    rawset(_G, "SetCVar", function(k, v) cv[k] = v end)
+    rawset(_G, "SetCursorPosition", function(a, c) x, y = a * factor, c * factor end)
+    rawset(_G, "GetCursorPosition", function() return x, y end)
+    rawset(_G, "SetGamePadCursorControl", function(v) on = v end)
+    rawset(_G, "IsGamePadCursorControlEnabled", function() return on end)
+    rawset(_G, "CanAutoSetGamePadCursorControl", function() return true end)
+    rawset(_G, "IsMouseButtonDown", function() return down end)
+    local pad = { stickConfigs = { { stick = "Movement", axisX = "LStickX", axisY = "LStickY", deadzone = 0.25 }, { stick = "Camera", axisX = "RStickX", axisY = "RStickY" }, { stick = "Cursor", axisX = "RStickX", axisY = "RStickY" } } }
+    local function sticks() local l = {}; for i, s in ipairs(pad.stickConfigs) do l[i] = s.axisX:sub(1, 1) .. s.axisY:sub(1, 1) end return table.concat(l, "") end
+    rawset(_G, "C_GamePad", { IsEnabled = function() return true end, GetActiveDeviceID = function() return 1 end, ApplyConfigs = function() end,
+        GetConfig = function() local c = { stickConfigs = {} }; for i, s in ipairs(pad.stickConfigs) do c.stickConfigs[i] = {}; for k, v in pairs(s) do c.stickConfigs[i][k] = v end end return c end,
+        SetConfig = function(c) pad = c end })
+    rawset(_G, "InCombatLockdown", function() return fight end)
+    rawset(_G, "C_Timer", { After = function(_, fn) later = fn end })
+    rawset(_G, "SetOverrideBinding", function(_, _, key, command) if key == "PAD2" then b = command end end)
+    rawset(_G, "EditModeSystemSettingsDialog", nil)
+    -- the window covers 400 to 600 across, 300 to 500 up; one piece is hidden, one has its middle under the window
+    rawset(_G, "EditModeManagerFrame", { IsShown = function() return true end, GetCenter = function() return 500, 400 end, GetWidth = function() return 200 end,
+        GetHeight = function() return 200 end, GetEffectiveScale = function() return 1 end,
+        registeredSystemFrames = { sel(80, 80, 40, 40), sel(280, 80, 40, 40), sel(180, 80, 40, 40, true), sel(80, 380, 800, 40) } })
+    UF.Fade.editing = function() return true end
+    Nav.CountOthers = function() return 0 end
+    G.scan = function() return {} end
+    UIParent.GetEffectiveScale = function() return 1 end
+    UIParent.GetWidth = function() return 1000 end
+    UIParent.GetHeight = function() return 700 end
+    d.editUnit = nil
+    G.update()
+    out[#out + 1] = tostring(E.entry ~= nil) .. tostring(on) .. cv.GamePadCursorLeftClick .. cv.GamePadCursorAutoDisableSticks .. tostring(b)
+    E.move("RIGHT"); out[#out + 1] = x .. ":" .. y             -- over the hidden piece to the next
+    E.move("UP"); out[#out + 1] = x .. ":" .. y                -- the wide one, on the spot beside the window
+    x, y = 300, 100
+    down = true
+    E.move("LEFT"); out[#out + 1] = x .. ":" .. y .. E.texts().PAD1
+    down = false
+    local held = Nav.Held
+    Nav.Held = function() return 7 end                          -- a held D-pad: one move for one press
+    x, y, E.pressed = 100, 100, nil
+    E.move("RIGHT"); x = 100; E.move("RIGHT"); out[#out + 1] = x .. ""
+    Nav.Held = held
+    -- the game wants the other unit: seen once, right from then on
+    UIParent.GetEffectiveScale = function() return 0.5 end
+    UIParent.GetWidth = function() return 2000 end
+    UIParent.GetHeight = function() return 1400 end
+    x, y, factor = 100, 100, 0.5
+    E.move("RIGHT"); later(); out[#out + 1] = x .. "/" .. tostring(d.editUnit)
+    x, y = 100, 100
+    E.move("RIGHT"); later(); out[#out + 1] = x .. "/" .. tostring(d.editUnit)
+    -- a fight: the settings go back when it is over; then the switch, and leaving
+    fight = true
+    G.update(); out[#out + 1] = tostring(E.entry ~= nil) .. cv.GamePadCursorLeftClick
+    fight = false
+    UF.Fade.editing = function() return false end
+    G.update(); out[#out + 1] = cv.GamePadCursorLeftClick .. cv.GamePadCursorAutoDisableSticks .. tostring(d.editCursor) .. tostring(on)
+    UF.Fade.editing = function() return true end
+    E.toggle(); out[#out + 1] = tostring(E.wanted()); E.toggle(); out[#out + 1] = tostring(E.wanted())
+    G.update()
+    -- the left stick has the pointer; the question on leaving: B's release puts the pointer on its first button, then A is the mouse button there
+    out[#out + 1] = sticks()
+    UIParent.GetEffectiveScale, factor, d.editUnit = function() return 1 end, 1, nil
+    local function button(l) return { l = l, r = l + 40, b = 300, t = 320, cx = l + 20, cy = 310, frame = { l } } end
+    local three, cancel = { button(500), button(400), button(600) }, sel(600, 300, 40, 20).Selection
+    local old, draw = rawget(_G, "EditModeUnsavedChangesDialog"), E.watch
+    rawset(_G, "EditModeUnsavedChangesDialog", { IsShown = function() return true end, CancelButton = cancel })
+    G.scan = function(w) return w[1] == EditModeUnsavedChangesDialog and three or {} end
+    local bound = UF.Nav.Update
+    local map
+    UF.Nav.Update = function(e, m, s) map = m; bound(e, m, s); out[#out + 1] = tostring(m.PAD2 ~= nil) .. tostring(s and s.PAD2.command) end
+    x, y = 10, 10
+    E.watch(); out[#out + 1] = cv.GamePadCursorLeftClick
+    map.PAD2(); out[#out + 1] = x .. ":" .. y; three[1].frame, three[2].frame, three[3].frame = nil, nil, nil
+    E.watch(); out[#out + 1] = cv.GamePadCursorLeftClick
+    E.move("RIGHT"); out[#out + 1] = x .. ""
+    map.PAD2(); out[#out + 1] = x .. "" .. tostring(E.texts().PAD2)
+    x = 10; E.watch(); map.PAD1(); out[#out + 1] = x .. ""
+    rawset(_G, "EditModeUnsavedChangesDialog", old); E.watch(); out[#out + 1] = cv.GamePadCursorLeftClick
+    UF.Nav.Update = bound
+    UF.Fade.editing = function() return false end; E.leave()
+    out[#out + 1] = cv.GamePadCursorLeftClick .. tostring(E.entry) .. sticks() .. tostring(d.editSticks)
+    d.editUnit, d.editPointer = nil, nil
+    UF.Fade.editing, Nav.CountOthers, G.scan, UIParent.GetEffectiveScale, UIParent.GetWidth, UIParent.GetHeight = editing, others, scan, scale, wide, high
+    for _, n in ipairs(names) do rawset(_G, n, saved[n]) end
+    return table.concat(out, ",")
+end""")()
+print("Edit Mode raw:", r)
+assert str(r).replace(".0", "") == "truetruePAD10TOGGLEGAMEMENU,300:100,90:400,296:100Let go to drop,100,150/2,300/2,falsePAD1,PADRTRIGGER1nilfalse,false,true,GGRRLL,truenil,NONE,420:310,PAD1,520,620To Cancel,420,falseTOGGLEGAMEMENU,PAD1,PADRTRIGGERnilLLRRRRnil", r
+print("Edit Mode: the D-pad moves the game's pointer from piece to piece, A is its mouse button, the left stick moves it, the question on leaving, all given back after: OK")
+
+r = L("""function()
+    local UF = UbermocForever
+    local V, G, out = UF.Grind, UF.QuestGuide, {}
+    local names = { "here", "world", "data", "waypoint", "focused", "picked", "logQuests", "targetsFor", "player" }
+    local kept, dungeons, quests = {}, UF.DUNGEONS, UF.DUNGEON_QUESTS
+    for _, n in ipairs(names) do kept[n] = G[n] end
+    local log0, inst, say, cont, way = C_QuestLog, IsInInstance, UF.say, 0, nil
+    local done, have, focus, mine = {}, {}, nil, false
+    UF.say = function() end
+    local me = { map = 0, cont = 0, wx = 0, wy = 0 }
+    UF.DUNGEONS = { { 0, 90000, 0, 10, 20, "The Deadmines", 1, home = "N" } }                -- FAKE: the place is in yards, the entrance at 900
+    UF.DUNGEON_QUESTS = { [1] = { { 1, "Bandanas", 15, 10, 0, 0 }, { 2, "Brotherhood", 15, 10, 0, 0 }, { 3, "Too high", 15, 19, 0, 0 } } }
+    local function npc(x) return { n = "N" .. x, s = {} } end
+    G.data = function() return { Q = { [1] = { n = "Bandanas", r = 10, s = { { 1 } } }, [2] = { n = "Brotherhood", r = 10, ps = { 20 }, s = { { 2 } } }, [20] = { n = "Before it", r = 5, s = { { 3 } } } }, N = {}, O = {}, I = {} } end
+    local at = { [1] = 500, [2] = 700, [20] = 100 }
+    local points = G.pickupPoints
+    G.pickupPoints = function(ids) return { { map = 0, x = at[ids[1]], y = 0, quest = ids[1], kind = "pickup", label = "Pick up " .. ids[1] } } end
+    G.here = function() return me end
+    G.world = function(m, x, y) return m, x, y end
+    G.waypoint = function() return way end
+    G.focused = function() return focus end
+    G.picked = function() return mine end
+    G.player = function() return { level = 15, race = 1, class = 1, faction = "A" } end
+    G.logQuests = function() local l = {}; for id in pairs(have) do l[#l + 1] = id end return l end
+    G.targetsFor = function(id) return { { map = 0, x = at[id] + 50, y = 0, quest = id, kind = "kill", label = "Do " .. id } } end
+    C_QuestLog = { IsQuestFlaggedCompleted = function(id) return done[id] or false end, IsOnQuest = function(id) return have[id] or false end, IsComplete = function() return false end }
+    local function look()
+        G.invalidate(); G.again()
+        local a = G.search()
+        local l = {}
+        for i, p in ipairs(a and a.trail or {}) do l[i] = p.label end
+        out[#out + 1] = (a and a.mode or "none") .. "=" .. table.concat(l, ">")
+    end
+    V.start(UF.DUNGEONS[1])
+    look()                                              -- the quest before the second one first, then the other, then the entrance
+    have[20] = true; look()                             -- you have it: do it
+    have[20], done[20], have[1] = nil, true, true; look()  -- done; one of the dungeon's own you have is done in there
+    have[2] = true; look()                              -- all fetched: the entrance
+    way = { map = 0, x = 5, y = 5, label = "Your map waypoint", kind = "waypoint" }; look(); way = nil
+    focus, mine = 1, true; look(); focus, mine = nil, false
+    IsInInstance = function() return true, "party" end
+    V.entered(); out[#out + 1] = tostring((V.run()))
+    -- back to the guide: the waypoint and the focus go too; in a dungeon the waypoint on its entrance goes by itself, another one stays
+    local map, track = C_Map, C_SuperTrack
+    C_Map = { ClearUserWaypoint = function() way = nil end }
+    C_SuperTrack = { SetSuperTrackedQuestID = function() focus, mine = nil, false end }
+    way = { map = 0, x = 5, y = 5 }; out[#out + 1] = tostring(V.away()) .. tostring(V.goBack()) .. tostring(way) .. tostring(V.away()) .. tostring(V.goBack())
+    V.start(UF.DUNGEONS[1]); out[#out + 1] = V.away(); focus, mine = 1, true; out[#out + 1] = V.away(); V.goBack(); out[#out + 1] = tostring(focus) .. tostring((V.run()))
+    way = { map = 0, x = 5, y = 5 }; V.entered(); out[#out + 1] = tostring(way ~= nil)
+    way = { map = 0, x = 900, y = 0 }; V.entered(); out[#out + 1] = tostring(way)
+    C_Map, C_SuperTrack = map, track
+    for _, n in ipairs(names) do G[n] = kept[n] end
+    G.pickupPoints, UF.DUNGEONS, UF.DUNGEON_QUESTS, C_QuestLog, IsInInstance, UF.say = points, dungeons, quests, log0, inst, say
+    G.invalidate(); G.again()
+    return table.concat(out, " | ")
+end""")()
+print("dungeon way:", r)
+assert str(r) == "dungeon=Pick up 20>Pick up 1>The Deadmines: the entrance | dungeon=Do 20>Pick up 1>The Deadmines: the entrance | dungeon=Pick up 2>The Deadmines: the entrance | dungeon=The Deadmines: the entrance | waypoint=Your map waypoint | focused=Do 1>Do 2 | nil | your map waypointtruenilnilfalse | the way to The Deadmines | a quest you focused | nilnil | true | nil", r
+print("Dungeons: the arrow fetches a dungeon's quests, through those before them, then leads to the entrance: OK")
 
 # The item of a quest (QuestGuide.questItem): at the stop or in the area, only when carried and usable; on the button, used by a long press on Start
 r = L("""function()

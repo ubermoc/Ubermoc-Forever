@@ -116,28 +116,26 @@ function N.style(plate)
     local unit = plate.namePlateUnitToken
     if type(unit) ~= "string" then unit = uf.unit end
     local kind = N.kindOf(unit)
-    local list = N.parts(uf)
-    local NH = UF.NameHealth
-    local PL = UF.PlateLevel
+    local wanted, NH, PL = N.wanted(kind), UF.NameHealth, UF.PlateLevel
+    for _, p in ipairs(N.parts(uf)) do if wanted then N.hide(p) else N.restore(p) end end
+    if NH then
+        local d = db()
+        if wanted and (d.health or d.percent) then NH.show(uf, unit, d) else NH.clear(uf) end
+    end
+    -- what stands beside the name comes after it
     if PL then
         -- a friendly PLAYER under "Friendly: name only": the game hides its level itself in that mode (PlateLevel.lua)
-        local isPlayer = false
+        -- the others have the game's badge at the right: ours stands in for it, so that every level is in the same place
+        local isPlayer
         if kind == "friendly" and N.wanted("friendly") and UnitIsPlayer then
             local okP, p = pcall(UnitIsPlayer, unit)
-            isPlayer = okP and plain(p) == true
+            if okP then isPlayer = plain(p) end      -- a secret answer: nil, left to the game
         end
-        pcall(PL.show, uf, unit, isPlayer)
+        local ok, ours = pcall(PL.show, uf, unit, wanted and (kind == "enemy" or isPlayer ~= nil), kind == "enemy" and "enemy" or isPlayer == false and "npc" or nil)
+        local badge = uf.PlayerLevelDiffFrame
+        if badge then if ok and ours then N.hide(badge) else N.restore(badge) end end
     end
     if UF.PlateRare then UF.try("PlateRare.show", UF.PlateRare.show, uf, unit) end
-    if N.wanted(kind) then
-        for _, p in ipairs(list) do N.hide(p) end
-        if not NH then return end
-        local d = db()
-        if d.health or d.percent then NH.show(uf, unit, d) else NH.clear(uf) end
-    else
-        for _, p in ipairs(list) do N.restore(p) end
-        if NH then NH.clear(uf) end
-    end
 end
 
 function N.applyAll()
@@ -145,6 +143,7 @@ function N.applyAll()
     local ok, plates = pcall(C_NamePlate.GetNamePlates)
     if not ok or type(plates) ~= "table" then return end
     for _, plate in ipairs(plates) do pcall(N.style, plate) end   -- one plate failing must not stop the rest
+    if UF.PlateQuest then UF.PlateQuest.applyAll() end            -- its mark stands beside what may have changed
 end
 
 -- a plate the game will not show us (includeForbidden defaults to false, NamePlateDocumentation.lua:11): nil, do nothing
@@ -211,6 +210,10 @@ f:RegisterEvent("UNIT_FACTION")
 f:RegisterEvent("UNIT_CLASSIFICATION_CHANGED")   -- PlateRare
 f:RegisterEvent("UNIT_NAME_UPDATE")          -- a name the game did not have yet when the plate appeared (it was left as "Unknown")
 f:RegisterEvent("NAME_PLATE_UNIT_REMOVED")   -- NameHealth: a plate that goes away lets go of its unit's health events
+f:RegisterEvent("UNIT_LEVEL")                -- PlateLevel, as the four below: a new level of theirs or yours, your target and your focus
+f:RegisterEvent("PLAYER_LEVEL_UP")
+f:RegisterEvent("PLAYER_TARGET_CHANGED")
+f:RegisterEvent("PLAYER_FOCUS_CHANGED")
 f:RegisterEvent("PLAYER_LOGIN")
 f:RegisterEvent("PLAYER_ENTERING_WORLD")
 f:RegisterEvent("PLAYER_REGEN_ENABLED")
@@ -220,6 +223,14 @@ f:SetScript("OnEvent", function(_, event, unit)
             if UF.diag then UF.diag("ours", "nameplate setting written") end
             N.syncCVar()
         end
+        return
+    end
+    if event == "PLAYER_TARGET_CHANGED" or event == "PLAYER_FOCUS_CHANGED" then
+        if UF.PlateLevel then UF.try("PlateLevel.marks", UF.PlateLevel.marks) end
+        return
+    end
+    if event == "PLAYER_LEVEL_UP" then
+        if C_Timer and C_Timer.After then C_Timer.After(1, N.applyAll) end      -- the game knows the new level a moment later
         return
     end
     if event == "PLAYER_LOGIN" or event == "PLAYER_ENTERING_WORLD" then
@@ -240,6 +251,6 @@ f:SetScript("OnEvent", function(_, event, unit)
         end
         return
     end
-    if (event == "UNIT_NAME_UPDATE" or event == "UNIT_CLASSIFICATION_CHANGED") and not (type(unit) == "string" and unit:find("^nameplate")) then return end      -- party, target ...: not a plate
+    if (event == "UNIT_NAME_UPDATE" or event == "UNIT_LEVEL" or event == "UNIT_CLASSIFICATION_CHANGED") and not (type(unit) == "string" and unit:find("^nameplate")) then return end      -- party, target ...: not a plate
     N.later(unit)
 end)

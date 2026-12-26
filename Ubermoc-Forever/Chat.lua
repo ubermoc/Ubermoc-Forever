@@ -69,6 +69,7 @@ function Ch.nextFade(dir) local c = cfg(); c.fade = UF.stepRange(c.fade, Ch.FADE
 function Ch.autoOn(key) return cfg().auto[key] and true or false end
 function Ch.toggleAuto(key) local c = cfg(); c.auto[key] = not c.auto[key]; if UF.Fade then UF.Fade.evaluate() end end
 function Ch.toggleReveal() local c = cfg(); c.reveal = not c.reveal end
+function Ch.get(key) return cfg()[key] end
 function Ch.visibleName() return cfg().visible .. " s" end
 function Ch.fadeName() return cfg().fade .. " s" end
 

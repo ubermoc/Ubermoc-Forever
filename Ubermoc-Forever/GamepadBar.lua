@@ -324,10 +324,25 @@ local function take(btn)
     styleCooldown(btn, true)
 end
 
+-- A macro's name stands along the bottom of its button, and the game writes the number (what is left of an item, or of what a spell uses up) over it:
+-- there it stands above the name. The game's own place: ActionButtonTemplate.xml, 5 in and 5 up.
+function B.numberUp(btn, ours)
+    local slot = ours and actionOf(btn)
+    if not (slot and C_ActionBar and C_ActionBar.UsesActionText) then return 5 end
+    local _, named = UF.try("GamepadBar.numberUp", C_ActionBar.UsesActionText, slot)
+    if issecretvalue and issecretvalue(named) then return 5 end
+    return named == true and 13 or 5
+end
+
 local function dress(btn, hide)   -- the game's key text goes: our own button pictures (below) say what each button is bound to
     pcall(function()
         if btn.HotKey and btn.HotKey.SetAlpha then btn.HotKey:SetAlpha(hide and 0 or 1) end
     end)
+    local n = btn.Count
+    if type(n) == "table" and n.SetPoint then
+        n:ClearAllPoints()
+        n:SetPoint("BOTTOMRIGHT", btn, "BOTTOMRIGHT", -5, B.numberUp(btn, hide))
+    end
 end
 
 -- Cooldowns: the game's own countdown numbers stay, the dark swipe goes, and the edge (a bright line, the game's own edge texture) sweeps round
@@ -523,7 +538,9 @@ local function extraFor(k)
         f.bg = f:CreateTexture(nil, "BACKGROUND", nil, -1)
         f.bg:SetAllPoints(f)
         f.icon = f:CreateTexture(nil, "ARTWORK")
-        f.icon:SetPoint("TOPLEFT", f, "TOPLEFT", 3, -3); f.icon:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -3, 3)
+        f.fit = UF.Look.actionFrame(f, f.icon)       -- the frame of the game's own buttons beside it
+        local gap = f.fit and 0 or 3
+        f.icon:SetPoint("TOPLEFT", f, "TOPLEFT", gap, -gap); f.icon:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -gap, gap)
         f.fs = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
         f.fs:SetPoint("CENTER", f, "CENTER", 0, 0)
         f.fs:SetJustifyH("CENTER")
@@ -537,6 +554,7 @@ local function iconSlot(k, x, s, icon, name)
     local f = extraFor(k)
     f:ClearAllPoints(); f:SetPoint("BOTTOMLEFT", root, "BOTTOMLEFT", x, 0); f:SetSize(s, s)
     f.bg:SetAtlas(SLOT_ART)
+    if f.fit then f.fit(s) end
     f.fs:SetWidth(s - 4); f.fs:SetText(name)
     if icon then f.icon:SetTexture(icon); f.icon:Show(); f.fs:Hide() else f.icon:Hide(); f.fs:Show() end
     f:Show()

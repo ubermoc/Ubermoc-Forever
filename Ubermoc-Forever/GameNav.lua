@@ -8,10 +8,9 @@
 --                  (using an item, picking it up) work the way a mouse click would
 --   B              closes the window the highlight is in (its own close button, or for a question window its second
 --                  button); the highlight then jumps to another open window, so B three times closes three windows
---   bumpers        the previous / next tab or page of the group of tabs nearest the highlight, wrapping round
---   triggers       the previous / next side page (the tabs stacked down the right of the professions window, the spellbook
---                  and others); in a window without them, scroll the list the highlight is in (it also scrolls by itself
---                  to show the highlight)
+--   bumpers        the previous / next tab or page of the group of tabs nearest the highlight, wrapping round; the side tabs too
+--   triggers       scroll the list the highlight is in (the D-pad moves it along as well); in a window with tabs across the top
+--                  and down the side, the side ones while the highlight is not in a list
 --
 -- How it was designed (docs/RESEARCH-NAVIGATION.md, sections 2, 5 and 7): the highlight and the secure click on the
 -- highlighted button are what ConsolePort does; the bumpers for tabs, a modal question window and the closing steps are
@@ -422,7 +421,7 @@ local function getCursor()
     return cursor
 end
 
--- The pointer of the game's own controller mode, at the left of what is highlighted and moving a little: its picture, place, size and movement
+-- The pointer of the game's own controller mode, at the left of what is highlighted: its picture, place, size, the way it comes in and how it moves
 -- (SmartNavigation.xml: SmartNavigationPointerTemplate, 32 wide with 10 of it over the button). On by default, a line on the Game page.
 function G.pointerOn() return UF.DB().navPointer ~= false end
 function G.togglePointer() UF.DB().navPointer = not G.pointerOn(); if cursor and cursor.pointer then cursor.pointer:SetShown(G.pointerOn()) end end
@@ -431,23 +430,30 @@ function G.buildPointer(c)
     p:SetSize(10, 10)
     p:SetPoint("LEFT", c, "LEFT", -20, 0)
     p:EnableMouse(false)
-    p.art = p:CreateTexture(nil, "OVERLAY", nil, 3)
+    local hand = CreateFrame("Frame", nil, p)
+    hand:SetAllPoints(p)
+    hand:EnableMouse(false)
+    p.art = hand:CreateTexture(nil, "OVERLAY", nil, 3)
     p.art:SetAtlas("gamepad-largecursor-white", true)
     p.art:SetScale(0.8)
     p.art:SetPoint("LEFT")
     local color = _G.GAMEPAD_SMARTNAV_CURSOR_COLOR
     if color and color.GetRGB then p.art:SetVertexColor(color:GetRGB()) else p.art:SetVertexColor(1, 0.82, 0) end
-    local move = p:CreateAnimationGroup()
-    move:SetLooping("REPEAT")
-    for order, x in ipairs({ 4, -4 }) do
-        local t = move:CreateAnimation("Translation")
-        t:SetTarget(p.art)
-        t:SetOffset(x, 0)
-        t:SetDuration(0.5)
+    local move, come = p:CreateAnimationGroup(), p:CreateAnimationGroup()
+    local function part(group, kind, order, seconds, smooth)
+        local t = group:CreateAnimation(kind)
+        t:SetTarget(hand)
         t:SetOrder(order)
-        t:SetSmoothing("IN_OUT")
+        t:SetDuration(seconds)
+        t:SetSmoothing(smooth)
+        return t
     end
-    p:SetScript("OnShow", function() move:Play() end)
+    move:SetLooping("REPEAT")
+    for order, x in ipairs({ 4, -4 }) do part(move, "Translation", order, 1, "IN_OUT"):SetOffset(x, 0) end
+    local seen, size = part(come, "Alpha", 1, 0.25, "IN"), part(come, "Scale", 1, 0.25, "IN")
+    seen:SetFromAlpha(0); seen:SetToAlpha(1)
+    size:SetScaleFrom(1.5, 1.5); size:SetScaleTo(1, 1)
+    p:SetScript("OnShow", function() move:Play(); come:Play() end)
     p:SetShown(G.pointerOn())
     c.pointer = p
 end
@@ -633,6 +639,7 @@ local function buttons()
         rclicker:HookScript("PostClick", function()
             if InCombatLockdown() or not focus then return end
             if G.applyAt then G.syncApply(); return end      -- X just applied the talents: nothing else for this press
+            if G.craftAt then G.syncApply(); return end      -- X just pressed Create All
             if G.enchantAt then
                 if G.enchantAt == "pick" then UF.try("X opens the items to enchant", G.enchantPick) end      -- else X pressed Enchant itself
                 G.syncApply()
@@ -779,6 +786,24 @@ function G.enchantPick()
     if G.kick then G.kick() end
     return true
 end
+-- The crafting window, the author's wish (1.4.94): X is the game's own Create All for the recipe that is shown, while it can be made. On another
+-- recipe of the list X stays the right click (favourite), so that nothing is made that you do not see.
+function G.craftOn() return UF.DB().navCraft ~= false end
+function G.craftAll(f)
+    local w, page, form, slot = enchantParts()
+    local b = page and page.CreateAllButton
+    if not (f and b and form and G.craftOn()) or G.placing or popup or not shown(w) or not G.inside(f, page) or #openMenus() > 0 or G.flyout() then return nil end
+    if slot and slot.IsVisible and slot:IsVisible() then return nil end       -- an enchant: X enchants
+    if not (b:IsVisible() and b:IsEnabled()) then return nil end
+    if page.RecipeList and G.inside(f, page.RecipeList) then
+        local node = f.GetElementData and f:GetElementData()
+        local data = type(node) == "table" and node.GetData and node:GetData()
+        local row, now = type(data) == "table" and data.recipeInfo, form.GetRecipeInfo and form:GetRecipeInfo()
+        if not (row and now and row.recipeID == now.recipeID) then return nil end
+    end
+    return b
+end
+function G.toggleCraft() UF.DB().navCraft = not G.craftOn(); G.syncApply() end
 function G.toggleEnchant() UF.DB().navEnchant = not G.enchantOn(); G.syncApply() end
 
 -- Y takes a point out of the talent under the highlight, as in the game's controller mode (GAMEPAD_FACE_TOP, "Remove point"): the talent's own right click.
@@ -852,6 +877,8 @@ function G.xAction(f)
     if apply then return { type = "click", clickbutton = apply } end
     local mode = G.enchantMode(f)
     if mode == "enchant" then return { type = "click", clickbutton = _G.ProfessionsFrame.CraftingPage.CreateButton } end
+    local all = G.craftAll(f)
+    if all then return { type = "click", clickbutton = all } end
     if mode or (G.flyout() and G.flyout() ~= _G.EquipmentFlyoutFrame) then return nil end       -- "pick" is done in the PostClick hook; in the choice itself A picks
     if mailIndex(f) then return nil end       -- X takes the mail in the PostClick hook, with no target
     local right = UF.ItemMenu and UF.ItemMenu.rightClickAction
@@ -883,6 +910,8 @@ function G.xLabel(f)
     if G.applyButton(f) then return "Apply" end
     local mode = G.enchantMode(f)
     if mode then return mode == "enchant" and "Enchant" or mode == "pick" and "Choose item" or nil end
+    local all = G.craftAll(f)
+    if all then local text = all.GetText and all:GetText(); return type(text) == "string" and text ~= "" and text or "Create All" end      -- with the number
     local mi = mailIndex(f)
     if mi and mailTakeable(mi) then return "Take all" end
     if UF.ItemMenu and UF.ItemMenu.auctionSlot and UF.ItemMenu.auctionSlot(f) then return "Auction" end
@@ -941,7 +970,7 @@ local function setTargets()
     -- (type "item" or a macro) and a plain button gets the plain click, never both
     for _, k in ipairs({ "type", "item", "clickbutton", "macrotext" }) do G.setAttrBoth(rc, k, nil) end
     for k, v in pairs(G.xAction(focus) or {}) do G.setAttrBoth(rc, k, v) end
-    G.applyAt, G.pressAt, G.enchantAt = G.applyButton(focus), G.pressFor(focus), G.enchantMode(focus)
+    G.applyAt, G.pressAt, G.enchantAt, G.craftAt = G.applyButton(focus), G.pressFor(focus), G.enchantMode(focus), G.craftAll(focus)
     local closer
     if G.placing then
         closer = nil   -- B cancels the placing (fallbackClose)
@@ -963,7 +992,8 @@ end
 
 -- The changes come and go without the highlight moving: X follows.
 function G.syncApply()
-    if not InCombatLockdown() and (G.applyButton(focus) ~= G.applyAt or G.pressFor(focus) ~= G.pressAt or G.enchantMode(focus) ~= G.enchantAt) then setTargets() end
+    if not InCombatLockdown() and (G.applyButton(focus) ~= G.applyAt or G.pressFor(focus) ~= G.pressAt or G.enchantMode(focus) ~= G.enchantAt
+        or G.craftAll(focus) ~= G.craftAt) then setTargets() end
 end
 function G.toggleApply() UF.DB().navApply = not G.applyOn(); G.syncApply() end
 
@@ -1182,8 +1212,28 @@ local function scrollPixels(sc, px)
     local H = r.t - r.b
     local range = H / vis - H
     if range <= 0 then return nil end
-    pcall(sc.SetScrollPercentage, sc, math.max(0, math.min(1, cur + px / range)))
+    pcall(sc.SetScrollPercentage, sc, math.max(0, math.min(1, cur + px / range)), true)      -- at once: the rows are looked at right after
     return cur
+end
+
+-- Can this list go further? up, down, or either way when `dir` is nil. An answer that cannot be had counts as yes.
+local function room(sc, kind, dir)
+    if kind == "frame" then
+        local cur, range = sc.GetVerticalScroll and sc:GetVerticalScroll() or 0, sc:GetVerticalScrollRange() or 0
+        if dir == nil then return range > 1 end
+        return dir == "DOWN" and cur < range - 1 or dir == "UP" and cur > 1
+    end
+    if not (sc.GetScrollPercentage and sc.GetVisibleExtentPercentage) then return true end
+    local okv, vis = pcall(sc.GetVisibleExtentPercentage, sc)
+    if okv and vis and vis >= 1 then return false end
+    local okc, cur = pcall(sc.GetScrollPercentage, sc)
+    if dir == nil or not (okc and cur) then return true end
+    return dir == "DOWN" and cur < 0.999 or dir == "UP" and cur > 0.001
+end
+-- the list the highlight is in, when there is something to scroll
+local function scrollable(f)
+    local sc, kind = scrollerOf(f)
+    if sc and room(sc, kind) then return sc, kind end
 end
 
 -- Bring the highlighted button into view, moving the list only as far as needed (never to one of its ends).
@@ -1423,8 +1473,15 @@ end
 -- (docs/RESEARCH-NAVIGATION.md, InputActionBinding.lua). Before this the triggers were claimed for every window, so
 -- a bar bind on a trigger did nothing whenever any window was open -- even one with nothing to scroll, which is what
 -- the legend shows (the legend and the claim must agree).
+-- Since 1.4.99 (the author's wish): the triggers scroll the list the highlight is in, and the bumpers change the page, side tabs included. Only in a
+-- window with both kinds of tabs do the triggers still step the side ones, while the highlight is not in a list.
+local function sidePages()
+    local side = pickGroup(true)
+    local other = side and pickGroup()
+    return other and other.buttons[1] ~= side.buttons[1] and side or nil
+end
 local function triggersUsable()
-    return pickGroup(true) ~= nil or scrollerOf(focus) ~= nil
+    return scrollable(focus) ~= nil or sidePages() ~= nil
 end
 G.triggersUsable = triggersUsable       -- for the offline test
 
@@ -1696,6 +1753,39 @@ function G.columnFor(cur, dir)
     return G.ranAt
 end
 
+-- Up and down keep to the list they are in until its end, a row at a time: at the edge of what is seen the list moves on by about a row and the next
+-- one is taken, before anything outside of it (the author's wish, 1.4.99: from the last row in view the highlight went to the buttons below the list).
+-- True when that was done. A list with nothing more to pick that way (the text of a quest) is put back, and the move goes on outside of it.
+local function inList(list, sc)
+    local out = {}
+    for _, n in ipairs(list) do if scrollerOf(n.frame) == sc then out[#out + 1] = n end end
+    return out
+end
+local function scrollTo(sc, kind, px)
+    if kind == "box" then return scrollPixels(sc, px) ~= nil end
+    local s = sc.GetEffectiveScale and sc:GetEffectiveScale() or 1
+    local cur, range = sc:GetVerticalScroll() or 0, sc:GetVerticalScrollRange() or 0
+    sc:SetVerticalScroll(math.max(0, math.min(range, cur + px / (s > 0 and s or 1))))
+    return true
+end
+local function moveInList(dir, cur, nxt)
+    local sc, kind = scrollerOf(focus)
+    if not sc or nxt and scrollerOf(nxt.frame) == sc or not room(sc, kind, dir) then return false end
+    local column, was = G.columnFor(cur, dir), nil
+    if kind == "box" then was = sc.GetScrollPercentage and sc:GetScrollPercentage() else was = sc:GetVerticalScroll() end
+    local step = math.max(16, cur.t - cur.b) * 1.5
+    for _ = 1, 6 do
+        if not room(sc, kind, dir) or not scrollTo(sc, kind, dir == "DOWN" and step or -step) then break end
+        rescan()
+        local here = nodeOf(focus) or rectOf(focus) or cur      -- scrolled out of view itself: from where it is now
+        local n = G.pick(inList(nodes, sc), here, dir, column)
+        if n then setFocus(n.frame); G.ranTo = n.frame; return true end
+    end
+    if kind == "box" then if was then UF.try("GameNav: the list back", sc.SetScrollPercentage, sc, was, true) end else sc:SetVerticalScroll(was or 0) end
+    rescan()
+    return false
+end
+
 local function move(dir)
     G.userMoved = true
     rescan()
@@ -1715,6 +1805,7 @@ local function move(dir)
     end
     if not cur then setFocus(startNode()); return end
     local nxt = G.pick(nodes, cur, dir, G.columnFor(cur, dir))
+    if (dir == "UP" or dir == "DOWN") and moveInList(dir, cur, nxt) then return end
     if nxt then setFocus(nxt.frame); G.ranTo = nxt.frame; return end
     -- nothing further in view: a list that can still scroll that way scrolls half a page, then the move is tried again
     if (dir == "UP" or dir == "DOWN") and focus then
@@ -1730,6 +1821,7 @@ local function move(dir)
         end
     end
 end
+G.testMove = move         -- for the offline test
 
 ----------------------------------------------------------------------
 -- The legend bar: what each button does right now, in the footer the game hangs under its own windows for a controller. A button is
@@ -1752,6 +1844,7 @@ local function getBar()
 end
 
 local function legendTexts()
+    if G.edit.entry then return G.edit.texts() end
     local t = { PADDUP = "Move" }
     local inMenu = wins[1] and wins[1] == _G.UbermocForeverItemMenu
     if G.placing then
@@ -1775,10 +1868,10 @@ local function legendTexts()
         local kind = UF.ItemMenu and UF.ItemMenu.kind(focus)
         if kind then t.PAD4 = (kind == "spell") and "Bind" or "Options" elseif G.undoButton(focus) then t.PAD4 = G.canTakeOut(focus) and "Remove (hold: undo all)" or "Hold: undo all"
         elseif G.canTakeOut(focus) then t.PAD4 = "Remove" end
-        if scrollerOf(focus) then t.PADLTRIGGER, t.PADRTRIGGER = "", "Scroll" end
+        if scrollable(focus) then t.PADLTRIGGER, t.PADRTRIGGER = "", "Scroll" end
     end
-    if pickGroup(true) then t.PADLTRIGGER, t.PADRTRIGGER = "", "Page" end
-    if pickGroup() then t.PADLSHOULDER, t.PADRSHOULDER = "", "Tab" end
+    if not t.PADRTRIGGER and sidePages() then t.PADLTRIGGER, t.PADRTRIGGER = "", "Page" end
+    if pickGroup() then t.PADLSHOULDER, t.PADRSHOULDER = "", sidePages() and "Tab" or "Page" end
     return t
 end
 G.legendTexts = legendTexts   -- for the offline test
@@ -1797,19 +1890,26 @@ function G.tabsBelow(w, groups)
     return low and (wr.b - low) / (UIParent:GetEffectiveScale() or 1) or 0
 end
 
--- The legend hangs from the window the highlight is in, under its tabs (inside its bottom edge when there is no room left on
--- the screen, and above the action bars while a spell is being placed).
+-- The legend hangs from the window the highlight is in, under its tabs. A window that reaches down to the edge of the screen has it on top; inside
+-- its bottom edge, over what the window shows, only when there is no room there either. While a spell is being placed: above the action bars.
+-- wr: the window's rectangle, drop: its tabs, h: the legend's height, scale and top: the screen's.
+function G.legendSide(wr, drop, h, scale, top)
+    if wr.b / scale - drop >= h then return "under" end
+    return wr.t and top - wr.t / scale >= h and "over" or "in"
+end
 local anchoredTo, hung, hangs
 local function anchorBar(b)
     local w = (not G.placing) and (G.windowOfFocus() or wins[#wins]) or nil
     local wr = w and rectOf(w)
     local drop = w and math.floor(G.tabsBelow(w) + 0.5) or 0
-    local room = wr and wr.b / (UIParent:GetEffectiveScale() or 1) - drop >= (b:GetHeight() or 46)
-    if w == anchoredTo and drop == hung and room == hangs then return end
-    anchoredTo, hung, hangs = w, drop, room
+    local side = wr and G.legendSide(wr, drop, b:GetHeight() or 46, UIParent:GetEffectiveScale() or 1, UIParent:GetHeight() or 0)
+    if w == anchoredTo and drop == hung and side == hangs then return end
+    anchoredTo, hung, hangs = w, drop, side
     b:ClearAllPoints()
-    if w and room then
+    if side == "under" then
         b:SetPoint("TOP", w, "BOTTOM", 0, -drop)
+    elseif side == "over" then
+        b:SetPoint("BOTTOM", w, "TOP", 0, 0)
     elseif w then
         b:SetPoint("BOTTOM", w, "BOTTOM", 0, 14)
     else
@@ -1975,12 +2075,12 @@ local function entryMaps()
         PADLSHOULDER = function() stepTab(-1) end,
         PADRSHOULDER = function() stepTab(1) end,
     }
-    -- the side tabs when the window has them, else scroll the list, and only then: with nothing stacked and nothing to
+    -- scroll the list, else the side tabs of a window that has both kinds, and only then: with nothing stacked and nothing to
     -- scroll the triggers stay the player's own bind (see triggersUsable above)
     claimedTriggers = triggersUsable()
     if claimedTriggers then
-        map.PADLTRIGGER = function() if not stepTab(-1, true) then scrollBy(-1) end end
-        map.PADRTRIGGER = function() if not stepTab(1, true) then scrollBy(1) end end
+        map.PADLTRIGGER = function() if scrollable(focus) then scrollBy(-1) else stepTab(-1, true) end end
+        map.PADRTRIGGER = function() if scrollable(focus) then scrollBy(1) else stepTab(1, true) end end
     end
     G.escBound = G.escB
     return map, {
@@ -2070,7 +2170,309 @@ function G.focusFrame() return focus end
 function G.enabled() return UF.DB().gameNav ~= false end
 function G.active() return entry ~= nil end
 
+----------------------------------------------------------------------
+-- The game's Edit Mode (1.4.89). Its pieces are moved with the mouse only: they are plain frames that listen for the button going down and for a
+-- drag, and calling those functions from here would taint what Edit Mode saves (the action bars then break in a fight). So nothing of it is
+-- called: the game's own controller pointer does the work. While Edit Mode is open the pointer stays on, A is its left mouse button (held: drag),
+-- the LEFT stick moves it (1.4.92: the right thumb holds A, so it cannot be on the right stick as well; you do not walk meanwhile), and the D-pad puts
+-- it on the next piece or button. An addon may place the pointer once for each press of a
+-- controller button (InputDocumentation.lua, SetCursorPosition), so a held D-pad does not repeat here.
+----------------------------------------------------------------------
+local E = {}
+G.edit = E
+local EDIT_CVARS = { GamePadCursorLeftClick = "PAD1", GamePadCursorAutoDisableSticks = "0" }
+local EDIT_DIALOGS = { "EditModeUnsavedChangesDialog", "EditModeLayoutDialog", "EditModeImportLayoutDialog" }
+local EDIT_WINDOWS = { "EditModeManagerFrame", "EditModeSystemSettingsDialog" }
+local NUDGE = 4
+function E.enabled() return UF.DB().editPointer ~= false end
+function E.toggle() UF.DB().editPointer = not E.enabled() end
+
+function E.wanted()
+    if not (G.enabled() and E.enabled()) or InCombatLockdown() or G.placing then return false end
+    if not (_G.SetCursorPosition and _G.SetGamePadCursorControl) then return false end
+    if not (C_GamePad and C_GamePad.IsEnabled and C_GamePad.IsEnabled()) then return false end
+    if C_GamePad.GetActiveDeviceID and not C_GamePad.GetActiveDeviceID() then return false end
+    return UF.Fade ~= nil and UF.Fade.editing() and UF.Nav.CountOthers(E.entry or entry) == 0
+end
+
+-- The game's two settings we change, kept in the saved settings until they are given back (a reload in Edit Mode must not lose them).
+function E.take()
+    local db = UF.DB()
+    db.editCursor = db.editCursor or {}
+    for name, value in pairs(EDIT_CVARS) do
+        local ok, now = pcall(GetCVar, name)
+        if ok and now ~= nil then
+            if db.editCursor[name] == nil then db.editCursor[name] = now end
+            UF.try("Edit Mode: " .. name, SetCVar, name, value)
+        end
+    end
+end
+function E.giveBack()
+    local db = UF.DB()
+    if InCombatLockdown() then return end
+    for name, value in pairs(db.editCursor or {}) do UF.try("Edit Mode: " .. name, SetCVar, name, value) end
+    db.editCursor = nil
+    E.sticksBack()
+end
+
+-- Which stick moves the pointer is part of the game's controller setup (C_GamePad.SetConfig, and WTF/GamePadConfig_Default.json for the names). The game
+-- keeps an addon's change to it, so what was there is kept in the saved settings until it is given back, like the two settings above.
+-- Walking goes to the gyroscope's axes meanwhile, which are at rest.
+local STICKS = { Cursor = { "LStickX", "LStickY" }, Movement = { "GStickX", "GStickY" } }
+local function setSticks(axes)
+    local c = C_GamePad.GetConfig({})
+    if type(c) ~= "table" or type(c.stickConfigs) ~= "table" then return nil end
+    local was, n = {}, 0
+    for _, s in ipairs(c.stickConfigs) do
+        local to = axes[s.stick]
+        if to then
+            was[s.stick], n = { s.axisX, s.axisY }, n + 1
+            s.axisX, s.axisY = to[1], to[2]
+        end
+    end
+    if n < 2 then return nil end
+    C_GamePad.SetConfig(c)
+    C_GamePad.ApplyConfigs()
+    return was
+end
+function E.sticks()
+    local db = UF.DB()
+    if db.editSticks or not (C_GamePad.GetConfig and C_GamePad.SetConfig and C_GamePad.ApplyConfigs) then return end
+    local ok, was = UF.try("Edit Mode: the left stick", setSticks, STICKS)
+    if ok and was then db.editSticks = was end
+end
+function E.sticksBack()
+    local db = UF.DB()
+    if not db.editSticks or InCombatLockdown() then return end
+    if UF.try("Edit Mode: the sticks as they were", setSticks, db.editSticks) then db.editSticks = nil end
+end
+
+function E.pointer(on)
+    if IsGamePadCursorControlEnabled and IsGamePadCursorControlEnabled() == on then return end
+    UF.try("Edit Mode: the pointer", SetGamePadCursorControl, on)
+end
+
+-- Is something held with A right now? (only read, never written)
+function E.holding()
+    if IsMouseButtonDown and IsMouseButtonDown("LeftButton") then return true end
+    return false
+end
+
+-- Where to put the pointer on a piece: its middle, or another spot of it when one of Edit Mode's windows lies over the middle.
+function E.spot(r, over, w, h)
+    local dx, dy = math.min(10, (r.r - r.l) / 2), math.min(10, (r.t - r.b) / 2)
+    local spots = { { r.cx, r.cy }, { r.l + dx, r.cy }, { r.r - dx, r.cy }, { r.cx, r.t - dy }, { r.cx, r.b + dy },
+        { r.l + dx, r.t - dy }, { r.r - dx, r.t - dy }, { r.l + dx, r.b + dy }, { r.r - dx, r.b + dy } }
+    for _, p in ipairs(spots) do
+        local free = p[1] >= 0 and p[2] >= 0 and p[1] <= w and p[2] <= h
+        for _, o in ipairs(over) do
+            if p[1] >= o.l and p[1] <= o.r and p[2] >= o.b and p[2] <= o.t then free = false end
+        end
+        if free then return p[1], p[2] end
+    end
+end
+
+-- Everything the D-pad can go to: a question or an open menu alone, else the buttons of the two windows and every piece.
+function E.nodes()
+    for _, n in ipairs(POPUPS) do if shown(_G[n]) then return G.scan({ _G[n] }) end end
+    local drop = openMenus()
+    if #drop > 0 then return G.scan(drop) end
+    for _, n in ipairs(EDIT_DIALOGS) do if shown(_G[n]) then return G.scan({ _G[n] }) end end
+    local windows, over = {}, {}
+    for _, n in ipairs(EDIT_WINDOWS) do
+        if shown(_G[n]) then
+            windows[#windows + 1] = _G[n]
+            over[#over + 1] = rectOf(_G[n])
+        end
+    end
+    local out = G.scan(windows)
+    local s = UIParent:GetEffectiveScale() or 1
+    local w, h = (UIParent:GetWidth() or 0) * s, (UIParent:GetHeight() or 0) * s
+    local pieces = _G.EditModeManagerFrame and _G.EditModeManagerFrame.registeredSystemFrames
+    for _, piece in ipairs(type(pieces) == "table" and pieces or {}) do
+        local sel = piece.Selection
+        if type(sel) == "table" and sel.IsVisible and sel:IsVisible() then
+            local r = rectOf(sel)
+            local x, y
+            if r then x, y = E.spot(r, over, w, h) end
+            if x then
+                r.cx, r.cy, r.frame = x, y, sel
+                out[#out + 1] = r
+            end
+        end
+    end
+    return out
+end
+
+-- The place the pointer is on: the smallest piece or button under it, else just the spot.
+function E.at(list, x, y)
+    local best, area
+    for _, n in ipairs(list) do
+        if x >= n.l and x <= n.r and y >= n.b and y <= n.t then
+            local a = (n.r - n.l) * (n.t - n.b)
+            if not area or a < area then best, area = n, a end
+        end
+    end
+    return best or { cx = x, cy = y, l = x, r = x, t = y, b = y }
+end
+
+-- The game does not say in which unit it wants the place: the one GetCursorPosition answers in, or that of UIParent. Looked at after the first
+-- time: when the pointer stands the scale of the interface away from where it was sent, it is the other one, and that is remembered.
+function E.unitFrom(k, askedX, askedY, gotX, gotY, scale)
+    if askedX <= 0 or askedY <= 0 then return k end
+    local rx, ry = gotX / askedX, gotY / askedY
+    if math.abs(rx - ry) > 0.03 or math.abs(rx - 1) <= 0.03 or rx <= 0 then return k end
+    local new = k / rx
+    for _, known in ipairs({ 1, 1 / scale }) do if math.abs(new / known - 1) < 0.04 then return known end end
+    return k
+end
+function E.put(x, y, look)
+    local db = UF.DB()
+    local k = db.editUnit or 1
+    UF.try("Edit Mode: placing the pointer", SetCursorPosition, x * k, y * k)
+    if look then
+        C_Timer.After(0.03, function()
+            local gx, gy = GetCursorPosition()
+            local new = E.unitFrom(k, x, y, gx or 0, gy or 0, UIParent:GetEffectiveScale() or 1)
+            if new ~= k then db.editUnit = new end
+        end)
+    end
+end
+
+local STEP = { UP = { 0, 1 }, DOWN = { 0, -1 }, LEFT = { -1, 0 }, RIGHT = { 1, 0 } }
+-- The windows with buttons only (do you want to save?, naming a layout, one of the game's questions): the pointer goes on their first button by itself.
+-- The game takes a move of it only as the answer to a press, so it is B's release that does it, the button the question was opened with; if that does not
+-- arrive, A or the D-pad. A is the mouse button only while the pointer is on one of the buttons.
+function E.dialog()
+    for _, n in ipairs(POPUPS) do if shown(_G[n]) then return _G[n] end end
+    for _, n in ipairs(EDIT_DIALOGS) do if shown(_G[n]) then return _G[n] end end
+end
+local function onto(list, x, y)
+    for _, n in ipairs(list) do if x >= n.l and x <= n.r and y >= n.b and y <= n.t then return n end end
+end
+function E.first(list)          -- the first button: the highest, then the most left
+    local best
+    for _, n in ipairs(list) do
+        if not best or n.cy > best.cy + 4 or math.abs(n.cy - best.cy) <= 4 and n.cx < best.cx then best = n end
+    end
+    return best
+end
+-- B in such a window: first to its first button, from then on to its last one, which is Cancel
+function E.back()
+    local d = E.dialog()
+    if not d then return end
+    local list = E.nodes()
+    local x, y = GetCursorPosition()
+    local at = onto(list, x, y) and d.CancelButton
+    local to = at and rectOf(at) or E.first(list)
+    E.pointer(true)
+    if to then E.put(to.cx, to.cy, true) end
+end
+function E.press()
+    E.pointer(true)
+    if E.dialog() then
+        local to = E.first(E.nodes())
+        if to then E.put(to.cx, to.cy, true) end
+    end
+end
+
+function E.move(dir)
+    local press = UF.Nav.Held("PADD" .. dir)
+    if press and press == E.pressed then return end      -- still the same press: the game takes only one move for it
+    E.pressed = press
+    E.pointer(true)
+    local x, y = GetCursorPosition()
+    if E.holding() then
+        E.put(x + STEP[dir][1] * NUDGE, y + STEP[dir][2] * NUDGE)
+        return
+    end
+    local list = E.nodes()
+    local nxt
+    if E.dialog() and not onto(list, x, y) then nxt = E.first(list) else nxt = G.pick(list, E.at(list, x, y), dir) end
+    if nxt then E.put(nxt.cx, nxt.cy, true) end
+end
+
+function E.texts()
+    local stick = UF.DB().editSticks and "PADLSTICK" or "PADRSTICK"
+    if E.dialog() then return { PAD1 = "Select", PAD2 = E.dialog().CancelButton and "To Cancel" or nil, PADDUP = "Move" } end
+    if E.holding() then return { PAD1 = "Let go to drop", PADDUP = "Small steps", [stick] = "Move" } end
+    return { PAD1 = "Select (hold: move)", PAD2 = "Close", PADDUP = "Next piece", [stick] = "Pointer" }
+end
+
+local function nothing() end
+function E.enter()
+    if entry then release() end
+    E.entry = UF.Nav.Push(E.maps())
+    E.take()
+    E.sticks()
+    E.pointer(true)
+    E.watcher:Show()
+end
+-- X, Y and the bumpers do nothing here, so that no spell goes off; A is ours only while the pointer is off, to bring it back
+function E.maps()
+    E.asking = E.dialog()
+    return {
+        PADDUP = function() E.move("UP") end, PADDDOWN = function() E.move("DOWN") end,
+        PADDLEFT = function() E.move("LEFT") end, PADDRIGHT = function() E.move("RIGHT") end,
+        PAD1 = E.press, PAD2 = E.asking and E.back or nil, PAD3 = nothing, PAD4 = nothing, PADLSHOULDER = nothing, PADRSHOULDER = nothing,
+    }, not E.asking and { PAD2 = { command = "TOGGLEGAMEMENU" } } or nil, true      -- the game's own Esc: see G.escB
+end
+-- Looked at every frame, not with the ticker: the question has to have its buttons before B is let go.
+function E.watch()
+    if not E.entry or InCombatLockdown() then return end
+    local d = E.dialog()
+    if d ~= E.asking then
+        local map, secure = E.maps()
+        UF.Nav.Update(E.entry, map, secure)
+    end
+    local click, at = EDIT_CVARS.GamePadCursorLeftClick, nil
+    if d and #openMenus() == 0 then
+        at = onto(E.nodes(), GetCursorPosition())
+        if not at then click = "NONE" end
+    end
+    if E.click ~= click then
+        E.click = click
+        UF.try("Edit Mode: A", SetCVar, "GamePadCursorLeftClick", click)
+    end
+    local frame = at and at.frame
+    if frame ~= E.lit then
+        E.lit = frame
+        drawAt(frame)
+        if cursor and cursor.pointer then cursor.pointer:SetShown(not frame and G.pointerOn()) end      -- the game's pointer is there itself
+    end
+end
+E.watcher = CreateFrame("Frame")
+E.watcher:Hide()
+E.watcher:SetScript("OnUpdate", function() UF.try("Edit Mode: the question", E.watch) end)
+function E.leave()
+    if not E.entry then return end
+    E.giveBack()                 -- first: what the windows switch off (Nav.manageClicks) is looked at again when the entry goes
+    UF.Nav.Pop(E.entry)
+    E.entry, E.pressed, E.asking, E.click = nil, nil, nil, nil
+    E.watcher:Hide()
+    if E.lit then
+        E.lit = nil
+        if cursor and cursor.pointer then cursor.pointer:SetShown(G.pointerOn()) end
+    end
+    if CanAutoSetGamePadCursorControl and CanAutoSetGamePadCursorControl(false) then E.pointer(false) end
+    release()                    -- the legend
+end
+
+-- True while Edit Mode has the controller: nothing else of this file runs then.
+function E.update()
+    if not E.wanted() then
+        E.leave()
+        if UF.DB().editCursor or UF.DB().editSticks then E.giveBack() end        -- after a reload in Edit Mode, or a fight that began in it
+        return false
+    end
+    if not E.entry then E.enter() end
+    wins, popup = { E.dialog() or _G.EditModeManagerFrame }, nil
+    UF.try("GameNav.updateBar", updateBar)
+    return true
+end
+
 function G.update()
+    if E.update() then return end
     local want = false
     if not (G.enabled() and not InCombatLockdown()) and bagBarHeld then
         -- the window list is not read now (combat, or navigation off): the bag bar's fading comes back once no bag is open
@@ -2252,7 +2654,8 @@ G._ticker = ticker   -- for the offline test
 -- so the highlight lands on its first entry at once. Nothing runs here: the scan itself happens in the ticker's OnUpdate.
 function G.kick() acc = 0.15 end
 ticker:RegisterEvent("PLAYER_REGEN_DISABLED")
-ticker:SetScript("OnEvent", function() release() end)
+ticker:RegisterEvent("PLAYER_LOGOUT")          -- a reload in Edit Mode: the stick is given back before the game keeps it
+ticker:SetScript("OnEvent", function() G.edit.leave(); release() end)
 
 -- /ubf tabs: what is open and which tab groups were found in it (for when a window's tabs do not answer).
 function G.report()

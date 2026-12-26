@@ -202,6 +202,7 @@ local function build()
     win.foot = win:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     win.foot:SetPoint("BOTTOM", 0, 16)
     win:Hide()
+    UF.Look.heard(win, "on", "off")
     return win
 end
 local function row(i)

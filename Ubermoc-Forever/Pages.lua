@@ -15,6 +15,9 @@ local function step(label, text, fn, desc, more)
 end
 local function act(label, text, run, desc, enabled) return { label = label, kind = "action", text = text, run = run, desc = desc, enabled = enabled } end
 
+-- a number between two others gets a slider, as in the game's Settings
+local function amount(get, range, enabled) return { enabled = enabled, share = function() return (get() - range[1]) / (range[2] - range[1]) end } end
+
 ----------------------------------------------------------------------
 -- The opacity lines, the same on Bars, Chat and Fading: key() is the part they are about
 ----------------------------------------------------------------------
@@ -75,9 +78,9 @@ function S.bars()
     local items = {
         { head = "Gamepad bar" },
         onOff("Gamepad bar", on, B.toggle, "One row of action buttons at the bottom of the screen. It shows action bar 1, and bars 2, 3 and 4 while you hold the modifier buttons. Each button shows the controller button it is bound to. Off puts the game's own bars back."),
-        step("Button size", function() return B.cfg().size .. " px" end, B.nextSize, "How big the buttons in the row are.", { enabled = on }),
-        step("Gap", function() return B.cfg().gap .. " px" end, B.nextGap, "The space between the buttons.", { enabled = on }),
-        step("Height", function() return B.cfg().raise .. " px" end, B.nextRaise, "How far the row sits above the bottom edge of the screen.", { enabled = on }),
+        step("Button size", function() return B.cfg().size .. " px" end, B.nextSize, "How big the buttons in the row are.", amount(function() return B.cfg().size end, B.SIZE_RANGE, on)),
+        step("Gap", function() return B.cfg().gap .. " px" end, B.nextGap, "The space between the buttons.", amount(function() return B.cfg().gap end, B.GAP_RANGE, on)),
+        step("Height", function() return B.cfg().raise .. " px" end, B.nextRaise, "How far the row sits above the bottom edge of the screen.", amount(function() return B.cfg().raise end, B.RAISE_RANGE, on)),
         onOff("Hide empty buttons", function() return B.cfg().hideEmpty end, B.toggleEmpty, "Buttons with nothing on them are left out and the rest are spaced evenly in the middle. In a fight the change waits until the fight is over.", on),
         onOff("Stay on page 1", B.keepPage, B.toggleKeepPage, "The game can turn action bar 1 to another page, and then it looks as if your buttons were cleared. On turns it back to page 1 at once, or after a fight. Off lets you use the other pages.", on),
         onOff("Colored face buttons", function() return B.cfg().faceColor end, B.toggleColor, "On uses the game's colored A, B, X and Y pictures. Off draws them in black and white, to match the rest of the screen.", on),
@@ -100,8 +103,8 @@ function S.chat()
     local items = {
         { head = "Chat" },
         onOff("Lines fade out", function() return Ch.cfg().on end, Ch.toggle, "Each chat line fades away a few seconds after it arrives. Off gives the game's own timing back."),
-        step("Seconds a line stays", Ch.visibleName, Ch.nextVisible, "How long a line stays before it fades. A chat window that hides itself stays open this long after a message, too."),
-        step("Seconds to fade", Ch.fadeName, Ch.nextFade, "How long the fading takes."),
+        step("Seconds a line stays", Ch.visibleName, Ch.nextVisible, "How long a line stays before it fades. A chat window that hides itself stays open this long after a message, too.", amount(function() return Ch.get("visible") end, Ch.VISIBLE)),
+        step("Seconds to fade", Ch.fadeName, Ch.nextFade, "How long the fading takes.", amount(function() return Ch.get("fade") end, Ch.FADE)),
         onOff("New message shows chat", function() return Ch.cfg().reveal end, Ch.toggleReveal, "A chat window you have made see-through comes back when a message arrives, then fades again. Combat log lines do not count."),
         onOff("Channel list", UF.ChatPick.on, UF.ChatPick.toggle, function() return "Hold " .. UF.label("PADBACK") .. " for half a second: a list shows the channels you can write in. Choose one with the D-pad, the right stick or the bumpers and let go. The next time you open the chat you write there. A tap still opens the map. Not in a fight." end),
         onOff("Edit box on top", UF.ChatEdit.on, UF.ChatEdit.toggle, "Puts the box you type in above the chat window. In a fight it moves when the fight is over."),
@@ -127,14 +130,16 @@ end
 -- Quests: with a picture of the arrow at the size, place and opacity it has
 ----------------------------------------------------------------------
 local function questPreview(f)
-    local Q = UF.QuestArrow
-    local sky = UF.Rows.color(f, "BACKGROUND", 0.33, 0.43, 0.5, 1)
-    sky:SetPoint("TOPLEFT"); sky:SetPoint("RIGHT"); sky:SetHeight(86)
-    local land = UF.Rows.color(f, "BACKGROUND", 0.25, 0.31, 0.19, 1)
-    land:SetPoint("TOPLEFT", 0, -86); land:SetPoint("BOTTOMRIGHT")
-    for i = 1, 8 do
-        local b = UF.Rows.color(f, "BORDER", 0.09, 0.08, 0.07, 1)
-        b:SetSize(10, 10); b:SetPoint("BOTTOM", (i - 4.5) * 12, 6)
+    local Q, L = UF.QuestArrow, UF.Look
+    L.scene(f, f.w or 260, f.h or 160)
+    local word = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")      -- as over the game's own preview of nameplates
+    word:SetPoint("TOPLEFT", 10, -10); word:SetText(_G.PREVIEW or "Preview")
+    for i = 1, 8 do                                  -- the action bar: empty slots of the game's
+        for layer, atlas in pairs({ BORDER = "UI-HUD-ActionBar-IconFrame-Background", ARTWORK = "UI-HUD-ActionBar-IconFrame" }) do
+            local b = L.art(f, layer, atlas, 0.09, 0.08, 0.07, 1)
+            b:ClearAllPoints()
+            b:SetSize(14, 14); b:SetPoint("BOTTOM", (i - 4.5) * 15, 6)
+        end
     end
     local a = f:CreateTexture(nil, "ARTWORK")
     a:SetTexture(Q.ART)
@@ -179,7 +184,7 @@ function S.quests()
         { head = "Quest arrow" },
         onOff("Quest arrow", on, Q.toggle, "A small arrow that points at the next thing to do: the nearest unfinished part of the quest you focused in the tracker, or where to turn it in. With no quest focused it takes the nearest from your whole log, and with an empty log the nearest quest you can pick up. The distance and the stop after it are written below."),
         step("Arrow goes to", G.onlyName, G.nextOnly, "Everything: the leveling guide or the nearest thing to do, turn-ins and new quests too. Quests to finish: only the closest quest you still have to complete. Ready to turn in: only quests you have completed. Both take the closest one, then the next closest. A quest you focus yourself comes first until you have handed it in. Finish lowest level and Turn in lowest level do the same with the lowest quest level first.", { enabled = on }),
-        step("Size", Q.sizeName, Q.nextSize, "How wide the arrow is on the screen.", { enabled = on }),
+        step("Size", Q.sizeName, Q.nextSize, "How wide the arrow is on the screen.", amount(Q.sizePx, { Q.SIZESTEPS[1], Q.SIZESTEPS[#Q.SIZESTEPS] }, on)),
         step("Place", Q.positionName, Q.nextPosition, "Where the arrow sits on the screen. You can also drag the arrow with a mouse or the trackpad; then it says Custom.", { enabled = on }),
         step("Opacity", Q.opacityName, function(dir) Q.nextOpacity(-dir) end, "How solid the arrow and its text are.", { enabled = on, share = function() return Q.cfg().opacity / 100 end }),
         onOff("Arrow in 3D", Q.solidOn, Q.toggleSolid, "The arrow lies flat like something on the ground and tilts up where your way climbs and down where it drops. Off: the flat arrow, which only turns. The tilt needs the way on foot.", on),
@@ -198,6 +203,11 @@ function S.quests()
         onOff("Quest item button", G.itemOn, G.toggleItem, "Where a quest wants an item used, that item shows beside the arrow. Hold Start for half a second and let go to use it, or click it. In a fight it stays, but only a click uses it.", on),
         { head = "Leveling guide" },
         onOff("Leveling guide", V.enabled, function() route, steps = nil, nil; V.toggle() end, "Leads you from level 1 to 60: the arrow takes you to the quests worth doing in one zone, hands them in, and then goes on to the next zone. It is worked out for your level, race and class from the quests you have not done yet. A quest you focus in the tracker still comes first. Off: the arrow takes whatever quest is nearest.", on),
+        act("Arrow back to the guide", function() return GR.away() and "Go back" or "It follows it" end, GR.goBack, function()
+            local away = GR.away()
+            return (away and "The arrow follows " .. away .. " right now. Press to take that away, so it follows the leveling guide again." or "Takes the arrow back to the leveling guide after a waypoint, a dungeon or a quest you focused.") ..
+                (G.only() and " \"Arrow goes to\" is set to " .. G.onlyName() .. ": set it to Everything for the guide." or "")
+        end, function() return leveling() and GR.away() ~= nil end),
         act("My next steps", "Show", function() steps = V.stepsText() end, function() return steps or "Lists the next things to do, here in this panel." end, leveling),
         act("My way to 60", "Show", function() route = V.routeText() end, function() return route or "Lists the zones from your level to 60, here in this panel. It is an estimate and changes with what you do." end, leveling),
         act("Skip this quest", function() nextUp = leveling() and V.next() or nil; return nextUp and nextUp.name or "None" end, function()
@@ -235,7 +245,8 @@ function S.nameplates()
         onOff("Friendly: name only", function() return N.enabled("friendly") end, function() N.toggle("friendly") end, "Friendly nameplates show only the name. For players this switches on the game's own setting, and Off gives your old value back."),
         onOff("Name shows health", function() return H.db().health end, function() H.toggle("health") end, "The name works as the health bar: the part for lost health turns white. Needs one of the two name-only switches.", any),
         onOff("Health percent", function() return H.db().percent end, function() H.toggle("percent") end, "Writes the health in percent beside the name. Needs one of the two name-only switches.", any),
-        onOff("Level of friendly players", UF.PlateLevel.enabled, UF.PlateLevel.toggle, "The game leaves out the level of friendly players in its name-only mode. This writes it to the left of the name.", function() return N.enabled("friendly") end),
+        onOff("Enemy level before the name", UF.PlateLevel.enemyOn, UF.PlateLevel.toggleEnemy, "The level of an enemy stands to the left of the name, like the level of a friendly player. Off: where the game puts it, at the right end. Needs Enemies: name only.", function() return N.enabled("enemy") end),
+        onOff("Friendly level before the name", UF.PlateLevel.enabled, UF.PlateLevel.toggle, "The level of friendly players and NPCs stands to the left of the name. Off: an NPC's is where the game puts it, at the right end, and a player has none, because the game leaves it out in its name-only mode. Needs Friendly: name only.", function() return N.enabled("friendly") end),
         onOff("See players from further away", UF.PlateRange.enabled, UF.PlateRange.toggle, "The game shows nameplates of NPCs from 45 yards and of players from 40. This sets both to 45, the furthest the game allows. Off gives your old values back."),
         { head = "Marks beside the name" },
         onOff("Mark quest mobs", PQ.enabled, function() PQ.toggle("quest") end, "A small quest mark beside the name of everything one of your quests still needs."),
@@ -288,6 +299,10 @@ function S.loot()
         onOff("Sell grey items", function() return V.cfg().sell end, V.toggleSell, "Sells every grey item in your bags when you open a vendor, and says what it made."),
         onOff("Repair", function() return V.cfg().repair end, V.toggleRepair, "Repairs all your gear when you open a vendor that repairs, and says what it cost."),
         onOff("Guild bank pays first", function() return V.cfg().guild end, V.toggleGuild, "Uses the guild bank for repairs when your guild allows it and it covers the whole cost. Otherwise you pay.", function() return V.cfg().repair end),
+        { head = "Auction house" },
+        onOff("Save auction prices", UF.Prices.scanOn, UF.Prices.toggleScan, "When you open the auction house, the prices of everything for sale are read and saved, for each realm and faction. At most once in 15 minutes, as the game allows."),
+        onOff("Auction price in tooltips", UF.Prices.tipOn, UF.Prices.toggleTip, "The tooltip of an item says what it goes for at the auction house: the lowest buyout for one, for all you have in that slot, how many were for sale, and when that was. Not on soulbound items in your bags."),
+        act("Saved auction prices", UF.Prices.text, UF.Prices.press, UF.Prices.about),
         { head = "Your bags" },
         onOff("Full bags: make room", UF.FullBags.enabled, UF.FullBags.toggle, "When loot does not fit and is worth more than something in your bags, a window shows both and offers to destroy the cheapest. Nothing goes without your press. Never quest items or rare ones. The D-pad moves the window."),
         onOff("Keep crafting reagents", B.keepReagents, B.toggleReagents, "The full bags window never offers what professions use: cloth, leather, ore, herbs, enchanting dust and the like. To let one of them go anyway, press Y on it in your bags and choose May be destroyed again.", B.enabled),
@@ -385,11 +400,16 @@ function S.controller()
     return {
         { head = "Controller" },
         onOff("Move through game windows", function() return d().gameNav ~= false end, function() d().gameNav = (d().gameNav == false) end, "The D-pad moves a highlight through the game's own windows (bags, vendors, quests, map), A and X are left and right click and B closes. Off leaves the buttons to your binds."),
+        onOff("Sounds", UF.Look.soundsOn, UF.Look.toggleSounds, "Our windows make the sounds the game makes for the same thing: opening, closing, a tab, a check box."),
         onOff("Pointer on what is selected", UF.GameNav.pointerOn, UF.GameNav.togglePointer, "The game's own controller pointer shows beside what the highlight is on, in every window, so you can find it at a glance.", function() return d().gameNav ~= false end),
+        onOff("Move things in Edit Mode", UF.GameNav.edit.enabled, UF.GameNav.edit.toggle, "In the game's Edit Mode the D-pad puts the game's pointer on the next piece or button and the left stick moves it freely. A selects; hold A and move the left stick to drag a piece."),
         onOff("X and Y in the talent window", UF.GameNav.applyOn, UF.GameNav.toggleApply, "X applies your changes while there are any to apply. Y takes a point out of the talent you are on, and held for half a second it takes back everything you just placed. The same buttons as the game's own controller mode.", function() return d().gameNav ~= false end),
         onOff("X enchants", UF.GameNav.enchantOn, UF.GameNav.toggleEnchant, "In the enchanting window X shows the items you can put the enchant on. Pick one with A, and X presses Enchant from then on, as often as you like.", function() return d().gameNav ~= false end),
+        onOff("X creates all", UF.GameNav.craftOn, UF.GameNav.toggleCraft, "In the crafting window X presses Create All for the recipe you picked with A, while you have what it needs. On a recipe you have not picked, X is the right click.", function() return d().gameNav ~= false end),
         onOff("Reverse right stick scrolling", function() return d().stickFlip and true or false end, function() d().stickFlip = not d().stickFlip end, "The right stick scrolls lists and text. On turns the direction round."),
         onOff("Interact opens the target's menu", UF.TargetMenu.enabled, function() UF.TargetMenu.set(not UF.TargetMenu.enabled()) end, "When your target is someone you cannot interact with, the interact button opens their menu (whisper, invite, inspect)."),
+        onOff("Fish with the interact button", UF.Fishing.enabled, UF.Fishing.toggle, "With a fishing pole in your hand the interact button casts Fishing. Press it again at the splash to take the fish, and once more to cast again."),
+        onOff("Make the splash easy to hear", UF.Fishing.soundOn, UF.Fishing.toggleSound, "Music and background sounds go down and sound effects up while you fish. Your own sound settings come back when you stop."),
     }
 end
 

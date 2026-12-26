@@ -316,6 +316,30 @@ function G.questMobs()
     return out
 end
 
+-- For the marks on nameplates. Is the quest of this title line in a unit's tooltip ready to hand in? nil when it is not one of yours, or hidden.
+function G.titleReady(line)
+    local id, text = line.id, line.leftText
+    if issecretvalue then
+        if issecretvalue(id) then id = nil end
+        if issecretvalue(text) then text = nil end
+    end
+    for _, quest in ipairs(G.logQuests()) do
+        if quest == id then return isComplete(quest) end
+        if type(text) == "string" and C_QuestLog.GetTitleForQuestID and text == C_QuestLog.GetTitleForQuestID(quest) then return isComplete(quest) end
+    end
+end
+-- Does our data know every quest you still have to do (none left counts too)?
+function G.allKnown()
+    local d, waiting = UF.QuestData, false
+    for _, quest in ipairs(G.logQuests()) do
+        if not isComplete(quest) then
+            if not (d and d.Q and d.Q[quest]) then return false end
+            waiting = true
+        end
+    end
+    return not waiting or (d.N and d.I) and true or false
+end
+
 -- What the places of a quest depend on, as a text: which of its objectives are finished, not how far they are. The log changes with every kill, and
 -- making the places of every quest anew each time was a megabyte of garbage.
 local function stateOf(id, complete)
@@ -570,8 +594,31 @@ function G.aim()
     end
     lastFrom = G.here()
     local a, why = G.search()
+    if a then a = G.bySooner(lastFrom, a) end
     lastAim, lastAt, lastWhy = a, now, why
     return a, why
+end
+
+-- The same quest in another place, when a flight or a boat gets you there sooner than you walk to the nearest one (Crossing.lua, C.sooner).
+function G.bySooner(here, a)
+    local id = a.point.quest
+    if not (id and here and a.yards and not a.across and a.trail and a.trail[1] == a.point and UF.Crossing and UF.Crossing.sooner) then return a end
+    if a.mode == "pickup" or a.mode == "waypoint" or a.mode == "dungeon" then return a end
+    local per, same = questTargets(), {}
+    for _, pt in ipairs(per[id] or NONE) do if pt.kind == a.point.kind then same[#same + 1] = pt end end
+    if #same < 2 then return a end
+    local ok, pt = UF.try("Crossing.sooner", UF.Crossing.sooner, here, same, a.point)
+    if not (ok and pt) or pt == a.point then return a end
+    local _, y, b = G.nearest(here, { pt })
+    if not y then return a end
+    pt.yards = y
+    local trail = { pt }
+    if a.mode == "guide" then for i = 2, #a.trail do trail[i] = a.trail[i] end
+    else trail = G.trail(here, per, nil, pt, G.lowestFirst() and G.questLevel or nil) end
+    local out = {}
+    for k, v in pairs(a) do out[k] = v end
+    out.point, out.yards, out.bearing, out.trail = pt, y, b, trail
+    return out
 end
 
 -- nothing of `points` on this continent: the one a boat, a zeppelin or the like brings you to first (Crossing.lua), without yards and bearing
@@ -620,6 +667,11 @@ function G.search()
     if not way and not (d and d.Q) then return nil, G.noData() end
     local here = G.here()
     if not here then return nil, "the game does not give your position here" end
+    -- on the way to a dungeon and its quests, chosen in the window of the dungeons (Grind.lua); a quest you focus yourself comes first
+    if d and d.Q and UF.Grind and UF.Grind.run and not (focus and G.picked()) and UF.Grind.run() then
+        local ok, a = UF.try("Dungeon way", UF.Grind.guide, here, questTargets())
+        if ok and a then return a end
+    end
     -- the waypoint you put on the map yourself, while no quest is focused (a flight path pin sets it too, FlightPaths.lua)
     if way then
         local pt, y, b = G.nearest(here, { way })

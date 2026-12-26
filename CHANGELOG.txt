@@ -1,3 +1,76 @@
+Ubermoc-Forever 1.4.100
+Added: one button fishing. With a fishing pole in your hand the interact button casts, takes the fish and casts again.
+Added: while you fish, music and background sounds go down and sound effects up, so the splash is easy to hear. Your own settings come back after.
+
+Ubermoc-Forever 1.4.99
+Changed: the D-pad goes through a long list row by row and the list moves along with it, to its end.
+Changed: the triggers scroll the list you are in; the bumpers change pages and tabs, the ones down the side too.
+
+Ubermoc-Forever 1.4.98
+- Added: auction prices. Open the auction house and the prices of everything for sale are read and saved, at most once in 15 minutes. From then on the tooltip of an item says what it goes for, wherever you are: the lowest price for one, for the whole stack, how many were for sale, and when. Both parts have their switch on the Bags and gear page
+
+
+Ubermoc-Forever 1.4.97
+- Fixed: the quest mark beside a creature's name goes away once its quest is complete. In a group, what the others still need does not keep the mark on
+
+
+Ubermoc-Forever 1.4.96
+- Changed: the level of friendly NPCs stands to the left of the name too, so every level is in the same place. "Level of friendly players" is now called "Friendly level before the name" and switches both
+
+
+Ubermoc-Forever 1.4.95
+- Changed: with "Enemies: name only" the level of an enemy stands to the left of the name, in the same place and size as on friendly players. It keeps its colour, the skull of an enemy far above you, and the frame round the number of your target. "Enemy level before the name" on the Combat page turns it off
+
+
+Ubermoc-Forever 1.4.94
+- Added: X creates all in the crafting window: pick a recipe with A, and X presses Create All while you have the reagents. The button line shows how many. On a recipe you have not picked, X stays the right click. "X creates all" on the Game page turns it off
+
+
+Ubermoc-Forever 1.4.93
+- Added: a way back to the leveling guide after a waypoint, a dungeon or a quest you focused: Y in the window of dungeons and grinding spots, or "Arrow back to the guide" on the Quests page
+- Improved: the waypoint on a dungeon's entrance goes away once you are inside, so the arrow follows the guide again when you come out
+
+
+Ubermoc-Forever 1.4.92
+- Changed: in Edit Mode the left stick moves the pointer, so your right thumb can hold A while you drag. You do not walk meanwhile
+- Added: when Edit Mode asks whether to save, the pointer goes to Save and Exit by itself. A presses it, the D-pad goes to the other answers, and B goes to Cancel. The buttons are shown below the question
+
+
+Ubermoc-Forever 1.4.91
+- Added: X on a dungeon in the window of dungeons and grinding spots has the quest arrow lead you to everyone who has one of its quests for you, the nearest first, and then to the entrance. A quest that comes at the end of others leads through those. X again stops it
+- Added: the quests you already have are ticked in that window
+
+
+Ubermoc-Forever 1.4.90
+- Fixed: the quest arrow takes a flight into account when it picks where to do a quest. From Stormwind it sent you on foot to the nearest creatures over the border of Westfall, though the same ones stand beside the flight master of Sentinel Hill
+- Improved: a flight is suggested when it saves half a minute (it was a minute)
+
+
+Ubermoc-Forever 1.4.89
+- Added: moving things in the game's Edit Mode with the controller. The D-pad puts the game's pointer on the next piece or button, the right stick moves it freely, A selects, and holding A drags a piece. On from the start; "Move things in Edit Mode" on the Game page turns it off
+
+
+Ubermoc-Forever 1.4.88
+- Fixed: the Y menu is as wide as its longest line; long item names ran out over the edges of the buttons
+
+
+Ubermoc-Forever 1.4.87
+- Fixed: a player's level, a rare's star and the quest mark stand right beside the name; beside a short name there was a wide gap
+- Improved: the pictures on the Quests and Fading pages show the painting of your class behind them instead of flat blue and green
+- Improved: the trigger pictures stand level with the tabs of the options, and the lines of a section a little further in than its heading
+- Improved: a long line under the quest arrow is cut in the middle, so no single word is left on a line
+- Improved: on the gamepad bar the number of a macro stands above its name, not on it
+- Improved: the button legend goes on top of a window that reaches down to the edge of the screen, instead of over what it shows
+
+
+Ubermoc-Forever 1.4.86
+- Changed: the options are made of the pieces of the game's own Settings window: its check boxes, its boxes with arrows, sliders, red buttons and thin scroll bar, in one column. Sizes, opacity and seconds have a slider.
+- Added: sounds. Our windows make the sounds the game makes for the same thing. Sounds, on the Game page, turns them off.
+- Changed: the upgrade, full bags and "are you sure" windows and the Y menu have the red buttons of the game menu, with the controller button on them. Items have the border of their quality, and how many there are.
+- Changed: our questions show the controller button on each button, instead of in a line under the question.
+- Changed: the button beside the quest arrow, and our own slots in the gamepad bar, have the frame of the game's action buttons. The arrow comes up softly, and the pointer on what is selected comes in and moves like the game's own.
+- Changed: the quest count on nameplates has an outline, flight paths you have not found light up under the mouse, and the window with dungeons and grinding spots has a rim round its map and a line under its headings.
+
 Ubermoc-Forever 1.4.85
 - Changed: the quest arrow is on from the start for new players. If you have the addon already, yours stays as you have it.
 

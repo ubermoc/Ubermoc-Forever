@@ -1,6 +1,7 @@
 ----------------------------------------------------------------------
 -- Ubermoc Forever: grinding spots for your level (UF.Grind), 1.4.24. A window with the best spots on the left and, for the highlighted one, a
--- small map, the area and every mob worth killing there with its level on the right. A puts your waypoint on it, the bumpers change the level.
+-- small map, the area and every mob worth killing there with its level on the right. A puts your waypoint on it, the bumpers change the level, X on a
+-- dungeon has the quest arrow fetch its quests first, Y gives the arrow back to the leveling guide.
 -- Above the spots stand the two best dungeons for the level (1.4.36), with the quests you have not done there.
 -- The spots are in GrindSpots.lua and the dungeons in Dungeons.lua (both generated); where they come from: docs/RESEARCH-GRINDING.md.
 -- Only the game's own art: its window, its zone maps (C_Map.GetMapArtLayerTextures, drawn like Blizzard_MapCanvasDetailLayer.lua) and its waypoint pin.
@@ -58,7 +59,7 @@ function V.quests(d, me)
     for _, q in ipairs(UF.DUNGEON_QUESTS[d[7]] or {}) do
         if q[4] <= me.level and not seen[q[2]] and G.hasBit(q[5], G.raceBit(me.race)) and G.hasBit(q[6], (me.class or 1) - 1) and not (done and done(q[1])) then
             seen[q[2]] = true
-            out[#out + 1] = { q[2], q[3] }
+            out[#out + 1] = { q[2], q[3], id = q[1] }
         end
     end
     return out
@@ -105,8 +106,138 @@ function V.dungeonRemarks(e)
 end
 
 ----------------------------------------------------------------------
+-- The way to a dungeon with its quests (1.4.91): the arrow leads to everyone who has one of them for you, the nearest first, then to the entrance. A quest
+-- that comes at the end of others leads through those. It ends when you walk into a dungeon, when you take the arrow somewhere else from this window,
+-- or with X again. A quest YOU focus, and a waypoint you set afterwards, come first meanwhile. The choice is kept for each character.
+----------------------------------------------------------------------
+local function runs() local d = UF.DB(); d.dungeonRun = d.dungeonRun or {}; return d.dungeonRun, UF.guid() or "?" end
+local function wayKey()
+    local w = UF.QuestGuide.waypoint()
+    return w and ("%s:%.4f:%.4f"):format(tostring(w.map), w.x, w.y) or nil
+end
+-- the dungeon you are on the way to, and what is kept about it
+function V.run()
+    local all, me = runs()
+    local r = all[me]
+    for _, d in ipairs(r and UF.DUNGEONS or {}) do if d[6] == r.name then return d, r end end
+end
+function V.stop()
+    local all, me = runs()
+    if not all[me] then return end
+    all[me] = nil
+    UF.QuestGuide.again()
+end
+function V.start(d)
+    local all, me = runs()
+    all[me] = { name = d[6], way = wayKey() }
+    if UF.QuestGuide.focused() then UF.try("Dungeon: no quest is focused now", C_SuperTrack.SetSuperTrackedQuestID, 0) end
+    UF.QuestGuide.again()
+    UF.say("The quest arrow leads you to the quests of " .. d[6] .. ", then to its entrance." .. (UF.QuestArrow.cfg().on and "" or " It is switched off: turn it on, on the Quests page."))
+end
+
+-- Back to what the arrow does by itself, the leveling guide or your quests: the waypoint, the way to a dungeon and a quest you focused all go before it.
+-- nil when nothing does; else what it follows now, in words.
+function V.away()
+    local G, d = UF.QuestGuide, V.run()
+    if G.focused() and G.picked() then return "a quest you focused" end
+    if d and (not wayKey() or wayKey() == select(2, V.run()).way) then return "the way to " .. d[6] end
+    if G.focused() then return "the focused quest" end
+    return wayKey() and "your map waypoint" or nil
+end
+function V.homeName() return UF.Leveling and UF.Leveling.enabled() and (UF.QuestGuide.player().level or 1) < UF.Leveling.TOP and "Leveling guide" or "Your quests" end
+function V.dropWaypoint()
+    if C_Map.ClearUserWaypoint and UF.QuestGuide.waypoint() then UF.try("Dungeons: the waypoint goes", C_Map.ClearUserWaypoint) end
+end
+function V.goBack()
+    if not V.away() then return false end
+    V.stop()
+    V.dropWaypoint()
+    if UF.QuestGuide.focused() then UF.try("Dungeons: no quest is focused now", C_SuperTrack.SetSuperTrackedQuestID, 0) end
+    UF.QuestGuide.again()
+    UF.say(V.homeName() == "Leveling guide" and "The quest arrow follows the leveling guide again." or "The quest arrow goes on with your quests.")
+    return true
+end
+
+local places = {}               -- quest -> the places it is picked up at
+local function placesOf(id, me)
+    places[id] = places[id] or UF.QuestGuide.pickupPoints({ id }, me)
+    return places[id]
+end
+-- what is to be done for one quest of a dungeon now, put into `out` (quest -> places); `log`: the places of the quests you have
+function V.toGet(id, me, log, out, first, seen)
+    local G = UF.QuestGuide
+    local q = G.data().Q[id]
+    if not q or seen[id] or G.isDone(id) then return end
+    seen[id] = true
+    if log[id] then                               -- you have it: one of the dungeon's own is done in there, one that comes before it is done now
+        if not first and #log[id] > 0 then out[id] = log[id] end
+        return
+    end
+    if (q.r or 1) > me.level or not G.hasBit(q.ra, G.raceBit(me.race)) or q.cl and q.cl > 0 and not G.hasBit(q.cl, (me.class or 1) - 1) then return end
+    for _, x in ipairs(q.ex or {}) do if G.isDone(x) or log[x] then return end end
+    local open = false
+    for _, p in ipairs(q.pg or {}) do             -- all of these come before it
+        if not G.isDone(p) then open = true; V.toGet(p, me, log, out, false, seen) end
+    end
+    local any, had = q.ps and #q.ps > 0, nil      -- one of these does
+    for _, p in ipairs(q.ps or {}) do
+        if G.isDone(p) then any = false elseif log[p] then had = p end
+    end
+    if any then
+        open = true
+        if had then V.toGet(had, me, log, out, false, seen)
+        else for _, p in ipairs(q.ps) do V.toGet(p, me, log, out, false, seen) end end
+    end
+    if not open and q.s and (q.s[1] or q.s[2]) then
+        local pts = placesOf(id, me)
+        if #pts > 0 then out[id] = pts end
+    end
+end
+
+local doors = {}
+local function door(d)
+    doors[d] = doors[d] or { map = d[1], x = d[2] / 100, y = d[3] / 100, label = d[6] .. ": the entrance", kind = "enter" }
+    return doors[d]
+end
+-- for QuestGuide.lua (G.search): where the arrow goes on the way to a dungeon, or nil
+function V.guide(here, log)
+    local d, r = V.run()
+    local G = UF.QuestGuide
+    if not d or wayKey() and wayKey() ~= r.way then return nil end
+    local data = G.data()
+    if not (data and data.Q) then return nil end
+    local me = G.player()
+    me.side = me.faction
+    local out, skip = {}, UF.Leveling and UF.Leveling.mine().quests or {}
+    for _, m in ipairs(V.quests(d, me)) do if not skip[m.id] then V.toGet(m.id, me, log, out, true, {}) end end
+    local trail, last = G.trail(here, out), door(d)
+    if trail[1] then
+        if #trail < G.TRAIL then trail[#trail + 1] = last end
+    else trail[1] = last end                      -- nothing left to fetch on this side of the water
+    local _, y, b = G.nearest(here, { trail[1] })
+    if y then return { point = trail[1], yards = y, bearing = b, mode = "dungeon", trail = trail } end
+    return G.across(here, { last }, "dungeon")
+end
+
+local inside = CreateFrame("Frame")
+inside:RegisterEvent("PLAYER_ENTERING_WORLD")
+function V.entered()
+    local is, kind = false, nil
+    if IsInInstance then is, kind = IsInInstance() end
+    if not (is and kind == "party") then return end
+    V.stop()
+    -- you are where the waypoint led: outside again, the arrow goes on by itself
+    local w = UF.QuestGuide.waypoint()
+    for _, d in ipairs(w and UF.DUNGEONS or {}) do
+        if d[1] == w.map and math.abs(d[2] / 100 - w.x) < 0.001 and math.abs(d[3] / 100 - w.y) < 0.001 then V.dropWaypoint(); return end
+    end
+end
+inside:SetScript("OnEvent", function() UF.try("Dungeon entered", V.entered) end)
+
+----------------------------------------------------------------------
 -- The words
 ----------------------------------------------------------------------
+local HAVE = "|A:common-icon-checkmark:13:13|a "      -- before a quest you have already
 function V.zone(s) return UF.Leveling.nameOf(s[1]) end
 function V.range(low, high) return low == high and tostring(low) or (low .. " - " .. high) end
 function V.mobNames(s)
@@ -137,7 +268,9 @@ end
 ----------------------------------------------------------------------
 local W, H, LIST_W, CARD_H, HEAD_H = 800, 556, 412, 58, 22
 local MAP_W, MAP_H, TEXT_W = 300, 200, 336
+local BELOW = -10 - MAP_H           -- the lower edge of the map
 local win, legend, cards, entry, back, level, marked
+local hint              -- what the buttons do for the highlighted one
 local detail = { dungeon = {} }          -- dungeon: what V.dungeons said about the ones in the list
 
 local function text(parent, font, justify, width)
@@ -188,13 +321,15 @@ local function showDetail(s)
     end
     for i, r in ipairs(detail.mobs) do
         local m = rows[i]
-        r.name:SetText(m and m[1] or "")
+        local have = m and m.id and C_QuestLog and C_QuestLog.IsOnQuest and C_QuestLog.IsOnQuest(m.id)
+        r.name:SetText(m and (have and HAVE or "") .. m[1] or "")
         r.level:SetText(m and m[2] and V.range(m[2], m[3] or m[2]) or "")
         if m and m[2] then r.level:SetTextColor(levelColor(m[3] or m[2])) end
     end
     detail.note:ClearAllPoints()
-    detail.note:SetPoint("TOPLEFT", detail.map:GetParent(), "TOPLEFT", 11, -MAP_H - 64 - #rows * 17)
+    detail.note:SetPoint("TOPLEFT", detail.map:GetParent(), "TOPLEFT", 11, BELOW - 58 - #rows * 17)
     detail.note:SetText(e and V.dungeonRemarks(e) or V.remarks(s))
+    hint(s)
 end
 
 local restX, restY
@@ -208,7 +343,7 @@ end
 local function card()
     local b = CreateFrame("Button", nil, win)
     b:SetSize(LIST_W, CARD_H)
-    if b.RegisterForClicks then b:RegisterForClicks("LeftButtonUp") end
+    if b.RegisterForClicks then b:RegisterForClicks("LeftButtonUp", "RightButtonUp") end
     local rule = UF.Rows.color(b, "BACKGROUND", 1, 1, 1, 0.07)
     rule:SetPoint("BOTTOMLEFT", 4, 0); rule:SetPoint("BOTTOMRIGHT", -4, 0); rule:SetHeight(1)
     UF.Look.art(b, "HIGHLIGHT", "Options_List_Hover", 1, 1, 1, 0.06)
@@ -226,7 +361,10 @@ local function card()
     b.here:SetSize(20, 20); b.here:SetPoint("LEFT", b, "LEFT", LIST_W - 108, 10)
     UF.try("Grind pin", b.here.SetAtlas, b.here, "Waypoint-MapPin-Tracked")
     b.here:Hide()
-    b:SetScript("OnClick", function() UF.Nav.SetFocus(b); showDetail(b.spot); V.go(b.spot) end)
+    b:SetScript("OnClick", function(_, button)
+        UF.Nav.SetFocus(b); showDetail(b.spot)
+        if button == "RightButton" then V.lead(b.spot) else V.go(b.spot) end
+    end)
     -- a mouse that lies still does not take the highlight from the controller
     b:SetScript("OnEnter", function() if b.spot and mouseMoved() then UF.Nav.SetFocus(b); showDetail(b.spot) end end)
     return b
@@ -237,7 +375,24 @@ local function shownCards()
     for _, b in ipairs(cards) do if b.spot then out[#out + 1] = { b } end end
     return out
 end
-local function mark() for _, b in ipairs(cards) do b.here:SetShown(b.spot ~= nil and b.spot == marked) end end
+local function mark()
+    local way = V.run() or marked
+    for _, b in ipairs(cards) do b.here:SetShown(b.spot ~= nil and b.spot == way) end
+end
+function hint(s)
+    local t, e = { PAD1 = "Take me there", PAD2 = "Back", PADLSHOULDER = "", PADRSHOULDER = "Level" }, detail.dungeon[s]
+    if s and V.run() == s then t.PAD3 = "Stop" elseif e and #e.quests > 0 then t.PAD3 = "Its quests first" end
+    if V.away() then t.PAD4 = V.homeName() end
+    legend:Set(t)
+end
+-- X on a dungeon: the way to its quests and then to it, or no longer
+function V.lead(s)
+    local e = s and detail.dungeon[s]
+    if s and V.run() == s then V.stop(); UF.say("The quest arrow goes on with your own quests.")
+    elseif e and #e.quests > 0 then marked = nil; V.start(s); UF.Look.sound("place")
+    else return end
+    mark(); hint(s)
+end
 
 local function fill(l)
     level = l
@@ -246,8 +401,13 @@ local function fill(l)
     detail.dungeon = {}
     for i, e in ipairs(best) do list[i] = e.d; detail.dungeon[e.d] = e end
     for _, s in ipairs(spots) do if #list < V.SHOW then list[#list + 1] = s end end
-    local function heading(h) h:ClearAllPoints(); h:SetPoint("TOPLEFT", win, "TOPLEFT", 16, y - 5); y = y - HEAD_H end
+    local function heading(h)
+        h:ClearAllPoints(); h:SetPoint("TOPLEFT", win, "TOPLEFT", 16, y - 4)
+        y = y - HEAD_H
+        h.line:ClearAllPoints(); h.line:SetPoint("TOPLEFT", win, "TOPLEFT", 12, y + 3)
+    end
     win.heads[1]:SetShown(#best > 0)
+    win.heads[1].line:SetShown(#best > 0)
     if #best > 0 then heading(win.heads[1]) end
     for i, b in ipairs(cards) do
         local s = list[i]
@@ -274,7 +434,7 @@ local function fill(l)
 end
 function V.turn(dir)
     local l = math.max(V.LOW, math.min(V.TOP, level + dir))
-    if l ~= level then fill(l) end
+    if l ~= level then UF.Look.sound("tab"); fill(l) end
 end
 
 -- the map waypoint on a spot; the quest arrow follows it while no quest is focused
@@ -285,7 +445,9 @@ function V.go(s)
         return false
     end
     marked = s
-    if cards then mark() end
+    V.stop()                 -- there, and not first to a dungeon's quests
+    UF.Look.sound("place")
+    if cards then mark(); hint(s) end
     return true
 end
 
@@ -318,6 +480,7 @@ local function build()
     win.heads = { text(win, "GameFontNormal"), text(win, "GameFontNormal") }
     win.heads[1]:SetText("Best dungeons for this level")
     win.heads[2]:SetText("Grinding spots")
+    for _, h in ipairs(win.heads) do h.line = UF.Look.divider(win, LIST_W) end
 
     local side = CreateFrame("Frame", nil, win)
     side:SetPoint("TOPLEFT", win, "TOPLEFT", LIST_W + 18, -66)
@@ -326,20 +489,21 @@ local function build()
     detail.map = CreateFrame("Frame", nil, side)
     detail.map.tiles = {}
     detail.map:SetSize(MAP_W, MAP_H)
-    detail.map:SetPoint("TOP", 0, -6)
+    detail.map:SetPoint("TOP", 0, -10)
+    UF.Look.rim(side, detail.map)
     if detail.map.SetClipsChildren then detail.map:SetClipsChildren(true) end      -- the last pictures of a map reach past its edge
     detail.pin = detail.map:CreateTexture(nil, "OVERLAY")
     detail.pin:SetSize(30, 30)
     UF.try("Grind pin", detail.pin.SetAtlas, detail.pin, "Waypoint-MapPin-Tracked")
     detail.title = text(side, "GameFontNormalLarge", "LEFT", TEXT_W)
-    detail.title:SetPoint("TOPLEFT", side, "TOPLEFT", 11, -MAP_H - 14)
+    detail.title:SetPoint("TOPLEFT", side, "TOPLEFT", 11, BELOW - 8)
     detail.zone = text(side, "GameFontHighlight", "LEFT", TEXT_W)
-    detail.zone:SetPoint("TOPLEFT", side, "TOPLEFT", 11, -MAP_H - 34)
+    detail.zone:SetPoint("TOPLEFT", side, "TOPLEFT", 11, BELOW - 28)
     detail.mobs = {}
     for i = 1, 6 do
         local r = { name = text(side, "GameFontHighlight", "LEFT", TEXT_W - 80), level = text(side, "GameFontNormal", "RIGHT", 70) }
-        r.name:SetPoint("TOPLEFT", side, "TOPLEFT", 11, -MAP_H - 57 - (i - 1) * 17)
-        r.level:SetPoint("TOPRIGHT", side, "TOPRIGHT", -11, -MAP_H - 57 - (i - 1) * 17)
+        r.name:SetPoint("TOPLEFT", side, "TOPLEFT", 11, BELOW - 51 - (i - 1) * 17)
+        r.level:SetPoint("TOPRIGHT", side, "TOPRIGHT", -11, BELOW - 51 - (i - 1) * 17)
         detail.mobs[i] = r
     end
     detail.note = text(side, "GameFontGreenSmall", "LEFT", TEXT_W)
@@ -361,17 +525,22 @@ local function build()
         PADLSHOULDER = function() V.turn(-1) end,
         PADRSHOULDER = function() V.turn(1) end,
         PAD1 = function() local b = UF.Nav.focus; if b and b.spot then V.go(b.spot) end end,
+        PAD3 = function() local b = UF.Nav.focus; if b and b.spot then V.lead(b.spot) end end,
+        PAD4 = function()
+            if V.goBack() then marked = nil; UF.Look.sound("place"); mark(); hint(UF.Nav.focus and UF.Nav.focus.spot) end
+        end,
         PAD2 = function() win:Hide() end,
     }
     win:SetScript("OnShow", function()
+        UF.Look.sound("open")
         back = UF.Nav.focus
         entry = UF.Nav.Push(navMap)
         win.lb:SetText(UF.glyph("PADLSHOULDER")); win.rb:SetText(UF.glyph("PADRSHOULDER"))
         legend:SetMaxWidth(W - 24, true)
-        legend:Set({ PAD1 = "Take me there", PAD2 = "Back", PADLSHOULDER = "", PADRSHOULDER = "Level" })
         fill(math.max(V.LOW, math.min(V.TOP, UF.QuestGuide.player().level or V.LOW)))
     end)
     win:SetScript("OnHide", function()
+        UF.Look.sound("close")
         if entry then UF.Nav.Pop(entry); entry = nil end
         UF.Nav.ClearFocus()
         if back and back.IsVisible and back:IsVisible() then UF.Nav.SetFocus(back) end      -- the line it was opened from

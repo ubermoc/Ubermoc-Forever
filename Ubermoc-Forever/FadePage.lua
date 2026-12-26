@@ -11,6 +11,7 @@ UF.FadePage = P
 
 local ROW = 24
 local COLW = 262
+local LISTW = COLW - 16         -- the list, with its scroll bar beside it
 local PIC_H = 150
 local page, scroll, listChild, headers, items, openCat, sel
 local cards, picture, boxes, lines, titleFS, foundFS, moreOpen
@@ -183,7 +184,7 @@ function P.build(parent, inset)
         b.sub = top:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
         b.sub:SetPoint("BOTTOMLEFT", 8, 7); b.sub:SetText(p.text); b.sub:SetWordWrap(false)
         b.preset = p
-        b:SetScript("OnClick", function() F.applyPreset(p.key); P.refresh() end)
+        b:SetScript("OnClick", function() UF.Look.sound("on"); F.applyPreset(p.key); P.refresh() end)
         D.set(b, p.name, p.key == "own" and "Your own settings, the way you left them. They are put aside while a preset is on and come back when you choose this."
             or (p.text .. ". This sets the action bars, unit frames, buffs, cast bars, minimap and quest list together. You can change single parts afterwards. Your own settings are kept: choose My own to get them back."))
         cards[i] = b
@@ -193,10 +194,8 @@ function P.build(parent, inset)
     picture = CreateFrame("Frame", nil, page)
     picture:SetSize(COLW, PIC_H)
     picture:SetPoint("TOPLEFT", page, "TOPLEFT", 0, -50)
-    local sky = R.color(picture, "BACKGROUND", 0.33, 0.43, 0.5, 1)
-    sky:SetPoint("TOPLEFT"); sky:SetPoint("TOPRIGHT"); sky:SetHeight(PIC_H * 0.55)
-    local land = R.color(picture, "BACKGROUND", 0.25, 0.31, 0.19, 1)
-    land:SetPoint("BOTTOMLEFT"); land:SetPoint("BOTTOMRIGHT"); land:SetHeight(PIC_H * 0.45)
+    UF.Look.rim(page, picture)
+    UF.Look.scene(picture, COLW, PIC_H)
     boxes = {}
     for i, part in ipairs(PICTURE) do
         local b = CreateFrame("Button", nil, picture)
@@ -213,42 +212,37 @@ function P.build(parent, inset)
         b.text:SetPoint("CENTER"); b.text:SetText(part.label); b.text:SetWordWrap(false)
         b.part = part
         b.pick = byKey[part.key]
-        b:SetScript("OnClick", function() choose(b.pick, true); P.edit(b) end)
+        b:SetScript("OnClick", function() UF.Look.sound("on"); choose(b.pick, true); P.edit(b) end)
         D.fn(b, function() return b.pick.label, "How visible this is out of combat shows in the picture: " .. math.floor(shownAt(part.key) * 100 + 0.5) .. "%. A changes it, on the right. X takes back your last change, Y hides it for good." end)
         boxes[i] = b
     end
 
     -- Every part, in groups
-    scroll = CreateFrame("ScrollFrame", nil, page)
-    scroll:SetPoint("TOPLEFT", picture, "BOTTOMLEFT", 0, -8)
+    scroll = UF.Look.scroll(page, 3 * ROW)
+    scroll:SetPoint("TOPLEFT", picture, "BOTTOMLEFT", 0, -10)
     scroll:SetPoint("BOTTOMLEFT", page, "BOTTOMLEFT", 0, 0)
-    scroll:SetWidth(COLW)
+    scroll:SetWidth(LISTW)
     listChild = CreateFrame("Frame", nil, scroll)
-    listChild:SetSize(COLW - 4, 10)
+    listChild:SetSize(LISTW, 10)
     scroll:SetScrollChild(listChild)
-    scroll:EnableMouseWheel(true)
-    scroll:SetScript("OnMouseWheel", function(self, delta)
-        local range = math.max(0, (listChild:GetHeight() or 0) - (self:GetHeight() or 0))
-        self:SetVerticalScroll(math.max(0, math.min(range, (self:GetVerticalScroll() or 0) - delta * 3 * ROW)))
-    end)
     headers, items = {}, {}
     openCat = nil
     for ci, c in ipairs(F.CATEGORIES) do
-        local h = listButton(COLW - 6, ROW, "GameFontNormal", 10)
+        local h = listButton(LISTW, ROW, "GameFontNormal", 10)
         UF.Look.bar(h)
         R.focusBox(h)
-        h:SetScript("OnClick", function() openCat = (openCat ~= ci) and ci or nil; P.refresh(); P.reveal(h) end)
+        h:SetScript("OnClick", function() openCat = (openCat ~= ci) and ci or nil; UF.Look.sound(openCat and "on" or "off"); P.refresh(); P.reveal(h) end)
         D.set(h, c.name, "A group of parts of the game's screen. A opens or closes it; one group is open at a time.")
         headers[ci] = h
         items[ci] = {}
         for ei, e in ipairs(c.elements) do
-            local b = listButton(COLW - 24, ROW - 2, "GameFontHighlight", 10)
+            local b = listButton(LISTW - 18, ROW - 2, "GameFontHighlight", 10)
             b.on = UF.Look.art(b, "BACKGROUND", "Options_List_Active", 1, 0.82, 0.12, 0.2)
             UF.Look.art(b, "HIGHLIGHT", "Options_List_Hover", 1, 1, 1, 0.1)
             R.focusBox(b)
             b:Hide()
             b.pick = e
-            b:SetScript("OnClick", function() choose(e); P.edit(b) end)
+            b:SetScript("OnClick", function() UF.Look.sound("on"); choose(e); P.edit(b) end)
             D.set(b, e.label, "A changes how visible this is, on the right. Gold: you have changed it. Grey: this game does not have it. X takes back your last change, Y hides it for good.")
             items[ci][ei] = b
         end
@@ -364,8 +358,20 @@ local function partHere()
     if P.onLine() then return sel end
     return UF.Nav.focus and UF.Nav.focus.pick
 end
-function P.hideHere() local e = partHere(); if e then UF.Fade.toggleHide(e.key); choose(e); return true end return false end
-function P.undoHere() if UF.Fade.undo() then P.refresh(); return true end return false end
+function P.hideHere()
+    local e = partHere()
+    if not e then return false end
+    UF.Fade.toggleHide(e.key)
+    UF.Look.sound(UF.Fade.hidden(e.key) and "on" or "off")
+    choose(e)
+    return true
+end
+function P.undoHere()
+    if not UF.Fade.undo() then return false end
+    UF.Look.sound("on")
+    P.refresh()
+    return true
+end
 
 -- extra: the buttons of the window above the page (the tabs).
 function P.move(dir, extra)

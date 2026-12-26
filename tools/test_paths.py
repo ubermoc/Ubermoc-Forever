@@ -249,6 +249,28 @@ function know(...) KNOWN = {}; for _, id in ipairs({ ... }) do KNOWN[id] = true 
 trip("Stormwind to Darkshire, no flights found", "Alliance", (0, -8913, 554), (0, -10515, -1200), "walk")
 L.execute("know(2, 4, 12)")
 trip("Stormwind to Darkshire", "Alliance", (0, -8913, 554), (0, -10515, -1200), "Fly to Darkshire > Talk to the flight master: fly to Darkshire > walk")
+# One quest in two places (the author's report): the goretusks over the border are nearer to Stormwind, those beside Sentinel Hill's master sooner
+L.execute("know(2, 4, 6)")
+r = L.eval("""(function()
+    ME.cont, ME.x, ME.y, GOALCONT = 0, -8932, 425, 0
+    X.forget()
+    local out = {}
+    local border, hill = stopAt(-9689, 972), stopAt(-10545, 952)
+    local function pick(points)
+        X.forget()
+        local pt, by = X.sooner(here(), points, border)
+        out[#out + 1] = pt == hill and "hill by " .. by.kind .. " to " .. by.to.name or pt == border and "border" or "nearest"
+    end
+    pick({ border, hill })
+    pick({ border })
+    know(2, 6); pick({ border, hill })                          -- Sentinel Hill's flight point not found
+    know(2, 4, 6)
+    ME.x, ME.y = -9500, 700; pick({ border, hill })             -- nearly there: on foot
+    return table.concat(out, ", ")
+end)()""")
+print("one quest in two places, from Stormwind:", r)
+assert r == "hill by flight to Sentinel Hill, nearest, nearest, nearest", r
+L.execute("know(2, 4, 12)")
 trip("Goldshire to Northshire, flights found", "Alliance", (0, -9459, 43), (0, -8914, -135), "walk")
 L.execute("for id in pairs(UbermocForever.Paths.TaxiNodes) do KNOWN[id] = true end UbermocForever.FlightPaths.version = 99")
 trip("Stormwind to Southshore", "Alliance", (0, -8913, 554), (0, -800, -540), "Deeprun Tram to Ironforge > Fly to Southshore > Talk to the flight master: fly to Southshore > walk")

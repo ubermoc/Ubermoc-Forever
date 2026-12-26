@@ -51,16 +51,14 @@ local function build()
         if b.SetNormalFontObject and _G.GameFontNormalLarge then b:SetNormalFontObject("GameFontNormalLarge") end
         if b.SetHighlightFontObject and _G.GameFontHighlightLarge then b:SetHighlightFontObject("GameFontHighlightLarge") end
     end
-    yesBtn = CreateFrame("Button", YES_NAME, frame, "SecureActionButtonTemplate,UIPanelButtonTemplate")
+    yesBtn = UF.Look.button(frame, 160, 34, YES_NAME, true)
     yesBtn:RegisterForClicks("AnyUp")
     yesBtn:SetAttribute("useOnKeyDown", false)
     yesBtn:SetAttribute("type", "macro")
-    yesBtn:SetSize(160, 34)
     yesBtn:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 70, 22)
     bigFont(yesBtn)
     yesBtn:HookScript("PostClick", function() close() end)   -- after the macro ran
-    noBtn = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
-    noBtn:SetSize(160, 34)
+    noBtn = UF.Look.button(frame, 160, 34)
     noBtn:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -70, 22)
     bigFont(noBtn)
     noBtn:SetScript("OnClick", close)
@@ -70,6 +68,7 @@ local function build()
     frame:SetScript("OnHide", function() if entry and UF.Nav then UF.Nav.Pop(entry); entry = nil end end)
     if UISpecialFrames then table.insert(UISpecialFrames, "UbermocForeverApplyConfirm") end   -- Escape says no
     frame:Hide()
+    UF.Look.heard(frame, "ask", "answered")
 end
 
 -- Ask. info = { title = "...", text = "...", macro = "/use ...\n/use ..." }. Returns true when the question is up, false when it
@@ -82,8 +81,8 @@ function AC.ask(info)
     titleFS:SetText(info.title or "Are you sure?")
     textFS:SetText(info.text or "")
     continueFS:SetText(info.question or "Continue?")
-    yesBtn:SetText((UF.glyph and UF.glyph("PAD1") or "A") .. " " .. (YES or "Yes"))   -- follows the controller in use
-    noBtn:SetText((UF.glyph and UF.glyph("PAD2") or "B") .. " " .. (NO or "No"))
+    yesBtn:SetWords("PAD1", YES or "Yes")   -- follows the controller in use
+    noBtn:SetWords("PAD2", NO or "No")
     yesBtn:SetAttribute("macrotext", info.macro)
     frame:Show()
     if UF.Nav and not entry then
