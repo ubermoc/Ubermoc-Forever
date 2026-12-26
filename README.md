@@ -1,6 +1,6 @@
 # Ubermoc-Forever
 
-Current version: 1.4.97. Made for World of Warcraft: Forever only.
+Current version: 1.4.98. Made for World of Warcraft: Forever only.
 
 A default look for World of Warcraft: Forever that works 100% with a controller. It is designed for the **Steam Deck** and the **Steam Controller** and also works with PlayStation 5, Xbox and Nintendo Switch controllers. It uses only Blizzard's own art, frames and button pictures, so it looks like it has always been part of the game.
 
@@ -102,6 +102,7 @@ A default look for World of Warcraft: Forever that works 100% with a controller.
 - Find my best graphics: one press on the Game page measures what each graphics setting costs on your computer while you stand still, and sets the best picture that holds the frame rate you chose (30 to 165). Nothing changes by itself after that, and one press puts your old settings back.
 - Zoom out further: the camera zooms out as far as the game allows, further than the slider in the game's own settings. On the Game page, "Zoom out" also has 2 and 3 times as far, and the game's own distance.
 - Fast loot: with the game's Auto Loot on, everything is taken the moment the loot opens; the loot window only shows if something is left. Not while you are the master looter. On the Bags and gear page, where Loot speed chooses how the loot is taken: "All at once" takes everything at once, "One by one" (the default) takes it one slot at a time, 0.033 seconds apart, newest first — a short note under the row says what the two do.
+- Auction prices (Bags and gear page): open the auction house and the prices of everything for sale are read and saved. From then on the tooltip of an item says what it goes for, wherever you are: the lowest price for one, for the whole stack, how many were for sale, and when.
 - At a vendor: grey items are sold and your gear is repaired, paid from the guild bank first when your guild allows it, otherwise from your own money. Each can be switched off on the Bags and gear page of the options window.
 - Name-only nameplates on the Combat page: "Enemies: name only" and "Friendly: name only" (both on by default). A plate shows the unit's name with no health bar: the game's bar, level and highlight pieces on that plate are made invisible (alpha 0), and each one gets back the alpha it had when the option goes off. Friendly players use the game's own name-only setting, whose previous value is kept so it can be given back. Two more buttons on the same page, both on by default: "Name is the health bar" — the name keeps its colour (class colour for a player, reaction colour otherwise) and the part standing for the missing health is a white copy of the same letters, clipped by a bar of ours — and "Health percent", the percent written to the right of the name in the reaction colour. They only matter while one of the name-only buttons is on; both off gives the plain name look.
 - Rare marker on the Combat page: a silver star beside the name of a rare enemy, a silver dragon for a rare elite.

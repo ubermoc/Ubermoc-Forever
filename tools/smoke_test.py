@@ -2204,7 +2204,7 @@ r = L("""function()
     UbermocForeverDB, UnitClass, GetNumMacros = saved, class, macros
     return table.concat(out, ",")
 end""")()
-assert str(r) == "screen31/4,quests32/5,combat17/3,bags30/4,game25/5,combat25/4,bags31/4", r
+assert str(r) == "screen31/4,quests32/5,combat17/3,bags33/5,game25/5,combat25/4,bags34/5", r
 print("Pages: every line has a name and a value, switches and steps, and steps back to where it was: OK (%s)" % r)
 # Descriptions (Describe.lua): a title and text per button; the bottom panel follows the controller highlight, with a default
 # when nothing is highlighted or the highlighted button has none; the mouse tooltip uses the same words.
@@ -2379,7 +2379,7 @@ r = L("""function()
     w.showPage(1)
     return table.concat(out, ",")
 end""")()
-assert str(r) == "1of7,Game,Binds,Loot and vendors4,Fast loot9,Full bags: make room8,Sell grey items,true,true,Sell grey items,Sell grey items,Loot and vendors,Loot and vendors4,9,4,Move the bars,Button size,1,Gamepad bar", r
+assert str(r) == "1of7,Game,Binds,Loot and vendors5,Fast loot10,Save auction prices8,Sell grey items,true,true,Sell grey items,Sell grey items,Loot and vendors,Loot and vendors5,10,5,Move the bars,Button size,1,Gamepad bar", r
 print("Options: tabs, headings, left and right change values, the highlight follows the page: OK")
 # Fading: the lines of a part, B back to the part, X undoes, Y hides; presets keep your own settings
 r = L("""function()
@@ -3492,6 +3492,62 @@ r = L("""function()
 end""")()
 assert str(r) == "staggered:3:timers:1,one:321:timers:1,two:3:timers:1,+32,+321,+321:timers:0,next:one:Instant loop,two:Staggered loop", r
 print("Fast loot loops: Staggered one per tick, Instant all at once, newest first, loop button switches and is labelled: OK")
+
+# Auction prices (Vendor.lua, UF.Prices). FAKE: the game's list of auctions, the clock, a tooltip
+r = L("""function()
+    local UF = UbermocForever
+    local P, d, out = UF.Prices, UF.DB(), {}
+    local names = { "C_AuctionHouse", "GetServerTime", "GetNormalizedRealmName", "UnitFactionGroup", "C_Map", "C_Container", "GameTooltip", "InCombatLockdown", "debugprofilestop", "C_Timer", "issecretvalue" }
+    local old = {}
+    for _, n in ipairs(names) do old[n] = rawget(_G, n) end
+    local say, said = UF.say, nil
+    UF.say = function(s) said = s end
+    local prices, at = d.prices, d.pricesAt
+    d.prices, d.pricesAt = nil, nil
+    local clock, map, fight, asks, ms = 86400 * 100, 1453, false, 0, 0
+    rawset(_G, "GetServerTime", function() return clock end); rawset(_G, "GetNormalizedRealmName", function() return "Realm" end)
+    rawset(_G, "UnitFactionGroup", function() return "Alliance" end); rawset(_G, "C_Map", { GetBestMapForUnit = function() return map end })
+    rawset(_G, "InCombatLockdown", function() return fight end); rawset(_G, "C_Timer", { After = function(_, fn) fn() end })
+    rawset(_G, "issecretvalue", nil)
+    rawset(_G, "debugprofilestop", function() ms = ms + 3; return ms end)
+    local list = {}
+    local function put(id, count, buyout) list[#list + 1] = { id, count, buyout } end
+    for i = 1, 300 do put(1000 + i, 1, 50) end
+    put(7, 5, 500); put(7, 2, 150); put(7, 1, 0); put(8, 1, 0)       -- 75 for one is the lowest; a bid alone is no price
+    rawset(_G, "C_AuctionHouse", { ReplicateItems = function() asks = asks + 1 end, GetNumReplicateItems = function() return #list end,
+        GetReplicateItemInfo = function(i) local a = list[i + 1]; if not a then return end return nil, nil, a[2], 1, nil, 1, nil, 0, 0, a[3], 0, nil, nil, nil, nil, 0, a[1], false end })
+    local ev = function(e) P._frame.__scripts.OnEvent(P._frame, e) end
+    local function run() local n = 0; while P.job do P.work(); n = n + 1 end return n end
+    out[#out + 1] = P.text()
+    ev("AUCTION_HOUSE_SHOW"); ev("REPLICATE_ITEM_LIST_UPDATE"); ev("REPLICATE_ITEM_LIST_UPDATE")
+    local frames = run()
+    out[#out + 1] = asks .. tostring(frames > 1) .. said .. table.concat({ P.of(7) }, "/") .. tostring((P.of(8)))
+    ev("REPLICATE_ITEM_LIST_UPDATE"); out[#out + 1] = tostring(P.job)                     -- the same list again, and a visit too soon: nothing
+    ev("AUCTION_HOUSE_CLOSED"); ev("AUCTION_HOUSE_SHOW"); out[#out + 1] = asks .. ""
+    -- two days later: a new price, what is not up keeps its old one; the goblins' prices stay apart
+    clock = clock + 2 * 86400; list = {}; put(9, 1, 40)
+    ev("AUCTION_HOUSE_SHOW"); ev("REPLICATE_ITEM_LIST_UPDATE"); run(); out[#out + 1] = asks .. ":" .. table.concat({ P.of(7) }, "/") .. ":" .. table.concat({ P.of(9) }, "/")
+    clock, map, list = clock + 1000, 1434, {}; put(9, 1, 9999); ev("AUCTION_HOUSE_SHOW"); ev("REPLICATE_ITEM_LIST_UPDATE"); run()
+    out[#out + 1] = tostring((P.of(9))) .. "/" .. d.prices["Realm-Goblin"].p[9]
+    -- the list goes away while it is read: nothing is written
+    clock = clock + 1000; map = 1453; for i = 1, 400 do put(9, 1, 5) end; ev("AUCTION_HOUSE_SHOW"); ev("REPLICATE_ITEM_LIST_UPDATE"); P.work(); list = {}; run(); out[#out + 1] = tostring((P.of(9)))
+    -- the tooltip
+    local lines, stack, bound = {}, 4, false
+    local tip = { AddDoubleLine = function(_, a, b) lines[#lines + 1] = a .. "=" .. b end, AddLine = function(_, a) lines[#lines + 1] = a end,
+        GetOwner = function() return { GetBagID = function() return 0 end, GetID = function() return 3 end } end }
+    rawset(_G, "GameTooltip", tip); rawset(_G, "C_Container", { GetContainerItemInfo = function() return { stackCount = stack, isBound = bound } end })
+    local coin = C_CurrencyInfo; C_CurrencyInfo = nil
+    local function show(id) lines = {}; P.tip(tip, { id = id }); return "[" .. table.concat(lines, ";") .. "]" end
+    out[#out + 1] = show(7); stack = 1; out[#out + 1] = show(9) .. show(8); bound = true; out[#out + 1] = show(7); bound = false
+    fight = true; out[#out + 1] = show(7); fight = false; P.toggleTip(); out[#out + 1] = show(7); P.toggleTip()
+    C_CurrencyInfo = coin
+    P.open = nil; UF.say = say; d.prices, d.pricesAt, d.ahTip = prices, at, nil
+    for _, n in ipairs(names) do rawset(_G, n, old[n]) end
+    return table.concat(out, " | ")
+end""")()
+assert str(r) == ("None yet | 1trueAuction prices saved for 301 items.75/7/0nil | nil | 1 | 2:75/7/2:40/1/0 | 40/9999 | 40 | "
+    "[Auction house=0g 0s 75c;All 4=0g 3s 0c;7 for sale, seen 2 days ago] | [Auction house=0g 0s 40c;1 for sale, seen today][] | [] | [] | []"), r
+print("Auction prices: read in slices when the auction house opens, kept by realm and faction, shown in the tooltip: OK")
 
 # Vendor: the guild bank pays a repair only when allowed and both the allowance and the bank cover it, else your own money
 r = L("""function()

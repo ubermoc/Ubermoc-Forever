@@ -1,3 +1,7 @@
+Ubermoc-Forever 1.4.98
+- Added: auction prices. Open the auction house and the prices of everything for sale are read and saved, at most once in 15 minutes. From then on the tooltip of an item says what it goes for, wherever you are: the lowest price for one, for the whole stack, how many were for sale, and when. Both parts have their switch on the Bags and gear page
+
+
 Ubermoc-Forever 1.4.97
 - Fixed: the quest mark beside a creature's name goes away once its quest is complete. In a group, what the others still need does not keep the mark on
 
