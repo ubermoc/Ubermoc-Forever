@@ -203,6 +203,11 @@ function S.quests()
         onOff("Quest item button", G.itemOn, G.toggleItem, "Where a quest wants an item used, that item shows beside the arrow. Hold Start for half a second and let go to use it, or click it. In a fight it stays, but only a click uses it.", on),
         { head = "Leveling guide" },
         onOff("Leveling guide", V.enabled, function() route, steps = nil, nil; V.toggle() end, "Leads you from level 1 to 60: the arrow takes you to the quests worth doing in one zone, hands them in, and then goes on to the next zone. It is worked out for your level, race and class from the quests you have not done yet. A quest you focus in the tracker still comes first. Off: the arrow takes whatever quest is nearest.", on),
+        act("Arrow back to the guide", function() return GR.away() and "Go back" or "It follows it" end, GR.goBack, function()
+            local away = GR.away()
+            return (away and "The arrow follows " .. away .. " right now. Press to take that away, so it follows the leveling guide again." or "Takes the arrow back to the leveling guide after a waypoint, a dungeon or a quest you focused.") ..
+                (G.only() and " \"Arrow goes to\" is set to " .. G.onlyName() .. ": set it to Everything for the guide." or "")
+        end, function() return leveling() and GR.away() ~= nil end),
         act("My next steps", "Show", function() steps = V.stepsText() end, function() return steps or "Lists the next things to do, here in this panel." end, leveling),
         act("My way to 60", "Show", function() route = V.routeText() end, function() return route or "Lists the zones from your level to 60, here in this panel. It is an estimate and changes with what you do." end, leveling),
         act("Skip this quest", function() nextUp = leveling() and V.next() or nil; return nextUp and nextUp.name or "None" end, function()

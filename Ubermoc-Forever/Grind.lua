@@ -1,7 +1,7 @@
 ----------------------------------------------------------------------
 -- Ubermoc Forever: grinding spots for your level (UF.Grind), 1.4.24. A window with the best spots on the left and, for the highlighted one, a
 -- small map, the area and every mob worth killing there with its level on the right. A puts your waypoint on it, the bumpers change the level, X on a
--- dungeon has the quest arrow fetch its quests first.
+-- dungeon has the quest arrow fetch its quests first, Y gives the arrow back to the leveling guide.
 -- Above the spots stand the two best dungeons for the level (1.4.36), with the quests you have not done there.
 -- The spots are in GrindSpots.lua and the dungeons in Dungeons.lua (both generated); where they come from: docs/RESEARCH-GRINDING.md.
 -- Only the game's own art: its window, its zone maps (C_Map.GetMapArtLayerTextures, drawn like Blizzard_MapCanvasDetailLayer.lua) and its waypoint pin.
@@ -135,6 +135,29 @@ function V.start(d)
     UF.say("The quest arrow leads you to the quests of " .. d[6] .. ", then to its entrance." .. (UF.QuestArrow.cfg().on and "" or " It is switched off: turn it on, on the Quests page."))
 end
 
+-- Back to what the arrow does by itself, the leveling guide or your quests: the waypoint, the way to a dungeon and a quest you focused all go before it.
+-- nil when nothing does; else what it follows now, in words.
+function V.away()
+    local G, d = UF.QuestGuide, V.run()
+    if G.focused() and G.picked() then return "a quest you focused" end
+    if d and (not wayKey() or wayKey() == select(2, V.run()).way) then return "the way to " .. d[6] end
+    if G.focused() then return "the focused quest" end
+    return wayKey() and "your map waypoint" or nil
+end
+function V.homeName() return UF.Leveling and UF.Leveling.enabled() and (UF.QuestGuide.player().level or 1) < UF.Leveling.TOP and "Leveling guide" or "Your quests" end
+function V.dropWaypoint()
+    if C_Map.ClearUserWaypoint and UF.QuestGuide.waypoint() then UF.try("Dungeons: the waypoint goes", C_Map.ClearUserWaypoint) end
+end
+function V.goBack()
+    if not V.away() then return false end
+    V.stop()
+    V.dropWaypoint()
+    if UF.QuestGuide.focused() then UF.try("Dungeons: no quest is focused now", C_SuperTrack.SetSuperTrackedQuestID, 0) end
+    UF.QuestGuide.again()
+    UF.say(V.homeName() == "Leveling guide" and "The quest arrow follows the leveling guide again." or "The quest arrow goes on with your quests.")
+    return true
+end
+
 local places = {}               -- quest -> the places it is picked up at
 local function placesOf(id, me)
     places[id] = places[id] or UF.QuestGuide.pickupPoints({ id }, me)
@@ -201,7 +224,13 @@ inside:RegisterEvent("PLAYER_ENTERING_WORLD")
 function V.entered()
     local is, kind = false, nil
     if IsInInstance then is, kind = IsInInstance() end
-    if is and kind == "party" then V.stop() end
+    if not (is and kind == "party") then return end
+    V.stop()
+    -- you are where the waypoint led: outside again, the arrow goes on by itself
+    local w = UF.QuestGuide.waypoint()
+    for _, d in ipairs(w and UF.DUNGEONS or {}) do
+        if d[1] == w.map and math.abs(d[2] / 100 - w.x) < 0.001 and math.abs(d[3] / 100 - w.y) < 0.001 then V.dropWaypoint(); return end
+    end
 end
 inside:SetScript("OnEvent", function() UF.try("Dungeon entered", V.entered) end)
 
@@ -353,6 +382,7 @@ end
 function hint(s)
     local t, e = { PAD1 = "Take me there", PAD2 = "Back", PADLSHOULDER = "", PADRSHOULDER = "Level" }, detail.dungeon[s]
     if s and V.run() == s then t.PAD3 = "Stop" elseif e and #e.quests > 0 then t.PAD3 = "Its quests first" end
+    if V.away() then t.PAD4 = V.homeName() end
     legend:Set(t)
 end
 -- X on a dungeon: the way to its quests and then to it, or no longer
@@ -496,6 +526,9 @@ local function build()
         PADRSHOULDER = function() V.turn(1) end,
         PAD1 = function() local b = UF.Nav.focus; if b and b.spot then V.go(b.spot) end end,
         PAD3 = function() local b = UF.Nav.focus; if b and b.spot then V.lead(b.spot) end end,
+        PAD4 = function()
+            if V.goBack() then marked = nil; UF.Look.sound("place"); mark(); hint(UF.Nav.focus and UF.Nav.focus.spot) end
+        end,
         PAD2 = function() win:Hide() end,
     }
     win:SetScript("OnShow", function()

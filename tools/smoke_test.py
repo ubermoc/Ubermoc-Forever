@@ -2204,7 +2204,7 @@ r = L("""function()
     UbermocForeverDB, UnitClass, GetNumMacros = saved, class, macros
     return table.concat(out, ",")
 end""")()
-assert str(r) == "screen31/4,quests31/5,combat16/3,bags30/4,game24/5,combat24/4,bags31/4", r
+assert str(r) == "screen31/4,quests32/5,combat16/3,bags30/4,game24/5,combat24/4,bags31/4", r
 print("Pages: every line has a name and a value, switches and steps, and steps back to where it was: OK (%s)" % r)
 # Descriptions (Describe.lua): a title and text per button; the bottom panel follows the controller highlight, with a default
 # when nothing is highlighted or the highlighted button has none; the mouse tooltip uses the same words.
@@ -7075,13 +7075,22 @@ r = L("""function()
     focus, mine = 1, true; look(); focus, mine = nil, false
     IsInInstance = function() return true, "party" end
     V.entered(); out[#out + 1] = tostring((V.run()))
+    -- back to the guide: the waypoint and the focus go too; in a dungeon the waypoint on its entrance goes by itself, another one stays
+    local map, track = C_Map, C_SuperTrack
+    C_Map = { ClearUserWaypoint = function() way = nil end }
+    C_SuperTrack = { SetSuperTrackedQuestID = function() focus, mine = nil, false end }
+    way = { map = 0, x = 5, y = 5 }; out[#out + 1] = tostring(V.away()) .. tostring(V.goBack()) .. tostring(way) .. tostring(V.away()) .. tostring(V.goBack())
+    V.start(UF.DUNGEONS[1]); out[#out + 1] = V.away(); focus, mine = 1, true; out[#out + 1] = V.away(); V.goBack(); out[#out + 1] = tostring(focus) .. tostring((V.run()))
+    way = { map = 0, x = 5, y = 5 }; V.entered(); out[#out + 1] = tostring(way ~= nil)
+    way = { map = 0, x = 900, y = 0 }; V.entered(); out[#out + 1] = tostring(way)
+    C_Map, C_SuperTrack = map, track
     for _, n in ipairs(names) do G[n] = kept[n] end
     G.pickupPoints, UF.DUNGEONS, UF.DUNGEON_QUESTS, C_QuestLog, IsInInstance, UF.say = points, dungeons, quests, log0, inst, say
     G.invalidate(); G.again()
     return table.concat(out, " | ")
 end""")()
 print("dungeon way:", r)
-assert str(r) == "dungeon=Pick up 20>Pick up 1>The Deadmines: the entrance | dungeon=Do 20>Pick up 1>The Deadmines: the entrance | dungeon=Pick up 2>The Deadmines: the entrance | dungeon=The Deadmines: the entrance | waypoint=Your map waypoint | focused=Do 1>Do 2 | nil", r
+assert str(r) == "dungeon=Pick up 20>Pick up 1>The Deadmines: the entrance | dungeon=Do 20>Pick up 1>The Deadmines: the entrance | dungeon=Pick up 2>The Deadmines: the entrance | dungeon=The Deadmines: the entrance | waypoint=Your map waypoint | focused=Do 1>Do 2 | nil | your map waypointtruenilnilfalse | the way to The Deadmines | a quest you focused | nilnil | true | nil", r
 print("Dungeons: the arrow fetches a dungeon's quests, through those before them, then leads to the entrance: OK")
 
 # The item of a quest (QuestGuide.questItem): at the stop or in the area, only when carried and usable; on the button, used by a long press on Start

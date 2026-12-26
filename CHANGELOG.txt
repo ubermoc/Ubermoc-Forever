@@ -1,3 +1,8 @@
+Ubermoc-Forever 1.4.93
+- Added: a way back to the leveling guide after a waypoint, a dungeon or a quest you focused: Y in the window of dungeons and grinding spots, or "Arrow back to the guide" on the Quests page
+- Improved: the waypoint on a dungeon's entrance goes away once you are inside, so the arrow follows the guide again when you come out
+
+
 Ubermoc-Forever 1.4.92
 - Changed: in Edit Mode the left stick moves the pointer, so your right thumb can hold A while you drag. You do not walk meanwhile
 - Added: when Edit Mode asks whether to save, the pointer goes to Save and Exit by itself. A presses it, the D-pad goes to the other answers, and B goes to Cancel. The buttons are shown below the question
