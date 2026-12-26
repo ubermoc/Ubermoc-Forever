@@ -2089,7 +2089,8 @@ function G.active() return entry ~= nil end
 -- The game's Edit Mode (1.4.89). Its pieces are moved with the mouse only: they are plain frames that listen for the button going down and for a
 -- drag, and calling those functions from here would taint what Edit Mode saves (the action bars then break in a fight). So nothing of it is
 -- called: the game's own controller pointer does the work. While Edit Mode is open the pointer stays on, A is its left mouse button (held: drag),
--- the right stick moves it, and the D-pad puts it on the next piece or button. An addon may place the pointer once for each press of a
+-- the LEFT stick moves it (1.4.92: the right thumb holds A, so it cannot be on the right stick as well; you do not walk meanwhile), and the D-pad puts
+-- it on the next piece or button. An addon may place the pointer once for each press of a
 -- controller button (InputDocumentation.lua, SetCursorPosition), so a held D-pad does not repeat here.
 ----------------------------------------------------------------------
 local E = {}
@@ -2123,9 +2124,42 @@ function E.take()
 end
 function E.giveBack()
     local db = UF.DB()
-    if not db.editCursor or InCombatLockdown() then return end
-    for name, value in pairs(db.editCursor) do UF.try("Edit Mode: " .. name, SetCVar, name, value) end
+    if InCombatLockdown() then return end
+    for name, value in pairs(db.editCursor or {}) do UF.try("Edit Mode: " .. name, SetCVar, name, value) end
     db.editCursor = nil
+    E.sticksBack()
+end
+
+-- Which stick moves the pointer is part of the game's controller setup (C_GamePad.SetConfig, and WTF/GamePadConfig_Default.json for the names). The game
+-- keeps an addon's change to it, so what was there is kept in the saved settings until it is given back, like the two settings above.
+-- Walking goes to the gyroscope's axes meanwhile, which are at rest.
+local STICKS = { Cursor = { "LStickX", "LStickY" }, Movement = { "GStickX", "GStickY" } }
+local function setSticks(axes)
+    local c = C_GamePad.GetConfig({})
+    if type(c) ~= "table" or type(c.stickConfigs) ~= "table" then return nil end
+    local was, n = {}, 0
+    for _, s in ipairs(c.stickConfigs) do
+        local to = axes[s.stick]
+        if to then
+            was[s.stick], n = { s.axisX, s.axisY }, n + 1
+            s.axisX, s.axisY = to[1], to[2]
+        end
+    end
+    if n < 2 then return nil end
+    C_GamePad.SetConfig(c)
+    C_GamePad.ApplyConfigs()
+    return was
+end
+function E.sticks()
+    local db = UF.DB()
+    if db.editSticks or not (C_GamePad.GetConfig and C_GamePad.SetConfig and C_GamePad.ApplyConfigs) then return end
+    local ok, was = UF.try("Edit Mode: the left stick", setSticks, STICKS)
+    if ok and was then db.editSticks = was end
+end
+function E.sticksBack()
+    local db = UF.DB()
+    if not db.editSticks or InCombatLockdown() then return end
+    if UF.try("Edit Mode: the sticks as they were", setSticks, db.editSticks) then db.editSticks = nil end
 end
 
 function E.pointer(on)
@@ -2221,10 +2255,46 @@ function E.put(x, y, look)
 end
 
 local STEP = { UP = { 0, 1 }, DOWN = { 0, -1 }, LEFT = { -1, 0 }, RIGHT = { 1, 0 } }
+-- The windows with buttons only (do you want to save?, naming a layout, one of the game's questions): the pointer goes on their first button by itself.
+-- The game takes a move of it only as the answer to a press, so it is B's release that does it, the button the question was opened with; if that does not
+-- arrive, A or the D-pad. A is the mouse button only while the pointer is on one of the buttons.
+function E.dialog()
+    for _, n in ipairs(POPUPS) do if shown(_G[n]) then return _G[n] end end
+    for _, n in ipairs(EDIT_DIALOGS) do if shown(_G[n]) then return _G[n] end end
+end
+local function onto(list, x, y)
+    for _, n in ipairs(list) do if x >= n.l and x <= n.r and y >= n.b and y <= n.t then return n end end
+end
+function E.first(list)          -- the first button: the highest, then the most left
+    local best
+    for _, n in ipairs(list) do
+        if not best or n.cy > best.cy + 4 or math.abs(n.cy - best.cy) <= 4 and n.cx < best.cx then best = n end
+    end
+    return best
+end
+-- B in such a window: first to its first button, from then on to its last one, which is Cancel
+function E.back()
+    local d = E.dialog()
+    if not d then return end
+    local list = E.nodes()
+    local x, y = GetCursorPosition()
+    local at = onto(list, x, y) and d.CancelButton
+    local to = at and rectOf(at) or E.first(list)
+    E.pointer(true)
+    if to then E.put(to.cx, to.cy, true) end
+end
+function E.press()
+    E.pointer(true)
+    if E.dialog() then
+        local to = E.first(E.nodes())
+        if to then E.put(to.cx, to.cy, true) end
+    end
+end
+
 function E.move(dir)
     local press = UF.Nav.Held("PADD" .. dir)
-    if press and press == E.press then return end        -- still the same press: the game takes only one move for it
-    E.press = press
+    if press and press == E.pressed then return end      -- still the same press: the game takes only one move for it
+    E.pressed = press
     E.pointer(true)
     local x, y = GetCursorPosition()
     if E.holding() then
@@ -2232,32 +2302,73 @@ function E.move(dir)
         return
     end
     local list = E.nodes()
-    local nxt = G.pick(list, E.at(list, x, y), dir)
+    local nxt
+    if E.dialog() and not onto(list, x, y) then nxt = E.first(list) else nxt = G.pick(list, E.at(list, x, y), dir) end
     if nxt then E.put(nxt.cx, nxt.cy, true) end
 end
 
 function E.texts()
-    if E.holding() then return { PAD1 = "Let go to drop", PADDUP = "Small steps", PADRSTICK = "Move" } end
-    return { PAD1 = "Select (hold: move)", PAD2 = "Close", PADDUP = "Next piece", PADRSTICK = "Pointer" }
+    local stick = UF.DB().editSticks and "PADLSTICK" or "PADRSTICK"
+    if E.dialog() then return { PAD1 = "Select", PAD2 = E.dialog().CancelButton and "To Cancel" or nil, PADDUP = "Move" } end
+    if E.holding() then return { PAD1 = "Let go to drop", PADDUP = "Small steps", [stick] = "Move" } end
+    return { PAD1 = "Select (hold: move)", PAD2 = "Close", PADDUP = "Next piece", [stick] = "Pointer" }
 end
 
 local function nothing() end
 function E.enter()
     if entry then release() end
-    -- X, Y and the bumpers do nothing here, so that no spell goes off; A is ours only while the pointer is off, to bring it back
-    E.entry = UF.Nav.Push({
+    E.entry = UF.Nav.Push(E.maps())
+    E.take()
+    E.sticks()
+    E.pointer(true)
+    E.watcher:Show()
+end
+-- X, Y and the bumpers do nothing here, so that no spell goes off; A is ours only while the pointer is off, to bring it back
+function E.maps()
+    E.asking = E.dialog()
+    return {
         PADDUP = function() E.move("UP") end, PADDDOWN = function() E.move("DOWN") end,
         PADDLEFT = function() E.move("LEFT") end, PADDRIGHT = function() E.move("RIGHT") end,
-        PAD1 = function() E.pointer(true) end, PAD3 = nothing, PAD4 = nothing, PADLSHOULDER = nothing, PADRSHOULDER = nothing,
-    }, { PAD2 = { command = "TOGGLEGAMEMENU" } }, true)      -- the game's own Esc: see G.escB
-    E.take()
-    E.pointer(true)
+        PAD1 = E.press, PAD2 = E.asking and E.back or nil, PAD3 = nothing, PAD4 = nothing, PADLSHOULDER = nothing, PADRSHOULDER = nothing,
+    }, not E.asking and { PAD2 = { command = "TOGGLEGAMEMENU" } } or nil, true      -- the game's own Esc: see G.escB
 end
+-- Looked at every frame, not with the ticker: the question has to have its buttons before B is let go.
+function E.watch()
+    if not E.entry or InCombatLockdown() then return end
+    local d = E.dialog()
+    if d ~= E.asking then
+        local map, secure = E.maps()
+        UF.Nav.Update(E.entry, map, secure)
+    end
+    local click, at = EDIT_CVARS.GamePadCursorLeftClick, nil
+    if d and #openMenus() == 0 then
+        at = onto(E.nodes(), GetCursorPosition())
+        if not at then click = "NONE" end
+    end
+    if E.click ~= click then
+        E.click = click
+        UF.try("Edit Mode: A", SetCVar, "GamePadCursorLeftClick", click)
+    end
+    local frame = at and at.frame
+    if frame ~= E.lit then
+        E.lit = frame
+        drawAt(frame)
+        if cursor and cursor.pointer then cursor.pointer:SetShown(not frame and G.pointerOn()) end      -- the game's pointer is there itself
+    end
+end
+E.watcher = CreateFrame("Frame")
+E.watcher:Hide()
+E.watcher:SetScript("OnUpdate", function() UF.try("Edit Mode: the question", E.watch) end)
 function E.leave()
     if not E.entry then return end
     E.giveBack()                 -- first: what the windows switch off (Nav.manageClicks) is looked at again when the entry goes
     UF.Nav.Pop(E.entry)
-    E.entry, E.press = nil, nil
+    E.entry, E.pressed, E.asking, E.click = nil, nil, nil, nil
+    E.watcher:Hide()
+    if E.lit then
+        E.lit = nil
+        if cursor and cursor.pointer then cursor.pointer:SetShown(G.pointerOn()) end
+    end
     if CanAutoSetGamePadCursorControl and CanAutoSetGamePadCursorControl(false) then E.pointer(false) end
     release()                    -- the legend
 end
@@ -2266,11 +2377,11 @@ end
 function E.update()
     if not E.wanted() then
         E.leave()
-        if UF.DB().editCursor then E.giveBack() end        -- after a reload in Edit Mode, or a fight that began in it
+        if UF.DB().editCursor or UF.DB().editSticks then E.giveBack() end        -- after a reload in Edit Mode, or a fight that began in it
         return false
     end
     if not E.entry then E.enter() end
-    wins, popup = { _G.EditModeManagerFrame }, nil
+    wins, popup = { E.dialog() or _G.EditModeManagerFrame }, nil
     UF.try("GameNav.updateBar", updateBar)
     return true
 end
@@ -2458,6 +2569,7 @@ G._ticker = ticker   -- for the offline test
 -- so the highlight lands on its first entry at once. Nothing runs here: the scan itself happens in the ticker's OnUpdate.
 function G.kick() acc = 0.15 end
 ticker:RegisterEvent("PLAYER_REGEN_DISABLED")
+ticker:RegisterEvent("PLAYER_LOGOUT")          -- a reload in Edit Mode: the stick is given back before the game keeps it
 ticker:SetScript("OnEvent", function() G.edit.leave(); release() end)
 
 -- /ubf tabs: what is open and which tab groups were found in it (for when a window's tabs do not answer).

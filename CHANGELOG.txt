@@ -1,3 +1,8 @@
+Ubermoc-Forever 1.4.92
+- Changed: in Edit Mode the left stick moves the pointer, so your right thumb can hold A while you drag. You do not walk meanwhile
+- Added: when Edit Mode asks whether to save, the pointer goes to Save and Exit by itself. A presses it, the D-pad goes to the other answers, and B goes to Cancel. The buttons are shown below the question
+
+
 Ubermoc-Forever 1.4.91
 - Added: X on a dungeon in the window of dungeons and grinding spots has the quest arrow lead you to everyone who has one of its quests for you, the nearest first, and then to the entrance. A quest that comes at the end of others leads through those. X again stops it
 - Added: the quests you already have are ticked in that window

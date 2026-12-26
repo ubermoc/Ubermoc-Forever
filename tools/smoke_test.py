@@ -6952,7 +6952,11 @@ r = L("""function()
     rawset(_G, "IsGamePadCursorControlEnabled", function() return on end)
     rawset(_G, "CanAutoSetGamePadCursorControl", function() return true end)
     rawset(_G, "IsMouseButtonDown", function() return down end)
-    rawset(_G, "C_GamePad", { IsEnabled = function() return true end, GetActiveDeviceID = function() return 1 end })
+    local pad = { stickConfigs = { { stick = "Movement", axisX = "LStickX", axisY = "LStickY", deadzone = 0.25 }, { stick = "Camera", axisX = "RStickX", axisY = "RStickY" }, { stick = "Cursor", axisX = "RStickX", axisY = "RStickY" } } }
+    local function sticks() local l = {}; for i, s in ipairs(pad.stickConfigs) do l[i] = s.axisX:sub(1, 1) .. s.axisY:sub(1, 1) end return table.concat(l, "") end
+    rawset(_G, "C_GamePad", { IsEnabled = function() return true end, GetActiveDeviceID = function() return 1 end, ApplyConfigs = function() end,
+        GetConfig = function() local c = { stickConfigs = {} }; for i, s in ipairs(pad.stickConfigs) do c.stickConfigs[i] = {}; for k, v in pairs(s) do c.stickConfigs[i][k] = v end end return c end,
+        SetConfig = function(c) pad = c end })
     rawset(_G, "InCombatLockdown", function() return fight end)
     rawset(_G, "C_Timer", { After = function(_, fn) later = fn end })
     rawset(_G, "SetOverrideBinding", function(_, _, key, command) if key == "PAD2" then b = command end end)
@@ -6978,7 +6982,7 @@ r = L("""function()
     down = false
     local held = Nav.Held
     Nav.Held = function() return 7 end                          -- a held D-pad: one move for one press
-    x, y, E.press = 100, 100, nil
+    x, y, E.pressed = 100, 100, nil
     E.move("RIGHT"); x = 100; E.move("RIGHT"); out[#out + 1] = x .. ""
     Nav.Held = held
     -- the game wants the other unit: seen once, right from then on
@@ -6997,16 +7001,37 @@ r = L("""function()
     G.update(); out[#out + 1] = cv.GamePadCursorLeftClick .. cv.GamePadCursorAutoDisableSticks .. tostring(d.editCursor) .. tostring(on)
     UF.Fade.editing = function() return true end
     E.toggle(); out[#out + 1] = tostring(E.wanted()); E.toggle(); out[#out + 1] = tostring(E.wanted())
-    G.update(); UF.Fade.editing = function() return false end; E.leave()
-    out[#out + 1] = cv.GamePadCursorLeftClick .. tostring(E.entry)
+    G.update()
+    -- the left stick has the pointer; the question on leaving: B's release puts the pointer on its first button, then A is the mouse button there
+    out[#out + 1] = sticks()
+    UIParent.GetEffectiveScale, factor, d.editUnit = function() return 1 end, 1, nil
+    local function button(l) return { l = l, r = l + 40, b = 300, t = 320, cx = l + 20, cy = 310, frame = { l } } end
+    local three, cancel = { button(500), button(400), button(600) }, sel(600, 300, 40, 20).Selection
+    local old, draw = rawget(_G, "EditModeUnsavedChangesDialog"), E.watch
+    rawset(_G, "EditModeUnsavedChangesDialog", { IsShown = function() return true end, CancelButton = cancel })
+    G.scan = function(w) return w[1] == EditModeUnsavedChangesDialog and three or {} end
+    local bound = UF.Nav.Update
+    local map
+    UF.Nav.Update = function(e, m, s) map = m; bound(e, m, s); out[#out + 1] = tostring(m.PAD2 ~= nil) .. tostring(s and s.PAD2.command) end
+    x, y = 10, 10
+    E.watch(); out[#out + 1] = cv.GamePadCursorLeftClick
+    map.PAD2(); out[#out + 1] = x .. ":" .. y; three[1].frame, three[2].frame, three[3].frame = nil, nil, nil
+    E.watch(); out[#out + 1] = cv.GamePadCursorLeftClick
+    E.move("RIGHT"); out[#out + 1] = x .. ""
+    map.PAD2(); out[#out + 1] = x .. "" .. tostring(E.texts().PAD2)
+    x = 10; E.watch(); map.PAD1(); out[#out + 1] = x .. ""
+    rawset(_G, "EditModeUnsavedChangesDialog", old); E.watch(); out[#out + 1] = cv.GamePadCursorLeftClick
+    UF.Nav.Update = bound
+    UF.Fade.editing = function() return false end; E.leave()
+    out[#out + 1] = cv.GamePadCursorLeftClick .. tostring(E.entry) .. sticks() .. tostring(d.editSticks)
     d.editUnit, d.editPointer = nil, nil
     UF.Fade.editing, Nav.CountOthers, G.scan, UIParent.GetEffectiveScale, UIParent.GetWidth, UIParent.GetHeight = editing, others, scan, scale, wide, high
     for _, n in ipairs(names) do rawset(_G, n, saved[n]) end
     return table.concat(out, ",")
 end""")()
 print("Edit Mode raw:", r)
-assert str(r).replace(".0", "") == "truetruePAD10TOGGLEGAMEMENU,300:100,90:400,296:100Let go to drop,100,150/2,300/2,falsePAD1,PADRTRIGGER1nilfalse,false,true,PADRTRIGGERnil", r
-print("Edit Mode: the D-pad moves the game's pointer from piece to piece, A is its mouse button, all given back after: OK")
+assert str(r).replace(".0", "") == "truetruePAD10TOGGLEGAMEMENU,300:100,90:400,296:100Let go to drop,100,150/2,300/2,falsePAD1,PADRTRIGGER1nilfalse,false,true,GGRRLL,truenil,NONE,420:310,PAD1,520,620To Cancel,420,falseTOGGLEGAMEMENU,PAD1,PADRTRIGGERnilLLRRRRnil", r
+print("Edit Mode: the D-pad moves the game's pointer from piece to piece, A is its mouse button, the left stick moves it, the question on leaving, all given back after: OK")
 
 r = L("""function()
     local UF = UbermocForever
