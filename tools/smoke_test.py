@@ -1876,6 +1876,7 @@ r = L("""function()
     UnitIsInteractable = function() return t.interact end
     local out = {}
     local function w() out[#out + 1] = tostring(T.wants()) end
+    local slots = GetInventoryItemID; GetInventoryItemID = function() end      -- no fishing pole in hand
     w()                                  -- a friendly you cannot interact with: menu
     t.interact = true; w()               -- something you can talk to: the key does its normal job
     t.interact = false; t.loot = true; w()   -- lootable: left to the key
@@ -1895,11 +1896,56 @@ r = L("""function()
     out[#out + 1] = tostring(_G.__calls.overrides.PADLSTICK) .. tostring(_G.__calls.overrides["SHIFT-PADLSTICK"])
     T.set(false)
     out[#out + 1] = tostring(_G.__calls.overrides.PADLSTICK)
-    T.set(true)
+    T.set(true); GetInventoryItemID = slots
     return table.concat(out, ",")
 end""")()
 assert str(r) == "true,false,false,false,true,false,true,true,false,truetrue,nil", r
 print("Target menu: follows the game's interact order, a skinnable soft target keeps the key: OK")
+# One button fishing: the interact button casts with a pole in hand, is the game's own while the line is out, and the sound comes back
+r = L("""function()
+    local UF = UbermocForever
+    local F, T, C = UF.Fishing, UF.TargetMenu, _G.__calls
+    local names = { "UnitExists", "UnitIsGameObject", "UnitIsInInteractRange", "GetInventoryItemID", "C_Item", "C_Spell", "GetTime", "GetCVar", "SetCVar", "C_CVar", "IsMounted", "InCombatLockdown", "InputUtil" }
+    local saved, out = {}, {}
+    for _, n in ipairs(names) do saved[n] = _G[n] end
+    local now, item, unit, object, target, fight, mount = 5000, 25, false, false, false, false, false
+    local cv = { Sound_EnableSFX = "1", Sound_SFXVolume = "0.5", Sound_MusicVolume = "0.4", Sound_AmbienceVolume = "0.6", SoftTargetInteract = "1", SoftTargetInteractRange = "20" }
+    GetTime = function() return now end
+    GetInventoryItemID = function() return item end
+    C_Item = { GetItemInfoInstant = function(id) return id, "", "", "", 1, 2, id == 6256 and 20 or 7 end }
+    C_Spell = { GetSpellName = function(id) return (id == 7620 or id == 7731) and "Fishing" or "Drain Life" end }
+    GetCVar = function(k) return cv[k] end; SetCVar = function(k, v) cv[k] = v end
+    C_CVar = { SetTempCVar = function(k, v) cv[k] = tostring(v) end, RemoveTempCVar = function(k) cv[k] = "gone" end }
+    InputUtil = { IsGamepadUIEnabled = function() return true end }
+    IsMounted = function() return mount end; InCombatLockdown = function() return fight end
+    UnitExists = function(u) if u == "softinteract" then return unit end return target end
+    UnitIsGameObject = function(u) return u == "softinteract" and object end; UnitIsInInteractRange = function() return true end
+    local function key() return C.overrides.PADLSTICK and "ours" or "game" end
+    local function say(...) out[#out + 1] = table.concat({ ... }, " ") end
+    local function sounds() return cv.Sound_SFXVolume .. "/" .. cv.Sound_MusicVolume .. "/" .. cv.Sound_AmbienceVolume .. "/" .. cv.SoftTargetInteractRange end
+    F.apply(); say(key())                                             -- a sword in hand
+    item = 6256; F.event("PLAYER_EQUIPMENT_CHANGED"); say(key(), _G.UbermocForeverFish.__attr.spell)
+    unit = true; F.tick(1); say(key()); unit = false                  -- somebody to talk to
+    object = true; F.tick(1); say(key()); object = false              -- a mailbox
+    mount = true; F.tick(1); say(key()); mount = false; F.tick(1); say(key())
+    F.event("UNIT_SPELLCAST_CHANNEL_START", "player", "x", 689); say(key(), sounds())      -- another spell
+    F.event("UNIT_SPELLCAST_CHANNEL_START", "party1", "x", 7620); say(key())
+    target = true; F.event("UNIT_SPELLCAST_CHANNEL_START", "player", "x", 7731); say(key(), tostring(T.wants()), sounds()); target = false
+    F.event("UNIT_SPELLCAST_CHANNEL_STOP", "player"); object = true; F.tick(1); say(key(), sounds()); object = false     -- the bobber still floats there
+    now = now + 6; F.tick(1); say(key(), sounds(), tostring(UF.DB().fishSoundOwn))
+    F.event("PLAYER_REGEN_DISABLED"); say(key()); fight = true; F.tick(1); fight = false; F.event("PLAYER_REGEN_ENABLED"); say(key())
+    item = 25; F.tick(1); say(key()); now = now + 40; F.tick(1); say(key())        -- the pole is put away: half a minute more
+    F.event("UNIT_SPELLCAST_CHANNEL_START", "player", "x", 7620); F.event("UNIT_SPELLCAST_CHANNEL_STOP", "player"); say(key())
+    cv.Sound_MusicVolume = "0.8"; F.event("PLAYER_STARTED_MOVING"); say(key(), sounds())      -- walked off; the music was changed by hand meanwhile
+    item = 6256; F.toggle(); say(key()); F.toggle(); say(key())
+    F.toggleSound(); F.event("UNIT_SPELLCAST_CHANNEL_START", "player", "x", 7620); say(sounds()); F.event("PLAYER_LOGOUT"); F.event("UNIT_SPELLCAST_CHANNEL_STOP", "player"); F.toggleSound()
+    item = 25; now = now + 60; F.tick(1); say(key())
+    for _, n in ipairs(names) do _G[n] = saved[n] end
+    return table.concat(out, ",")
+end""")()
+assert str(r) == ("game,ours Fishing,game,game,game,ours,ours 0.5/0.4/0.6/20,ours,game false 1/0.05/0.1/30,ours 1/0.05/0.1/20,ours 0.5/0.4/0.6/20 nil,game,ours,ours,game,"
+                  "ours,game 0.5/0.8/0.6/20,game,ours,0.5/0.8/0.6/30,game"), r
+print("One button fishing: cast, take, cast again, given back for a fight, and the sound comes back: OK")
 # Cinematic: nameplates are put back, but not during combat (the game does not allow it)
 r = L("""function()
     local UF = UbermocForever
@@ -2246,7 +2292,7 @@ r = L("""function()
     UbermocForeverDB, UnitClass, GetNumMacros = saved, class, macros
     return table.concat(out, ",")
 end""")()
-assert str(r) == "screen31/4,quests32/5,combat17/3,bags33/5,game25/5,combat25/4,bags34/5", r
+assert str(r) == "screen31/4,quests32/5,combat17/3,bags33/5,game27/5,combat25/4,bags34/5", r
 print("Pages: every line has a name and a value, switches and steps, and steps back to where it was: OK (%s)" % r)
 # Descriptions (Describe.lua): a title and text per button; the bottom panel follows the controller highlight, with a default
 # when nothing is highlighted or the highlighted button has none; the mouse tooltip uses the same words.

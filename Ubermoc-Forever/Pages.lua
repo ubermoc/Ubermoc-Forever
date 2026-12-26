@@ -408,6 +408,8 @@ function S.controller()
         onOff("X creates all", UF.GameNav.craftOn, UF.GameNav.toggleCraft, "In the crafting window X presses Create All for the recipe you picked with A, while you have what it needs. On a recipe you have not picked, X is the right click.", function() return d().gameNav ~= false end),
         onOff("Reverse right stick scrolling", function() return d().stickFlip and true or false end, function() d().stickFlip = not d().stickFlip end, "The right stick scrolls lists and text. On turns the direction round."),
         onOff("Interact opens the target's menu", UF.TargetMenu.enabled, function() UF.TargetMenu.set(not UF.TargetMenu.enabled()) end, "When your target is someone you cannot interact with, the interact button opens their menu (whisper, invite, inspect)."),
+        onOff("Fish with the interact button", UF.Fishing.enabled, UF.Fishing.toggle, "With a fishing pole in your hand the interact button casts Fishing. Press it again at the splash to take the fish, and once more to cast again."),
+        onOff("Make the splash easy to hear", UF.Fishing.soundOn, UF.Fishing.toggleSound, "Music and background sounds go down and sound effects up while you fish. Your own sound settings come back when you stop."),
     }
 end
 

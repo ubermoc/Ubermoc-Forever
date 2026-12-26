@@ -1,3 +1,7 @@
+Ubermoc-Forever 1.4.100
+Added: one button fishing. With a fishing pole in your hand the interact button casts, takes the fish and casts again.
+Added: while you fish, music and background sounds go down and sound effects up, so the splash is easy to hear. Your own settings come back after.
+
 Ubermoc-Forever 1.4.99
 Changed: the D-pad goes through a long list row by row and the list moves along with it, to its end.
 Changed: the triggers scroll the list you are in; the bumpers change pages and tabs, the ones down the side too.

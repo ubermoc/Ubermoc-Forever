@@ -40,6 +40,7 @@ T.softInteract = softInteract
 -- Should the interact key open the target's menu right now (out of combat)? Follows the game's own order (see the header).
 function T.wants()
     if not UnitExists or not q(UnitExists, "target") then return false end
+    if UF.Fishing and UF.Fishing.on() then return false end                 -- fishing: the button casts and takes the fish (Loot.lua)
     if softInteract() then return false end                                 -- skinning, looting, an NPC next to you: the key's normal job
     if q(UnitIsDead, "target") then return false end                        -- a dead target can still be looted
     if UnitHasLootInteraction and q(UnitHasLootInteraction, "target") then return false end
