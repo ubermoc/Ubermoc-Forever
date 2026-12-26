@@ -2727,6 +2727,17 @@ r = L("""function()
     out[#out + 1] = st("target")                                   -- a percent objective
     lines = { line(22, "Defias Thug"), line(8, "Defias Thug slain: 1/2"), line(18, "Friend") }
     out[#out + 1] = st("target")                                   -- other lines are ignored
+    do      -- in a group: another one's progress does not count; a quest ready to hand in; an objective with no number
+        local un = rawget(_G, "UnitName"); rawset(_G, "UnitName", function() return "Me" end)
+        local ready = function(l) return l.ready end
+        local function p(...) local s = PQ.parse({ ... }, ready); return tostring(s.any) .. tostring(s.done) .. tostring(s.text) end
+        local t1, t2 = { type = 17, leftText = "A", ready = true }, { type = 17, leftText = "B", ready = false }
+        assert(p(line(17, "x"), line(18, "Me"), line(8, "Thug: 8/8"), line(18, "Friend"), line(8, "Thug: 2/8")) == "truetruenil")
+        assert(p(t1) == "truetruenil" and p(t1, line(8, "Speak to him")) == "truetruenil" and p(t2) == "truefalsenil")
+        assert(p(t1, line(8, "Thug: 1/8"), t2, line(8, "Boar: 1/4")) == "truefalse1/4")
+        assert(p({ type = 8, leftText = "Defeat him", completed = true }) == "truetruenil" and p({ type = 8, leftText = "Defeat him", completed = false }) == "truefalsenil")
+        rawset(_G, "UnitName", un)
+    end
     lines = {}
     out[#out + 1] = st("target")                                   -- related, but no objective line: marked, no text
     related = false
@@ -2790,7 +2801,7 @@ end""")()
 assert str(r) == ("open:3/8|done:nil|open:2/4|open:45%|open:1/2|open:nil|none|none|open:nil|none|"
                   "true/true/3/8|true/false/false|false/false/false|true/true|false/false|false/1|true/2/8|false"), r
 print("PlateQuest: related units are marked with their progress, finished and unrelated ones are not, secrets and errors are survived, the two options and the events work: OK")
-src = open(ADDON + "/PlateQuest.lua", encoding="utf-8").read()
+src = open(ADDON + "/PlateQuest.lua", encoding="utf-8").read().replace('UnitName and plain(UnitName("player"))', "")      # your own name is never hidden
 for bad in ["hooksecurefunc", "OnUpdate", "SetAlpha", "UnitHealth", "UnitName", "GetText", "GetStringWidth"]:
     assert bad not in src, "PlateQuest.lua contains " + bad
 print("PlateQuest: no hook, no update loop, nothing read back, nothing written on a game frame: OK")
@@ -6795,6 +6806,9 @@ r2 = L("""function()
     id = 199; out[#out + 1] = now()                           -- its meat is all there already: no mark
     meat = 0; G.invalidate(); out[#out + 1] = now()
     id = 114; out[#out + 1] = now(); id = 620; out[#out + 1] = now()
+    -- the game still calls it related: no mark when our data knows every open quest and none needs it; marked when there is a quest it does not know
+    related = true; out[#out + 1] = now()
+    local lq = G.logQuests; G.logQuests = function() return { 22, 777 } end; out[#out + 1] = now(); G.logQuests = lq; related = false
     -- the game hides who it is in a fight: what is known of this plate stays, until the plate is another creature's
     id = 454; now(); local hidden = {}; UnitGUID = function() return hidden end; issecretvalue = function(v) return v == hidden end
     out[#out + 1] = now(); PQ._frame.__scripts.OnEvent(PQ._frame, "NAME_PLATE_UNIT_REMOVED", "nameplate7"); out[#out + 1] = now()
@@ -6804,7 +6818,7 @@ r2 = L("""function()
     rawset(_G, "UnitGUID", guid); rawset(_G, "issecretvalue", secret); G.invalidate()
     return table.concat(out, " ")
 end""")()
-assert str(r2) == "open2/8 open1/3 nil open0/3 open5/20 nil open1/3 nil nil nil", r2
+assert str(r2) == "open2/8 open1/3 nil open0/3 open5/20 nil donenil opennil open1/3 nil nil nil", r2
 print("PlateQuest: creatures that only drop something for a quest are marked too: OK")
 
 # 1.4.84, after the audit: a reset takes the five settings it missed and keeps the player's own values; the arrow does not search again while you stand

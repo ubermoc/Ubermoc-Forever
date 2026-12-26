@@ -13,7 +13,8 @@
 -- The game's own nameplate code has nothing about quests (nothing in Blizzard_NamePlates), so this is ours entirely: our own
 -- icon (the game's "QuestNormal" atlas) and our own font string, children of the plate's unit frame so the plate's own fading
 -- carries over. Nothing is written on a game frame, no hook, no update loop. Everything is inside pcall.
--- A unit whose objectives are all finished is not marked any more.
+-- A unit whose objectives are all finished is not marked any more, and neither is one the game still calls related when its quest is ready to hand in
+-- (it does, with no counter in the tooltip: the mark stayed on those until 1.4.97).
 ----------------------------------------------------------------------
 local _, UF = ...
 local PQ = {}
@@ -47,30 +48,37 @@ function PQ.toggle(which)
     PQ.applyAll()
 end
 
--- The progress in the objective lines of a unit's tooltip: { any = an objective line was there, done = every one is finished,
--- text = the first unfinished one's progress }.
-function PQ.parse(lines)
-    local want = (Enum and Enum.TooltipDataLineType and Enum.TooltipDataLineType.QuestObjective) or 8
+-- The progress in the objective lines of a unit's tooltip: { any = something was there to tell by, done = every one is finished,
+-- text = the first unfinished one's progress }. In a group the lines of the others stand there as well, below their names: those do not count.
+-- `finished(line)` says whether the quest of a title line is ready to hand in: true, false, or nil when it cannot tell.
+function PQ.parse(lines, finished)
+    local T = Enum and Enum.TooltipDataLineType or {}
+    local want, title, player = T.QuestObjective or 8, T.QuestTitle or 17, T.QuestPlayer or 18
+    local me = UnitName and plain(UnitName("player"))
     local any, open, text = false, false, nil
+    local ready, other = nil, false
     for _, l in ipairs(type(lines) == "table" and lines or {}) do
-        if type(l) == "table" and plain(l.type) == want then
-            local t = plain(l.leftText)
-            if type(t) == "string" then
-                local a, b = t:match("(%d+)%s*/%s*(%d+)")
-                if a then
-                    any = true
-                    if tonumber(a) < tonumber(b) then
-                        open = true
-                        text = text or (a .. "/" .. b)
-                    end
-                else
-                    local p = t:match("(%d+)%s*%%")
-                    if p then
-                        any = true
-                        if tonumber(p) < 100 then open = true; text = text or (p .. "%") end
-                    end
+        local kind = type(l) == "table" and plain(l.type)
+        local t = kind and plain(l.leftText)
+        if kind == title then
+            other, ready = false, finished and finished(l)
+            if ready ~= nil then any = true; open = open or not ready end
+        elseif kind == player then
+            other = type(t) == "string" and type(me) == "string" and not t:find(me, 1, true)
+        elseif kind == want and not other and not ready and type(t) == "string" then
+            local a, b = t:match("(%d+)%s*/%s*(%d+)")
+            local p = not a and t:match("(%d+)%s*%%")
+            if plain(l.completed) == true then any = true
+            elseif a then
+                any = true
+                if tonumber(a) < tonumber(b) then
+                    open = true
+                    text = text or (a .. "/" .. b)
                 end
-            end
+            elseif p then
+                any = true
+                if tonumber(p) < 100 then open = true; text = text or (p .. "%") end
+            elseif plain(l.completed) == false then any, open = true, true end
         end
     end
     return { any = any, done = any and not open, text = text }
@@ -112,7 +120,14 @@ function PQ.fromGame(unit)
         data = okT and plain(data) or nil
         if type(data) == "table" then lines = plain(data.lines) end
     end
-    local p = PQ.parse(lines)
+    local G = UF.QuestGuide
+    local p = PQ.parse(lines, G and G.titleReady)
+    -- nothing to tell by: when our data knows every quest you still have to do, it also knows whether one of them needs this creature (PQ.fromData)
+    if not p.any and G and G.allKnown then
+        local okC, id = pcall(creature, unit)
+        local okK, known = pcall(G.allKnown)
+        if okC and id and okK and known then return { done = true } end
+    end
     return { done = p.done == true, text = p.text }
 end
 

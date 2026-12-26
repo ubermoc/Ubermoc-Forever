@@ -1,5 +1,7 @@
 # WHERE THINGS STAND (read this first), newest entry on top
 
+**2026-12-25 (1.4.97, branch ubermoc/polish; offline tests only):** the quest mark stayed on a creature after its quest was complete: the game still calls it related, and a tooltip with no counter counted as "not finished". `PQ.parse` now asks for the quest of a title line (`G.titleReady`), reads `completed`, and leaves out the lines of others in a group; with nothing to tell by, our quest data decides when it knows every open quest (`G.allKnown`).
+
 **2026-12-25 (1.4.96, branch ubermoc/polish; offline tests only):** PlateLevel.lua draws an enemy's level too (`PL.show(uf, unit, wanted, enemy)`), and `N.style` puts the game's badge (`PlayerLevelDiffFrame`) to alpha 0 while ours shows. From the name to the left: level, a rare's star, the quest mark. Friendly NPCs too since 1.4.96 (`kind` "npc").
 
 **2026-12-25 (1.4.94, branch ubermoc/polish; offline tests only):** `G.craftAll` (GameNav.lua): X is the game's `CreateAllButton` in `ProfessionsFrame.CraftingPage`, the same way X presses Enchant. In the list of recipes only on the one that is shown.

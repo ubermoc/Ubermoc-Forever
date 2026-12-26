@@ -1,3 +1,7 @@
+Ubermoc-Forever 1.4.97
+- Fixed: the quest mark beside a creature's name goes away once its quest is complete. In a group, what the others still need does not keep the mark on
+
+
 Ubermoc-Forever 1.4.96
 - Changed: the level of friendly NPCs stands to the left of the name too, so every level is in the same place. "Level of friendly players" is now called "Friendly level before the name" and switches both
 

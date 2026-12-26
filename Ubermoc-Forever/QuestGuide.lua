@@ -316,6 +316,30 @@ function G.questMobs()
     return out
 end
 
+-- For the marks on nameplates. Is the quest of this title line in a unit's tooltip ready to hand in? nil when it is not one of yours, or hidden.
+function G.titleReady(line)
+    local id, text = line.id, line.leftText
+    if issecretvalue then
+        if issecretvalue(id) then id = nil end
+        if issecretvalue(text) then text = nil end
+    end
+    for _, quest in ipairs(G.logQuests()) do
+        if quest == id then return isComplete(quest) end
+        if type(text) == "string" and C_QuestLog.GetTitleForQuestID and text == C_QuestLog.GetTitleForQuestID(quest) then return isComplete(quest) end
+    end
+end
+-- Does our data know every quest you still have to do (none left counts too)?
+function G.allKnown()
+    local d, waiting = UF.QuestData, false
+    for _, quest in ipairs(G.logQuests()) do
+        if not isComplete(quest) then
+            if not (d and d.Q and d.Q[quest]) then return false end
+            waiting = true
+        end
+    end
+    return not waiting or (d.N and d.I) and true or false
+end
+
 -- What the places of a quest depend on, as a text: which of its objectives are finished, not how far they are. The log changes with every kill, and
 -- making the places of every quest anew each time was a megabyte of garbage.
 local function stateOf(id, complete)
