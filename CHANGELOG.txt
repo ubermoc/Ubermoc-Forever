@@ -1,3 +1,7 @@
+Ubermoc-Forever 1.4.124
+Changed: the profession guide has four pages. "Level up" shows each thing to make, how many and to which skill, with the materials it uses under it. "Shop to level" is what you still have to buy for that, with what each material is for beside it. "Shop to sell" lists what you can make at a profit: A puts one on your list (X takes one off) and under it stands what to buy for it; making one takes it off. "Make money" is as before. Vendors and the auction house go by the list you looked at last.
+Changed: in the profession window the guide takes the window's own size and place, so the tabs on the side stay in sight, and the bumpers go on through them. The triggers go through the guide's pages.
+
 Ubermoc-Forever 1.4.123
 Changed: the same buttons for tabs in every window. The triggers go left and right through the tabs at the bottom, and the bumpers through the tabs on the side. A window with one row of tabs has them on the bumpers too. The right stick scrolls lists; the triggers only do that in a window without tabs of its own.
 

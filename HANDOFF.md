@@ -1,5 +1,7 @@
 # WHERE THINGS STAND (read this first), newest entry on top
 
+**2026-12-27 (1.4.124, branch ubermoc/polish; offline tests only):** Crafting.lua: four pages (`levelRows`, `shopRows`, `sellRows`, `moneyRows`); the list for selling is saved in `moneyList[guid][line][spell]`, `shopList.scope` is "money" when that one is current, `UNIT_SPELLCAST_SUCCEEDED` takes one off. On the profession window: `C.standSide`, `C.stepSide`, `layout()` (its size). This replaces the grouped list of 1.4.122.
+
 **2026-12-27 (1.4.123, branch ubermoc/polish; offline tests only):** One rule for tabs (the author's wish; it replaces that of 1.4.99): `triggerTabs` (side by side, the lowest row of the window you are in) and `bumperTabs` (down the side, else another row, else the same) in GameNav.lua.
 
 **2026-12-27 (1.4.122, branch ubermoc/polish; offline tests only):** The profession guide has two pages: `C.shopRows` puts each step (`makeRow`) with its materials (`buyRow`) under it, from the new last answer of `C.shopping` (by step); `C.nextBuy` follows the same order after a purchase. `C.open`: 1 list, 2 money.
