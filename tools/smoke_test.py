@@ -2292,7 +2292,7 @@ r = L("""function()
     UbermocForeverDB, UnitClass, GetNumMacros = saved, class, macros
     return table.concat(out, ",")
 end""")()
-assert str(r) == "screen31/4,quests32/5,combat17/3,bags33/5,game27/5,combat25/4,bags34/5", r
+assert str(r) == "screen31/4,quests33/5,combat17/3,bags33/5,game27/5,combat25/4,bags34/5", r
 print("Pages: every line has a name and a value, switches and steps, and steps back to where it was: OK (%s)" % r)
 # Descriptions (Describe.lua): a title and text per button; the bottom panel follows the controller highlight, with a default
 # when nothing is highlighted or the highlighted button has none; the mouse tooltip uses the same words.
@@ -7283,6 +7283,70 @@ end""")()
 print("dungeon way:", r)
 assert str(r) == "dungeon=Pick up 20>Pick up 1>The Deadmines: the entrance | dungeon=Do 20>Pick up 1>The Deadmines: the entrance | dungeon=Pick up 2>The Deadmines: the entrance | dungeon=The Deadmines: the entrance | waypoint=Your map waypoint | focused=Do 1>Do 2 | nil | your map waypointtruenilnilfalse | the way to The Deadmines | a quest you focused | nilnil | true | nil", r
 print("Dungeons: the arrow fetches a dungeon's quests, through those before them, then leads to the entrance: OK")
+
+# The button on the world map to the nearest class trainer
+r = L("""function()
+    local UF = UbermocForever
+    local T, G, Q, out = UF.Trainers, UF.QuestGuide, UF.QuestArrow, {}
+    local names, kept = { "here", "world", "data", "point", "waypoint", "focused", "picked", "logQuests", "player" }, {}
+    for _, n in ipairs(names) do kept[n] = G[n] end
+    local say, sooner, craft, realMap, realDB = UF.say, UF.Crossing.sooner, IsTradeskillTrainer, WorldMapFrame, UbermocForeverDB
+    local me, focus, way, race, level, class, quick = { map = 0, cont = 0, wx = 0, wy = 0 }, nil, nil, 1, 13, 9, nil
+    UbermocForeverDB = { seedChecked = true }
+    UF.say = function() end
+    G.data = function() return { Q = {}, N = {}, O = {}, I = {}, T = { [9] = {        -- FAKE: the places are in yards
+        { "Starter", 0, 50, 0, "A", true }, { "Goldshire", 0, 200, 0, "A" }, { "Horde", 0, 10, 0, "H" }, { "Stormwind", 0, 1000, 0, "A" }, { "Beside", 0, 1010, 0, "AH" },
+        { "Isle", 2521, 5, 0, "AH" } } } } end
+    G.point = function(z, x, y, label, quest, kind) return { map = z, x = x, y = y, label = label, kind = kind } end
+    G.here = function() return me end
+    G.world = function(m, x, y) return m, x, y end
+    G.waypoint = function() return way end
+    G.focused = function() return focus end
+    G.picked = function() return focus ~= nil end
+    G.logQuests = function() return {} end
+    G.player = function() return { level = level, race = race, class = class, faction = "A" } end
+    UF.Crossing.sooner = function(_, pts) for _, p in ipairs(pts) do if p.name == quick then return p end end end
+    local function look(x)
+        me.wx = x or me.wx
+        G.invalidate(); G.again()
+        local a = G.search()
+        out[#out + 1] = a and a.mode == "trainer" and (a.point.name .. " " .. math.floor(a.yards)) or a and a.mode or "none"
+    end
+    look(0)                                       -- not asked for
+    T.press(); look(); look(590); look(620); look(1006); look(1030)        -- the nearest one, again as you move, not back and forth between two side by side
+    out[#out + 1] = tostring(G.STAY.trainer) .. tostring(UF.Grind.away())
+    level = 5; look(60); level = 13; look()       -- a beginner is sent to the one where characters start
+    quick = "Stormwind"; look(); quick = nil      -- a flight gets you there sooner
+    IsTradeskillTrainer = function() return true end; me.wx = 200; T.met(); out[#out + 1] = tostring(T.running())
+    IsTradeskillTrainer = function() return false end; me.wx = 500; T.met(); out[#out + 1] = tostring(T.running())
+    me.wx = 210; T.met(); out[#out + 1] = tostring(T.running())
+    -- a quest focused before stays for later; one focused afterwards takes the arrow
+    focus = 7; T.press(); look(0); focus = 8; look(); out[#out + 1] = tostring(T.running()); focus = nil
+    way = { map = 0, x = 5, y = 5 }; T.press(); look(); way = { map = 0, x = 6, y = 6 }; look(); way = nil
+    T.press(); T.press(); out[#out + 1] = tostring(T.running())
+    Q.cfg().on = false; T.press(); out[#out + 1] = tostring(Q.cfg().on); T.stop()
+    class = 1; T.press(); out[#out + 1] = tostring(T.running()); class = 9
+    race, level = 95, 14; me.cont = 2521; T.press(); look(0); T.stop(); race, me.cont = 1, 0
+    -- the button: under the game's own two, and gone with its switch
+    local at
+    WorldMapFrame = { GetCanvasContainer = function() return "canvas" end, HookScript = function() end, IsShown = function() return true end,
+        WorldMapTrackingOptionsButton = { IsShown = function() return true end }, WorldMapTrackingPinButton = { IsShown = function() return true end } }
+    T.attach()
+    local b = T._button()
+    b.SetPoint = function(_, p, rel, _, x, y) at = p .. rel .. x .. "," .. y end
+    T.place(); out[#out + 1] = tostring(at)
+    b.__scripts.OnClick(b); out[#out + 1] = tostring(T.running())
+    T.toggle(); out[#out + 1] = tostring(T.running()) .. tostring(T.enabled()); T.toggle(); out[#out + 1] = tostring(T.enabled())
+    WorldMapFrame, UF.say, UF.Crossing.sooner, IsTradeskillTrainer = realMap, say, sooner, craft
+    for _, n in ipairs(names) do G[n] = kept[n] end
+    UbermocForeverDB = realDB
+    G.invalidate(); G.again()
+    return table.concat(out, " | ")
+end""")()
+print("class trainer:", r)
+assert str(r) == ("none | Goldshire 200 | Goldshire 390 | Stormwind 380 | Stormwind 6 | Stormwind 30 | truethe way to your class trainer | Starter 10 | Goldshire 140 | Stormwind 940 | "
+                  "true | true | false | Goldshire 200 | none | false | Goldshire 200 | waypoint | false | true | false | Isle 5 | TOPRIGHTcanvas-4,-66 | true | falsefalse | true"), r
+print("Class trainers: the button on the world map leads to the nearest one, again as you move, and ends there: OK")
 
 # The item of a quest (QuestGuide.questItem): at the stop or in the area, only when carried and usable; on the button, used by a long press on Start
 r = L("""function()

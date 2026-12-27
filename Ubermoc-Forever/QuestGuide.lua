@@ -7,6 +7,7 @@
 --   * nothing focused: the nearest unfinished objective or turn-in over every quest in your log
 --   * an empty log (or nothing on this continent): the nearest quest you can pick up that suits your level
 --   * "Arrow goes to" on the Quests page narrows all that to the quests you still have to finish, or to those ready to turn in (G.only)
+--   * before all of these, once you press the button on the world map: the nearest trainer of your class (Grind.lua, UF.Trainers)
 --   * the trail: the next few stops in closest-first order
 --   * where to level: zones ranked by how many quests suit your level there
 -- How "nearest" is measured: world yards on the same continent (C_Map.GetWorldPosFromMapPos), as Questie's DistanceUtils does with
@@ -18,7 +19,7 @@ UF.QuestGuide = G
 
 G.TRAIL = 5              -- stops shown in the trail
 G.ARRIVE = 15            -- yards: closer than this to a stop and the next one is taken, except for the kinds in G.STAY
-G.STAY = { loot = true, use = true, turnin = true, pickup = true }      -- something to pick up or to use, and people: the stop until it is done
+G.STAY = { loot = true, use = true, turnin = true, pickup = true, trainer = true }      -- something to pick up or to use, and people: the stop until it is done
 G.PICKUP_ABOVE = 3       -- a quest up to this many levels above you still counts as suitable
 
 -- The data (11 MB in the game's memory) is an addon folder of its own, Ubermoc-Forever-QuestData, that the game loads only when it is asked for:
@@ -667,6 +668,11 @@ function G.search()
     if not way and not (d and d.Q) then return nil, G.noData() end
     local here = G.here()
     if not here then return nil, "the game does not give your position here" end
+    -- to the nearest class trainer, asked for with the button on the world map (Grind.lua, UF.Trainers)
+    if d and d.Q and UF.Trainers and UF.Trainers.running() then
+        local ok, a = UF.try("Trainer way", UF.Trainers.guide, here)
+        if ok and a then return a end
+    end
     -- on the way to a dungeon and its quests, chosen in the window of the dungeons (Grind.lua); a quest you focus yourself comes first
     if d and d.Q and UF.Grind and UF.Grind.run and not (focus and G.picked()) and UF.Grind.run() then
         local ok, a = UF.try("Dungeon way", UF.Grind.guide, here, questTargets())

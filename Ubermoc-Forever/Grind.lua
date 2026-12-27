@@ -130,6 +130,7 @@ end
 function V.start(d)
     local all, me = runs()
     all[me] = { name = d[6], way = wayKey() }
+    UF.Trainers.stop()
     if UF.QuestGuide.focused() then UF.try("Dungeon: no quest is focused now", C_SuperTrack.SetSuperTrackedQuestID, 0) end
     UF.QuestGuide.again()
     UF.say("The quest arrow leads you to the quests of " .. d[6] .. ", then to its entrance." .. (UF.QuestArrow.cfg().on and "" or " It is switched off: turn it on, on the Quests page."))
@@ -139,6 +140,7 @@ end
 -- nil when nothing does; else what it follows now, in words.
 function V.away()
     local G, d = UF.QuestGuide, V.run()
+    if UF.Trainers.running() then return "the way to your class trainer" end
     if G.focused() and G.picked() then return "a quest you focused" end
     if d and (not wayKey() or wayKey() == select(2, V.run()).way) then return "the way to " .. d[6] end
     if G.focused() then return "the focused quest" end
@@ -151,6 +153,7 @@ end
 function V.goBack()
     if not V.away() then return false end
     V.stop()
+    UF.Trainers.stop()
     V.dropWaypoint()
     if UF.QuestGuide.focused() then UF.try("Dungeons: no quest is focused now", C_SuperTrack.SetSuperTrackedQuestID, 0) end
     UF.QuestGuide.again()
@@ -445,6 +448,7 @@ function V.go(s)
         return false
     end
     marked = s
+    UF.Trainers.stop()
     V.stop()                 -- there, and not first to a dungeon's quests
     UF.Look.sound("place")
     if cards then mark(); hint(s) end
@@ -554,3 +558,194 @@ function V.open()
     win:Show()
 end
 function V._parts() return win, cards, detail end      -- for the offline test
+
+----------------------------------------------------------------------
+-- The way to the nearest class trainer (UF.Trainers, 1.4.101): a round button in the top right corner of the world map. Pressed, the quest arrow leads
+-- to the nearest trainer of your class and looks again as you move (QuestGuide.lua searches twice a second while you walk). It ends when that trainer's
+-- window opens, when it is pressed again, or when you focus another quest or put a waypoint afterwards; the arrow then goes on with what it did before.
+-- The trainers are D.T of the quest data (tools/build_trainers.py). The button is made like the game's own map pin button (Blizzard_WorldMapTemplates.xml).
+----------------------------------------------------------------------
+local T = {}
+UF.Trainers = T
+T.START_LEVEL = 6           -- up to this level the trainers where new characters start are enough
+T.NEARER = 30               -- yards another trainer has to be nearer by, so the arrow does not go back and forth between two in one building
+T.THERE = 60                -- yards: a trainer window opened this close to the one you were led to is the one
+
+local function ways() local d = UF.DB(); d.trainerWay = d.trainerWay or {}; return d.trainerWay, UF.guid() or "?" end
+function T.running() local all, me = ways(); return all[me] ~= nil end
+function T.enabled() return UF.DB().trainerButton ~= false end
+
+-- the trainers that teach you: your class, your side, not only the first levels, and those of the Skyborne isle for the Skyborne only
+local list, listFor
+function T.points(me)
+    local d = UF.QuestGuide.data()
+    if not (d and d.T) then return {} end
+    local key = table.concat({ tostring(me.class), tostring(me.faction), tostring(me.race), me.level > T.START_LEVEL and "all" or "start" }, ":")
+    if listFor == key then return list end
+    list, listFor = {}, key
+    for _, t in ipairs(d.T[me.class] or {}) do
+        if t[5]:find(me.faction, 1, true) and not (t[6] and me.level > T.START_LEVEL) then
+            local pt = UF.QuestGuide.point(t[2], t[3], t[4], "", nil, "trainer")
+            if pt and (pt.map ~= V.ISLE or me.race == 95 or me.race == 96) then
+                pt.name = t[1]
+                pt.label = ("Class trainer: %s, %s"):format(t[1], V.zone({ pt.map }))
+                list[#list + 1] = pt
+            end
+        end
+    end
+    return list
+end
+
+local near                  -- the nearest one by the last search
+-- for QuestGuide.lua (G.search): where the arrow goes on the way to the trainer, or nil
+function T.guide(here)
+    local all, me = ways()
+    local r, G = all[me], UF.QuestGuide
+    if not r then return nil end
+    local focus, way = G.focused(), wayKey()
+    if focus and focus ~= r.focus and G.picked() or way and way ~= r.way then      -- you chose something else since
+        all[me] = nil
+        T.show()
+        return nil
+    end
+    r.focus, r.way = focus, way
+    local points = T.points(G.player())
+    local pt, y, b = G.nearest(here, points)
+    if not pt then return G.across(here, points, "trainer") end
+    if near and near ~= pt then
+        local _, oldY, oldB = G.nearest(here, { near })
+        local mine = false
+        for _, p in ipairs(points) do mine = mine or p == near end
+        if mine and oldY and oldY - y < T.NEARER then pt, y, b = near, oldY, oldB end
+    end
+    near = pt
+    -- one that a flight, a boat or the tram gets you to sooner
+    if UF.Crossing and UF.Crossing.sooner then
+        local ok, other = UF.try("Trainer: a quicker one", UF.Crossing.sooner, here, points, pt)
+        if ok and other and other ~= pt then
+            local _, y2, b2 = G.nearest(here, { other })
+            if y2 then pt, y, b = other, y2, b2 end
+        end
+    end
+    pt.yards = y
+    return { point = pt, yards = y, bearing = b, mode = "trainer", trail = { pt } }
+end
+
+function T.stop()
+    local all, me = ways()
+    if not all[me] then return end
+    all[me], near = nil, nil
+    UF.QuestGuide.again()
+    T.show()
+end
+function T.start()
+    local G = UF.QuestGuide
+    if not G.data() then UF.say("Class trainer: " .. G.noData() .. "."); return false end
+    if #T.points(G.player()) == 0 then UF.say("There is no trainer for your class in the data."); return false end
+    local all, me = ways()
+    all[me], near = { focus = G.focused(), way = wayKey() }, nil
+    local Q = UF.QuestArrow
+    local off = not Q.cfg().on
+    if off then Q.toggle() end
+    G.again()
+    T.show()
+    UF.say("The quest arrow leads you to the nearest trainer of your class." .. (off and " It was switched off and is on now." or ""))
+    return true
+end
+function T.press()
+    if T.running() then T.stop(); UF.say("The quest arrow goes on as before."); UF.Look.sound("place")
+    elseif T.start() then UF.Look.sound("place") end
+end
+
+-- a trainer's window opened: yours, when it is where the arrow led
+function T.met()
+    if not T.running() or IsTradeskillTrainer and IsTradeskillTrainer() then return end
+    local G = UF.QuestGuide
+    local here = G.here()
+    if here then
+        local _, y = G.nearest(here, T.points(G.player()))
+        if not y or y > T.THERE then return end
+    end
+    T.stop()
+end
+
+local button
+function T.tip()
+    local tip = GameTooltip
+    if not (tip and button) then return end
+    tip:SetOwner(button, "ANCHOR_LEFT")
+    tip:SetText("Nearest class trainer", 1, 1, 1)
+    if T.running() then
+        local a = UF.QuestGuide.aim()
+        if a and a.mode == "trainer" then
+            tip:AddLine(a.point.label, 1, 0.82, 0, true)
+            if a.yards then tip:AddLine(("%.0f yards away"):format(a.yards), 1, 0.82, 0) end
+        end
+        tip:AddLine("Press again to stop.", 0.1, 1, 0.1)
+    else
+        tip:AddLine("The quest arrow leads you to the nearest trainer of your class and looks again as you move.", 1, 0.82, 0, true)
+    end
+    tip:Show()
+end
+function T.show()
+    if not button then return end
+    button:SetShown(T.enabled())
+    button.on:SetShown(T.running())
+    if GameTooltip and GameTooltip.IsOwned and GameTooltip:IsOwned(button) then T.tip() end
+end
+function T.toggle()
+    UF.DB().trainerButton = not T.enabled()
+    if not T.enabled() then T.stop() end
+    T.show()
+end
+-- under the game's own round buttons in that corner
+function T.place()
+    local map = _G.WorldMapFrame
+    local y = -2
+    for _, b in ipairs({ map.WorldMapTrackingOptionsButton or false, map.WorldMapTrackingPinButton or false }) do if b and b:IsShown() then y = y - 32 end end
+    button:ClearAllPoints()
+    button:SetPoint("TOPRIGHT", map:GetCanvasContainer(), "TOPRIGHT", -4, y)
+end
+function T.attach()
+    local map = _G.WorldMapFrame
+    if button or not (map and map.GetCanvasContainer and map.HookScript) then return end
+    local b = CreateFrame("Button", nil, map)
+    b:SetSize(32, 32)
+    b:SetFrameStrata("HIGH")
+    b:RegisterForClicks("LeftButtonUp")
+    local function piece(layer, size, x, y, file, sub)
+        local t = b:CreateTexture(nil, layer, nil, sub)
+        t:SetSize(size, size); t:SetPoint("TOPLEFT", x, y)
+        if file then t:SetTexture(file) end
+        return t
+    end
+    piece("BACKGROUND", 25, 3, -4, "Interface\\Minimap\\UI-Minimap-Background")
+    b.icon = piece("ARTWORK", 20, 6, -6)
+    local class = UnitClass and select(2, UnitClass("player"))
+    UF.try("Trainer button's picture", b.icon.SetAtlas, b.icon, "classicon-" .. tostring(class):lower())
+    if b.CreateMaskTexture and b.icon.AddMaskTexture then
+        local m = b:CreateMaskTexture()
+        m:SetTexture("Interface\\CharacterFrame\\TempPortraitAlphaMask", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+        m:SetAllPoints(b.icon)
+        b.icon:AddMaskTexture(m)
+    end
+    piece("OVERLAY", 54, 0, 0, "Interface\\Minimap\\MiniMap-TrackingBorder", 1)
+    b.on = piece("OVERLAY", 32, 0, 0, "Interface\\Minimap\\UI-Minimap-ZoomButton-Toggle", 2)
+    b.on:SetBlendMode("ADD")
+    b:SetHighlightTexture("Interface\\Minimap\\UI-Minimap-ZoomButton-Highlight", "ADD")
+    b:SetScript("OnClick", function() UF.try("Trainer button", T.press) end)
+    b:SetScript("OnEnter", function() UF.try("Trainer tooltip", T.tip) end)
+    b:SetScript("OnLeave", function() if GameTooltip and GameTooltip:IsOwned(b) then GameTooltip:Hide() end end)
+    button = b
+    map:HookScript("OnShow", function() UF.try("Trainer button's place", T.place); T.show() end)
+    T.place(); T.show()
+end
+function T._button() return button end          -- for the offline test
+
+local trainerEvents = CreateFrame("Frame")
+for _, e in ipairs({ "TRAINER_SHOW", "ADDON_LOADED" }) do trainerEvents:RegisterEvent(e) end
+trainerEvents:SetScript("OnEvent", function(_, e, name)
+    if e == "TRAINER_SHOW" then UF.try("Class trainer met", T.met)
+    elseif name == "Blizzard_WorldMap" then UF.try("Trainer button", T.attach) end
+end)
+if UF.OnLogin then UF.OnLogin(function() UF.try("Trainer button", T.attach) end) end
