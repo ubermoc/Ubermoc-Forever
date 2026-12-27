@@ -7359,6 +7359,33 @@ assert str(r) == ("none | Goldshire 200 | Goldshire 390 | Stormwind 380 | Stormw
                   "true | true | false | Goldshire 200 | none | false | Goldshire 200 | waypoint | false | true | false | Isle 5 | Farley 230 | Wiley 100 | inn the way to an innkeeper | inn | nil | TOPRIGHTcanvas-4,-66 TOPRIGHTcanvas-4,-98 | true | falsefalseTOPRIGHTcanvas-4,-66 | true"), r
 print("Class trainers and innkeepers: the buttons on the world map lead to the nearest one, again as you move, and end there: OK")
 
+# The group finder: listed with A, the game's own search is held back (it would be refused and leave the list spinning), and the refresh button gets the highlight
+r = lua.eval("""function()
+    local UF, G, out = UbermocForever, UbermocForever.GameNav, {}
+    local after, timers, restore = C_Timer.After, {}, G.restore
+    C_Timer.After = function(s, fn) timers[#timers + 1] = { s = s, fn = fn } end
+    local function run(s) local now = timers; timers = {}; for _, x in ipairs(now) do if x.s <= s then x.fn() else timers[#timers + 1] = x end end end
+    local visible, drawn = true, 0
+    local br = { searching = false, RefreshButton = "refresh", IsVisible = function() return visible end }
+    br.UpdateResults = function(self) drawn = drawn + 1; self.seen = self.searching end
+    LFGBrowseFrame = br
+    local function say() out[#out + 1] = tostring(br.searching) .. tostring(G.restore) .. drawn end
+    G.restore = nil
+    G.holdSearch(); say()
+    G._finder.__scripts.OnEvent(G._finder, "LFG_LIST_ACTIVE_ENTRY_UPDATE"); say(); run(0); say()      -- only after the game's own handlers
+    G.restore = nil; run(10); say()                                                                  -- the late timer does nothing any more
+    visible = false; G.holdSearch(); run(5); say(); run(10); say()                                    -- no answer: let go
+    br.searching = true; G.holdSearch(); out[#out + 1] = tostring(G.held); br.searching = false       -- a search of the game's own is left alone
+    G._finder.__scripts.OnEvent(G._finder, "LFG_LIST_ACTIVE_ENTRY_UPDATE"); out[#out + 1] = tostring(#timers)
+    LFGBrowseFrame = nil; G.holdSearch(); out[#out + 1] = tostring(G.held)
+    C_Timer.After, G.restore = after, restore
+    return table.concat(out, " | ")
+end""")()
+print("group finder:", r)
+assert str(r) == "truenil0 | truenil0 | falserefresh1 | falsenil1 | truenil1 | falsenil2 | nil | 0 | nil", r
+assert 'if f == _G.LFGListingFramePostButton then UF.try("Group finder, list yourself", G.holdSearch) end' in open("Ubermoc-Forever/GameNav.lua").read()
+print("Group finder: listing yourself with A no longer leaves the list searching for ever: OK")
+
 # The item of a quest (QuestGuide.questItem): at the stop or in the area, only when carried and usable; on the button, used by a long press on Start
 r = L("""function()
     local UF = UbermocForever

@@ -552,6 +552,35 @@ local function takeMail(index)
     end
 end
 
+-- The group finder (1.4.104). Once you are listed the game searches for groups by itself (Blizzard_LFGVanilla_Listing.lua, LFG_LIST_ACTIVE_ENTRY_UPDATE).
+-- After a listing made with A that search counts as ours and comes from no press, so the game refuses it (C_LFGList.Search: BugGrabber, 2026-12-27), and
+-- LFGBrowse_DoSearch has "searching" set by then for good: the list spins and its refresh button stays off. So that one search is held back with the
+-- game's own "searching" mark, and the highlight goes to the refresh button: A there searches, a press of yours is allowed.
+local finder
+function G.holdSearch()
+    local br = _G.LFGBrowseFrame
+    if G.held or not br or br.searching or not (C_Timer and C_Timer.After) then return end
+    if not finder then
+        finder = CreateFrame("Frame")
+        finder:SetScript("OnEvent", function() if G.held then C_Timer.After(0, G.freeSearch) end end)      -- after the game's own handlers of the same event
+        finder:RegisterEvent("LFG_LIST_ACTIVE_ENTRY_UPDATE")
+        finder:RegisterEvent("LFG_LIST_ENTRY_CREATION_FAILED")
+        G._finder = finder      -- for the offline test
+    end
+    local mine = {}
+    G.held, br.searching = mine, true
+    C_Timer.After(10, function() if G.held == mine then G.freeSearch() end end)      -- no answer came
+end
+function G.freeSearch()
+    local br = _G.LFGBrowseFrame
+    if not G.held then return end
+    G.held = nil
+    if not br then return end
+    br.searching = false
+    UF.try("Group finder, results", br.UpdateResults, br)
+    if br:IsVisible() and br.RefreshButton then G.restore = br.RefreshButton end
+end
+
 local function buttons()
     if not clicker then
         clicker = secureButton("UbermocForeverGameClick")
@@ -604,6 +633,7 @@ local function buttons()
                 end
                 return
             end
+            if f == _G.LFGListingFramePostButton then UF.try("Group finder, list yourself", G.holdSearch) end
             if f:GetScript("OnClick") and not isDrop then return end
             local down, up = f:GetScript("OnMouseDown"), f:GetScript("OnMouseUp")
             local wasOpen = isDrop and select(2, pcall(f.IsMenuOpen, f)) or false

@@ -1,3 +1,6 @@
+Ubermoc-Forever 1.4.104
+Fixed: in the group finder, listing yourself with the controller raised an error and left the list of groups searching for ever. The refresh button is now highlighted after listing: press A to search.
+
 Ubermoc-Forever 1.4.103
 Added: a Drain Life macro for warlocks. Pressing it again while it drains does not start it over.
 
