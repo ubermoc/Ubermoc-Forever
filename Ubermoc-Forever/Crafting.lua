@@ -315,6 +315,37 @@ function C.within(route, scope, max)
 end
 
 ----------------------------------------------------------------------
+-- The deposit of an auction. It comes back when the item sells and is lost when it does not (MailFrame.lua adds it to what a seller gets). The game works it out
+-- itself (CalculateCommodityDeposit); what share of the vendor's price that is gets saved at the auction house, for when the game does not answer elsewhere.
+----------------------------------------------------------------------
+local SHARE = { 0.15, 0.3, 0.6 }        -- by how long it is up, until the real shares were seen
+local SAMPLES = { 4306, 2592, 2841, 3575, 4338, 2589 }      -- silk, wool, bronze, iron, mageweave, linen
+local function ask(id, long, n)
+    local f = C_AuctionHouse and C_AuctionHouse.CalculateCommodityDeposit
+    if not f then return nil end
+    local ok, v = pcall(f, id, long, n)
+    if ok and type(v) == "number" and not (issecretvalue and issecretvalue(v)) and v > 0 then return v end
+end
+-- how long you put things up, as the auction house remembers it: 1, 2 or 3
+function C.long() local v = GetCVar and tonumber(GetCVar("auctionHouseDurationDropdown")); return v and SHARE[v] and v or 2 end
+function C.learnDeposit()
+    for long in ipairs(SHARE) do
+        for _, id in ipairs(SAMPLES) do
+            local v = C.sells(id) > 0 and ask(id, long, 200)
+            if v then local d = UF.DB(); d.depositShare = d.depositShare or {}; d.depositShare[long] = v / (C.sells(id) * 200); break end
+        end
+    end
+end
+-- copper for n of an item, and whether that is only about right
+function C.deposit(id, n)
+    local long = C.long()
+    local v = ask(id, long, n)
+    if v then return v, false end
+    local seen = (UF.DB().depositShare or {})[long]
+    return math.max(1, math.floor(C.sells(id) * n * (seen or SHARE[long]))), not seen
+end
+
+----------------------------------------------------------------------
 -- Making money
 ----------------------------------------------------------------------
 -- { { r, cost, guess, up, price, days, auction, vendor, best, where, doubt } } for one craft each, the best first. learnable: also what you could learn.
@@ -330,9 +361,10 @@ function C.money(line, rank, learnable)
             local e = { r = r, cost = cost, guess = guess, price = price, up = up, days = days, known = known, how = how, vendor = C.sells(r.item) * r.count - cost }
             if price then
                 e.auction = math.floor(price * r.count * (1 - C.CUT)) - cost
+                e.deposit, e.depositGuess = C.deposit(r.item, r.count)
                 e.doubt = up <= 1 or up <= 3 and e.auction > cost
             end
-            e.where = e.auction and e.auction > e.vendor and "auction" or "vendor"
+            e.where = e.auction and e.auction - e.deposit > e.vendor and "auction" or "vendor"       -- it has to be worth it even when it fails to sell once
             e.best = e.where == "auction" and e.auction or e.vendor
             if price or C.sells(r.item) > 0 then out[#out + 1] = e end
         end
@@ -545,9 +577,10 @@ local function seen(days) return days == 0 and "today" or days == 1 and "yesterd
 local function gathered(p, out)
     for _, g in ipairs(GATHER[p.line] or {}) do
         local price, up, days = UF.Prices.of(g[2])
+        local deposit, about = C.deposit(g[2], 1)
         out[#out + 1] = { name = C.itemName(g[2]), info = price and coin(price) or "no price yet", tint = p.rank >= g[1] and "white" or "grey", title = C.itemName(g[2]), side = "From skill " .. g[1],
             words = p.line == 393 and "Skinned from animals. The skill you need goes by their level." or "You gather this yourself, so all of it is profit.",
-            list = { { "Auction house, each", price and coin(price) or "no price yet" }, { "After the auction house's cut", price and coin(price * (1 - C.CUT)) or "-" }, { "For sale", price and up .. ", " .. seen(days) or "-" }, { "A vendor pays", C.sells(g[2]) > 0 and coin(C.sells(g[2])) or "?" } } }
+            list = { { "Auction house, each", price and coin(price) or "no price yet" }, { "After the auction house's cut", price and coin(price * (1 - C.CUT)) or "-" }, { "Deposit, back when it sells", (about and "about " or "") .. coin(deposit) }, { "For sale", price and up .. ", " .. seen(days) or "-" }, { "A vendor pays", C.sells(g[2]) > 0 and coin(C.sells(g[2])) or "?" } } }
     end
     return out
 end
@@ -629,6 +662,10 @@ function C.moneyRows(p)
         l[#l + 1] = { "Costs you", (e.guess and "about " or "") .. coin(e.cost), "gold" }
         l[#l + 1] = { "Auction house" .. (r.count > 1 and ", " .. r.count .. " of them" or ""), e.price and coin(e.price * r.count) .. ", " .. e.up .. " up" or "none seen" }
         l[#l + 1] = { "Profit at the auction house", e.auction and profit(e.auction) or "-" }
+        if e.auction then
+            l[#l + 1] = { "Deposit, back when it sells", (e.depositGuess and "about " or "") .. coin(e.deposit) }
+            l[#l + 1] = { "Profit if it fails to sell once", profit(e.auction - e.deposit) }
+        end
         l[#l + 1] = { "Profit at a vendor", profit(e.vendor) }
         local words = e.best <= 0 and "This one loses money right now." or e.where == "auction" and "Best: sell it at the auction house." or "Best: sell it to a vendor."
         if e.doubt then words = (e.up == 1 and "Only one is" or "Only " .. e.up .. " are") .. " for sale, so do not count on this price." elseif e.guess then words = words .. " A material has no price yet, so this is a guess." end
@@ -877,7 +914,7 @@ local hooked
 f:SetScript("OnEvent", function(_, event, id)
     if event == "TRADE_SKILL_SHOW" then C_Timer.After(0, function() UF.try("Profession guide: buttons", C.buttons) end)
     elseif event == "AUCTION_HOUSE_SHOW" then
-        C_Timer.After(0, function() UF.try("Profession guide: buttons", C.buttons) end)
+        C_Timer.After(0, function() UF.try("Profession guide: buttons", C.buttons); UF.try("Profession guide: the deposit", C.learnDeposit) end)
         if not hooked and hooksecurefunc and C_AuctionHouse and C_AuctionHouse.StartCommoditiesPurchase then
             hooked = true
             hooksecurefunc(C_AuctionHouse, "StartCommoditiesPurchase", function(item, n) pressed = { item, n } end)

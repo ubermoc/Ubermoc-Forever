@@ -7851,6 +7851,14 @@ r = L("""function()
     -- money: after the cut, against a vendor; one for sale is no price; what you could learn only when asked
     local function money(all) local l = {}; for _, e in ipairs(C.money(9197, 40, all)) do l[#l + 1] = e.r.name .. e.where .. e.best .. (e.doubt and "?" or "") end return table.concat(l, ",") end
     out[#out + 1] = money() .. " " .. money(true)
+    -- the deposit: about, then as the game says it, then by the share seen at the auction house; a better auction that a lost deposit eats is no better
+    local function dep(id, n) local v, about = C.deposit(id, n); return v .. (about and "~" or "") end
+    local cvar, long, answers = rawget(_G, "GetCVar"), 3, true; GetCVar = function() return tostring(long) end
+    C_AuctionHouse = nil; l = { dep(5, 1), dep(1, 1) }
+    C_AuctionHouse = { CalculateCommodityDeposit = function(id, i, n) if answers then return 7 * i * n end end }; l[#l + 1] = dep(5, 2)
+    UF.RECIPE_ITEMS = UF.RECIPE_ITEMS .. "\\n4306|Silk|100|"; C._reset(); C.learnDeposit(); answers = false; l[#l + 1] = dep(4306, 10); long = 1; l[#l + 1] = dep(4306, 10); long = 9; l[#l + 1] = C.long()
+    answers, long = true, 3; price[4] = { 24, 50 }; l[#l + 1] = money(); price[4] = nil
+    out[#out + 1] = table.concat(l, " "); C_AuctionHouse, GetCVar, d.depositShare = nil, cvar, nil
     -- the window
     local g = UF.guid()
     C.open(1)
@@ -7908,7 +7916,7 @@ r = L("""function()
     return table.concat(out, " | ")
 end""")()
 print("profession guide:", r)
-assert str(r) == "0true | Shirt1-30x33known,Cape30-70x44trainer,Robe70-100x30vendor | 20.0/craft 5/vendor guess | 13xClothauction,10xThreadvendor | Shirt,Cape,Journeyman,Robe | Transmute: Airauction4,Shirtvendor-5.0,Boltvendor-16 Capeauction130.0,Transmute: Airauction4,Shirtvendor-5.0,Boltvendor-16,Robeauction9409? | 33 x Shirt=1 to 30,44 x Cape=30 to 70,Train Journeyman Sewin Bolt0 of 33 Make about 33. | 9197/2false | 375 x Cloth=0g 37s 50c,33 x Thread=0g 1s 65c 9197rank | To buy for the next step 66 x Cloth=0g 6s 60c,33 x Thread=0g 1s 65c | show1,Amount66 66 Cloth to buy, about 0g 6s 60c. | trueYou have bought everything on your shopping list that the auction house has. It is in your mail. | truenil | UBERMOCFOREVER_SHOP:33 Thread:0g 1s 98c 6.0 | nil | 1x20,1x13Bought from your shopping list for 0g 1s 98c. | 0You do not have the money for that. | nilfalse | Transmute: Air=AH |cff40d040+0g 0s 3c|r,Shirt=Vendor |cffff5040-0g 0s 6c|r,Bolt=Vendor |cffff5040-0g 0s 16c|r | Cape=AH |cff40d040+0g 1s 30c|r,Transmute: Air=AH |cff40d040+0g 0s 3c|r,Shirt=Vendor |cffff5040-0g 0s 6c|r,Bolt=Vendor |cffff5040-0g 0s 16c|r,Robe=AH |cff40d040+0g 94s 9c|r | Train Apprentice AlchemyTrainer | prof171 | Item 2447no price yet | Learn Fishing=Trainer,Fish anywhere= | false", r
+assert str(r) == "0true | Shirt1-30x33known,Cape30-70x44trainer,Robe70-100x30vendor | 20.0/craft 5/vendor guess | 13xClothauction,10xThreadvendor | Shirt,Cape,Journeyman,Robe | Transmute: Airauction4,Shirtvendor-5.0,Boltvendor-16 Capeauction130.0,Transmute: Airauction4,Shirtvendor-5.0,Boltvendor-16,Robeauction9409? | 18~ 1~ 42 210 70 2 Transmute: Airvendor-4,Shirtvendor-5.0,Boltvendor-16 | 33 x Shirt=1 to 30,44 x Cape=30 to 70,Train Journeyman Sewin Bolt0 of 33 Make about 33. | 9197/2false | 375 x Cloth=0g 37s 50c,33 x Thread=0g 1s 65c 9197rank | To buy for the next step 66 x Cloth=0g 6s 60c,33 x Thread=0g 1s 65c | show1,Amount66 66 Cloth to buy, about 0g 6s 60c. | trueYou have bought everything on your shopping list that the auction house has. It is in your mail. | truenil | UBERMOCFOREVER_SHOP:33 Thread:0g 1s 98c 6.0 | nil | 1x20,1x13Bought from your shopping list for 0g 1s 98c. | 0You do not have the money for that. | nilfalse | Transmute: Air=AH |cff40d040+0g 0s 3c|r,Shirt=Vendor |cffff5040-0g 0s 6c|r,Bolt=Vendor |cffff5040-0g 0s 16c|r | Cape=AH |cff40d040+0g 1s 30c|r,Transmute: Air=AH |cff40d040+0g 0s 3c|r,Shirt=Vendor |cffff5040-0g 0s 6c|r,Bolt=Vendor |cffff5040-0g 0s 16c|r,Robe=AH |cff40d040+0g 94s 9c|r | Train Apprentice AlchemyTrainer | prof171 | Item 2447no price yet | Learn Fishing=Trainer,Fish anywhere= | false", r
 print("Profession guide: the cheapest way to 300, the shopping list, buying at the auction house and at vendors, and what your crafts earn: OK")
 
 # The item of a quest (QuestGuide.questItem): at the stop or in the area, only when carried and usable; on the button, used by a long press on Start

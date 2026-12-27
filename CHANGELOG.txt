@@ -1,3 +1,6 @@
+Ubermoc-Forever 1.4.117
+Added: the "Make money" page of the profession guide has the deposit of the auction house, as the game works it out for how long you put things up. You get it back when the item sells, so the page shows the profit when it sells and the profit if it fails to sell once. "Best: auction house" now means it beats the vendor even after one lost deposit.
+
 Ubermoc-Forever 1.4.116
 Added: a guide for every profession, yours first. "Level up" gives the cheapest way from your skill to 300: what to make, how many, with what, and where to learn it. "Shopping list" is what you still have to buy for it, with prices. "Make money" shows what each thing you can make costs you and what it earns at the auction house (after its cut) and at a vendor.
 Added: it is a tab on the side of the profession window, a tab at the bottom of the auction house, and a line in the list on the world map.
