@@ -2300,7 +2300,7 @@ r = L("""function()
     UbermocForeverDB, UnitClass, GetNumMacros = saved, class, macros
     return table.concat(out, ",")
 end""")()
-assert str(r) == "screen31/4,quests36/5,combat18/3,bags33/5,game27/5,combat28/4,bags34/5", r
+assert str(r) == "screen31/4,quests37/5,combat18/3,bags33/5,game27/5,combat28/4,bags34/5", r
 print("Pages: every line has a name and a value, switches and steps, and steps back to where it was: OK (%s)" % r)
 # Descriptions (Describe.lua): a title and text per button; the bottom panel follows the controller highlight, with a default
 # when nothing is highlighted or the highlighted button has none; the mouse tooltip uses the same words.
@@ -7348,6 +7348,27 @@ r = L("""function()
     for kind, one in pairs(T._buttons()) do one.SetPoint = function(_, p, rel, _, x, y) at[kind] = p .. rel .. x .. "," .. y end end
     T.place(); out[#out + 1] = at.trainer .. " " .. at.inn
     b.__scripts.OnClick(b); out[#out + 1] = tostring(T.running() ~= nil)
+    out[#out + 1] = at.prof
+    -- professions: only yours are in the list; the trainers are those of your side who can still teach you something; it ends when that one talks to you
+    local gp, gi, mu, rank, made, spots = GetProfessions, GetProfessionInfo, MenuUtil, 40, nil, G.data
+    local old = G.data()
+    old.P = { [197] = { { "Jo", 0, 300, 0, "A", 150 }, { "Ex", 0, 400, 0, "A", 225 }, { "Orc", 0, 210, 0, "H" }, { "Art", 0, 900, 0, "AH" } }, [186] = { { "Digger", 0, 100, 0, "A" } } }
+    G.data = function() return old end
+    GetProfessions = function() return 4, nil, nil, 9 end
+    GetProfessionInfo = function(i) if i == 4 then return "Tailoring", 136249, rank, 150, 1, 0, 197 end return "Archaeology", 1, 1, 75, 1, 0, 794 end
+    MenuUtil = { CreateContextMenu = function(_, gen) made = {}; gen(nil, { CreateTitle = function(_, s) made.title = s end, CreateButton = function(_, s, fn) made[#made + 1] = { s, fn } end }) end }
+    T.stop(); me.wx = 0
+    local p = T._buttons().prof
+    p.__scripts.OnClick(p); out[#out + 1] = #made .. made[1][1]; made[1][2]()
+    local function prof() G.invalidate(); G.again(); local a = G.search(); out[#out + 1] = a and a.mode == "prof" and a.point.label:match("^[^,]+") .. " " .. math.floor(a.yards) or "none" end
+    prof(); rank = 150; prof(); rank = 225; prof(); rank = 40
+    me.wx = 100; T.met("prof"); out[#out + 1] = tostring(T.running())
+    T.press("prof", 186); prof(); me.wx = 300; T.met("prof"); out[#out + 1] = tostring(select(2, T.running()))      -- another profession takes over; somebody else's window
+    p.__scripts.OnClick(p); out[#out + 1] = tostring(made[1][1]:find("on the way") ~= nil)
+    me.wx = 104; T.met("prof"); out[#out + 1] = tostring(T.running())
+    GetProfessions = function() end; p.__scripts.OnClick(p); out[#out + 1] = tostring(#made)
+    GetProfessions, GetProfessionInfo, MenuUtil, G.data, me.wx = gp, gi, mu, spots, 0
+    T.press("trainer")
     T.toggle("trainer"); out[#out + 1] = tostring(T.running() ~= nil) .. tostring(T.enabled("trainer")) .. at.inn; T.toggle("trainer"); out[#out + 1] = tostring(T.enabled("trainer"))
     WorldMapFrame, UF.say, UF.Crossing.sooner, IsTradeskillTrainer = realMap, say, sooner, craft
     for _, n in ipairs(names) do G[n] = kept[n] end
@@ -7357,7 +7378,7 @@ r = L("""function()
 end""")()
 print("class trainer:", r)
 assert str(r) == ("none | Goldshire 200 | Goldshire 390 | Stormwind 380 | Stormwind 6 | Stormwind 30 | truethe way to your class trainer | Starter 10 | Goldshire 140 | Stormwind 940 | "
-                  "true | true | false | Goldshire 200 | none | false | Goldshire 200 | waypoint | false | true | false | Isle 5 | Farley 230 | Wiley 100 | inn the way to an innkeeper | inn | nil | TOPRIGHTcanvas-4,-66 TOPRIGHTcanvas-4,-98 | true | falsefalseTOPRIGHTcanvas-4,-66 | true"), r
+                  "true | true | false | Goldshire 200 | none | false | Goldshire 200 | waypoint | false | true | false | Isle 5 | Farley 230 | Wiley 100 | inn the way to an innkeeper | inn | nil | TOPRIGHTcanvas-4,-66 TOPRIGHTcanvas-4,-98 | true | TOPRIGHTcanvas-4,-130 | 1|T136249:18|t Tailoring 40/150 | Tailoring trainer: Jo 300 | Tailoring trainer: Ex 400 | Tailoring trainer: Art 900 | prof | Mining trainer: Digger 0 | 186 | false | nil | 12 | falsefalseTOPRIGHTcanvas-4,-66 | true"), r
 print("Class trainers and innkeepers: the buttons on the world map lead to the nearest one, again as you move, and end there: OK")
 
 # In a dungeon the game's own look for friendly players, with its level; name only again outside

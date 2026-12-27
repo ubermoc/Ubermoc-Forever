@@ -1,3 +1,6 @@
+Ubermoc-Forever 1.4.109
+Added: a third button on the world map for profession trainers. It opens a list of the professions you have; pick one and the quest arrow leads you to the nearest trainer who can still teach you something. "Profession trainer button" on the Quests page switches it.
+
 Ubermoc-Forever 1.4.108
 Added: dungeon maps. Open your map inside a dungeon or raid and you see its map with every boss numbered in order, tips for the harder ones, and a tick on those that are dead. "Dungeon and raid maps" on the Quests page opens any of them outside too, and so does the right trigger on a dungeon in the list of best dungeons. "Dungeon maps" switches it.
 
