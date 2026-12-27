@@ -174,7 +174,7 @@ end
 -- (they are the only copy: plates.prevOnlyName, platerange.backup, zoom.own and what the graphics test keeps sit inside a setting, so they are carried over).
 UF.SETTINGS = { "menuSide", "fadeMouse", "fadeMouseBy", "fadeMouseOff", "fade", "fadeOwn", "fadePreset", "gbar", "aim", "qarrow", "qarrowWaypoint", "arrowOnly",
     "flightPins", "trainerButton", "innButton", "cinema", "cinemaEdges", "cinemaBars", "chat", "plates", "platerange", "vendor", "ahScan", "ahTip", "fastLoot", "fastLootLoop", "fullBags", "fullBagsPlace", "fullBagsReagents", "fullBagsShards", "gameNav", "navPointer", "editPointer", "navApply", "navEnchant", "navCraft", "stickFlip", "questItem", "hideTalentTip", "chatPick", "voidMacro", "succubusMacro",
-    "targetMenu", "diag", "healthstone", "fearMacro", "itemProfessions", "gearUp", "gearWeights", "gearRole",
+    "targetMenu", "diag", "healthstone", "fearMacro", "drainMacro", "itemProfessions", "gearUp", "gearWeights", "gearRole",
     "bestReward", "leveling", "arrowArea", "zoom", "graphics", "sounds", "fishing", "fishSound" }
 local function putSettings(from)
     local d = UF.DB()

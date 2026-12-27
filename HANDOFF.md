@@ -1,5 +1,7 @@
 # WHERE THINGS STAND (read this first), newest entry on top
 
+**2026-12-27 (1.4.103, branch ubermoc/polish; offline tests only):** the Drain Life macro (`UF.DrainLife` in Fear.lua): `/cast [nochanneling:Drain Life] Drain Life`, the name in the game's language.
+
 **2026-12-27 (1.4.102, branch ubermoc/polish; offline tests only):** the innkeeper button: `UF.Trainers` now has two kinds (`T.KINDS`), one running at a time. The innkeepers are `D.H` (`tools/build_trainers.py`: title Innkeeper and flag 128). It ends at GOSSIP_SHOW, MERCHANT_SHOW or HEARTHSTONE_BOUND within 10 yards of an innkeeper.
 
 **2026-12-27 (1.4.101, branch ubermoc/polish; offline tests only):** `UF.Trainers` (T, at the end of Grind.lua, so that no restart of the game is needed): a round button on the world map under the game's own two (parent WorldMapFrame, not put in its overlayFrames). Pressed, `T.guide` comes first in `QuestGuide.search`; it keeps the focus and the waypoint there were and gives way to a new one. Ends at TRAINER_SHOW near the trainer. The trainers are `D.T` in QuestData.lua (`tools/build_trainers.py`, QuestieDB). Those in the starting areas are left out above level 6: that they teach only the first levels is from Classic, not checked in Forever. Not seen in the game: the look of the button, and beside other map addons.

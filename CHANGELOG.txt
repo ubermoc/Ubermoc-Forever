@@ -1,3 +1,6 @@
+Ubermoc-Forever 1.4.103
+Added: a Drain Life macro for warlocks. Pressing it again while it drains does not start it over.
+
 Ubermoc-Forever 1.4.102
 Added: a second button on the world map, with a Hearthstone on it, that leads you to the nearest innkeeper of your side. It picks the nearest one again as you move, like the class trainer button.
 

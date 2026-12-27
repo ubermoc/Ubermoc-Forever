@@ -1,5 +1,5 @@
 ----------------------------------------------------------------------
--- Ubermoc Forever: the warlock's Fear macro (UF.Fear), 1.4.28, and the demons' macros further down (UF.Demons).
+-- Ubermoc Forever: the warlock's Fear macro (UF.Fear), 1.4.28, Drain Life (UF.DrainLife) and the demons' macros further down (UF.Demons).
 -- Fear on the enemy under the mouse or the pointer dot, else on your target. Your target stays what it is. Without a rank in the text the game casts
 -- the highest one. Spell ids and levels: Forever's spell data (ForeverPlusPlus Lib/Generated/ClassSpells.lua). Written and kept by Macros.lua.
 ----------------------------------------------------------------------
@@ -19,6 +19,24 @@ end
 function H.want()
     for _, id in ipairs(RANKS) do
         if M.known(id) then local n = M.spellName(id); return n and H.body(n) end
+    end
+end
+
+----------------------------------------------------------------------
+-- Drain Life (UF.DrainLife), 1.4.103: pressed again while it drains, nothing happens, so the drain runs to its end. Another spell you channel does not hold it back.
+----------------------------------------------------------------------
+local L = M.new({ key = "drainMacro", name = "Drain Life", class = "WARLOCK", level = 14 })
+UF.DrainLife = L
+local DRAINS = { 11700, 11699, 7651, 709, 699, 689 }      -- levels 54 down to 14
+function L.body(drain) return "#showtooltip " .. drain .. "\n/cast [nochanneling:" .. drain .. "] " .. drain end
+function L.ours(body)
+    body = tostring(body or ""):gsub("\r", ""):gsub("%s+$", "")
+    local a, b, c = body:match("^#showtooltip ([^\n]+)\n/cast %[nochanneling:([^%]\n]+)%] ([^\n]+)$")
+    return a ~= nil and a == b and b == c
+end
+function L.want()
+    for _, id in ipairs(DRAINS) do
+        if M.known(id) then local n = M.spellName(id); return n and L.body(n) end
     end
 end
 

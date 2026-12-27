@@ -322,7 +322,7 @@ function S.loot()
 end
 
 function S.macros()
-    local HS, FE, VW, SU = UF.Healthstone, UF.Fear, UF.Demons.void, UF.Demons.succubus
+    local HS, FE, DL, VW, SU = UF.Healthstone, UF.Fear, UF.DrainLife, UF.Demons.void, UF.Demons.succubus
     if not HS.mine() then return {} end
     return {
         { head = "Warlock macros" },
@@ -330,6 +330,8 @@ function S.macros()
         act("Put Healthstone on a button", HS.buttonText, HS.place, "This window closes. Then press the button you want the macro on, together with the paddles you hold for it. B cancels.", HS.canPlace),
         onOff("Fear macro", FE.enabled, FE.toggle, "Keeps a macro called Fear in your character's macros. It fears the enemy under the mouse or the pointer dot, and your target when there is none. Off: the macro stays as it is."),
         act("Put Fear on a button", FE.buttonText, FE.place, "This window closes. Then press the button you want the macro on, together with the paddles you hold for it. B cancels.", FE.canPlace),
+        onOff("Drain Life macro", DL.enabled, DL.toggle, "Keeps a macro called Drain Life in your character's macros. It drains your target, and pressing it again while it drains does not start it over. Off: the macro stays as it is."),
+        act("Put Drain Life on a button", DL.buttonText, DL.place, "This window closes. Then press the button you want the macro on, together with the paddles you hold for it. B cancels.", DL.canPlace),
         onOff("Voidwalker macro", VW.enabled, VW.toggle, "Keeps a macro called Voidwalker in your character's macros. It summons your Voidwalker, and sacrifices it when it is out already. Your Voidwalker must know Sacrifice. Off: the macro stays as it is."),
         act("Put Voidwalker on a button", VW.buttonText, VW.place, "This window closes. Then press the button you want the macro on, together with the paddles you hold for it. B cancels.", VW.canPlace),
         onOff("Succubus macro", SU.enabled, SU.toggle, "Keeps a macro called Succubus in your character's macros. It summons your Succubus, and has it seduce your target when it is out already. Your Succubus must know Seduction. Off: the macro stays as it is."),
