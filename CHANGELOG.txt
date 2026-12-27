@@ -1,3 +1,6 @@
+Ubermoc-Forever 1.4.118
+Added: a "Disenchant" tab at the bottom of the auction house for enchanters. It lists the gear that is for sale for less than what it disenchants into brings, with its price, what its materials sell for after the auction house's cut, and your profit, the most first. The right side shows what the item can give and how likely, and the most you should pay. A has the auction house search for it, X also shows what needs more skill. The same list opens from the "Make money" page of Enchanting.
+
 Ubermoc-Forever 1.4.117
 Added: the "Make money" page of the profession guide has the deposit of the auction house, as the game works it out for how long you put things up. You get it back when the item sells, so the page shows the profit when it sells and the profit if it fails to sell once. "Best: auction house" now means it beats the vendor even after one lost deposit.
 

@@ -7905,6 +7905,28 @@ r = L("""function()
     C.open(1, 171); out[#out + 1] = rows[1].name:GetText() .. rows[1].info:GetText(); top = UF.Nav._stack[#UF.Nav._stack].map; top.PAD1(); out[#out + 1] = table.concat(asked, ",")
     price = {}; C.open(1, 182); out[#out + 1] = rows[2].name:GetText() .. rows[2].info:GetText(); C.open(2, 356); C.open(3, 356); C.open(1, 356); out[#out + 1] = left(); C.hide()
     out[#out + 1] = tostring(win:IsShown())
+    -- gear to disenchant: worth more than it costs, by your skill, a material hardly for sale last, and gear the table does not know by what the game says of it
+    local D, ids = UF.DisenchantList, UF.Prices.ids
+    UF.Prices.ids = function() local l = {} for id in pairs(price) do l[#l + 1] = id end table.sort(l) return l end
+    price = { [10940] = { 100, 50 }, [10938] = { 200, 50 }, [10978] = { 5000, 2 }, [11084] = { 900, 40 }, [1009] = { 56, 3 }, [1913] = { 257, 1 }, [890001] = { 40, 1 }, [890002] = { 40, 1 }, [890003] = { 1, 1 } }
+    local seen_ = false
+    C_Item.GetItemInfoInstant = function(id) return id, "", "", "", 1, (id == 890003 or id < 890000) and 7 or 2 end
+    C_Item.GetItemInfo = function(id) if id == 890002 and not seen_ then return nil end return "Axe", "", id == 890001 and 3 or 2, 28 end
+    local function deals(skill, all) local d_, u = C.deals(skill, all); local l = {}; for _, e in ipairs(d_) do l[#l + 1] = e.id .. "+" .. math.floor(e.gain) .. (e.doubt and "?" or "") end return table.concat(l, ",") .. "/" .. #u end
+    out[#out + 1] = deals(1) .. " " .. deals(50) .. " " .. deals(0) .. " " .. deals(0, true)
+    price[890001] = nil; price[890004] = { 10, 1 }; price[11083] = { 100, 1 }; price[11082] = { 100, 30 }; seen_ = true; out[#out + 1] = deals(50)
+    -- its window and its tab: only with Enchanting; A has the auction house search by name
+    mine = {}; C.buttons(); out[#out + 1] = tostring(D.tab(AuctionHouseFrame))
+    mine = { { line = 333, name = "Enchanting", rank = 1, max = 75 } }; UF.Prices.open = true; C.buttons(); out[#out + 1] = tostring(D.tab(AuctionHouseFrame) ~= nil) .. tostring(D.tab(UIParent))
+    local typed = {}
+    AuctionHouseFrame.SearchBar = { SetSearchText = function(_, s) typed[#typed + 1] = s end, StartSearch = function() typed[#typed + 1] = "go" end }; AuctionHouseFrame.GetCategoriesList = false
+    D.open(AuctionHouseFrame); local dw, dr, dl = D._parts(); top = UF.Nav._stack[#UF.Nav._stack].map
+    local function deal() local l = {}; for _, r in ipairs(dr) do if r:IsShown() then l[#l + 1] = r.cells[2]:GetText() .. ">" .. r.cells[3]:GetText() .. "=" .. r.cells[4]:GetText() end end return table.concat(l, ",") end
+    out[#out + 1] = deal() .. " " .. dl[1].name:GetText() .. dl[1].info:GetText() .. " " .. dw.words:GetText()
+    top.PAD3(); out[#out + 1] = dw.count:GetText(); top.PADDDOWN(); out[#out + 1] = dw.count:GetText(); top.PAD3()
+    top.PAD1(); out[#out + 1] = table.concat(typed, ",") .. tostring(dw:IsShown()) .. said
+    price = {}; D.open(); out[#out + 1] = dw.none:GetText(); dw:Hide(); UF.Prices.open = nil
+    UF.Prices.ids = ids
     -- put everything back
     UF.Prices.of, UF.Prices.count, T.professions, T.start, UF.RECIPES[9197], UF.RECIPE_ITEMS = of, count, profs, start, nil, items
     for _, n in ipairs({ "securecallfunction", "C_Item", "C_AuctionHouse", "C_TradeSkillUI", "C_MerchantFrame", "C_CurrencyInfo", "MerchantFrame", "AuctionHouseFrame", "AuctionHouseFrameMixin", "ProfessionsFrame", "GetMerchantNumItems", "GetMerchantItemID",
@@ -7916,7 +7938,7 @@ r = L("""function()
     return table.concat(out, " | ")
 end""")()
 print("profession guide:", r)
-assert str(r) == "0true | Shirt1-30x33known,Cape30-70x44trainer,Robe70-100x30vendor | 20.0/craft 5/vendor guess | 13xClothauction,10xThreadvendor | Shirt,Cape,Journeyman,Robe | Transmute: Airauction4,Shirtvendor-5.0,Boltvendor-16 Capeauction130.0,Transmute: Airauction4,Shirtvendor-5.0,Boltvendor-16,Robeauction9409? | 18~ 1~ 42 210 70 2 Transmute: Airvendor-4,Shirtvendor-5.0,Boltvendor-16 | 33 x Shirt=1 to 30,44 x Cape=30 to 70,Train Journeyman Sewin Bolt0 of 33 Make about 33. | 9197/2false | 375 x Cloth=0g 37s 50c,33 x Thread=0g 1s 65c 9197rank | To buy for the next step 66 x Cloth=0g 6s 60c,33 x Thread=0g 1s 65c | show1,Amount66 66 Cloth to buy, about 0g 6s 60c. | trueYou have bought everything on your shopping list that the auction house has. It is in your mail. | truenil | UBERMOCFOREVER_SHOP:33 Thread:0g 1s 98c 6.0 | nil | 1x20,1x13Bought from your shopping list for 0g 1s 98c. | 0You do not have the money for that. | nilfalse | Transmute: Air=AH |cff40d040+0g 0s 3c|r,Shirt=Vendor |cffff5040-0g 0s 6c|r,Bolt=Vendor |cffff5040-0g 0s 16c|r | Cape=AH |cff40d040+0g 1s 30c|r,Transmute: Air=AH |cff40d040+0g 0s 3c|r,Shirt=Vendor |cffff5040-0g 0s 6c|r,Bolt=Vendor |cffff5040-0g 0s 16c|r,Robe=AH |cff40d040+0g 94s 9c|r | Train Apprentice AlchemyTrainer | prof171 | Item 2447no price yet | Learn Fishing=Trainer,Fish anywhere= | false", r
+assert str(r) == "0true | Shirt1-30x33known,Cape30-70x44trainer,Robe70-100x30vendor | 20.0/craft 5/vendor guess | 13xClothauction,10xThreadvendor | Shirt,Cape,Journeyman,Robe | Transmute: Airauction4,Shirtvendor-5.0,Boltvendor-16 Capeauction130.0,Transmute: Airauction4,Shirtvendor-5.0,Boltvendor-16,Robeauction9409? | 18~ 1~ 42 210 70 2 Transmute: Airvendor-4,Shirtvendor-5.0,Boltvendor-16 | 33 x Shirt=1 to 30,44 x Cape=30 to 70,Train Journeyman Sewin Bolt0 of 33 Make about 33. | 9197/2false | 375 x Cloth=0g 37s 50c,33 x Thread=0g 1s 65c 9197rank | To buy for the next step 66 x Cloth=0g 6s 60c,33 x Thread=0g 1s 65c | show1,Amount66 66 Cloth to buy, about 0g 6s 60c. | trueYou have bought everything on your shopping list that the auction house has. It is in your mail. | truenil | UBERMOCFOREVER_SHOP:33 Thread:0g 1s 98c 6.0 | nil | 1x20,1x13Bought from your shopping list for 0g 1s 98c. | 0You do not have the money for that. | nilfalse | Transmute: Air=AH |cff40d040+0g 0s 3c|r,Shirt=Vendor |cffff5040-0g 0s 6c|r,Bolt=Vendor |cffff5040-0g 0s 16c|r | Cape=AH |cff40d040+0g 1s 30c|r,Transmute: Air=AH |cff40d040+0g 0s 3c|r,Shirt=Vendor |cffff5040-0g 0s 6c|r,Bolt=Vendor |cffff5040-0g 0s 16c|r,Robe=AH |cff40d040+0g 94s 9c|r | Train Apprentice AlchemyTrainer | prof171 | Item 2447no price yet | Learn Fishing=Trainer,Fish anywhere= | false | 1009+200/1 890001+815,1009+200/1 /1 890001+815,1009+200/1 | 1009+200,890004+168?,890002+138?/0 | nil | truenil | 0g 0s 56c>0g 2s 57c=|cff40d040+0g 2s 1c|r 1-2 x Item 1094020% Needs Enchanting 1. 3 for sale, seen today. | 1 of 3 | 2 of 3 | Item 1009,gofalseItem 1009: worth buying for up to 0g 2s 57c. | Nothing you can disenchant is for sale for less than its materials bring. X also shows what needs more skill.", r
 print("Profession guide: the cheapest way to 300, the shopping list, buying at the auction house and at vendors, and what your crafts earn: OK")
 
 # The item of a quest (QuestGuide.questItem): at the stop or in the area, only when carried and usable; on the button, used by a long press on Start
