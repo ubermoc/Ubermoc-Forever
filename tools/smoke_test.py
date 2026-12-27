@@ -2300,7 +2300,7 @@ r = L("""function()
     UbermocForeverDB, UnitClass, GetNumMacros = saved, class, macros
     return table.concat(out, ",")
 end""")()
-assert str(r) == "screen31/4,quests34/5,combat18/3,bags33/5,game27/5,combat28/4,bags34/5", r
+assert str(r) == "screen31/4,quests36/5,combat18/3,bags33/5,game27/5,combat28/4,bags34/5", r
 print("Pages: every line has a name and a value, switches and steps, and steps back to where it was: OK (%s)" % r)
 # Descriptions (Describe.lua): a title and text per button; the bottom panel follows the controller highlight, with a default
 # when nothing is highlighted or the highlighted button has none; the mouse tooltip uses the same words.
@@ -7434,6 +7434,77 @@ print("group finder:", r)
 assert str(r) == "truenil0 | truenil0 | falserefresh1 | falsenil1 | truenil1 | falsenil2 | nil | 0 | nil", r
 assert 'if f == _G.LFGListingFramePostButton then UF.try("Group finder, list yourself", G.holdSearch) end' in open("Ubermoc-Forever/GameNav.lua").read()
 print("Group finder: listing yourself with A no longer leaves the list searching for ever: OK")
+
+# Dungeon maps (BossMap.lua, DungeonMaps.lua): every dungeon of the list has one, every boss lies on a floor of it, the window with the controller
+r = L("""function()
+    local UF = UbermocForever
+    local M, out = UF.BossMap, {}
+    local saved = { IsInInstance, GetInstanceInfo, GetSubZoneText, WorldMapFrame, UF.Grind.go, UF.QuestGuide.player, time, InCombatLockdown, C_Texture, INSTANCE_RESET_SUCCESS }
+    local missing, bad, parts = 0, 0, 0
+    for _, d in ipairs(UF.DUNGEONS) do if not M.named(d[6]) then missing = missing + 1 end end
+    for _, d in ipairs(UF.DUNGEON_MAPS) do
+        if #d.bosses < 1 or #d.bosses > M.ROWS then bad = bad + 1 end
+        for _, b in ipairs(d.bosses) do if not d.floors[b[1]] or b[2] < 0 or b[2] > 10000 or b[3] < 0 or b[3] > 10000 or b[4] == "" then bad = bad + 1 end end
+        for _, f in ipairs(d.floors) do
+            if f.art and #f.art ~= 12 then bad = bad + 1 end
+            if not f.art and not f.parts then parts = parts + 1 end
+            for p in (f.parts or ""):gmatch("[^;]+") do
+                local n = select(2, p:gsub(",", "")) + 1
+                if n ~= 6 and n ~= 14 or not p:match("^[%d%.,%-]+$") then bad = bad + 1 end
+            end
+        end
+    end
+    out[#out + 1] = #UF.DUNGEON_MAPS .. "/" .. missing .. "/" .. bad .. "/" .. parts
+    -- in the Deadmines the world map brings ours; B leaves the game's map open, and closing that one closes ours
+    local inside, clock, went = 36, 1000, nil
+    IsInInstance = function() return inside ~= nil, inside and "party" or "none" end
+    GetInstanceInfo = function() return "x", "party", 1, "", 5, 0, false, inside end
+    GetSubZoneText = function() return "" end
+    time = function() return clock end
+    InCombatLockdown = function() return false end
+    UF.QuestGuide.player = function() return { level = 20 } end
+    UF.Grind.go = function(d) went = d[6] end
+    UF.DB().bossKills = nil
+    local hooks = {}
+    WorldMapFrame = { HookScript = function(_, e, fn) hooks[e] = fn end }
+    M.attached = nil; M.attach()
+    local before = UF.Nav.Count()
+    hooks.OnShow()
+    local win, rows, pins, map = M._parts()
+    local top = UF.Nav._stack[#UF.Nav._stack].map
+    local function now() local d, f, p = M._now(); return UF.DUNGEON_MAPS[d].key .. f .. ":" .. tostring(p) end
+    out[#out + 1] = now() .. tostring(win:IsShown()) .. rows[1].name:GetText() .. "," .. rows[2].sort:GetText() .. #map.tiles .. tostring(pins[1]:IsShown()) .. tostring(pins[5]:IsShown())
+    for _ = 1, 4 do top.PADDDOWN() end; out[#out + 1] = now() .. tostring(pins[5]:IsShown()) .. tostring(win.note:GetText():find("Mr. Smite", 1, true) ~= nil)
+    top.PADRSHOULDER(); out[#out + 1] = now()
+    -- the first boss dies: a tick, and the next time the one after it is up; after half an hour away it counts as back
+    M.event("ENCOUNTER_END", 2741, "", 1, 5, 1); M.event("ENCOUNTER_END", 2742, "", 1, 5, 0)
+    out[#out + 1] = win.count:GetText() .. tostring(pins[1].tick:IsShown()) .. tostring(pins[3].tick:IsShown())
+    top.PAD2(); out[#out + 1] = tostring(win:IsShown()) .. (UF.Nav.Count() - before)
+    hooks.OnShow(); out[#out + 1] = now(); hooks.OnHide(); out[#out + 1] = tostring(win:IsShown())
+    clock = 1500; M.event("PLAYER_ENTERING_WORLD"); out[#out + 1] = M.dead(UF.DUNGEON_MAPS[M.named("The Deadmines")])
+    clock = 4000; M.event("PLAYER_ENTERING_WORLD"); out[#out + 1] = M.dead(UF.DUNGEON_MAPS[M.named("The Deadmines")])
+    -- a reset seen from outside forgets them too
+    M.event("ENCOUNTER_END", 2741, "", 1, 5, 1); inside = nil; INSTANCE_RESET_SUCCESS = "%s has been reset."
+    M.event("CHAT_MSG_SYSTEM", "You are rested."); out[#out + 1] = M.dead(UF.DUNGEON_MAPS[M.named("The Deadmines")])
+    M.event("CHAT_MSG_SYSTEM", "The Deadmines has been reset."); out[#out + 1] = M.dead(UF.DUNGEON_MAPS[M.named("The Deadmines")])
+    -- the wing by the name of the place; outside the map key is the game's own, and the window opens on one for your level, with the way to its entrance
+    inside = 189; GetSubZoneText = function() return "Armory" end; hooks.OnShow(); out[#out + 1] = now(); hooks.OnHide()
+    inside = nil; hooks.OnShow(); out[#out + 1] = tostring(win:IsShown())
+    M.open(); out[#out + 1] = now(); top.PADDRIGHT(); out[#out + 1] = now(); top.PADDLEFT(); top.PAD1(); out[#out + 1] = tostring(went)
+    M.open(M.named("City of Dalaran"), 2); out[#out + 1] = now() .. tostring(win.none:IsShown())
+    M.open(M.named("Ragefire Chasm")); out[#out + 1] = tostring(win.none:IsShown()) .. tostring(win.wrong[1]:IsShown())
+    -- every map can be drawn
+    local before2 = select(2, UF.failures()); local fails = #before2
+    for _ = 1, #UF.DUNGEON_MAPS do top.PADDRIGHT(); for _ = 1, 7 do top.PADRSHOULDER() end end
+    out[#out + 1] = #select(2, UF.failures()) - fails .. now():match("^%a+"); top.PAD2()
+    -- switched off, the map key is the game's own in there too
+    inside = 36; M.toggle(); hooks.OnShow(); out[#out + 1] = tostring(win:IsShown()); M.toggle()
+    UF.DB().bossKills = nil; M.attached = nil
+    IsInInstance, GetInstanceInfo, GetSubZoneText, WorldMapFrame, UF.Grind.go, UF.QuestGuide.player, time, InCombatLockdown, C_Texture, INSTANCE_RESET_SUCCESS = table.unpack(saved, 1, 10)
+    return table.concat(out, " | ")
+end""")()
+assert str(r) == ("43/0/0/4 | deadmines1:1trueRhahk'Zor,rare12truefalse | deadmines2:5truetrue | deadmines1:1 | 1 of 8 downtruefalse | false0 | deadmines1:3 | false | 1 | 0 | 1 | 0 | sm_armory1:1 | false | wailingcaverns1:1 | shadowfang1:1 | Wailing Caverns | dalaran2:1true | falsetrue | 0ragefire | false"), r
+print("Dungeon maps: every dungeon, every boss on a floor, the window with the controller, bosses ticked off and forgotten: OK")
 
 # The item of a quest (QuestGuide.questItem): at the stop or in the area, only when carried and usable; on the button, used by a long press on Start
 r = L("""function()

@@ -1,3 +1,6 @@
+Ubermoc-Forever 1.4.108
+Added: dungeon maps. Open your map inside a dungeon or raid and you see its map with every boss numbered in order, tips for the harder ones, and a tick on those that are dead. "Dungeon and raid maps" on the Quests page opens any of them outside too, and so does the right trigger on a dungeon in the list of best dungeons. "Dungeon maps" switches it.
+
 Ubermoc-Forever 1.4.107
 Changed: friendly players show only their name in dungeons and raids again, as outside. "Friendly level in dungeons" on the Combat page is now off until you switch it on: the game can only show the level there together with its health bar.
 

@@ -2,6 +2,7 @@
 -- Ubermoc Forever: grinding spots for your level (UF.Grind), 1.4.24. A window with the best spots on the left and, for the highlighted one, a
 -- small map, the area and every mob worth killing there with its level on the right. A puts your waypoint on it, the bumpers change the level, X on a
 -- dungeon has the quest arrow fetch its quests first, Y gives the arrow back to the leveling guide.
+-- The right trigger on a dungeon opens its map with the bosses (BossMap.lua, 1.4.108).
 -- Above the spots stand the two best dungeons for the level (1.4.36), with the quests you have not done there.
 -- The spots are in GrindSpots.lua and the dungeons in Dungeons.lua (both generated); where they come from: docs/RESEARCH-GRINDING.md.
 -- Only the game's own art: its window, its zone maps (C_Map.GetMapArtLayerTextures, drawn like Blizzard_MapCanvasDetailLayer.lua) and its waypoint pin.
@@ -386,6 +387,7 @@ function hint(s)
     local t, e = { PAD1 = "Take me there", PAD2 = "Back", PADLSHOULDER = "", PADRSHOULDER = "Level" }, detail.dungeon[s]
     if s and V.run() == s then t.PAD3 = "Stop" elseif e and #e.quests > 0 then t.PAD3 = "Its quests first" end
     if V.away() then t.PAD4 = V.homeName() end
+    if e and UF.BossMap.named(s[6]) then t.PADRTRIGGER = "Boss map" end
     legend:Set(t)
 end
 -- X on a dungeon: the way to its quests and then to it, or no longer
@@ -532,6 +534,11 @@ local function build()
         PAD3 = function() local b = UF.Nav.focus; if b and b.spot then V.lead(b.spot) end end,
         PAD4 = function()
             if V.goBack() then marked = nil; UF.Look.sound("place"); mark(); hint(UF.Nav.focus and UF.Nav.focus.spot) end
+        end,
+        PADRTRIGGER = function()
+            local s = UF.Nav.focus and UF.Nav.focus.spot
+            local i = s and detail.dungeon[s] and UF.BossMap.named(s[6])
+            if i then UF.BossMap.open(i) end
         end,
         PAD2 = function() win:Hide() end,
     }
