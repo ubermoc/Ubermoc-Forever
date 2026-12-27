@@ -1,3 +1,6 @@
+Ubermoc-Forever 1.4.130
+Added: health every 5 seconds is one of the stats of Better gear, with a weight of its own on the Bags and gear page. Before, it counted for nothing.
+
 Ubermoc-Forever 1.4.129
 Added: in the profession guide, a recipe that a vendor sells can be selected: A has the quest arrow lead you to the nearest vendor of your side who sells it, and the line says who that is and where. A again, or opening that vendor, ends it.
 

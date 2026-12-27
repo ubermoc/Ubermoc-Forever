@@ -19,7 +19,7 @@ S.STATS = {
     { key = "SP", name = "Spell damage", more = "Damage of one school counts for as much as your class uses that school." },
     { key = "HEAL", name = "Healing" }, { key = "HIT", name = "Hit", more = "About 10 points are 1%." },
     { key = "CRIT", name = "Critical strike", more = "About 14 points are 1%." }, { key = "HASTE", name = "Haste", more = "About 10 points are 1%." },
-    { key = "MP5", name = "Mana every 5 seconds" }, { key = "DPS", name = "Weapon damage per second", more = "In the off hand it counts half." },
+    { key = "MP5", name = "Mana every 5 seconds" }, { key = "HP5", name = "Health every 5 seconds" }, { key = "DPS", name = "Weapon damage per second", more = "In the off hand it counts half." },
     { key = "RDPS", name = "Bow, gun and wand damage", more = "Damage per second of what is in the ranged slot." },
     { key = "ARMOR", name = "Armor", more = "Items have a lot of it, so its weight is small." }, { key = "DEF", name = "Defense", more = "Also dodge, parry and block." },
 }
@@ -38,13 +38,14 @@ local KEYS = {
     ITEM_MOD_CRIT_RATING_SHORT = "CRIT", ITEM_MOD_CRIT_MELEE_RATING_SHORT = "CRIT", ITEM_MOD_CRIT_RANGED_RATING_SHORT = "CRIT", ITEM_MOD_CRIT_SPELL_RATING_SHORT = "CRIT",
     ITEM_MOD_HASTE_RATING_SHORT = "HASTE", ITEM_MOD_HASTE_MELEE_RATING_SHORT = "HASTE", ITEM_MOD_HASTE_RANGED_RATING_SHORT = "HASTE", ITEM_MOD_HASTE_SPELL_RATING_SHORT = "HASTE",
     ITEM_MOD_MANA_REGENERATION_SHORT = "MP5", ITEM_MOD_POWER_REGEN0_SHORT = "MP5",
+    ITEM_MOD_HEALTH_REGEN_SHORT = "HP5", ITEM_MOD_HEALTH_REGENERATION_SHORT = "HP5",
     ITEM_MOD_DEFENSE_SKILL_RATING_SHORT = "DEF", ITEM_MOD_DODGE_RATING_SHORT = "DEF", ITEM_MOD_PARRY_RATING_SHORT = "DEF", ITEM_MOD_BLOCK_RATING_SHORT = "DEF",
     ITEM_MOD_EXTRA_ARMOR_SHORT = "ARMOR", RESISTANCE0_NAME = "ARMOR", ITEM_MOD_DAMAGE_PER_SECOND_SHORT = "DPS",
 }
 local NAMES = { POWER = "Spell power", RAP = "Ranged attack power", ARCANE = "Arcane damage", FIRE = "Fire damage", FROST = "Frost damage", HOLY = "Holy damage",
     NATURE = "Nature damage", SHADOW = "Shadow damage" }
 for _, s in ipairs(S.STATS) do NAMES[s.key] = s.name end
-NAMES.DPS, NAMES.RDPS, NAMES.MP5 = "Damage per second", "Damage per second", "Mana per 5 sec"
+NAMES.DPS, NAMES.RDPS, NAMES.MP5, NAMES.HP5 = "Damage per second", "Damage per second", "Mana per 5 sec", "Health per 5 sec"
 
 -- how much of a class's spell damage is of a school
 local SCHOOLS = {
@@ -53,10 +54,10 @@ local SCHOOLS = {
 }
 
 -- class -> its roles, the usual one for leveling first
-local MELEE = { STR = 1, AGI = 0.6, STA = 0.4, SPI = 0.1, AP = 0.5, HIT = 1, CRIT = 0.9, HASTE = 0.7, DPS = 5, RDPS = 0.2, ARMOR = 0.02, DEF = 0.1 }
-local CASTER = { SP = 1, INT = 0.5, SPI = 0.3, STA = 0.3, HIT = 0.8, CRIT = 0.6, HASTE = 0.5, MP5 = 0.5, HEAL = 0.1, RDPS = 1.5, DPS = 0.1, ARMOR = 0.02 }
-local HEALER = { HEAL = 1, INT = 0.6, SPI = 0.6, STA = 0.2, SP = 0.1, MP5 = 2, CRIT = 0.4, HASTE = 0.4, RDPS = 0.5, DPS = 0.1, ARMOR = 0.02 }
-local TANK = { STA = 1, STR = 0.6, AGI = 0.6, AP = 0.2, HIT = 0.5, CRIT = 0.3, HASTE = 0.3, DPS = 3, RDPS = 0.1, ARMOR = 0.05, DEF = 1 }
+local MELEE = { STR = 1, AGI = 0.6, STA = 0.4, SPI = 0.1, AP = 0.5, HIT = 1, CRIT = 0.9, HASTE = 0.7, HP5 = 0.4, DPS = 5, RDPS = 0.2, ARMOR = 0.02, DEF = 0.1 }
+local CASTER = { SP = 1, INT = 0.5, SPI = 0.3, STA = 0.3, HIT = 0.8, CRIT = 0.6, HASTE = 0.5, MP5 = 0.5, HP5 = 0.2, HEAL = 0.1, RDPS = 1.5, DPS = 0.1, ARMOR = 0.02 }
+local HEALER = { HEAL = 1, INT = 0.6, SPI = 0.6, STA = 0.2, SP = 0.1, MP5 = 2, HP5 = 0.1, CRIT = 0.4, HASTE = 0.4, RDPS = 0.5, DPS = 0.1, ARMOR = 0.02 }
+local TANK = { STA = 1, STR = 0.6, AGI = 0.6, AP = 0.2, HIT = 0.5, CRIT = 0.3, HASTE = 0.3, HP5 = 0.5, DPS = 3, RDPS = 0.1, ARMOR = 0.05, DEF = 1 }
 local function like(base, change)
     local t = {}
     for k, v in pairs(base) do t[k] = v end
@@ -73,7 +74,7 @@ S.ROLES = {
     SHAMAN = { { "Melee", like(MELEE, { INT = 0.3, SP = 0.3, MP5 = 0.3, RDPS = 0 }) }, { "Spells", like(CASTER, { SPI = 0.2, MP5 = 0.8, RDPS = 0 }) },
         { "Healing", like(HEALER, { SPI = 0.2, RDPS = 0 }) } },
     MAGE = { { "Damage", CASTER } },
-    WARLOCK = { { "Damage", like(CASTER, { STA = 0.6, INT = 0.4, CRIT = 0.5, MP5 = 0.3, HEAL = 0 }) } },
+    WARLOCK = { { "Damage", like(CASTER, { STA = 0.6, INT = 0.4, CRIT = 0.5, MP5 = 0.3, HP5 = 0.5, HEAL = 0 }) } },
     DRUID = { { "Cat", like(MELEE, { AGI = 1, INT = 0.1, SPI = 0.2, DPS = 0.2, RDPS = 0 }) }, { "Bear", like(TANK, { AGI = 0.7, DPS = 0.1, RDPS = 0, ARMOR = 0.1, DEF = 0.8 }) },
         { "Spells", like(CASTER, { SPI = 0.4, MP5 = 0.8, RDPS = 0 }) }, { "Healing", like(HEALER, { RDPS = 0 }) } },
 }
@@ -153,7 +154,7 @@ function S.worth(stats, slot)
     return sum
 end
 -- What changes from the old stats to the new: gains first, "+3 Stamina", at most `most` of them.
-local ORDER = { "DPS", "ARMOR", "STR", "AGI", "STA", "INT", "SPI", "AP", "RAP", "POWER", "SP", "ARCANE", "FIRE", "FROST", "HOLY", "NATURE", "SHADOW", "HEAL", "HIT", "CRIT", "HASTE", "MP5", "DEF" }
+local ORDER = { "DPS", "ARMOR", "STR", "AGI", "STA", "INT", "SPI", "AP", "RAP", "POWER", "SP", "ARCANE", "FIRE", "FROST", "HOLY", "NATURE", "SHADOW", "HEAL", "HIT", "CRIT", "HASTE", "MP5", "HP5", "DEF" }
 function S.difference(new, old, most)
     local up, down = {}, {}
     for _, k in ipairs(ORDER) do

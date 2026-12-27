@@ -2371,7 +2371,7 @@ r = L("""function()
     UbermocForeverDB, UnitClass, GetNumMacros = saved, class, macros
     return table.concat(out, ",")
 end""")()
-assert str(r) == "screen31/4,quests21/3,combat18/3,bags31/5,game26/5,combat24/4,bags32/5", r
+assert str(r) == "screen31/4,quests21/3,combat18/3,bags32/5,game26/5,combat24/4,bags33/5", r
 print("Pages: every line has a name and a value, switches and steps, and steps back to where it was: OK (%s)" % r)
 # Descriptions (Describe.lua): a title and text per button; the bottom panel follows the controller highlight, with a default
 # when nothing is highlighted or the highlighted button has none; the mouse tooltip uses the same words.
@@ -8675,6 +8675,10 @@ r = L("""function()
     end
     assert(S._hit == 3, S._hit); S._hit = nil
     S.nextWeight("ARMOR", 1); assert(S.weight("ARMOR") == 0.12); S.nextWeight("ARMOR", -1); assert(not S.changed())
+    -- health every 5 seconds counts, under either of the game's names for it, and is named in what changes
+    db2[16] = { "INVTYPE_FINGER", 4, 0, 1, { ITEM_MOD_HEALTH_REGEN_SHORT = 4 } }; db2[17] = { "INVTYPE_FINGER", 4, 0, 1, { ITEM_MOD_HEALTH_REGENERATION_SHORT = 6 } }
+    assert(S.weight("HP5") == 0.5 and S.worth(S.stats(L(16)), 11) == 2 and S.worth(S.stats(L(17)), 11) == 3, "HP5")
+    assert(S.difference(S.stats(L(17)), S.stats(L(16))) == "|cff40ff40+2 Health per 5 sec|r")
     -- the bags: at login nothing is asked, what comes later is
     U._fresh(); later = {}
     rawset(UIParent, "GetWidth", function() return 1600 end); rawset(UIParent, "GetHeight", function() return 900 end)
