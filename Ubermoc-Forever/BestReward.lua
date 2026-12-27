@@ -58,11 +58,40 @@ local function coinFor(b)
     return c
 end
 
+-- the enchanting picture on the other corner: disenchanted it brings more than a vendor pays
+local marks = {}
+local function markFor(b)
+    local m = marks[b]
+    if m then return m end
+    m = CreateFrame("Frame", nil, b)
+    m:EnableMouse(false)
+    m:SetFrameLevel((b:GetFrameLevel() or 1) + 6)
+    m:SetSize(18, 18)
+    m:SetPoint("CENTER", b.Icon or b, "TOPLEFT", 4, -4)
+    m.tex = m:CreateTexture(nil, "OVERLAY")
+    m.tex:SetAllPoints(m)
+    m.tex:SetTexture("Interface\\Icons\\Trade_Engraving")
+    m:Hide()
+    marks[b] = m
+    return m
+end
+
 local function talking() local q = _G.QuestFrame; return q and q:IsShown() end
+
+local function disenchantBetter(b)
+    if b.objectType ~= "item" or b.type ~= "choice" and b.type ~= "reward" then return false end
+    local link = GetQuestItemLink(b.type, b:GetID())
+    local id = link and plain(link) and tonumber(tostring(link):match("item:(%d+)"))
+    local a = id and UF.Crafting.advise(id, nil, true)
+    return a ~= nil and a.best == "disenchant"
+end
 
 function R.update()
     local rf = _G.QuestInfoRewardsFrame
-    local on = {}
+    local on, de = {}, {}
+    if talking() and rf and rf.IsVisible and rf:IsVisible() and rf.RewardButtons and UF.Crafting.adviceOn() then
+        for _, b in ipairs(rf.RewardButtons) do if b:IsShown() and disenchantBetter(b) then de[b] = true end end
+    end
     if R.enabled() and talking() and rf and rf.IsVisible and rf:IsVisible() and rf.RewardButtons then
         local list, buttons = {}, {}
         for _, b in ipairs(rf.RewardButtons) do
@@ -81,6 +110,8 @@ function R.update()
     end
     for b, c in pairs(coins) do if not on[b] then c:Hide() end end
     for b in pairs(on) do coinFor(b):Show() end
+    for b, m in pairs(marks) do if not de[b] then m:Hide() end end
+    for b in pairs(de) do markFor(b):Show() end
 end
 
 function R.toggle() UF.DB().bestReward = not R.enabled(); R.update() end
