@@ -1,3 +1,6 @@
+Ubermoc-Forever 1.4.127
+Changed: the Healthstone macro always uses the best Healthstone you carry, also when it is of a lower rank than you can make, and the improved one first when you carry two of a rank. With only a lower one it uses that in a fight and makes your highest rank out of a fight.
+
 Ubermoc-Forever 1.4.126
 Fixed: beside a flight master the arrow could send you running to a place a flight gets you to about as fast, like the near side of Westfall from Stormwind. It now counts the real way on foot instead of a straight line, and beside the flight master a flight may take up to half a minute longer than running.
 

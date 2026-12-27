@@ -1,5 +1,7 @@
 # WHERE THINGS STAND (read this first), newest entry on top
 
+**2026-12-27 (1.4.127, branch ubermoc/polish; offline tests only):** Healthstone.lua: `H.carried(count)` looks at all ranks, improved ones first; a third text for a lower stone while a better one can be made (needs a Soul Shard).
+
 **2026-12-27 (1.4.126, branch ubermoc/polish; offline tests only):** Crossing.lua: `measured` (the arrow's real way against the straight-line guess, kept per stop), `head` (what a ride must save: `C.BESIDE`, `C.BESIDE_MORE`, nothing for the flight chosen before); from the landing `QuestTrail.between`. Cases in tools/test_paths.py.
 
 **2026-12-27 (1.4.125, branch ubermoc/polish; offline tests only):** Crafting.lua: `M.ways` (buy and make of an item), `otherRow` (the line with the other way), the choice in `matWay[guid][id]` (`C.way`, `C.setWay`), which `M.cost` follows.

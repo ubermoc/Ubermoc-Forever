@@ -2037,8 +2037,9 @@ r = L("""function()
     out[#out + 1] = now() .. " " .. H.state                                  -- no rank yet
     spells[6201], spells[6202] = true, true
     out[#out + 1] = now() .. " " .. tostring(macros[1].own)                   -- nothing carried: it makes one
-    bags[5512] = 1; out[#out + 1] = tostring(now():find("/cast") ~= nil)       -- only a lower one: still makes the best
-    bags[19007] = 1; out[#out + 1] = now()                                    -- the talent's version of the best
+    bags[5512] = 1; out[#out + 1] = now()                                     -- only a lower one and no shard: that one
+    bags[6265] = 1; out[#out + 1] = now() .. " " .. tostring(H.ours(macros[1].body))      -- with a shard: it in a fight, else the best is made
+    bags[5511], bags[19007] = 1, 1; out[#out + 1] = now()                                    -- the talent's version of the best
     fight = true; bags[19007] = nil; out[#out + 1] = tostring(now():find("19007") ~= nil); fight = false      -- not in a fight
     bags[9421] = 1; out[#out + 1] = now()                                     -- a better one from somebody else
     macros[1].body = "/dance"; out[#out + 1] = now() .. " " .. H.state        -- yours now
@@ -2091,7 +2092,7 @@ r = L("""function()
     return table.concat(out, " ; ")
 end""")()
 make = "#showtooltip Create Healthstone|/use [combat] Lesser Healthstone|/cast Create Healthstone"
-assert str(r) == ("none low ; " + make + " true ; true ; #showtooltip|/use item:19007 ; true ; #showtooltip|/use item:9421 ; /dance yours ; none deleted ; "
+assert str(r) == ("none low ; " + make + " true ; #showtooltip|/use item:5512 ; #showtooltip|/use [combat] item:5512|/cast [nocombat] Create Healthstone true ; #showtooltip|/use item:19007 ; true ; #showtooltip|/use item:9421 ; /dance yours ; none deleted ; "
                   "#showtooltip|/use item:9421 ok ; true ; 121nil ; 0From level 8 ; "
                   "Fear #showtooltip Fear|/cast [@mouseover,harm,nodead][] Fear trueChoose button ; /cast Fear yours ; "
                   "5,30,64 ; 0wait ; 0 ; 1FearFearspellnilok ; 1deleted ; yours ; /cast Fearyours"), r
