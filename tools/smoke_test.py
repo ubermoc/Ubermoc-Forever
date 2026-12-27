@@ -2371,7 +2371,7 @@ r = L("""function()
     UbermocForeverDB, UnitClass, GetNumMacros = saved, class, macros
     return table.concat(out, ",")
 end""")()
-assert str(r) == "screen31/4,quests21/3,combat18/3,bags32/5,game26/5,combat24/4,bags33/5", r
+assert str(r) == "screen31/4,quests22/3,combat18/3,bags32/5,game26/5,combat24/4,bags33/5", r
 print("Pages: every line has a name and a value, switches and steps, and steps back to where it was: OK (%s)" % r)
 # Descriptions (Describe.lua): a title and text per button; the bottom panel follows the controller highlight, with a default
 # when nothing is highlighted or the highlighted button has none; the mouse tooltip uses the same words.
@@ -7856,7 +7856,7 @@ r = L("""function()
 end""")()
 print("map list:", r)
 assert str(r) == ("[Where to go],Best zones for my level,Dungeons and grinding spots,Dungeon quests and their chains,Dungeon and raid maps,Professions: level up, shop, make money,[Quest arrow],Goes to: Everything,[Quests and map],Drop unfinished quests of a zone,"
-                  "Flight paths I have not found,Choose the buttons here | [Best zones for my level],Hills  9 quests, level 10 to 14 | map1 | truefalse | Ready to turn infalse | Everything | 6true | false | false | true | "
+                  "Flight paths I have not found,Choose the buttons here | [Best zones for my level],Hills  9 quests, level 10 to 14 | map1 | truefalse | Ready to turn infalse | Everything | 9true | false | false | true | "
                   "Elwynn  1:Elwynn | [Ubermoc Forever],Look for upgrades in my bags,Never destroy list (1) | [Never destroy: press one to take it off],Old Boot,Back to how it came | 0 | macro122nil"), r
 print("The list on the world map, the menu of the bags window, Y on a macro: OK")
 
@@ -8710,6 +8710,50 @@ end""")()
 assert str(r) == ("5:1.5 no 12:4.0 no no 13:0.0 no no 12:4.0 | 11:1.8 no | no | no no | 17:20.0 | no | 0.6/1 | 0.7 (was 0.6)true | false | 0 | 0.02 | Healing1 | Damage | login 0 | 0 | 2+1 | "
     "Upgrade: 94% better |cff40ff40+5 Armor|r, |cff40ff40+1 Stamina|r, |cff40ff40+2 Intellect|r | false2 | 2/1/0+0 | 0 | 0 | 5 | 0 | 0 | 5 | no 0 | 0 | level 10 | 20 | true10 | 5 | 6 | 0 | off 0 | 0 | 0"), r
 print("Better gear: compared by your weights, asked once, not in a fight or a conversation, put on only by a press: OK")
+
+# Disenchant or sell (1.4.131), and the auction house, flight master and repair buttons. FAKE: one group of gear, prices, an enchanter of skill 100
+r = L("""function()
+    local UF = UbermocForever
+    local C, T, Pr, out = UF.Crafting, UF.Trainers, UF.Prices, {}
+    local kept = { UF.DISENCHANT, UF.DISENCHANT_NEVER, T.professions, Pr.of, rawget(_G, "C_Item"), C.cut, C.itemName, rawget(_G, "GameTooltip"), rawget(_G, "InCombatLockdown") }
+    UF.DISENCHANT, UF.DISENCHANT_NEVER = "4|2|1|99|50|11,80,1,2;12,20,1,1|900", ""
+    C._reset()
+    local rank, price = 100, { [11] = { 100, 50 }, [12] = { 1000, 9 } }
+    T.professions = function() return rank and { { line = 333, rank = rank } } or {} end
+    Pr.of = function(id) if price[id] then return price[id][1], price[id][2], 0 end end
+    C.cut = function() return 0.05 end
+    C.itemName = function(id) return "Mat" .. id end
+    C_Item = { GetItemInfoInstant = function() return 900, "", "", "", 1, 4, 1 end, GetItemInfo = function() return "Vest", "l", 2, 20, nil, nil, nil, nil, nil, nil, 200 end }
+    InCombatLockdown = function() return false end
+    local function best(bound) local a = C.advise(900, nil, bound); return a and tostring(a.best) .. math.floor(a.disenchant or -1) or "nil" end
+    out[#out + 1] = best(true)                                                  -- 80% of 1.5 x 100 and 20% of 1000, after the cut: 304, a vendor 200
+    price[900] = { 900, 3 }; out[#out + 1] = best(false) .. " " .. best(true)    -- tradable and dear at the auction house; bound: not
+    price[11] = { 1, 50 }; out[#out + 1] = best(true)
+    price[12] = nil; out[#out + 1] = best(true); price[11], price[12] = { 100, 50 }, { 1000, 9 }
+    rank = 40; out[#out + 1] = best(true) .. " " .. C.advise(900, nil, true).need
+    rank = nil; out[#out + 1] = best(true); rank = 100
+    local lines = {}
+    GameTooltip = { AddLine = function(_, a) lines[#lines + 1] = a end, AddDoubleLine = function(_, a, b) lines[#lines + 1] = a .. "=" .. b end }
+    C.adviceTip(GameTooltip, { id = 900, lines = { { leftText = "Vest" } } })
+    out[#out + 1] = lines[1] .. lines[2] .. ";" .. lines[#lines]
+    C.toggleAdvice(); out[#out + 1] = best(true); C.toggleAdvice(); UF.DB().deTip = nil
+    UF.DISENCHANT, UF.DISENCHANT_NEVER, T.professions, Pr.of, C_Item, C.cut, C.itemName, GameTooltip, InCombatLockdown = table.unpack(kept, 1, 9)
+    C._reset()
+    -- the three new buttons: people of the data, your side only
+    local G = UF.QuestGuide
+    local d = G.data()
+    local n = {}
+    for _, k in ipairs({ "auction", "flight", "repair" }) do
+        local list = T.points(k, { faction = "A", level = 30, class = 9, race = 1 })
+        assert(#list >= (k == "auction" and 3 or 20), k .. #list)
+        n[#n + 1] = tostring(G.STAY[k]) .. T.KINDS[k].label
+    end
+    out[#out + 1] = table.concat(n)
+    return table.concat(out, "|")
+end""")()
+assert str(r) == ("disenchant304|auction304 disenchant304|vendor191|nil-1|vendor304 50|nil|Disenchants into:  Mat11 x1-2=80%;Best: sell it at the auction house|nil|"
+    "trueAuctioneer: trueFlight master: trueRepairs: ") or print("GOT", r), r
+print("Disenchant or sell, and the auction house, flight master and repair buttons: OK")
 
 # Professions in the Y menu: disenchanting by the tooltip, locked boxes, and the professions whose recipes use the item
 r = L("""function()

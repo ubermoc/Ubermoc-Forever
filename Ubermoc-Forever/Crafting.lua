@@ -484,15 +484,75 @@ function C.deals(skill, all)
 end
 
 ----------------------------------------------------------------------
--- Buying
+-- One of your own things: disenchant it or sell it (1.4.131). In the tooltip of gear and, on quest rewards, by BestReward.lua. Only with Enchanting.
 ----------------------------------------------------------------------
 local function coin(n) n = math.floor(n + 0.5); return n < 0 and "-" .. UF.Vendor.coinText(-n) or UF.Vendor.coinText(n) end
+function C.adviceOn() return UF.DB().deTip ~= false end
+function C.toggleAdvice() UF.DB().deTip = not C.adviceOn() end
+function C.enchanting()          -- your skill, or nil without it
+    for _, p in ipairs(UF.Trainers.professions()) do if p.line == 333 then return p.rank end end
+end
+-- nil when it cannot be disenchanted (or the game does not know it yet). lines: its tooltip's, when there is one. bound: it cannot be auctioned.
+-- { g, skill, need (the Enchanting it asks, when yours is lower), disenchant, vendor, auction (all after the cut; nil: no price), best }
+function C.advise(id, lines, bound)
+    if not (C.adviceOn() and id) then return nil end
+    local skill = C.enchanting()
+    local g = skill and groupFor(id)
+    if not g then return nil end
+    local need
+    if lines then
+        local can, asks = UF.Professions.canDisenchant(g.class, g.quality, lines, nil, id)
+        if not can then return nil end
+        need = asks
+    elseif g.skill and g.skill > skill then need = g.skill end
+    local vendor = C_Item and C_Item.GetItemInfo and select(11, C_Item.GetItemInfo(id))
+    local a = { g = g, skill = skill, need = need, disenchant = C.dust(g), vendor = type(vendor) == "number" and vendor or 0 }
+    local price, up = UF.Prices.of(id)
+    if not bound and price and up > 0 then a.auction = price * (1 - C.cut()) end
+    if a.disenchant then
+        a.best = "vendor"
+        local most = a.vendor
+        if a.auction and a.auction > most then a.best, most = "auction", a.auction end
+        if not need and a.disenchant > most then a.best = "disenchant" end
+    end
+    return a
+end
+local BEST = { disenchant = "Best: disenchant it", vendor = "Best: sell it to a vendor", auction = "Best: sell it at the auction house" }
+function C.adviceTip(tip, data)
+    if tip ~= _G.GameTooltip and tip ~= _G.ItemRefTooltip or InCombatLockdown() then return end
+    local id = type(data) == "table" and data.id
+    if type(id) ~= "number" or issecretvalue and issecretvalue(id) then return end
+    local bound = false
+    for _, l in ipairs(data.lines or {}) do
+        local s = l.leftText
+        if type(s) == "string" and not (issecretvalue and issecretvalue(s)) and (s == _G.ITEM_SOULBOUND or s == _G.ITEM_BIND_ON_PICKUP or s == _G.ITEM_BIND_QUEST) then bound = true end
+    end
+    local a = C.advise(id, data.lines, bound)
+    if not a then return end
+    tip:AddLine("Disenchants into:", 1, 0.82, 0)
+    for _, m in ipairs(a.g.gives) do
+        tip:AddDoubleLine("  " .. C.itemName(m[1]) .. (m[3] == m[4] and "" or " x" .. m[3] .. "-" .. m[4]), ("%d%%"):format(math.floor(m[2] * 100 + 0.5)), 1, 1, 1, 0.7, 0.7, 0.7)
+    end
+    if a.need then tip:AddLine(("Needs Enchanting %d, yours is %d"):format(a.need, a.skill), 1, 0.3, 0.3) end
+    if a.disenchant then tip:AddDoubleLine("Disenchanted, on average", coin(a.disenchant), 1, 0.82, 0, 1, 1, 1)
+    else tip:AddLine("No price for its materials yet: open the auction house.", 0.5, 0.5, 0.5) end
+    tip:AddDoubleLine("Vendor", coin(a.vendor), 1, 0.82, 0, 1, 1, 1)
+    if a.auction then tip:AddDoubleLine("Auction house, after its cut", coin(a.auction), 1, 0.82, 0, 1, 1, 1) end
+    if a.best then tip:AddLine(BEST[a.best], 0.25, 0.85, 0.25) end
+end
+if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and Enum and Enum.TooltipDataType then
+    TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, function(tip, data) UF.try("Disenchant advice: the tooltip", C.adviceTip, tip, data) end)
+end
+
+----------------------------------------------------------------------
+-- Buying
+----------------------------------------------------------------------
 C.coin = coin
 local function atAuction() return UF.Prices.open and _G.AuctionHouseFrame and _G.AuctionHouseFrame:IsShown() end
 
 local plans = {}
 function C.changed() plans = {} end
-function C._reset() recipes, items, makers, plans, C.shops = {}, nil, nil, {}, nil end      -- for the offline test
+function C._reset() recipes, items, makers, plans, C.shops, groups, groupOf = {}, nil, nil, {}, nil, nil, nil end      -- for the offline test
 -- the route of a profession, kept until something it depends on changes
 function C.plan(p)
     local _, at = UF.Prices.count()

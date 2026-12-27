@@ -19,7 +19,7 @@ UF.QuestGuide = G
 
 G.TRAIL = 5              -- stops shown in the trail
 G.ARRIVE = 15            -- yards: closer than this to a stop and the next one is taken, except for the kinds in G.STAY
-G.STAY = { loot = true, use = true, turnin = true, pickup = true, trainer = true, inn = true, prof = true, sell = true }      -- something to pick up or to use, and people: the stop until it is done
+G.STAY = { loot = true, use = true, turnin = true, pickup = true, trainer = true, inn = true, prof = true, sell = true, auction = true, flight = true, repair = true }      -- something to pick up or to use, and people: the stop until it is done
 G.PICKUP_ABOVE = 3       -- a quest up to this many levels above you still counts as suitable
 
 -- The data (11 MB in the game's memory) is an addon folder of its own, Ubermoc-Forever-QuestData, that the game loads only when it is asked for:

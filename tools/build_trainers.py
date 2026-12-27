@@ -26,6 +26,10 @@ ONLY = ["Shadoweave", "Dragonscale", "Elemental", "Tribal", "Gnome", "Goblin"]  
 UPTO = {"Junior": 75, "Journeyman": 150, "Expert": 225}
 
 
+# more people for the buttons of the world map, by the bit of what they do (npcFlags): D.F flight masters, D.A auctioneers, D.R those who repair
+SERVICES = (("F", 8, "flight masters"), ("A", 4096, "auctioneers"), ("R", 16384, "those who repair"))
+
+
 def main(path):
     with open(path, "rb") as f:
         creatures = pickle.load(f)
@@ -52,11 +56,20 @@ def main(path):
                         starter = bool(s and s[0] <= x <= s[1] and s[2] <= y <= s[3])
                         rows[c].append('{"%s",%d,%g,%g,"%s"%s}' % (n[1].replace('"', '\\"'), zone, x, y, n[13], ",true" if starter else ""))
     src = open(OUT, encoding="utf-8").read()
-    src = re.sub(r"-- D\.[THP] .*?\n\}\n", "", src, flags=re.S)
+    src = re.sub(r"-- D\.[THPFAR] .*?\n\}\n", "", src, flags=re.S)
     lines = ["[%d]={%s}," % (c, ",".join(r)) for c, r in sorted(rows.items())]
     src = src.rstrip("\n") + "\n-- D.T (tools/build_trainers.py): the class trainers by class id: name, zone, x, y, side, and true where they teach only the first levels\nD.T = {\n%s\n}\n" % "\n".join(lines)
     src += "-- D.H (tools/build_trainers.py): the innkeepers: name, zone, x, y, side\nD.H = {\n%s\n}\n" % "\n".join(x + "," for x in inns)
     src += "-- D.P (tools/build_trainers.py): the profession trainers by skill line: name, zone, x, y, side, and the skill up to which they teach (none: all)\nD.P = {\n%s\n}\n" % "\n".join("[%d]={%s}," % (p, ",".join(r)) for p, r in sorted(profs.items()))
+    for key, bit, what in SERVICES:
+        found = []
+        for i, n in sorted(creatures.items()):
+            spawns = n.get(7)
+            if isinstance(spawns, list):
+                spawns = dict(enumerate(spawns, 1))
+            if spawns and (n.get(15) or 0) & bit and n.get(13):
+                found += ['{"%s",%d,%g,%g,"%s"}' % (n[1].replace('"', '\\"'), zone, x, y, n[13]) for zone, places in spawns.items() for x, y in places or []]
+        src += "-- D.%s (tools/build_trainers.py): the %s: name, zone, x, y, side\nD.%s = {\n%s\n}\n" % (key, what, key, "\n".join(x + "," for x in found))
     open(OUT, "w", encoding="utf-8").write(src)
     print({c: (len(r), sum("true}" in x for x in r)) for c, r in rows.items()}, len(inns), "innkeepers", {p: len(r) for p, r in profs.items()})
 

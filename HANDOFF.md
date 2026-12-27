@@ -1,5 +1,7 @@
 # WHERE THINGS STAND (read this first), newest entry on top
 
+**2026-12-27 (1.4.131, branch ubermoc/polish; offline tests only):** Asked: disenchant-or-sell in item tooltips, an enchanting symbol on quest rewards, and auction house, flight master and repair buttons on the map. `C.advise`/`C.adviceTip` in Crafting.lua (setting `deTip`, only with Enchanting), the mark in BestReward.lua (shown when disenchanting is worth MORE than the vendor; the request could be read the other way round, so ask), kinds "auction", "flight", "repair" in Grind.lua with D.A, D.F, D.R from tools/build_trainers.py. Not seen in the game.
+
 **2026-12-27 (1.4.130, branch ubermoc/polish; offline tests only):** The author noticed Better gear had no weight for health per 5 seconds. Added "HP5" in GearScore.lua (keys ITEM_MOD_HEALTH_REGEN_SHORT and ITEM_MOD_HEALTH_REGENERATION_SHORT, as in Forever++; suggested weights: warlock and tank 0.5, melee 0.4, casters 0.2, healers 0.1, our estimates). Not seen on a real item yet.
 
 **2026-12-27 (1.4.129, branch ubermoc/polish; offline tests only):** The author says everything up to 1.4.128 works and they make money at the auction house again. New: recipe sellers. tools/build_recipes.py writes the sellers' numbers per recipe and `UF.SELLERS` (number, name, side, map, x, y, from ForeverProfessional's NPCs.lua); `C.sellers`, and `toSeller` in Crafting.lua starts the new kind "sell" of UF.Trainers (Grind.lua, no map button; ends at MERCHANT_SHOW within 15 yards). Not seen in the game yet.

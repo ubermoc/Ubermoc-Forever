@@ -1,3 +1,8 @@
+Ubermoc-Forever 1.4.131
+Added: with Enchanting, the tooltip of gear says what it disenchants into, and whether disenchanting it, a vendor or the auction house brings the most. It has a switch ("Disenchant or sell").
+Added: a quest reward that is worth more disenchanted than at a vendor has the enchanting picture on it.
+Added: round buttons on the world map for the nearest auction house, flight master and repairer. The quest arrow leads you there.
+
 Ubermoc-Forever 1.4.130
 Added: health every 5 seconds is one of the stats of Better gear, with a weight of its own on the Bags and gear page. Before, it counted for nothing.
 

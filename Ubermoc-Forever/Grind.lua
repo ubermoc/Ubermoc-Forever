@@ -609,9 +609,12 @@ T.KINDS = {
     trainer = { db = "trainerButton", there = 60, title = "Nearest class trainer", label = "Class trainer: ", away = "the way to your class trainer", what = "trainer of your class" },
     inn = { db = "innButton", there = 10, title = "Nearest innkeeper", label = "Innkeeper: ", away = "the way to an innkeeper", what = "innkeeper" },
     prof = { db = "profButton", there = 15, title = "Profession trainers", label = " trainer: ", away = "the way to a profession trainer", what = "trainer" },
+    auction = { db = "ahButton", there = 30, title = "Nearest auction house", label = "Auctioneer: ", away = "the way to an auction house", what = "auctioneer", data = "A", icon = "Auctioneer" },
+    flight = { db = "flightButton", there = 10, title = "Nearest flight master", label = "Flight master: ", away = "the way to a flight master", what = "flight master", data = "F", icon = "FlightMaster" },
+    repair = { db = "repairButton", there = 15, title = "Nearest repairer", label = "Repairs: ", away = "the way to someone who repairs", what = "one who repairs", data = "R", icon = "Repair" },
     sell = { there = 15, title = "Recipe seller", label = "Recipe seller: ", away = "the way to a recipe seller", what = "seller of that recipe" },       -- from the profession guide, no button
 }
-T.ORDER = { "guide", "trainer", "inn", "prof" }
+T.ORDER = { "guide", "trainer", "inn", "prof", "auction", "flight", "repair" }
 -- the skill lines there are trainers for, as the game numbers them, and their names for someone who has none yet
 T.SKILLS = { { 171, "Alchemy" }, { 164, "Blacksmithing" }, { 185, "Cooking" }, { 333, "Enchanting" }, { 202, "Engineering" }, { 129, "First Aid" }, { 356, "Fishing" },
     { 182, "Herbalism" }, { 165, "Leatherworking" }, { 186, "Mining" }, { 393, "Skinning" }, { 197, "Tailoring" } }
@@ -664,7 +667,7 @@ function T.points(kind, me, skill)
         return list
     end
     local d = UF.QuestGuide.data()
-    local from = d and (kind == "inn" and d.H or kind == "trainer" and d.T and d.T[me.class] or kind == "prof" and d.P and d.P[skill])
+    local from = d and (T.KINDS[kind].data and d[T.KINDS[kind].data] or kind == "inn" and d.H or kind == "trainer" and d.T and d.T[me.class] or kind == "prof" and d.P and d.P[skill])
     if not from then return {} end
     local key = table.concat({ kind, tostring(me.class), tostring(me.faction), tostring(me.race), me.level > T.START_LEVEL and "all" or "start" }, ":")
     local p = kind == "prof" and profession(skill)
@@ -837,6 +840,8 @@ local function picture(icon, kind)
         icon:SetTexture("Interface\\Icons\\INV_Misc_Map_01")
     elseif kind == "prof" then
         icon:SetTexture("Interface\\Icons\\Trade_BlackSmithing")
+    elseif T.KINDS[kind].icon then
+        icon:SetTexture("Interface\\Minimap\\Tracking\\" .. T.KINDS[kind].icon)
     else
         local ok, file = UF.try("Innkeeper button's picture", function() return C_Item.GetItemIconByID(UF.Crossing.STONE) end)      -- the Hearthstone
         icon:SetTexture(ok and file or "Interface\\Icons\\INV_Misc_Rune_01")
@@ -882,7 +887,7 @@ end
 function T._buttons() return buttons end          -- for the offline test
 
 -- an innkeeper talks to you, or with nothing to say opens the shop at once
-local OPENS = { TRAINER_SHOW = "trainer", GOSSIP_SHOW = "inn", MERCHANT_SHOW = "inn", HEARTHSTONE_BOUND = "inn" }
+local OPENS = { TRAINER_SHOW = "trainer", GOSSIP_SHOW = "inn", MERCHANT_SHOW = "inn", HEARTHSTONE_BOUND = "inn", AUCTION_HOUSE_SHOW = "auction", TAXIMAP_OPENED = "flight" }
 local trainerEvents = CreateFrame("Frame")
 trainerEvents:RegisterEvent("ADDON_LOADED")
 for e in pairs(OPENS) do trainerEvents:RegisterEvent(e) end
@@ -890,7 +895,10 @@ trainerEvents:SetScript("OnEvent", function(_, e, name)
     if OPENS[e] then
         UF.try("Trainer or innkeeper met", T.met, OPENS[e])
         if e == "TRAINER_SHOW" then UF.try("Profession trainer met", T.met, "prof") end
-        if e == "MERCHANT_SHOW" then UF.try("Recipe seller met", T.met, "sell") end
+        if e == "MERCHANT_SHOW" then
+            UF.try("Recipe seller met", T.met, "sell")
+            if CanMerchantRepair and CanMerchantRepair() then UF.try("Repairer met", T.met, "repair") end
+        end
     elseif name == "Blizzard_WorldMap" then UF.try("Trainer button", T.attach) end
 end)
 if UF.OnLogin then UF.OnLogin(function() UF.try("Trainer button", T.attach) end) end
