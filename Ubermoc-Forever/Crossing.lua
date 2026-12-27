@@ -17,6 +17,8 @@ C.WALK = 7             -- yards a second on foot
 C.DETOUR = 1.3         -- a way on foot is about this much longer than the straight line
 C.SAVES = 60           -- seconds a ride must save before it is taken where you could walk too
 C.FLY_SAVES = 30       -- and a flight: nothing to wait for, so its time is known better
+C.BESIDE = 100         -- yards: this close to the flight master you are there anyway, and a flight may even take
+C.BESIDE_MORE = 30     -- this many seconds longer than running (the author's report, 1.4.126)
 C.HERE = 20            -- yards: this close to the spot at the dock you are there
 C.DOCK = 60            -- yards from where the boat lies: on it, or beside it
 C.LOOK = 1             -- seconds between two looks at how you move
@@ -204,25 +206,53 @@ local function reach(here)
 end
 -- the soonest way to a place with rides: seconds, the first ride
 local function ride(f, goal)
-    local best, first = math.huge, nil
+    local best, first, last = math.huge, nil, nil
     for _, e in ipairs(f) do
         local s = e.secs + walk(e.place, goal)
-        if s < best then best, first = s, e.first end
+        if s < best then best, first, last = s, e.first, e.place end
     end
-    return best, first
+    return best, first, last
 end
 local function goalOf(stop)
     local cont, x, y = UF.QuestGuide.world(stop.map, stop.x, stop.y)
     return cont and { x = x, y = y, region = C.region(cont, x, y) } or nil
 end
 
+-- On foot the straight line and a bit is far too little where a city's walls are in between: out of Stormwind it is up to half as much again. So as soon
+-- as the arrow has its real way to a stop, how much longer that is than the guess is kept for the stop, also while the arrow leads to the flight master.
+local longer, longerN = {}, 0
+local function keyOf(stop) return tostring(stop.map) .. ":" .. tostring(stop.x) .. ":" .. tostring(stop.y) end
+local function measured(me, goal, stop)
+    local guess, left, key = walk(me, goal), UF.QuestTrail.left(stop), keyOf(stop)
+    if left > 0 and guess > 30 and guess < math.huge then
+        if not longer[key] then
+            if longerN >= 50 then longer, longerN = {}, 0 end
+            longerN = longerN + 1
+        end
+        longer[key] = math.max(0.7, math.min(1.6, left / C.WALK / guess))
+    end
+    return longer[key] or 1
+end
+-- seconds a ride must save: a flight you were sent on before none, and beside the flight master it may even take a little longer
+local took, tookFor
+local function head(first, me, stop)
+    if first.kind ~= "flight" then return C.SAVES end
+    if far(me, first.from) < C.BESIDE then return -C.BESIDE_MORE end
+    return took == first and tookFor == keyOf(stop) and 0 or C.FLY_SAVES
+end
 -- the ride to take now on the way to `stop`, or nil: walk
 function C.first(stop, here)
     local goal = (C.enabled() or C.flyOn()) and stop and here and goalOf(stop)
     local f = goal and reach(here)
     if not f then return nil end
-    local secs, first = ride(f, goal)
-    if first and secs + (first.kind == "flight" and C.FLY_SAVES or C.SAVES) < walk(f.me, goal) then return first end
+    local secs, first, last = ride(f, goal)
+    local foot = first and walk(f.me, goal) * measured(f.me, goal, stop)
+    if first and first.kind == "flight" and foot < math.huge and math.abs(secs - foot) < 120 then
+        local yards = UF.QuestTrail.between(last, stop)         -- a close call: the real way from where you land counts too
+        if yards then secs = secs - walk(last, goal) + yards / C.WALK end
+    end
+    if first and secs + head(first, f.me, stop) < foot then took, tookFor = first, keyOf(stop); return first end
+    took, tookFor = nil, nil
 end
 -- A quest is often done in several places, and the nearest of them need not be the one you are at first: from Stormwind the goretusks just over the border
 -- of Westfall are nearer, those beside Sentinel Hill's flight master sooner (the author's report, 1.4.90). The one of `points` that a ride gets you to
@@ -233,14 +263,16 @@ function C.sooner(here, points, near)
     local goal = (C.enabled() or C.flyOn()) and here and near and goalOf(near)
     local f = goal and reach(here)
     if not f or #f == 0 or far(f.me, goal) < C.FAR then sooner = nil; return nil end
-    local best, bestSecs, by = nil, walk(f.me, goal), nil
+    local more = measured(f.me, goal, near)
+    local best, bestSecs, by = nil, walk(f.me, goal) * more, nil
     for _, pt in ipairs(points) do
         local g = goalOf(pt)
         if g then
             local secs, first = ride(f, g)
-            local need = pt == sooner and 0 or first and first.kind == "flight" and C.FLY_SAVES or C.SAVES
+            local flies = first and first.kind == "flight"
+            local need = (pt == sooner or flies and far(f.me, first.from) < C.BESIDE) and 0 or flies and C.FLY_SAVES or C.SAVES
             -- and it is a ride you would be sent on: walking to that spot must not be about as quick
-            if first and secs + need < (best and bestSecs + need or bestSecs) and secs + (first.kind == "flight" and C.FLY_SAVES or C.SAVES) < walk(f.me, g) then best, bestSecs, by = pt, secs, first end
+            if first and secs + need < (best and bestSecs + need or bestSecs) and secs + math.min(need, flies and C.FLY_SAVES or C.SAVES) < walk(f.me, g) * more then best, bestSecs, by = pt, secs, first end
         end
     end
     sooner = best

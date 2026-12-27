@@ -772,9 +772,56 @@ end
 
 G.dialogCloser = dialogCloser
 
+-- Buying at the auction house (1.4.120). On the page of an item the auction under the highlight is chosen by itself, and A there presses the game's Buyout
+-- (Bid for one without a buyout); the game then asks, with the price, and A accepts. The page opens with the highlight on the first auction, or for goods
+-- sold by the piece on Buy, and the question of those on Buy Now. Nothing is bought without the game's own question.
+local function auctionPage(name)
+    local ah = _G.AuctionHouseFrame
+    local p = ah and shown(ah) and ah[name]
+    return p and p.IsVisible and p:IsVisible() and p or nil
+end
+local function auctionRow(f)
+    local p = f and auctionPage("ItemBuyFrame")
+    local row = p and p.ItemList and f.rowData
+    if type(row) == "table" and row.auctionID and G.inside(f, p.ItemList) then return p, row end
+end
+local function usableButton(b) return b and b.IsVisible and b:IsVisible() and b.IsEnabled and b:IsEnabled() and b or nil end
+function G.auctionPick(f)
+    local p, row = auctionRow(f)
+    if not p or not G.shortcutsOn() then return end
+    local at = p.ItemList.GetSelectedEntry and p.ItemList:GetSelectedEntry()
+    if (at and at.auctionID) ~= row.auctionID then secureCall(p.ItemList.SetSelectedEntry, p.ItemList, row) end
+end
+-- second: what it is, for the legend
+function G.auctionBuy(f)
+    local p, row = auctionRow(f)
+    if not p or not G.shortcutsOn() then return nil end
+    local at = p.ItemList.GetSelectedEntry and p.ItemList:GetSelectedEntry()
+    if not at or at.auctionID ~= row.auctionID or p.auctionID ~= row.auctionID then return nil end      -- only what the game has chosen as well
+    if (row.buyoutAmount or 0) > 0 then return usableButton(p.BuyoutFrame and p.BuyoutFrame.BuyoutButton), "Buy" end
+    return usableButton(p.BidFrame and p.BidFrame.BidButton), "Bid"
+end
+-- where the highlight goes when one of those pages opens: the page, and its button once it is there
+function G.auctionStart()
+    local d, goods, item = auctionPage("BuyDialog"), auctionPage("CommoditiesBuyFrame"), auctionPage("ItemBuyFrame")
+    if d then
+        local b = usableButton(d.BuyNowButton) or usableButton(d.OkayButton)
+        return b or "dialog", b
+    elseif goods then return goods, usableButton(goods.BuyDisplay and goods.BuyDisplay.BuyButton)
+    elseif item then
+        local box, best = item.ItemList and item.ItemList.ScrollBox, nil
+        for _, r in ipairs(box and box.GetFrames and box:GetFrames() or {}) do
+            if r:IsVisible() and auctionRow(r) and (not best or (r:GetTop() or 0) > (best:GetTop() or 0)) then best = r end
+        end
+        return item, best
+    end
+end
+
 -- A quest item that is only there to be looked at: what the quest asks for, and the rewards while there is nothing to choose. Clicking one does nothing
 -- (QuestInfoItem_OnClick), so A presses the window's Continue, Accept or Complete from there (the author's screen, 1.4.56).
 function G.pressFor(f)
+    local buy = G.auctionBuy(f)
+    if buy then return buy end
     local q = _G.QuestFrame
     if not (f and shown(q) and G.inside(f, q)) then return nil end
     local n = f.GetName and f:GetName()
@@ -1017,6 +1064,7 @@ end
 
 local function setTargets()
     if InCombatLockdown() then return end
+    if not G.placing then UF.try("Auction house: the chosen one", G.auctionPick, focus) end
     local c, b, rc = buttons()
     local target = (not G.placing) and (flyoutOpener(focus) or G.pressFor(focus) or focus or G.direct) or nil
     local mark = G.markerOf(target)
@@ -1412,6 +1460,7 @@ local function pressTab(b)
     if up then pcall(up, b, "LeftButton", true) end
 end
 
+local function listed(list, b) for _, x in ipairs(list) do if x == b then return true end end return false end
 local function collectGroups(f, depth, out, seen)
     if depth > 7 or not (f.IsShown and f:IsShown()) then return end
     local function add(list, cur)
@@ -1434,9 +1483,9 @@ local function collectGroups(f, depth, out, seen)
         local list = {}
         for _, b in ipairs(f.Tabs) do if usable(b) then list[#list + 1] = b end end
         local ours = UF.Crafting and UF.Crafting.tab(f)
-        if #list > 0 and usable(ours) then list[#list + 1] = ours end
+        if #list > 0 and usable(ours) and not listed(list, ours) then list[#list + 1] = ours end
         local second = UF.DisenchantList and UF.DisenchantList.tab(f)
-        if #list > 0 and usable(second) then list[#list + 1] = second end
+        if #list > 0 and usable(second) and not listed(list, second) then list[#list + 1] = second end
         add(list)
     end
     if type(f.rightProfessionTabs) == "table" then
@@ -1489,9 +1538,6 @@ local function isVertical(g)
     return minX ~= nil and (maxY - minY) > (maxX - minX)
 end
 
--- The group of tabs nearest the highlight (the first one when nothing is highlighted). `vertical` true asks for the
--- stacked side tabs (the triggers step those); false asks for the bumpers' group: the across-the-top kind, or any
--- group when the window has no other.
 -- Finding the tabs walks every frame of the window, and one press asks for them several times (the triggers, the legend): the answer is kept for
 -- a quarter of a second, or until a tab is pressed or the open windows change.
 local tabsFound, tabsAt, tabsSig
@@ -1508,14 +1554,9 @@ local function allTabs()
     for i = 1, #wins do tabsSig[i] = wins[i] end
     return all
 end
-local function pickGroup(vertical)
-    local all = allTabs()
-    local groups = {}
-    for _, g in ipairs(all) do
-        if isVertical(g) == (vertical and true or false) then groups[#groups + 1] = g end
-    end
-    if #groups == 0 and not vertical then groups = all end
-    if #groups == 0 then return nil end
+-- One rule for every window (the author's wish, 1.4.123): the triggers go through the tabs that stand side by side, those at the bottom when there are two
+-- rows of them, and the bumpers through the ones down the side. The window the highlight is in comes first; own is false when only another one has tabs.
+local function nearestOf(groups)
     local fr = focus and rectOf(focus)
     if not fr then return groups[1] end
     local best, bestD
@@ -1532,10 +1573,36 @@ local function pickGroup(vertical)
     end
     return best or groups[1]
 end
+local function splitTabs()
+    local all, w, mine = allTabs(), G.windowOfFocus(), {}
+    for _, g in ipairs(all) do if w and G.inside(g.buttons[1], w) then mine[#mine + 1] = g end end
+    local own = #mine > 0
+    local across, side = {}, {}
+    for _, g in ipairs(own and mine or all) do local to = isVertical(g) and side or across; to[#to + 1] = g end
+    return across, side, own
+end
+local function heightOf(g) local r = rectOf(g.buttons[1]); return r and r.cy or math.huge end
+local function triggerTabs()
+    local across, _, own = splitTabs()
+    if not own then return nearestOf(across), false end
+    local low
+    for _, g in ipairs(across) do if not low or heightOf(g) < heightOf(low) then low = g end end
+    return low, low ~= nil
+end
+-- second: true when they are not the triggers' tabs as well (a window with one row has them on both)
+local function bumperTabs()
+    local across, side = splitTabs()
+    if #side > 0 then return nearestOf(side), true end
+    local low, other = triggerTabs(), {}
+    for _, g in ipairs(across) do if low and g.buttons[1] ~= low.buttons[1] then other[#other + 1] = g end end
+    if #other > 0 then return nearestOf(other), true end
+    return low, false
+end
 
-local function stepTab(step, vertical)
+local function stepTab(step, bumper)
     forgetTabs()
-    local g = pickGroup(vertical)
+    local g
+    if bumper then g = bumperTabs() else g = triggerTabs() end
     if not g then return false end
     local nxt = G.stepTab(#g.buttons, g.cur, step)
     local b = nxt and g.buttons[nxt]
@@ -1552,15 +1619,19 @@ end
 -- (docs/RESEARCH-NAVIGATION.md, InputActionBinding.lua). Before this the triggers were claimed for every window, so
 -- a bar bind on a trigger did nothing whenever any window was open -- even one with nothing to scroll, which is what
 -- the legend shows (the legend and the claim must agree).
--- Since 1.4.99 (the author's wish): the triggers scroll the list the highlight is in, and the bumpers change the page, side tabs included. Only in a
--- window with both kinds of tabs do the triggers still step the side ones, while the highlight is not in a list.
-local function sidePages()
-    local side = pickGroup(true)
-    local other = side and pickGroup()
-    return other and other.buttons[1] ~= side.buttons[1] and side or nil
+-- Since 1.4.123: the tabs of the window you are in come before scrolling its list (the right stick does that everywhere), a list before the tabs of another window.
+-- At the auction house the triggers go through the tabs at the bottom, ours included (the author's wish, 1.4.120); its lists scroll with the right stick.
+local function atAuctionTabs()
+    local ah = _G.AuctionHouseFrame
+    return focus and shown(ah) and not popup and G.inside(focus, ah) and UF.Crafting and #UF.Crafting.auctionTabs() > 1 or false
 end
 local function triggersUsable()
-    return scrollable(focus) ~= nil or sidePages() ~= nil
+    return atAuctionTabs() or scrollable(focus) ~= nil or triggerTabs() ~= nil
+end
+local function trigger(dir)
+    if atAuctionTabs() then UF.Crafting.stepAuction(dir); forgetTabs(); G.scrolled = true; return end
+    local _, own = triggerTabs()
+    if not own and scrollable(focus) then scrollBy(dir) else stepTab(dir) end
 end
 G.triggersUsable = triggersUsable       -- for the offline test
 
@@ -1947,6 +2018,8 @@ local function legendTexts()
     end
     t.PAD1, t.PAD2 = "Select", "Close"
     if focus then
+        local _, buy = G.auctionBuy(focus)
+        t.PAD1 = buy or t.PAD1
         t.PAD3 = G.xLabel(focus)
         local w = G.windowOfFocus()
         local dc = dialogCloser(w)
@@ -1954,10 +2027,12 @@ local function legendTexts()
         local kind = UF.ItemMenu and UF.ItemMenu.kind(focus)
         if kind then t.PAD4 = (kind == "spell" or kind == "macro") and "Bind" or "Options" elseif G.undoButton(focus) then t.PAD4 = G.canTakeOut(focus) and "Remove (hold: undo all)" or "Hold: undo all"
         elseif G.canTakeOut(focus) then t.PAD4 = "Remove" end
-        if scrollable(focus) then t.PADLTRIGGER, t.PADRTRIGGER = "", "Scroll" end
+        local _, own = triggerTabs()
+        if atAuctionTabs() or own then t.PADLTRIGGER, t.PADRTRIGGER = "", "Tab" elseif scrollable(focus) then t.PADLTRIGGER, t.PADRTRIGGER = "", "Scroll" end
     end
-    if not t.PADRTRIGGER and sidePages() then t.PADLTRIGGER, t.PADRTRIGGER = "", "Page" end
-    if pickGroup() then t.PADLSHOULDER, t.PADRSHOULDER = "", sidePages() and "Tab" or "Page" end
+    if not t.PADRTRIGGER and triggerTabs() then t.PADLTRIGGER, t.PADRTRIGGER = "", "Tab" end
+    local _, apart = bumperTabs()
+    if apart then t.PADLSHOULDER, t.PADRSHOULDER = "", "Side tab" end
     return t
 end
 G.legendTexts = legendTexts   -- for the offline test
@@ -2168,15 +2243,14 @@ local function entryMaps()
                 if UF.ItemMenu.open(focus) then pcall(tooltipHide) end
             end
         end,
-        PADLSHOULDER = function() stepTab(-1) end,
-        PADRSHOULDER = function() stepTab(1) end,
+        PADLSHOULDER = function() stepTab(-1, true) end,
+        PADRSHOULDER = function() stepTab(1, true) end,
     }
-    -- scroll the list, else the side tabs of a window that has both kinds, and only then: with nothing stacked and nothing to
-    -- scroll the triggers stay the player's own bind (see triggersUsable above)
+    -- the tabs side by side, else scroll the list; with neither the triggers stay the player's own bind (see triggersUsable above)
     claimedTriggers = triggersUsable()
     if claimedTriggers then
-        map.PADLTRIGGER = function() if scrollable(focus) then scrollBy(-1) else stepTab(-1, true) end end
-        map.PADRTRIGGER = function() if scrollable(focus) then scrollBy(1) else stepTab(1, true) end end
+        map.PADLTRIGGER = function() trigger(-1) end
+        map.PADRTRIGGER = function() trigger(1) end
     end
     G.escBound = G.escB
     return map, {
@@ -2653,6 +2727,11 @@ function G.update()
         elseif G.flyoutFrom then
             G.restore = G.restore or G.flyoutFrom
             G.flyoutFrom = nil
+        end
+        if not popup and not G.placing and G.shortcutsOn() then
+            local page, at = G.auctionStart()
+            if not page then G.auctionAt = nil
+            elseif page ~= G.auctionAt and at then G.auctionAt, G.restore = page, at end
         end
         if G.restore then
             local back = G.restore

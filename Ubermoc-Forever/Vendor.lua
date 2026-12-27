@@ -187,6 +187,23 @@ function P.ids()             -- every item with a price
     for id in pairs(b and b.p or {}) do out[#out + 1] = id end
     return out
 end
+function P.isUp(id)          -- false: the last scan or a search did not find it any more
+    local b = P.book(P.key())
+    return not (b and b.gone and b.gone[id])
+end
+-- what a search in the auction house found of one item: the lowest price and how many, or nothing
+function P.found(id, price, n)
+    if P.key(true) ~= P.key() then return end        -- at the goblins': other prices
+    local b = P.book(P.key(), true)
+    b.gone = b.gone or {}
+    if price then
+        b.p[id], b.n[id], b.gone[id] = price, math.floor(now() / 86400) * MANY + math.min(n, MANY - 1), nil
+    else b.gone[id] = true end
+end
+function P.age()             -- seconds since the last scan
+    local _, at = P.count()
+    return at > 0 and math.max(0, now() - at) or nil
+end
 function P.count()
     local b, n = P.book(P.key()), 0
     for _ in pairs(b and b.p or {}) do n = n + 1 end
@@ -205,9 +222,13 @@ function P.read(i, out)
     end
     return true
 end
-function P.keep(out, key)
+-- whole: the list was read to its end, so what is not on it is not for sale any more (1.4.120: b.gone; its last price stays)
+function P.keep(out, key, whole)
     local b, day, items = P.book(key, true), math.floor(now() / 86400), 0
+    b.gone = b.gone or {}
+    if whole then for id in pairs(b.p) do b.gone[id] = not out.p[id] or nil end end
     for id, price in pairs(out.p) do
+        b.gone[id] = nil
         b.p[id], b.n[id] = price, day * MANY + math.min(out.n[id], MANY - 1)
         items = items + 1
     end
@@ -241,9 +262,10 @@ function P.work()
     P.job = nil
     worker:Hide()
     if j.bad > j.total / 2 then return end      -- the list was gone before we were through
-    local items = P.keep(j.out, j.key)
+    local items = P.keep(j.out, j.key, j.bad * 50 <= j.total)
     UF.DB().pricesAt = now()
     UF.say("Auction prices saved for " .. items .. " items.")
+    if UF.DisenchantList then UF.try("Disenchant list: new prices", UF.DisenchantList.refresh) end
 end
 worker:SetScript("OnUpdate", function()
     local ok = UF.try("Auction prices: reading", P.work)

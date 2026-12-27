@@ -776,7 +776,21 @@ r = L("""function()
     for i = 1, 2 do top[i] = node("ThirdTop" .. i, "Button", win3, 200 + i * 60, 520) end
     win3.Tabs = top
     UF.GameNav.forgetTabs(); G.update()
-    out[#out + 1] = claim(); win3.Tabs = nil; UF.GameNav.forgetTabs()
+    out[#out + 1] = claim()
+    -- the triggers press the row at the bottom, the bumpers the side ones; without side ones the bumpers have the upper row, and one row is on both
+    local hit = {}
+    local function press(key) UF.GameNav.forgetTabs(); G.entryMaps()[key]() end
+    for i, x in ipairs(top) do x.Click = function() hit[#hit + 1] = "top" .. i end end
+    for i, x in ipairs(tabs) do x.GetScript = function(_, n) if n == "OnMouseUp" then return function() hit[#hit + 1] = "side" .. i end end end end
+    press("PADRTRIGGER"); press("PADRSHOULDER"); press("PADLSHOULDER")
+    local low = {}
+    for i = 1, 2 do low[i] = node("ThirdLow" .. i, "Button", win3, 200 + i * 60, 20); low[i].Click = function() hit[#hit + 1] = "low" .. i end end
+    local inner = node("ThirdInner", "Frame", win3, 300, 300); inner.Tabs = top; win3.Tabs = low
+    win3.GetChildren = function() return tabs[1], tabs[2], tabs[3], inner end
+    press("PADRTRIGGER"); press("PADRSHOULDER")
+    win3.GetChildren = function() return inner, tabs[1] end; press("PADRTRIGGER"); press("PADRSHOULDER")
+    inner.Tabs = nil; press("PADRTRIGGER"); press("PADRSHOULDER")
+    out[#out + 1] = table.concat(hit, ","); win3.Tabs = nil; UF.GameNav.forgetTabs()
     -- 4. back to a window with nothing to do: the triggers are given back, and the entry's map is rebuilt only when
     -- the claim changes (2 changes so far: taken at 2, given back here)
     G.windows = function() return { win } end
@@ -788,7 +802,7 @@ r = L("""function()
     for i = #stash, 1, -1 do UF.Nav._stack[#UF.Nav._stack + 1] = stash[i] end
     return table.concat(out, "|")
 end""")()
-assert str(r) == "true,true,false:free|true:taken|false:free|true:taken|false:free,4", r
+assert str(r) == "true,true,false:free|true:taken|false:free|true:taken|top2,side3,side1,low2,side3,low2,top2,low2,low2|false:free,4", r
 print("The triggers are only claimed when they have something to do, and given back when they have nothing: OK")
 # A list longer than its window: the D-pad goes through it row by row and the list moves along, before the button below it (1.4.99)
 r = L("""function()
@@ -3679,6 +3693,7 @@ r = L("""function()
     -- two days later: a new price, what is not up keeps its old one; the goblins' prices stay apart
     clock = clock + 2 * 86400; list = {}; put(9, 1, 40)
     ev("AUCTION_HOUSE_SHOW"); ev("REPLICATE_ITEM_LIST_UPDATE"); run(); out[#out + 1] = asks .. ":" .. table.concat({ P.of(7) }, "/") .. ":" .. table.concat({ P.of(9) }, "/")
+    out[#out + 1] = tostring(P.isUp(7)) .. tostring(P.isUp(9)) .. P.age(); P.found(7, 60, 2); out[#out + 1] = tostring(P.isUp(7)) .. P.of(7); P.found(7); out[#out + 1] = tostring(P.isUp(7)) .. P.of(7); P.found(7, 75, 7); d.prices["Realm-Alliance"].n[7] = d.prices["Realm-Alliance"].n[7] - 2 * 100000
     clock, map, list = clock + 1000, 1434, {}; put(9, 1, 9999); ev("AUCTION_HOUSE_SHOW"); ev("REPLICATE_ITEM_LIST_UPDATE"); run()
     out[#out + 1] = tostring((P.of(9))) .. "/" .. d.prices["Realm-Goblin"].p[9]
     -- the list goes away while it is read: nothing is written
@@ -3721,7 +3736,7 @@ r = L("""function()
     for _, n in ipairs(names) do rawset(_G, n, old[n]) end
     return table.concat(out, " | ")
 end""")()
-assert str(r) == ("None yet | 1trueAuction prices saved for 301 items.75/7/0nil | nil | 1 | 2:75/7/2:40/1/0 | 40/9999 | 40 | 1true1true40 11The game gives the prices again in 6 minutes. | 2 | 77 | false,false,truefalse,77nilnil,nil | "
+assert str(r) == ("None yet | 1trueAuction prices saved for 301 items.75/7/0nil | nil | 1 | 2:75/7/2:40/1/0 | falsetrue0 | true60 | false60 | 40/9999 | 40 | 1true1true40 11The game gives the prices again in 6 minutes. | 2 | 77 | false,false,truefalse,77nilnil,nil | "
     "[Auction house=0g 0s 75c;All 4=0g 3s 0c;7 for sale, seen 2 days ago] | [Auction house=0g 0s 40c;1 for sale, seen today][] | [] | [] | []"), r
 print("Auction prices: read in slices when the auction house opens, kept by realm and faction, shown in the tooltip: OK")
 
@@ -7870,6 +7885,7 @@ r = L("""function()
     C_TradeSkillUI = { OpenTradeSkill = function(l) opened[#opened + 1] = l end, OpenRecipe = function(s) opened[#opened + 1] = s end }
     top.PAD1(); run(); out[#out + 1] = table.concat(opened, "/") .. tostring(win:IsShown())
     C.open(2); top = UF.Nav._stack[#UF.Nav._stack].map
+    local was = left(); top.PADRTRIGGER(); local gone = left(); top.PADLTRIGGER(); assert(gone ~= was and left() == was, "the triggers turn its pages")
     out[#out + 1] = left() .. " " .. d.shopList[g].line .. d.shopList[g].scope; top.PAD3(); top.PAD3(); out[#out + 1] = win.head:GetText() .. " " .. left()
     -- at the auction house: the item, the amount once the offers are there, and the next one after buying
     local did = {}
@@ -7901,9 +7917,30 @@ r = L("""function()
     C.buyHere(); out[#out + 1] = table.concat(bought, ",") .. said; purse, bought = 1, {}; C.buyHere(); out[#out + 1] = #bought .. said
     C.toggle(); C.setList(9197, "rank"); popup = nil; ev("MERCHANT_SHOW"); run(); out[#out + 1] = tostring(popup) .. tostring(C.enabled()); C.toggle(); d.crafting = nil
     -- the money page, a profession you do not have, and one that gathers
-    C.open(3, 9197); top = UF.Nav._stack[#UF.Nav._stack].map; out[#out + 1] = left(); top.PAD3(); out[#out + 1] = left()
+    C.open(4, 9197); top = UF.Nav._stack[#UF.Nav._stack].map; out[#out + 1] = left(); top.PAD3(); out[#out + 1] = left()
+    do      -- a bolt can be bought (25) or made (20): both stand there, the cheaper is used, A takes the other, and again goes back to the prices
+        price[3] = { 25, 9 }; C.changed()
+        local t_ = {}
+        local function other() for i, r in ipairs(rows) do if r:IsShown() and r.name:GetText():find("^or ") then return i, r.name:GetText() .. "=" .. r.info:GetText() end end end
+        local function at(i) top = UF.Nav._stack[#UF.Nav._stack].map; for _ = 1, 40 do top.PADDUP() end; for _ = 2, i do top.PADDDOWN() end end
+        for page_ = 1, 2 do
+            C.open(page_, 9197); C.refresh(); local i, x = other(); at(i); t_[#t_ + 1] = x .. " " .. win.side:GetText() .. ". " .. win.words:GetText()
+            top.PAD1(); t_[#t_ + 1] = left():sub(1, 130) .. tostring(C.way(3)); i, x = other(); at(i); top.PAD1(); t_[#t_ + 1] = tostring(C.way(3))
+        end
+        C.hide(); price[3] = nil; d.matWay = nil; C.changed(); out[#out + 1] = table.concat(t_, " / ")
+    end
+    do      -- how many to make, what that takes, what vendors and the auction house are asked for, and one made is one less
+        local b4, was = d.knownRecipes, d.shopList[g]; C.setList(9197, "rank")
+        local all = {}; for _, r in ipairs(C.recipes(9197)) do all[r.spell] = true end; C.learned(9197, all); d.knownRecipes[g][9197] = all
+        C.open(3, 9197); top = UF.Nav._stack[#UF.Nav._stack].map; local t_ = { left(), d.shopList[g].scope }
+        top.PAD1(); top.PAD1(); t_[#t_ + 1] = left(); t_[#t_ + 1] = d.shopList[g].scope
+        local e = C.nextBuy(); t_[#t_ + 1] = tostring(e and e.id .. "x" .. e.n)
+        C.hide(); C.open(2); t_[#t_ + 1] = win.head:GetText()
+        ev("UNIT_SPELLCAST_SUCCEEDED", "player", "x", next(C.wanted(9197))); t_[#t_ + 1] = left(); top = UF.Nav._stack[#UF.Nav._stack].map; top.PAD3(); t_[#t_ + 1] = tostring(next(C.wanted(9197)))
+        d.moneyList, d.shopList[g] = nil, was; d.knownRecipes[g][9197] = nil; d.knownRecipes = b4; C.changed(); out[#out + 1] = table.concat(t_, " / ")
+    end
     C.open(1, 171); out[#out + 1] = rows[1].name:GetText() .. rows[1].info:GetText(); top = UF.Nav._stack[#UF.Nav._stack].map; top.PAD1(); out[#out + 1] = table.concat(asked, ",")
-    price = {}; C.open(1, 182); out[#out + 1] = rows[2].name:GetText() .. rows[2].info:GetText(); C.open(2, 356); C.open(3, 356); C.open(1, 356); out[#out + 1] = left(); C.hide()
+    price = {}; C.open(1, 182); out[#out + 1] = rows[2].name:GetText() .. rows[2].info:GetText(); C.open(2, 356); C.open(3, 356); C.open(4, 356); C.open(1, 356); out[#out + 1] = left(); C.hide()
     out[#out + 1] = tostring(win:IsShown())
     -- gear to disenchant: worth more than it costs, by your skill, a material hardly for sale last, and gear the table does not know by what the game says of it
     local D, ids = UF.DisenchantList, UF.Prices.ids
@@ -7918,15 +7955,78 @@ r = L("""function()
     -- its window and its tab: only with Enchanting; A has the auction house search by name
     mine = {}; C.buttons(); out[#out + 1] = tostring(D.tab(AuctionHouseFrame))
     mine = { { line = 333, name = "Enchanting", rank = 1, max = 75 } }; UF.Prices.open = true; C.buttons(); out[#out + 1] = tostring(D.tab(AuctionHouseFrame) ~= nil) .. tostring(D.tab(UIParent))
-    local typed = {}
+    local typed, age_, found_, gt = {}, UF.Prices.age, UF.Prices.found, rawget(_G, "GetTime")
+    UF.Prices.age = function() return 360 end; UF.Prices.scanOn_, UF.Prices.scanOn = UF.Prices.scanOn, function() return false end; GetTime = function() return 100 end
     AuctionHouseFrame.SearchBar = { SetSearchText = function(_, s) typed[#typed + 1] = s end, StartSearch = function() typed[#typed + 1] = "go" end }; AuctionHouseFrame.GetCategoriesList = false
-    D.open(AuctionHouseFrame); local dw, dr, dl = D._parts(); top = UF.Nav._stack[#UF.Nav._stack].map
+    local look, PD, PS, PU, hk = {}, rawget(_G, "PanelTemplates_DeselectTab"), rawget(_G, "PanelTemplates_SelectTab"), rawget(_G, "PanelTemplates_UpdateTabs"), rawget(_G, "hooksecurefunc")
+    local names = { [D.tab(AuctionHouseFrame)] = "D", [C.tab(AuctionHouseFrame)] = "S" }
+    PanelTemplates_DeselectTab = function(x) look[#look + 1] = "-" .. (names[x] or x) end
+    PanelTemplates_SelectTab = function(x) look[#look + 1] = "+" .. (names[x] or x) end
+    PanelTemplates_UpdateTabs = function() look[#look + 1] = "game" end
+    hooksecurefunc = function(f_, n, fn) local was = f_[n]; f_[n] = function(...) was(...); fn(...) end end
+    AuctionHouseFrame.Tabs = { "Buy", "Sell" }; AuctionHouseFrame.SetDisplayMode = function() end
+    D.open(AuctionHouseFrame); local dw_, dr_ = D._parts(); C.open(2, nil, AuctionHouseFrame); out[#out + 1] = tostring(dw_:IsShown()) .. tostring(win:IsShown())
+    AuctionHouseFrame:SetDisplayMode(1); out[#out + 1] = tostring(win:IsShown()) .. table.concat(look, ",") .. dr_[1].over.__blend .. dr_[1].chosen.__blend
+    -- the triggers: Buy, Sell, the shopping list, Disenchant and around, from our windows and from the game's
+    local went = {}
+    local function gameTab(n, i) return { IsShown = function() return true end, Click = function() went[#went + 1] = n; AuctionHouseFrame.selectedTab = i; AuctionHouseFrame:SetDisplayMode(i) end } end
+    AuctionHouseFrame.Tabs = { gameTab("Buy", 1), gameTab("Sell", 2), C.tab(AuctionHouseFrame), D.tab(AuctionHouseFrame) }; AuctionHouseFrame.selectedTab = 1      -- ours are in the game's list too
+    for i, b_ in ipairs({ C.tab(AuctionHouseFrame), D.tab(AuctionHouseFrame) }) do b_.Click = function(s) went[#went + 1] = i == 1 and "Shop" or "Dis"; s.__scripts.OnClick(s) end end
+    for _ = 1, 5 do C.stepAuction(1) end
+    local m_ = UF.Nav._stack[#UF.Nav._stack]; went[#went + 1] = tostring(dw_:IsShown()) .. tostring(win:IsShown())
+    C.stepAuction(1); C.stepAuction(1); m_ = UF.Nav._stack[#UF.Nav._stack].map; m_.PADLSHOULDER(); m_ = UF.Nav._stack[#UF.Nav._stack].map; m_.PADRTRIGGER(); m_ = UF.Nav._stack[#UF.Nav._stack].map; m_.PADRTRIGGER(); D.open(); m_ = UF.Nav._stack[#UF.Nav._stack].map; went[#went + 1] = tostring(rawget(m_, "PADRTRIGGER")); dw_:Hide()
+    -- to the left all the way round, and the bumpers through the pages of the shopping list and on
+    went[#went + 1] = "left"; for _ = 1, 5 do C.stepAuction(-1) end
+    went[#went + 1] = "bumpers"; C.stepAuction(-1); m_ = UF.Nav._stack[#UF.Nav._stack].map; m_.PADRSHOULDER(); m_.PADRSHOULDER(); m_.PADRSHOULDER()
+    m_ = UF.Nav._stack[#UF.Nav._stack].map; m_.PADLSHOULDER(); m_ = UF.Nav._stack[#UF.Nav._stack].map; m_.PADLSHOULDER(); m_.PADLSHOULDER(); went[#went + 1] = tostring(win:IsShown())
+    out[#out + 1] = table.concat(went, ","); AuctionHouseFrame.Tabs = {}
+    PanelTemplates_DeselectTab, PanelTemplates_SelectTab, PanelTemplates_UpdateTabs, hooksecurefunc = PD, PS, PU, hk
+    D.open(AuctionHouseFrame); local dw, dr, dl = D._parts(); out[#out + 1] = dw.head:GetText(); top = UF.Nav._stack[#UF.Nav._stack].map
     local function deal() local l = {}; for _, r in ipairs(dr) do if r:IsShown() then l[#l + 1] = r.cells[2]:GetText() .. ">" .. r.cells[3]:GetText() .. "=" .. r.cells[4]:GetText() end end return table.concat(l, ",") end
     out[#out + 1] = deal() .. " " .. dl[1].name:GetText() .. dl[1].info:GetText() .. " " .. dw.words:GetText()
-    top.PAD3(); out[#out + 1] = dw.count:GetText(); top.PADDDOWN(); out[#out + 1] = dw.count:GetText(); top.PAD3()
+    top.PAD3(); out[#out + 1] = dw.count:GetText() .. dw.head:GetText() .. dw.words:GetText(); top.PADDDOWN(); out[#out + 1] = dw.count:GetText(); top.PAD3()
     top.PAD1(); out[#out + 1] = table.concat(typed, ",") .. tostring(dw:IsShown()) .. said
+    -- the answer of the search: the price of now, too dear, sold, and another search meanwhile; the filter that hid it; old prices
+    local res, got, full = {}, {}, true
+    UF.Prices.found = function(id, p_, n_) got[#got + 1] = id .. ":" .. tostring(p_) .. "x" .. tostring(n_) end
+    C_AuctionHouse.GetBrowseResults = function() return res end; C_AuctionHouse.HasFullBrowseResults = function() return full end
+    local function answer(r_) res = r_; said = ""; D.find(1009, 257); said = ""; D.answer(); got[#got + 1] = said; D.answer() end
+    answer({ { itemKey = { itemID = 1009 }, minPrice = 90, totalQuantity = 2 }, { itemKey = { itemID = 1009 }, minPrice = 60, totalQuantity = 1 }, { itemKey = { itemID = 5 }, minPrice = 1, totalQuantity = 9 } })
+    answer({ { itemKey = { itemID = 1009 }, minPrice = 900, totalQuantity = 1 } }); answer({ { itemKey = { itemID = 5 }, minPrice = 1, totalQuantity = 1 } }); full = false; answer({}); full = true
+    out[#out + 1] = table.concat(got, ",")
+    local resets, gf, df = 0, rawget(_G, "g_auctionHouseFilters"), rawget(_G, "AUCTION_HOUSE_DEFAULT_FILTERS")
+    AuctionHouseFrame.SearchBar.FilterButton = { Reset = function() resets = resets + 1 end }
+    AUCTION_HOUSE_DEFAULT_FILTERS = { [1] = false, [2] = true }
+    g_auctionHouseFilters = { minLevel = 0, maxLevel = 0, filters = { [1] = false, [2] = true } }; said = ""; D.find(1009); out[#out + 1] = resets .. said
+    g_auctionHouseFilters.maxLevel = 16; D.find(1009); out[#out + 1] = resets .. said; g_auctionHouseFilters.maxLevel = 0; g_auctionHouseFilters.filters[2] = nil; D.find(1009); out[#out + 1] = resets .. ""
+    g_auctionHouseFilters, AUCTION_HOUSE_DEFAULT_FILTERS = gf, df
+    UF.Prices.age = function() return 7200 end; D.open(AuctionHouseFrame); out[#out + 1] = dw.words:GetText()
     price = {}; D.open(); out[#out + 1] = dw.none:GetText(); dw:Hide(); UF.Prices.open = nil
+    UF.Prices.scanOn, UF.Prices.scanOn_ = UF.Prices.scanOn_, nil
+    UF.Prices.age, UF.Prices.found, GetTime = age_, found_, gt
     UF.Prices.ids = ids
+    -- on the profession window: exactly on it, our tab chosen, the triggers through our pages and the bumpers on through its tabs
+    do
+        local hit, pf = {}, CreateFrame("Frame", nil, UIParent)
+        pf.GetWidth = function() return 673 end; pf.GetHeight = function() return 594 end; pf.GetEffectiveScale = function() return 1 end
+        local function tab(n, on)
+            local x = CreateFrame("Frame", nil, pf); x:Show()
+            local lit = on; x.SelectedTexture = { IsShown = function() return lit end, Show = function() lit = true end, Hide = function() lit = false end }
+            x.GetScript = function(_, w) return w == "OnMouseUp" and function() hit[#hit + 1] = n end or nil end; return x
+        end
+        pf.ProfessionsOverviewTab = tab("over"); pf.rightProfessionTabs = { tab("tailor", true), tab("cook") }; pf.HookScript = function() end; pf.RefreshRightTabs = false; pf.RightTabSelected = false
+        for _, x in ipairs({ pf.ProfessionsOverviewTab, pf.rightProfessionTabs[1], pf.rightProfessionTabs[2] }) do x.HookScript = function() end end
+        pf:Show(); ProfessionsFrame, C._made.ProfessionsFrame = pf, tab("ours")
+        mine = { { line = 197, name = "Tailoring", rank = 1, max = 75 } }
+        local lit = pf.rightProfessionTabs[1].SelectedTexture
+        local function press(k) UF.Nav._stack[#UF.Nav._stack].map[k]() end
+        C.open(1, 197, pf); hit[#hit + 1] = tostring(lit.IsShown()) .. tostring(C.tab(pf).SelectedTexture.IsShown()) .. tostring(C.besideTabs(win)); local was = left()
+        press("PADRTRIGGER"); hit[#hit + 1] = tostring(left() ~= was) .. tostring(win:IsShown())
+        press("PADLSHOULDER"); hit[#hit + 1] = tostring(win:IsShown()) .. tostring(lit.IsShown())
+        C.open(1, 197, pf); press("PADRSHOULDER"); pf.rightProfessionTabs[2]:Hide(); C.open(1, 197, pf); press("PADLSHOULDER"); hit[#hit + 1] = tostring(win:IsShown())
+        C.open(1, 197); hit[#hit + 1] = tostring(C.besideTabs(win)); C.hide(); C._made.ProfessionsFrame = nil
+        out[#out + 1] = table.concat(hit, ",")
+    end
     -- put everything back
     UF.Prices.of, UF.Prices.count, T.professions, T.start, UF.RECIPES[9197], UF.RECIPE_ITEMS = of, count, profs, start, nil, items
     for _, n in ipairs({ "securecallfunction", "C_Item", "C_AuctionHouse", "C_TradeSkillUI", "C_MerchantFrame", "C_CurrencyInfo", "MerchantFrame", "AuctionHouseFrame", "AuctionHouseFrameMixin", "ProfessionsFrame", "GetMerchantNumItems", "GetMerchantItemID",
@@ -7938,8 +8038,42 @@ r = L("""function()
     return table.concat(out, " | ")
 end""")()
 print("profession guide:", r)
-assert str(r) == "0true | Shirt1-30x33known,Cape30-70x44trainer,Robe70-100x30vendor | 20.0/craft 5/vendor guess | 13xClothauction,10xThreadvendor | Shirt,Cape,Journeyman,Robe | Transmute: Airauction4,Shirtvendor-5.0,Boltvendor-16 Capeauction130.0,Transmute: Airauction4,Shirtvendor-5.0,Boltvendor-16,Robeauction9409? | 18~ 1~ 42 210 70 2 Transmute: Airvendor-4,Shirtvendor-5.0,Boltvendor-16 | 33 x Shirt=1 to 30,44 x Cape=30 to 70,Train Journeyman Sewin Bolt0 of 33 Make about 33. | 9197/2false | 375 x Cloth=0g 37s 50c,33 x Thread=0g 1s 65c 9197rank | To buy for the next step 66 x Cloth=0g 6s 60c,33 x Thread=0g 1s 65c | show1,Amount66 66 Cloth to buy, about 0g 6s 60c. | trueYou have bought everything on your shopping list that the auction house has. It is in your mail. | truenil | UBERMOCFOREVER_SHOP:33 Thread:0g 1s 98c 6.0 | nil | 1x20,1x13Bought from your shopping list for 0g 1s 98c. | 0You do not have the money for that. | nilfalse | Transmute: Air=AH |cff40d040+0g 0s 3c|r,Shirt=Vendor |cffff5040-0g 0s 6c|r,Bolt=Vendor |cffff5040-0g 0s 16c|r | Cape=AH |cff40d040+0g 1s 30c|r,Transmute: Air=AH |cff40d040+0g 0s 3c|r,Shirt=Vendor |cffff5040-0g 0s 6c|r,Bolt=Vendor |cffff5040-0g 0s 16c|r,Robe=AH |cff40d040+0g 94s 9c|r | Train Apprentice AlchemyTrainer | prof171 | Item 2447no price yet | Learn Fishing=Trainer,Fish anywhere= | false | 1009+200/1 890001+815,1009+200/1 /1 890001+815,1009+200/1 | 1009+200,890004+168?,890002+138?/0 | nil | truenil | 0g 0s 56c>0g 2s 57c=|cff40d040+0g 2s 1c|r 1-2 x Item 1094020% Needs Enchanting 1. 3 for sale, seen today. | 1 of 3 | 2 of 3 | Item 1009,gofalseItem 1009: worth buying for up to 0g 2s 57c. | Nothing you can disenchant is for sale for less than its materials bring. X also shows what needs more skill.", r
+assert str(r) == "0true | Shirt1-30x33known,Cape30-70x44trainer,Robe70-100x30vendor | 20.0/craft 5/vendor guess | 13xClothauction,10xThreadvendor | Shirt,Cape,Journeyman,Robe | Transmute: Airauction4,Shirtvendor-5.0,Boltvendor-16 Capeauction130.0,Transmute: Airauction4,Shirtvendor-5.0,Boltvendor-16,Robeauction9409? | 18~ 1~ 42 210 70 2 Transmute: Airvendor-4,Shirtvendor-5.0,Boltvendor-16 | 33 x Shirt=Skill 1 to 30,33 x Bolt=make it,66 x Cloth=you ha Bolt0 of 33 Make about 33. | 9197/2false | 375 x Cloth=0g 37s 50c,33 x Thread=0g 1s 65c, vendor,First make 165 x Bolt= 9197rank | Open your Sewing window once: your recipes are not known yet 66 x Cloth=0g 6s 60c,33 x Thread=0g 1s 65c, vendor,First make 33 x Bolt= | show1,Amount66 66 Cloth to buy, about 0g 6s 60c. | trueYou have bought everything on your shopping list that the auction house has. It is in your mail. | truenil | UBERMOCFOREVER_SHOP:33 Thread:0g 1s 98c 6.0 | nil | 1x20,1x13Bought from your shopping list for 0g 1s 98c. | 0You do not have the money for that. | nilfalse | Transmute: Air=AH |cff40d040+0g 0s 3c|r,Shirt=Vendor |cffff5040-0g 0s 6c|r,Bolt=Vendor |cffff5040-0g 0s 16c|r | Cape=AH |cff40d040+0g 1s 30c|r,Transmute: Air=AH |cff40d040+0g 0s 3c|r,Shirt=Vendor |cffff5040-0g 0s 6c|r,Bolt=Vendor |cffff5040-0g 0s 16c|r,Robe=AH |cff40d040+0g 94s 9c|r | or buy 33=0g 1s 65c more auction house. Making it is cheaper, by 0g 1s 65c. Only 9 for sale. The cheaper way is used unless you choose the other. / 33 x Shirt=Skill 1 to 30,33 x Bolt=you have 0,or make: 66 x Cloth=0g 1s 65c less,33 x Thread=you have 0,30 x Cape=Skill 30 to 60,9buy / nil / or buy 33=0g 1s 65c more auction house. Making it is cheaper, by 0g 1s 65c. Only 9 for sale. The cheaper way is used unless you choose the other. / 33 x Bolt=0g 8s 25c,or make: 66 x Cloth=0g 1s 65c less,33 x Thread=0g 1s 98c, vendorbuy / nil | Cape=|cff40d040+0g 1s 30c|r each,First make 3 x Bolt=,Transmute: Air=|cff40d040+0g 0s 3c|r each,1 x Thread=0g 0s 6c, vendor / rank / 2 x Cape=|cff40d040+0g 2s 60c|r,First make 6 x Bolt=,Transmute: Air=|cff40d040+0g 0s 3c|r each,1 x Thread=0g 0s 6c, vendor / money / nil / What you make to sell, and what to buy for it / 1 x Cape=|cff40d040+0g 1s 30c|r,First make 3 x Bolt=,Transmute: Air=|cff40d040+0g 0s 3c|r each,1 x Thread=0g 0s 6c, vendor / nil | Train Apprentice AlchemyTrainer | prof171 | Item 2447no price yet | Learn Fishing=Trainer,Fish anywhere= | false | 1009+200/1 890001+815,1009+200/1 /1 890001+815,1009+200/1 | 1009+200,890004+168?,890002+138?/0 | nil | truenil | falsetrue | false-Buy,-Sell,+D,-D,game,-Buy,-Sell,+S,-S,gameADDADD | Sell,Shop,Dis,Buy,Sell,falsefalse,Shop,Dis,Shop,Dis,Buy,nil,left,Dis,Shop,Sell,Buy,Dis,bumpers,Shop,Dis,Shop,Sell,false | Your Enchanting: 1. Showing what you can disenchant | 0g 0s 56c>0g 2s 57c=|cff40d040+0g 2s 1c|r 1-2 x Item 1094020% Needs Enchanting 1, you have 1. 3 for sale, seen today. | 1 of 3Your Enchanting: 1. Showing gear for any skillNeeds Enchanting 1, you have 1. 3 for sale, seen today. | 2 of 3 | Item 1009,gofalseItem 1009: worth buying for up to 0g 2s 57c. | 1009:60x3,,1009:900x1,Item 1009 now costs 0g 9s 0c, more than its materials bring. Leave it.,1009:nilxnil,Item 1009 is sold: nobody has it up any more. It is off the list., | 0 | 1The auction house's own filter was on and could hide it, so it is cleared. | 2 | Needs Enchanting 1, you have 1. 3 for sale, seen today. |cffff8040The prices are 2 hours old: it may be sold.|r | Nothing you can disenchant is for sale for less than its materials bring. X also shows what needs more skill. | falsetruetrue,truetrue,cook,falsetrue,over,false,false", r
 print("Profession guide: the cheapest way to 300, the shopping list, buying at the auction house and at vendors, and what your crafts earn: OK")
+
+# Buying at the auction house with A (GameNav.lua). FAKE: the game's buy pages
+r = L("""function()
+    local UF = UbermocForever
+    local G, out, old, lock = UF.GameNav, {}, rawget(_G, "AuctionHouseFrame"), InCombatLockdown
+    InCombatLockdown = function() return false end
+    local ah = CreateFrame("Frame", nil, UIParent); ah:Show()
+    local function vis(f_, on) f_.IsVisible = function() return on ~= false end; f_.IsShown = f_.IsVisible; return f_ end
+    local function node(parent) return vis({ GetParent = function() return parent end }) end
+    local function button(parent, name) local b = node(parent); b.name = name; b.on = true; b.IsEnabled = function() return b.on end; return b end
+    local item = node(ah); item.ItemList = node(item); item.BuyoutFrame = { BuyoutButton = button(item, "buyout") }; item.BidFrame = { BidButton = button(item, "bid") }
+    local sel, picks = nil, 0
+    item.ItemList.GetSelectedEntry = function() return sel end
+    item.ItemList.SetSelectedEntry = function(_, r_) picks = picks + 1; sel = r_; item.auctionID = r_.auctionID end
+    local function row(id, buyout, top) local r_ = node(item.ItemList); r_.rowData = { auctionID = id, buyoutAmount = buyout }; r_.GetTop = function() return top end; return r_ end
+    local a, b, c = row(1, 50, 10), row(2, 0, 30), row(3, 70, 20)
+    item.ItemList.ScrollBox = { GetFrames = function() return { a, b, c } end }
+    ah.ItemBuyFrame = item; ah.CommoditiesBuyFrame = false; ah.BuyDialog = false; AuctionHouseFrame = ah
+    local function buy(f_) local x, w = G.auctionBuy(f_); return x and x.name .. "/" .. w or "nil" end
+    out[#out + 1] = buy(a); G.auctionPick(a); out[#out + 1] = buy(a) .. buy(b) .. tostring(G.pressFor(a) == item.BuyoutFrame.BuyoutButton); G.auctionPick(a); out[#out + 1] = picks .. ""
+    G.auctionPick(b); out[#out + 1] = buy(b) .. buy(a)
+    G.auctionPick(c); item.BuyoutFrame.BuyoutButton.on = false; out[#out + 1] = buy(c); item.BuyoutFrame.BuyoutButton.on = true      -- too dear: no bid behind your back
+    a.rowData = { auctionID = 9, buyoutAmount = 5 }; out[#out + 1] = buy(a)                                                          -- the line shows another auction now
+    G.toggleShortcuts(); out[#out + 1] = buy(c) .. tostring(G.shortcutsOn()); G.toggleShortcuts()
+    local page, at = G.auctionStart(); out[#out + 1] = tostring(page == item) .. tostring(at == b)
+    local goods = node(ah); goods.BuyDisplay = { BuyButton = button(goods, "buy") }; ah.CommoditiesBuyFrame = goods; vis(item, false); page, at = G.auctionStart(); out[#out + 1] = tostring(page == goods) .. at.name .. buy(c)
+    local dlg = node(ah); dlg.BuyNowButton = button(dlg, "now"); dlg.BuyNowButton.on = false; dlg.OkayButton = vis(button(dlg, "ok"), false); ah.BuyDialog = dlg
+    page, at = G.auctionStart(); out[#out + 1] = tostring(page) .. tostring(at); dlg.BuyNowButton.on = true; page, at = G.auctionStart(); out[#out + 1] = at.name
+    AuctionHouseFrame, InCombatLockdown = old, lock
+    local d = UF.DB(); d.navApply, d.navEnchant, d.navCraft = nil, nil, nil
+    return table.concat(out, " | ")
+end""")()
+assert str(r) == "nil | buyout/Buyniltrue | 1 | bid/Bidnil | nil | nil | nilfalse | truetrue | truebuynil | dialognil | now", r
+print("Auction house: A buys the auction under the highlight, the pages open on the right button: OK")
 
 # The item of a quest (QuestGuide.questItem): at the stop or in the area, only when carried and usable; on the button, used by a long press on Start
 r = L("""function()
