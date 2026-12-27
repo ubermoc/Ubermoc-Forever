@@ -703,6 +703,7 @@ local function buttons()
             if InCombatLockdown() or not focus then return end
             if G.applyAt then G.syncApply(); return end      -- X just applied the talents: nothing else for this press
             if G.craftAt then G.syncApply(); return end      -- X just pressed Create All
+            if G.postAt then UF.ItemMenu.wasPosted(focus); G.syncApply(); return end      -- X just posted the item
             if G.enchantAt then
                 if G.enchantAt == "pick" then UF.try("X opens the items to enchant", G.enchantPick) end      -- else X pressed Enchant itself
                 G.syncApply()
@@ -1001,6 +1002,12 @@ function G.xAction(f)
     return { type = "click", clickbutton = f }
 end
 
+-- the game's Create Auction when X on this bag item presses it
+function G.postOf(f)
+    if not f or G.placing or popup or not (UF.ItemMenu and UF.ItemMenu.postNow) then return nil end
+    return UF.ItemMenu.postNow(f)
+end
+
 -- Some of the game's buttons have no OnClick and act on the mouse going down or up, which a click from here does not send (A does the same for its left
 -- click, in the PostClick hook above): X runs those scripts with the right button. Only where X is a plain right click on that very button;
 -- drop-downs and side tabs are left to A and the triggers. Returns true when a script was run.
@@ -1026,7 +1033,7 @@ function G.xLabel(f)
     if all then local text = all.GetText and all:GetText(); return type(text) == "string" and text ~= "" and text or "Create All" end      -- with the number
     local mi = mailIndex(f)
     if mi and mailTakeable(mi) then return "Take all" end
-    if UF.ItemMenu and UF.ItemMenu.auctionSlot and UF.ItemMenu.auctionSlot(f) then return "Auction" end
+    if UF.ItemMenu and UF.ItemMenu.auctionSlot and UF.ItemMenu.auctionSlot(f) then return UF.ItemMenu.postLabel(f) end
     local act = G.xAction(f)
     if not act then return nil end
     if UF.ItemMenu and UF.ItemMenu.bagToPut and UF.ItemMenu.bagToPut(f) then return "Equip" end
@@ -1084,7 +1091,7 @@ local function setTargets()
     -- (type "item" or a macro) and a plain button gets the plain click, never both
     for _, k in ipairs({ "type", "item", "clickbutton", "macrotext" }) do G.setAttrBoth(rc, k, nil) end
     for k, v in pairs(G.xAction(focus) or {}) do G.setAttrBoth(rc, k, v) end
-    G.applyAt, G.pressAt, G.enchantAt, G.craftAt = G.applyButton(focus), G.pressFor(focus), G.enchantMode(focus), G.craftAll(focus)
+    G.applyAt, G.pressAt, G.enchantAt, G.craftAt, G.postAt = G.applyButton(focus), G.pressFor(focus), G.enchantMode(focus), G.craftAll(focus), G.postOf(focus)
     local closer
     if G.placing then
         closer = nil   -- B cancels the placing (fallbackClose)
@@ -1108,13 +1115,13 @@ end
 -- The changes come and go without the highlight moving: X follows.
 function G.syncApply()
     if not InCombatLockdown() and (G.applyButton(focus) ~= G.applyAt or G.pressFor(focus) ~= G.pressAt or G.enchantMode(focus) ~= G.enchantAt
-        or G.craftAll(focus) ~= G.craftAt) then setTargets() end
+        or G.craftAll(focus) ~= G.craftAt or G.postOf(focus) ~= G.postAt) then setTargets() end
 end
--- the X and Y of the talent, enchanting and crafting windows, one switch for the three (1.4.111)
-function G.shortcutsOn() return G.applyOn() or G.enchantOn() or G.craftOn() end
+-- the X and Y of the talent, enchanting and crafting windows and of the auction house, one switch for all (1.4.111)
+function G.shortcutsOn() return G.applyOn() or G.enchantOn() or G.craftOn() or UF.ItemMenu.postOn() end
 function G.toggleShortcuts()
     local on, d = not G.shortcutsOn(), UF.DB()
-    d.navApply, d.navEnchant, d.navCraft = on, on, on
+    d.navApply, d.navEnchant, d.navCraft, d.navPost = on, on, on, on
     G.syncApply()
 end
 

@@ -165,6 +165,9 @@ function P.key(here)
     if here and C_Map and C_Map.GetBestMapForUnit and GOBLIN[C_Map.GetBestMapForUnit("player") or 0] then side = "Goblin" end
     return realm .. "-" .. side
 end
+-- The prices that count now: those of the auction house whose window is open, else your faction's (1.4.128: at the goblins' it was your faction's)
+function P.side() return P.here or P.key() end
+function P.atGoblins() return P.here ~= nil and P.here:find("-Goblin", 1, true) ~= nil end
 function P.book(key, make)
     local d = UF.DB()
     if make then
@@ -174,28 +177,35 @@ function P.book(key, make)
     return d.prices and d.prices[key]
 end
 
--- what is known of an item: copper for one, how many were up, days ago
+-- what is known of an item: copper for one, how many were up (0: nobody sells it any more, the price is the last one), days ago
 function P.of(id)
-    local b = id and P.book(P.key())
+    local b = id and P.book(P.side())
     local price = b and b.p[id]
     if not price then return nil end
     local n = b.n[id] or 0
-    return price, n % MANY, math.max(0, math.floor(now() / 86400) - math.floor(n / MANY))
+    return price, b.gone and b.gone[id] and 0 or n % MANY, math.max(0, math.floor(now() / 86400) - math.floor(n / MANY))
+end
+-- What one costs when you need a number of them: the average of the cheapest P.BULK, for the one cheapest is often alone (1.4.128). Second and third as P.of.
+function P.buy(id)
+    local price, up, days = P.of(id)
+    if not price then return nil end
+    local b = P.book(P.side())
+    return b and b.m and b.m[id] or price, up, days
 end
 function P.ids()             -- every item with a price
-    local b, out = P.book(P.key()), {}
+    local b, out = P.book(P.side()), {}
     for id in pairs(b and b.p or {}) do out[#out + 1] = id end
     return out
 end
 function P.isUp(id)          -- false: the last scan or a search did not find it any more
-    local b = P.book(P.key())
+    local b = P.book(P.side())
     return not (b and b.gone and b.gone[id])
 end
 -- what a search in the auction house found of one item: the lowest price and how many, or nothing
 function P.found(id, price, n)
-    if P.key(true) ~= P.key() then return end        -- at the goblins': other prices
-    local b = P.book(P.key(), true)
+    local b = P.book(P.side(), true)
     b.gone = b.gone or {}
+    if b.m and price ~= b.p[id] then b.m[id] = nil end
     if price then
         b.p[id], b.n[id], b.gone[id] = price, math.floor(now() / 86400) * MANY + math.min(n, MANY - 1), nil
     else b.gone[id] = true end
@@ -205,11 +215,37 @@ function P.age()             -- seconds since the last scan
     return at > 0 and math.max(0, now() - at) or nil
 end
 function P.count()
-    local b, n = P.book(P.key()), 0
+    local b, n = P.book(P.side()), 0
     for _ in pairs(b and b.p or {}) do n = n + 1 end
     return n, b and b.at or 0
 end
 
+-- The cheapest P.BULK of an item while the list is read: { price, how many, price, how many ..., all = how many together }, the lowest first
+P.BULK = 20
+local function among(out, id, one, count)
+    local l = out[id]
+    if not l then out[id] = { one, count, all = count }; return end
+    local n = #l
+    if l.all >= P.BULK and one >= l[n - 1] then return end
+    local at = n + 1
+    while at > 1 and l[at - 2] > one do at = at - 2 end
+    table.insert(l, at, count)
+    table.insert(l, at, one)
+    l.all = l.all + count
+    while l.all - l[#l] >= P.BULK do l.all = l.all - l[#l]; l[#l] = nil; l[#l] = nil end
+end
+-- their average, without those at more than three times the one in the middle: nobody buys these
+local function mean(l)
+    local all, seen, middle = math.min(P.BULK, l.all), 0, nil
+    for i = 1, #l, 2 do seen = seen + l[i + 1]; if seen * 2 >= all then middle = l[i]; break end end
+    local sum, n = 0, 0
+    for i = 1, #l, 2 do
+        if l[i] > middle * 3 or n >= all then break end
+        local k = math.min(l[i + 1], all - n)
+        sum, n = sum + l[i] * k, n + k
+    end
+    return sum / n
+end
 -- one auction into the list; false when the game no longer has it
 function P.read(i, out)
     local _, _, count, _, _, _, _, _, _, buyout, _, _, _, _, _, _, id = C_AuctionHouse.GetReplicateItemInfo(i)
@@ -219,16 +255,19 @@ function P.read(i, out)
         local one = math.max(1, math.floor(buyout / count))
         if not out.p[id] or one < out.p[id] then out.p[id] = one end
         out.n[id] = (out.n[id] or 0) + count
+        among(out.l, id, one, count)
     end
     return true
 end
 -- whole: the list was read to its end, so what is not on it is not for sale any more (1.4.120: b.gone; its last price stays)
 function P.keep(out, key, whole)
     local b, day, items = P.book(key, true), math.floor(now() / 86400), 0
-    b.gone = b.gone or {}
+    b.gone, b.m = b.gone or {}, b.m or {}
     if whole then for id in pairs(b.p) do b.gone[id] = not out.p[id] or nil end end
     for id, price in pairs(out.p) do
         b.gone[id] = nil
+        local each = out.l and out.l[id] and mean(out.l[id])
+        b.m[id] = each and each > price * 1.02 and math.floor(each + 0.5) or nil        -- only where it is another price
         b.p[id], b.n[id] = price, day * MANY + math.min(out.n[id], MANY - 1)
         items = items + 1
     end
@@ -243,7 +282,7 @@ function P.start()
     local total = C_AuctionHouse.GetNumReplicateItems()
     if P.job or type(total) ~= "number" or total == 0 then return end
     P.asked = nil
-    P.job = { i = 0, total = total, bad = 0, out = { p = {}, n = {} }, key = P.key(true) }
+    P.job = { i = 0, total = total, bad = 0, out = { p = {}, n = {}, l = {} }, key = P.key(true) }
     worker:Show()
 end
 function P.work()
@@ -298,7 +337,7 @@ function P.ask()
     return true
 end
 function P.shown()
-    P.open = true
+    P.open, P.here = true, P.key(true)
     if P.scanOn() and P.ready() and C_Timer then
         C_Timer.After(1, function() if P.open and P.ready() then P.ask() end end)      -- the window comes first
     end
@@ -362,7 +401,7 @@ function P.tip(tip, data)
     if bound then return end
     tip:AddDoubleLine("Auction house", V.coinText(price), 1, 0.82, 0, 1, 1, 1)
     if n > 1 then tip:AddDoubleLine("All " .. n, V.coinText(price * n), 1, 0.82, 0, 1, 1, 1) end
-    tip:AddLine(up .. " for sale, " .. (days == 0 and "seen today" or days == 1 and "seen yesterday" or "seen " .. days .. " days ago"), 0.5, 0.5, 0.5)
+    tip:AddLine((up > 0 and up .. " for sale, " or "None for sale now, ") .. (days == 0 and "seen today" or days == 1 and "seen yesterday" or "seen " .. days .. " days ago"), 0.5, 0.5, 0.5)
 end
 if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and Enum and Enum.TooltipDataType then
     TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, function(tip, data) UF.try("Auction prices: the tooltip", P.tip, tip, data) end)
@@ -373,6 +412,6 @@ P._frame = ah      -- for the offline test
 for _, e in ipairs({ "AUCTION_HOUSE_SHOW", "AUCTION_HOUSE_CLOSED", "REPLICATE_ITEM_LIST_UPDATE" }) do UF.try("Auction prices: " .. e, ah.RegisterEvent, ah, e) end
 ah:SetScript("OnEvent", function(_, event)
     if event == "AUCTION_HOUSE_SHOW" then P.shown()
-    elseif event == "AUCTION_HOUSE_CLOSED" then P.open = false
+    elseif event == "AUCTION_HOUSE_CLOSED" then P.open, P.here = false, nil
     elseif not P.job and (P.asked or P.scanOn() and P.ready()) then P.start() end      -- it comes many times while names load: only the first counts
 end)

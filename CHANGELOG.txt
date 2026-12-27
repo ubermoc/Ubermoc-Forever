@@ -1,3 +1,11 @@
+Ubermoc-Forever 1.4.128
+Fixed: "Buy to disenchant" promised Greater Astral Essence from green weapons (wands too) of item level 26 to 30. In Forever they give Greater Magic Essence. The whole list of what gear gives is checked against what was recorded in Forever, and also corrected: blue gear up to item level 20 gives dust and essence like green gear and no certain shard, green armor from item level 51 gives fewer shards, and epics from 56 do not always give a crystal.
+Fixed: what nobody sells at the auction house any more still counted as for sale. It now says so, its price counts as uncertain, and a material like that is made when you can make it.
+Fixed: the price of a material was the one cheapest offer, even when there was only one. It is now what twenty of them cost on average, so the sums of the profession guide and the shopping list are nearer to what you pay.
+Fixed: at the goblins' auction houses the lists use their prices and their cut of 15%.
+Changed: when the game itself says that an item cannot be disenchanted, or needs more Enchanting than you have, the disenchant list goes by that.
+Added: at the auction house X on an item in your bags puts it up for sale, and X again posts it. It waits until the auction house has said what others ask, and the button shows the price it is posted for. When nobody else sells it, the last price seen is filled in. "X and Y in windows" on the Controller page switches it off.
+
 Ubermoc-Forever 1.4.127
 Changed: the Healthstone macro always uses the best Healthstone you carry, also when it is of a lower rank than you can make, and the improved one first when you carry two of a rank. With only a lower one it uses that in a fight and makes your highest rank out of a fight.
 
