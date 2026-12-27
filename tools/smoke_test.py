@@ -7369,6 +7369,7 @@ r = lua.eval("""function()
     GetCVar, SetCVar = function() return "0" end, function(_, v) wrote[#wrote + 1] = v end
     IsInInstance, InCombatLockdown = function() return kind ~= "none", kind end, function() return fight end
     local function go(k, ev) kind = k; N._frame.__scripts.OnEvent(N._frame, ev or "PLAYER_ENTERING_WORLD") end
+    go("party"); wrote[#wrote + 1] = "on"; go("none"); N.toggleDungeon()      -- as it comes: name only in there too
     go("none"); go("party"); go("raid"); go("pvp"); go("none")
     fight = true; go("party"); wrote[#wrote + 1] = tostring(N.pending); fight = false; go("party", "PLAYER_REGEN_ENABLED")      -- waits for the end of a fight
     N.toggleDungeon(); N.toggleDungeon()
@@ -7379,8 +7380,8 @@ r = lua.eval("""function()
     return table.concat(wrote, ",")
 end""")()
 print("dungeon levels:", r)
-assert str(r) == "1,0,0,1,1,true,0,1,0,0,0,nil,false", r
-print("Friendly level in dungeons: the game's own there, name only outside, never in a fight: OK")
+assert str(r) == "1,on,1,1,1,0,0,1,1,true,0,1,0,0,0,nil,false", r
+print("Friendly level in dungeons: name only as it comes; switched on, the game's own there and name only outside, never in a fight: OK")
 
 # Why a friendly player's level is missing: written down for the first few, no names
 r = lua.eval("""function()

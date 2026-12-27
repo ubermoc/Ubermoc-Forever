@@ -1,6 +1,6 @@
 # Ubermoc Forever
 
-Current version: 1.4.106. Made for World of Warcraft: Forever only.
+Current version: 1.4.107. Made for World of Warcraft: Forever only.
 
 A default look for World of Warcraft: Forever that works 100% with a controller. It is designed for the Steam Deck and the Steam Controller and also works with PlayStation 5, Xbox and Nintendo Switch controllers.
 
@@ -9,7 +9,7 @@ It uses only Blizzard's own art, frames and button pictures, so it looks like it
 ## What it does now
 
 - Detects your controller and offers to set the default key binds the first time you play.
-- Friendly player nameplates get their level back when name-only is on (the game hides it then); "Friendly level before the name" on the Combat page switches it. The levels of friendly NPCs and of enemies stand in the same place, to the left of the name; "Enemy level before the name" switches the enemies'. In dungeons and raids friendly players have the game's own look, with the level and a health bar ("Friendly level in dungeons").
+- Friendly player nameplates get their level back when name-only is on (the game hides it then); "Friendly level before the name" on the Combat page switches it. The levels of friendly NPCs and of enemies stand in the same place, to the left of the name; "Enemy level before the name" switches the enemies'. In dungeons and raids the game does not let addons change friendly players: they show only their name there, or with "Friendly level in dungeons" the game's own level and health bar.
 - Nameplates mark the units your active quests are about with the game's small quest icon and show how far the objective has got ("3/8"); two switches on the Combat page turn the mark and the progress on or off.
 - Rare marker on the Combat page: a silver star beside the name of a rare enemy, a silver dragon for a rare elite.
 - Kill marker on the Combat page: a skull next to your debuffs above an enemy's name when the DoTs you have running on it will kill it. On your target the skull is red when the spell you are casting, or your class's finisher (Execute, Hammer of Wrath, Shadow Word: Death, Shadowburn, Eviscerate, Ferocious Bite), will finish it, with your DoTs counted in. The option names the finisher of the class you play. The numbers come from the spells' own tooltips, at the low end of their range; armor, resistance and critical hits are not in them, and weapon poisons and ground effects are not counted. It needs the game in English for now.

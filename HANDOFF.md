@@ -1,5 +1,7 @@
 # WHERE THINGS STAND (read this first), newest entry on top
 
+**2026-12-27 (1.4.107, branch ubermoc/polish; offline tests only):** `plates.dungeonLevel` is off by default: the author saw the game's own plates in a dungeon and wants name only there. Still to confirm: that enemies keep our look in a dungeon.
+
 **2026-12-27 (1.4.106, branch ubermoc/polish; offline tests only):** the missing friendly level below was in a dungeon, where the game closes friendly plates to addons. `N.syncCVar` now turns the game's name-only setting off in a dungeon or raid (`plates.dungeonLevel`), so the game draws its own level and health bar. `plateLook` should confirm it (`closed` above 0, `where` party); then remove the recorder.
 
 **2026-12-27 (1.4.105, branch ubermoc/polish; offline tests only):** the Drain Life macro sends the pet. OPEN: the author sees no level on friendly players although every setting is on (`plates.friendlyLevel`, the game's name-only setting). The cause is not known; `UF.PlateLook` in Diag.lua writes down what became of the first six such plates (`python3 tools/read_saved.py plateLook` after a `/reload`), and how many plates the game closes to addons (dungeons). Remove it once the cause is known.

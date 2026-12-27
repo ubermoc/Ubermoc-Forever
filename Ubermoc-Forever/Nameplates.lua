@@ -159,7 +159,8 @@ end
 -- and given back when the option goes Off. If it cannot be read, nothing is written.
 -- In a dungeon or raid the game closes the plates of friendly players to addons, so our level cannot stand there, and its own is left out under name only
 -- (the author's report, 2026-12-27). With "Friendly level in dungeons" (1.4.106) the game's setting is off in there: its own level, with its health bar.
-function N.dungeonOn() return db().dungeonLevel ~= false end
+-- Off unless switched on (1.4.107): the author wants the name-only look in there more than the level.
+function N.dungeonOn() return db().dungeonLevel == true end
 function N.inDungeon()
     if not IsInInstance then return false end
     local ok, _, kind = pcall(IsInInstance)

@@ -1,3 +1,6 @@
+Ubermoc-Forever 1.4.107
+Changed: friendly players show only their name in dungeons and raids again, as outside. "Friendly level in dungeons" on the Combat page is now off until you switch it on: the game can only show the level there together with its health bar.
+
 Ubermoc-Forever 1.4.106
 Added: friendly players show their level in dungeons and raids. The game does not let addons change them there, so they get the game's own look, with a health bar. "Friendly level in dungeons" on the Combat page switches it.
 
