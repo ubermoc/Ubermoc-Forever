@@ -1,3 +1,6 @@
+Ubermoc-Forever 1.4.106
+Added: friendly players show their level in dungeons and raids. The game does not let addons change them there, so they get the game's own look, with a health bar. "Friendly level in dungeons" on the Combat page switches it.
+
 Ubermoc-Forever 1.4.105
 Changed: the Drain Life macro sends your pet to attack too. A macro you already have is updated by itself.
 

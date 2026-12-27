@@ -2300,7 +2300,7 @@ r = L("""function()
     UbermocForeverDB, UnitClass, GetNumMacros = saved, class, macros
     return table.concat(out, ",")
 end""")()
-assert str(r) == "screen31/4,quests34/5,combat17/3,bags33/5,game27/5,combat27/4,bags34/5", r
+assert str(r) == "screen31/4,quests34/5,combat18/3,bags33/5,game27/5,combat28/4,bags34/5", r
 print("Pages: every line has a name and a value, switches and steps, and steps back to where it was: OK (%s)" % r)
 # Descriptions (Describe.lua): a title and text per button; the bottom panel follows the controller highlight, with a default
 # when nothing is highlighted or the highlighted button has none; the mouse tooltip uses the same words.
@@ -7359,6 +7359,28 @@ print("class trainer:", r)
 assert str(r) == ("none | Goldshire 200 | Goldshire 390 | Stormwind 380 | Stormwind 6 | Stormwind 30 | truethe way to your class trainer | Starter 10 | Goldshire 140 | Stormwind 940 | "
                   "true | true | false | Goldshire 200 | none | false | Goldshire 200 | waypoint | false | true | false | Isle 5 | Farley 230 | Wiley 100 | inn the way to an innkeeper | inn | nil | TOPRIGHTcanvas-4,-66 TOPRIGHTcanvas-4,-98 | true | falsefalseTOPRIGHTcanvas-4,-66 | true"), r
 print("Class trainers and innkeepers: the buttons on the world map lead to the nearest one, again as you move, and end there: OK")
+
+# In a dungeon the game's own look for friendly players, with its level; name only again outside
+r = lua.eval("""function()
+    local N, real, out = UbermocForever.Nameplates, UbermocForeverDB, {}
+    local get, set, inst, lock, kind = GetCVar, SetCVar, IsInInstance, InCombatLockdown, "none"
+    local fight, wrote = false, {}
+    UbermocForeverDB = { plates = { friendly = true, enemy = true } }
+    GetCVar, SetCVar = function() return "0" end, function(_, v) wrote[#wrote + 1] = v end
+    IsInInstance, InCombatLockdown = function() return kind ~= "none", kind end, function() return fight end
+    local function go(k, ev) kind = k; N._frame.__scripts.OnEvent(N._frame, ev or "PLAYER_ENTERING_WORLD") end
+    go("none"); go("party"); go("raid"); go("pvp"); go("none")
+    fight = true; go("party"); wrote[#wrote + 1] = tostring(N.pending); fight = false; go("party", "PLAYER_REGEN_ENABLED")      -- waits for the end of a fight
+    N.toggleDungeon(); N.toggleDungeon()
+    wrote[#wrote + 1] = UbermocForeverDB.plates.prevOnlyName
+    N.toggle("friendly"); wrote[#wrote + 1] = tostring(UbermocForeverDB.plates.prevOnlyName)      -- off: your own value, in a dungeon too
+    IsInInstance = function() error("no") end; wrote[#wrote + 1] = tostring(N.inDungeon())
+    GetCVar, SetCVar, IsInInstance, InCombatLockdown, UbermocForeverDB = get, set, inst, lock, real
+    return table.concat(wrote, ",")
+end""")()
+print("dungeon levels:", r)
+assert str(r) == "1,0,0,1,1,true,0,1,0,0,0,nil,false", r
+print("Friendly level in dungeons: the game's own there, name only outside, never in a fight: OK")
 
 # Why a friendly player's level is missing: written down for the first few, no names
 r = lua.eval("""function()

@@ -157,6 +157,19 @@ end
 
 -- only the one CVar, only out of combat. The value the player had before we first wrote it is kept in the settings
 -- and given back when the option goes Off. If it cannot be read, nothing is written.
+-- In a dungeon or raid the game closes the plates of friendly players to addons, so our level cannot stand there, and its own is left out under name only
+-- (the author's report, 2026-12-27). With "Friendly level in dungeons" (1.4.106) the game's setting is off in there: its own level, with its health bar.
+function N.dungeonOn() return db().dungeonLevel ~= false end
+function N.inDungeon()
+    if not IsInInstance then return false end
+    local ok, _, kind = pcall(IsInInstance)
+    kind = ok and plain(kind)
+    return kind == "party" or kind == "raid"
+end
+function N.toggleDungeon()
+    db().dungeonLevel = not N.dungeonOn()
+    N.syncCVar()
+end
 function N.syncCVar()
     if InCombatLockdown and InCombatLockdown() then N.pending = true; return end
     local d = db()
@@ -169,7 +182,7 @@ function N.syncCVar()
             if type(was) ~= "string" then return end
             d.prevOnlyName = was
         end
-        value = "1"
+        value = N.dungeonOn() and N.inDungeon() and "0" or "1"
     elseif d.prevOnlyName == nil then
         return   -- we never wrote it: nothing to give back
     else
