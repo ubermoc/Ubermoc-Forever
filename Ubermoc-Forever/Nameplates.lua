@@ -132,6 +132,7 @@ function N.style(plate)
             if okP then isPlayer = plain(p) end      -- a secret answer: nil, left to the game
         end
         local ok, ours = pcall(PL.show, uf, unit, wanted and (kind == "enemy" or isPlayer ~= nil), kind == "enemy" and "enemy" or isPlayer == false and "npc" or nil)
+        if kind == "friendly" and isPlayer ~= false and UF.PlateLook then UF.try("PlateLook.look", UF.PlateLook.look, uf, unit) end
         local badge = uf.PlayerLevelDiffFrame
         if badge then if ok and ours then N.hide(badge) else N.restore(badge) end end
     end
@@ -156,6 +157,20 @@ end
 
 -- only the one CVar, only out of combat. The value the player had before we first wrote it is kept in the settings
 -- and given back when the option goes Off. If it cannot be read, nothing is written.
+-- In a dungeon or raid the game closes the plates of friendly players to addons, so our level cannot stand there, and its own is left out under name only
+-- (the author's report, 2026-12-27). With "Friendly level in dungeons" (1.4.106) the game's setting is off in there: its own level, with its health bar.
+-- Off unless switched on (1.4.107): the author wants the name-only look in there more than the level.
+function N.dungeonOn() return db().dungeonLevel == true end
+function N.inDungeon()
+    if not IsInInstance then return false end
+    local ok, _, kind = pcall(IsInInstance)
+    kind = ok and plain(kind)
+    return kind == "party" or kind == "raid"
+end
+function N.toggleDungeon()
+    db().dungeonLevel = not N.dungeonOn()
+    N.syncCVar()
+end
 function N.syncCVar()
     if InCombatLockdown and InCombatLockdown() then N.pending = true; return end
     local d = db()
@@ -168,7 +183,7 @@ function N.syncCVar()
             if type(was) ~= "string" then return end
             d.prevOnlyName = was
         end
-        value = "1"
+        value = N.dungeonOn() and N.inDungeon() and "0" or "1"
     elseif d.prevOnlyName == nil then
         return   -- we never wrote it: nothing to give back
     else
@@ -206,6 +221,7 @@ end
 local f = CreateFrame("Frame")
 N._frame = f   -- for the offline test
 f:RegisterEvent("NAME_PLATE_UNIT_ADDED")
+f:RegisterEvent("FORBIDDEN_NAME_PLATE_UNIT_ADDED")      -- only counted (Diag.lua, UF.PlateLook)
 f:RegisterEvent("UNIT_FACTION")
 f:RegisterEvent("UNIT_CLASSIFICATION_CHANGED")   -- PlateRare
 f:RegisterEvent("UNIT_NAME_UPDATE")          -- a name the game did not have yet when the plate appeared (it was left as "Unknown")
@@ -218,6 +234,10 @@ f:RegisterEvent("PLAYER_LOGIN")
 f:RegisterEvent("PLAYER_ENTERING_WORLD")
 f:RegisterEvent("PLAYER_REGEN_ENABLED")
 f:SetScript("OnEvent", function(_, event, unit)
+    if event == "FORBIDDEN_NAME_PLATE_UNIT_ADDED" then
+        if UF.PlateLook then UF.try("PlateLook.closed", UF.PlateLook.closed) end
+        return
+    end
     if event == "PLAYER_REGEN_ENABLED" then
         if N.pending then
             if UF.diag then UF.diag("ours", "nameplate setting written") end

@@ -1295,6 +1295,10 @@ r = L("""function()
     C_Item = { GetItemInfoInstant = function(id)
         if id == 1 then return id, "t", "s", "INVTYPE_BAG", 1, 1, 0 end      -- a bag
         if id == 2 then return id, "t", "s", "INVTYPE_BAG", 1, 1, 11 end     -- a reagent bag
+        if id == 4 then return id, "t", "s", "INVTYPE_BAG", 1, 1, 1 end      -- a soul bag
+        if id == 5 then return id, "t", "s", "INVTYPE_QUIVER", 1, 11, 2 end  -- a quiver
+        if id == 6 then return id, "t", "s", "INVTYPE_BAG", 1, 1, 2 end      -- a herb bag
+        if id == 7 then return id, "t", "s", "INVTYPE_NON_EQUIP_IGNORE", 1, 1, 0 end      -- a box, not worn
         return id, "t", "s", "INVTYPE_CHEST", 1, 4, 2 end }                 -- armour
     Enum = { BagIndex = { ReagentBag = 5 } }
     local sizes = { [1] = 6, [2] = 10, [3] = 0, [4] = 14, [5] = 0 }
@@ -1313,10 +1317,39 @@ r = L("""function()
     local r = M.bagSlotsFor(true)
     out[#out + 1] = #r .. ":" .. r[1].label
     out[#out + 1] = (M.bagGain(nil, slots[1]) == "") and "unknown" or "?"
+    for id = 1, 7 do local is, _, kind = M.isBag(id); out[#out + 1] = is and kind .. #M.bagSlotsFor(kind) or "no" end
+    -- putting it on: X takes a reagent bag into its slot, leaves a normal one to the game while a slot is free; a question of the game is waited for
+    local old = { ClearCursor, CursorHasItem, GetCursorInfo, PutItemInBag, StaticPopup_Visible, C_Timer, InCombatLockdown, UF_say = UbermocForever.say, NUM = NUM_BAG_SLOTS }
+    local held, later, put, question, said, item = nil, {}, {}, false, 0, 2
+    local real = { MerchantFrame, BankFrame, MailFrame, TradeFrame, AuctionHouseFrame, GuildBankFrame }
+    MerchantFrame, BankFrame, MailFrame, TradeFrame, AuctionHouseFrame, GuildBankFrame = nil, nil, nil, nil, nil, nil
+    NUM_BAG_SLOTS = 4
+    InCombatLockdown = function() return false end
+    ClearCursor = function() held = nil end
+    CursorHasItem = function() return held ~= nil end
+    GetCursorInfo = function() if held then return "item", held end end
+    C_Container.GetContainerItemInfo = function(b, s) if b == 0 and s == 1 then return { itemID = item, hyperlink = "|cff[It]|r" } end end
+    C_Container.PickupContainerItem = function() held = item end
+    PutItemInBag = function(inv) put[#put + 1] = inv; if question == nil then held = nil end end      -- nil: it goes in without a question
+    StaticPopup_Visible = function(n) return question and n == "EQUIP_BIND" end
+    C_Timer = { After = function(_, fn) later[#later + 1] = fn end }
+    local function run() local l = later; later = {}; for _, fn in ipairs(l) do fn() end end
+    local slot = { GetBagID = function() return 0 end, GetID = function() return 1 end, GetName = function() return "" end }
+    out[#out + 1] = "x:" .. M.rightClickAction(slot).macrotext
+    question = true; M.equipBag(slot); run(); run(); out[#out + 1] = put[1] .. tostring(held)      -- still held while it asks
+    held, question = nil, nil; run(); out[#out + 1] = #later .. tostring(held)                     -- answered with yes
+    question = true; M.equipBag(slot); run(); question = false; run(); out[#out + 1] = tostring(held)      -- answered with no
+    item = 1; out[#out + 1] = M.rightClickAction(slot).macrotext                                   -- slot 3 is free
+    sizes[3] = 8; local b, _, _, kind, empty = M.bagToPut(slot); out[#out + 1] = tostring(b) .. kind .. tostring(empty)
+    item = 4; _, _, _, kind, empty = M.bagToPut(slot); out[#out + 1] = kind .. empty.inv
+    MailFrame = { IsShown = function() return true end }; out[#out + 1] = tostring(M.bagToPut(slot))
+    MerchantFrame, BankFrame, MailFrame, TradeFrame, AuctionHouseFrame, GuildBankFrame = table.unpack(real, 1, 6)
+    ClearCursor, CursorHasItem, GetCursorInfo, PutItemInBag, StaticPopup_Visible, C_Timer, InCombatLockdown = table.unpack(old, 1, 7)
+    NUM_BAG_SLOTS = old.NUM
     C_Item, C_Container, Enum, GetInventoryItemLink = oldItem, oldC, oldEnum, oldLink
     return table.concat(out, "|")
 end""")()
-assert str(r) == "true/false/true/false|31:4:0,32:0:7,33:10:0,34:-4:0|1:Reagent bag slot|unknown", r
+assert str(r) == "true/false/true/false|31:4:0,32:0:7,33:10:0,34:-4:0|1:Reagent bag slot|unknown|bag4|reagent1|no|soul5|quiver4|bag4|no|x:|352|0nil|nil|/use 0 1|0bagnil|soul35|nil", r
 print("Bags: which slots a bag fits, the gain over each, items still in a bag: OK")
 # The bag bar can be moved to while bags are open (its fading is held then), and Y on one of its bag slots is a bag-slot menu
 r = L("""function()
@@ -2005,7 +2038,7 @@ r = L("""function()
     GetActionInfo = function(s) return slots[s] and "macro" end
     local slotFor = G.slotForKey
     G.slotForKey = function() return 27 end
-    H.place(); out[#out + 1] = tostring(G.placing ~= nil)
+    G.beginPlace(nil, { macro = H.index }); out[#out + 1] = tostring(G.placing ~= nil)
     G.placeKey("CTRL-PAD1"); out[#out + 1] = tostring(slots[27]) .. tostring(G.placing)
     G.slotForKey = slotFor
     -- Fear: the mouse-over first, else the target; its tooltip always; a changed one is left alone
@@ -2061,7 +2094,7 @@ r = L("""function()
     UnitCreatureFamily = function() return kind end
     InCombatLockdown = function() return false end
     C_SpellBook = { IsSpellKnown = function(id) return spells[id] or false end }
-    C_Spell = { GetSpellName = function(id) return ({ [697] = "Summon Voidwalker", [712] = "Summon Succubus", [7812] = "Sacrifice", [6358] = "Seduction" })[id] end }
+    C_Spell = { GetSpellName = function(id) return ({ [697] = "Summon Voidwalker", [712] = "Summon Succubus", [7812] = "Sacrifice", [6358] = "Seduction", [689] = "Drain Life" })[id] end }
     GetNumMacros = function() return 1, #macros end
     GetMacroInfo = function(i) local m = macros[i - 120]; if m then return m.name, 1, m.body end end
     CreateMacro = function(n, _, b) macros[#macros + 1] = { name = n, body = b }; return 120 + #macros end
@@ -2075,7 +2108,14 @@ r = L("""function()
     pet, kind = "Pet-0-1-0-1-1860-0A", "Leerwandler"; V.update(); out[#out + 1] = text(1) .. V.state
     pet, kind = "Pet-0-1-0-1-416-0A", "Wichtel"; V.update(); S.update(); out[#out + 1] = tostring(macros[1].body:find("Leerwandler") ~= nil) .. tostring(macros[2].body:find("Wichtel"))
     macros[1].body = "/cast Summon Voidwalker"; V.update(); out[#out + 1] = macros[1].body .. V.state
+    -- Drain Life: pressing it again does not start it over
+    local L = UF.DrainLife
+    macros = {}; L.update(); out[#out + 1] = #macros .. L.buttonText()
+    spells[689] = true; L.update(); out[#out + 1] = text(1) .. tostring(L.ours(macros[1].body)) .. tostring(UF.Fear.ours(macros[1].body))
+    macros[1].body = "#showtooltip Drain Life\\n/cast [nochanneling:Drain Life] Drain Life"; L.update(); out[#out + 1] = text(1)      -- the one of 1.4.103
+    macros[1].body = "/cast Drain Life"; L.update(); out[#out + 1] = macros[1].body .. L.state
     local d = UF.DB()
+    d.drainMacroMade, d.drainMacroKept, L.state = nil, nil, "wait"
     d.demonKinds, d.voidMacroMade, d.voidMacroKept, d.succubusMacroMade, d.succubusMacroKept = nil, nil, nil, nil, nil
     V.state, S.state = "wait", "wait"
     for _, n in ipairs(names) do _G[n] = saved[n] end
@@ -2083,7 +2123,8 @@ r = L("""function()
 end""")()
 assert str(r) == ("0From level 10From level 20 ; Voidwalker:#showtooltip|/cast [pet:Voidwalker] Sacrifice; Summon Voidwalkertrue1 ; "
     "Succubus:#showtooltip|/cast [pet:Succubus][pet:Incubus] Seduction; Summon Succubustruefalse ; "
-    "Voidwalker:#showtooltip|/cast [pet:Leerwandler] Sacrifice; Summon Voidwalkerok ; truenil ; /cast Summon Voidwalkeryours"), r
+    "Voidwalker:#showtooltip|/cast [pet:Leerwandler] Sacrifice; Summon Voidwalkerok ; truenil ; /cast Summon Voidwalkeryours ; "
+    "0From level 14 ; Drain Life:#showtooltip Drain Life|/petattack|/cast [nochanneling:Drain Life] Drain Lifetruefalse ; Drain Life:#showtooltip Drain Life|/petattack|/cast [nochanneling:Drain Life] Drain Life ; /cast Drain Lifeyours"), r
 print("Demon macros: summon, or Sacrifice and Seduction while the demon is out: OK")
 # Cinematic: the minimap is hidden for a talk (its marks do not fade), and parts with an opacity of their own go to 0 with the rest
 r = L("""function()
@@ -2259,6 +2300,29 @@ r = L("""function()
 end""")()
 assert str(r) == "true,4,9,12,6", r
 print("Fading page builds: presets, picture, groups and lines: OK")
+# two helpers of the tests below
+L("""function()
+    function nextOnly(dir)
+        local G, at = UbermocForever.QuestGuide, 1
+        for i, v in ipairs(G.ONLY) do if v == UbermocForever.DB().arrowOnly then at = i end end
+        G.setOnly(G.ONLY[(at - 1 + dir) % #G.ONLY + 1])
+    end
+    function neverNames(FB)
+        local out = {}
+        for i, it in ipairs(FB.neverList()) do out[i] = it.name end
+        return table.concat(out, "+")
+    end
+    -- the game's menu as a table: a list's lines by their text without colours
+    function menuOf(list, owner)
+        local m = { text = {}, run = {}, is = {} }
+        local function plain(s) return (s:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) end
+        list(owner, { CreateTitle = function(_, s) m.text[#m.text + 1] = "[" .. s .. "]" end, CreateDivider = function() end,
+            CreateButton = function(_, s, fn) s = plain(s); m.text[#m.text + 1] = s; m.run[s] = fn end,
+            CreateRadio = function(_, s, is, fn) m.text[#m.text + 1] = s; m.run[s], m.is[s] = fn, is end,
+            CreateCheckbox = function(_, s, is, fn) m.text[#m.text + 1] = s; m.run[s], m.is[s] = fn, is end })
+        return m
+    end
+end""")()
 # Every page of settings builds, has a value on every line, and every line can be used without an error
 r = L("""function()
     local UF = UbermocForever
@@ -2280,7 +2344,7 @@ r = L("""function()
                 local v = sp.get() and true or false
                 sp.set(); assert((sp.get() and true or false) ~= v, key .. ": " .. b.label.__text .. " did not switch")
                 sp.set(); assert((sp.get() and true or false) == v, key .. ": " .. b.label.__text .. " did not switch back")
-            elseif sp.kind == "step" and b.label.__text ~= "Part" and b.label.__text ~= "Zone to clear" then
+            elseif sp.kind == "step" and b.label.__text ~= "Part" then
                 local t = sp.text()
                 sp.step(1); local t2 = sp.text(); sp.step(-1)
                 assert(t2 ~= t, key .. ": " .. b.label.__text .. " did not change")
@@ -2292,7 +2356,7 @@ r = L("""function()
     UbermocForeverDB, UnitClass, GetNumMacros = saved, class, macros
     return table.concat(out, ",")
 end""")()
-assert str(r) == "screen31/4,quests32/5,combat17/3,bags33/5,game27/5,combat25/4,bags34/5", r
+assert str(r) == "screen31/4,quests21/3,combat18/3,bags31/5,game26/5,combat24/4,bags32/5", r
 print("Pages: every line has a name and a value, switches and steps, and steps back to where it was: OK (%s)" % r)
 # Descriptions (Describe.lua): a title and text per button; the bottom panel follows the controller highlight, with a default
 # when nothing is highlighted or the highlighted button has none; the mouse tooltip uses the same words.
@@ -2467,7 +2531,7 @@ r = L("""function()
     w.showPage(1)
     return table.concat(out, ",")
 end""")()
-assert str(r) == "1of7,Game,Binds,Loot and vendors5,Fast loot10,Save auction prices8,Sell grey items,true,true,Sell grey items,Sell grey items,Loot and vendors,Loot and vendors5,10,5,Move the bars,Button size,1,Gamepad bar", r
+assert str(r) == "1of7,Game,Binds,Loot and vendors5,Fast loot10,Save auction prices9,Sell grey items,true,true,Sell grey items,Sell grey items,Loot and vendors,Loot and vendors5,10,5,Move the bars,Button size,1,Gamepad bar", r
 print("Options: tabs, headings, left and right change values, the highlight follows the page: OK")
 # Fading: the lines of a part, B back to the part, X undoes, Y hides; presets keep your own settings
 r = L("""function()
@@ -3619,6 +3683,30 @@ r = L("""function()
     out[#out + 1] = tostring((P.of(9))) .. "/" .. d.prices["Realm-Goblin"].p[9]
     -- the list goes away while it is read: nothing is written
     clock = clock + 1000; map = 1453; for i = 1, 400 do put(9, 1, 5) end; ev("AUCTION_HOUSE_SHOW"); ev("REPLICATE_ITEM_LIST_UPDATE"); P.work(); list = {}; run(); out[#out + 1] = tostring((P.of(9)))
+    -- with Auctioneer: its scan makes the one request and both read it; while the game makes it wait, nobody asks
+    local kept, scans, on, cool = rawget(_G, "AucAdvanced"), {}, false, 0
+    d.pricesAt, list = nil, {}; put(9, 1, 40); asks = 0
+    rawset(_G, "AucAdvanced", { Scan = { IsScanning = function() return on end, GetAllCooldown = function() return cool end,
+        StartScan = function(...) scans[#scans + 1] = tostring(select(6, ...)); on = true; C_AuctionHouse.ReplicateItems() end } })
+    ev("AUCTION_HOUSE_SHOW"); local told = said:find("Auctioneer", 1, true) ~= nil; ev("REPLICATE_ITEM_LIST_UPDATE"); run()
+    local a = #scans .. scans[1] .. asks .. tostring(told) .. tostring((P.of(9)))
+    d.pricesAt, on, cool = nil, false, 301; ev("AUCTION_HOUSE_SHOW"); P.press()
+    out[#out + 1] = a .. " " .. #scans .. asks .. said
+    cool = 0; _G.AucAdvanced.Scan.StartScan = function() error("changed") end; P.press(); out[#out + 1] = asks .. ""      -- it fails: we ask ourselves
+    -- more of the list comes while it is read
+    d.pricesAt = nil; ev("REPLICATE_ITEM_LIST_UPDATE"); put(11, 1, 77); run(); out[#out + 1] = tostring((P.of(11)))
+    rawset(_G, "AucAdvanced", kept)
+    -- Profession Planner asks for prices the way it asks TradeSkillMaster; not when it is not there, nor over a real one
+    local addons, tsm, atr, there = rawget(_G, "C_AddOns"), rawget(_G, "TSM_API"), rawget(_G, "Auctionator"), false
+    rawset(_G, "C_AddOns", { IsAddOnLoaded = function(n) return there and n == "ProfPlanner" end }); rawset(_G, "TSM_API", nil); rawset(_G, "Auctionator", nil)
+    local l = { tostring(P.share()) }
+    there = true; rawset(_G, "Auctionator", {}); l[#l + 1] = tostring(P.share()); rawset(_G, "Auctionator", nil)
+    l[#l + 1] = tostring(P.share()) .. tostring(P.share())
+    local ask = rawget(_G, "TSM_API").GetCustomPriceValue
+    l[#l + 1] = tostring(ask("DBMinBuyout", "i:11")) .. tostring((ask("DBMinBuyout", "i:8"))) .. tostring((ask("Other", "i:11")))
+    P.toggleShare(); l[#l + 1] = tostring((ask("DBMinBuyout", "i:11"))); P.toggleShare(); d.priceShare = nil
+    out[#out + 1] = table.concat(l, ",")
+    rawset(_G, "C_AddOns", addons); rawset(_G, "TSM_API", tsm); rawset(_G, "Auctionator", atr)
     -- the tooltip
     local lines, stack, bound = {}, 4, false
     local tip = { AddDoubleLine = function(_, a, b) lines[#lines + 1] = a .. "=" .. b end, AddLine = function(_, a) lines[#lines + 1] = a end,
@@ -3633,7 +3721,7 @@ r = L("""function()
     for _, n in ipairs(names) do rawset(_G, n, old[n]) end
     return table.concat(out, " | ")
 end""")()
-assert str(r) == ("None yet | 1trueAuction prices saved for 301 items.75/7/0nil | nil | 1 | 2:75/7/2:40/1/0 | 40/9999 | 40 | "
+assert str(r) == ("None yet | 1trueAuction prices saved for 301 items.75/7/0nil | nil | 1 | 2:75/7/2:40/1/0 | 40/9999 | 40 | 1true1true40 11The game gives the prices again in 6 minutes. | 2 | 77 | false,false,truefalse,77nilnil,nil | "
     "[Auction house=0g 0s 75c;All 4=0g 3s 0c;7 for sale, seen 2 days ago] | [Auction house=0g 0s 40c;1 for sale, seen today][] | [] | [] | []"), r
 print("Auction prices: read in slices when the auction house opens, kept by realm and faction, shown in the tooltip: OK")
 
@@ -4777,7 +4865,7 @@ r2 = L("""function()
     out[#out + 1] = now()                                                          -- nothing to apply: the right click
     on = true; G.syncApply(); out[#out + 1] = now()                                -- a point was put in, the highlight did not move
     out[#out + 1] = tostring(G.xLabel(elsewhere))                                  -- another window's button: not from there
-    G.toggleApply(); out[#out + 1] = now(); G.toggleApply(); out[#out + 1] = now()
+    G.toggleShortcuts(); out[#out + 1] = now(); G.toggleShortcuts(); out[#out + 1] = now()
     on = false; after(x); out[#out + 1] = now()          -- applied: the right click again
     on = true; after(a); out[#out + 1] = now()           -- A alone brings it back
     -- Y: a point goes out, also while X applies; nothing on a talent with none, and nothing when switched off
@@ -4785,7 +4873,7 @@ r2 = L("""function()
     talent.CanRefundRank = function() return points > 0 end
     talent.Click = function(_, b) how = b; points = points - 1; on = points > 0 end
     local y = (G.entryMaps()).PAD4
-    G.toggleApply(); y(); out[#out + 1] = points .. tostring(G.legendTexts().PAD4); G.toggleApply()
+    G.toggleShortcuts(); y(); out[#out + 1] = points .. tostring(G.legendTexts().PAD4); G.toggleShortcuts()
     out[#out + 1] = tostring(G.legendTexts().PAD4) .. "/" .. tostring(G.legendTexts().PAD3)
     y(); out[#out + 1] = points .. how .. tostring(G.legendTexts().PAD4) .. ":" .. now()
     y(); out[#out + 1] = points
@@ -5671,25 +5759,24 @@ r = L("""function()
     V.skipZone(); out[#out + 1] = (look():gsub(" .*", "")) .. V.skipped() .. V.zoneText(); V.unskip()
     look(); local before = G.aim().point.quest; V.skipStep(); local after = G.aim(); out[#out + 1] = tostring(after.point.quest ~= before) .. V.skipped(); V.unskip()
     level = 60; out[#out + 1] = (look():gsub(" .*", "")); level = 12
-    -- the line on the Quests page names the quest, and the next one after each press; also while the arrow follows a focused quest
+    -- the line in the list on the world map names the quest, and the next one after each press; also while the arrow follows a focused quest
     look()
     do
         local cfg = UF.DB().qarrow; UF.DB().qarrow = nil
-        local page, line, back = UF.Pages.build.quests(UIParent, UIParent), nil, nil
-        for _, b in ipairs(page.lines) do local l = b.spec.label; if l == "Skip this quest" then line = b elseif l == "Skipped" then back = b end end
-        page.refresh()
-        local names = {}
-        for _ = 1, 3 do
-            names[#names + 1] = line.value.__text
-            assert(line.spec.desc():find("skip " .. line.value.__text, 1, true), "the description names another quest: " .. line.value.__text .. " / " .. line.spec.desc())
-            line.spec.run(); page.refresh()
+        local function skip()
+            local m = menuOf(UF.MapMenu.entries)
+            for _, s in ipairs(m.text) do if s:find("^Skip quest: ") then return s:sub(13), m.run[s] end end
+            return "None"
         end
-        out[#out + 1] = table.concat(names, ">") .. ">" .. line.value.__text .. " " .. back.value.__text .. (back.spec.desc():match("Skipped.*") or "")
+        local names = {}
+        for _ = 1, 3 do local n, run = skip(); names[#names + 1] = n; run() end
+        local m = menuOf(UF.MapMenu.entries)
+        out[#out + 1] = table.concat(names, ">") .. ">" .. (skip()) .. " " .. tostring(m.run["Bring back what I skipped (3)"] ~= nil) .. #menuOf(UF.MapMenu.steps).text .. #menuOf(UF.MapMenu.route).text .. #menuOf(UF.MapMenu.zones).text
         local aim = G.aim
         G.aim = function() return { mode = "focused", point = { quest = 99, label = "Mine" } } end
         out[#out + 1] = V.next().name .. tostring(V.next().arrow); G.aim = aim
         for i = 21, 30 do V.skipStep(i) end          -- nothing left: the arrow does not go back to a skipped one
-        look(); page.refresh(); line.spec.run(); out[#out + 1] = line.value.__text .. V.skipped()
+        look(); out[#out + 1] = (skip()) .. V.skipped()
         log = { { questID = 30, suggestedGroup = 0 } }; out[#out + 1] = look(); log = {}
         V.unskip(); UF.DB().qarrow = cfg
     end
@@ -5700,7 +5787,7 @@ r = L("""function()
     G.invalidate(); G.invalidateAvailable(); G.again(); V.forget()
     return table.concat(out, " | ")
 end""")()
-assert str(r) == ("guide Pick up: Wolves (Giver, level 5) / Meadow, level 5 | guide Pick up: Bears (Giver, level 6) / Meadow, level 5 | guide Bears: Bear / Meadow, level 5 | guide Turn in: Bears (Giver) / Meadow, level 5 | guide Turn in: Bears (Giver) / Meadow, level 5 | true | nearest | guide Pick up: Too hard (Giver, level 9) / Hills, level 12 | 12 to 13: Hills | guide1Meadow | true1 | nothing | Too hard>Hill 21>Hill 22>Hill 23 Bring back 3Skipped: Hill 21, Hill 22, Too hard. | Hill 23false | None11 | nothing | pickupThe leveling guide is off."), r
+assert str(r) == ("guide Pick up: Wolves (Giver, level 5) / Meadow, level 5 | guide Pick up: Bears (Giver, level 6) / Meadow, level 5 | guide Bears: Bear / Meadow, level 5 | guide Turn in: Bears (Giver) / Meadow, level 5 | guide Turn in: Bears (Giver) / Meadow, level 5 | true | nearest | guide Pick up: Too hard (Giver, level 9) / Hills, level 12 | 12 to 13: Hills | guide1Meadow | true1 | nothing | Too hard>Hill 21>Hill 22>Hill 23 true723 | Hill 23false | None11 | nothing | pickupThe leveling guide is off."), r
 print("Leveling guide: picks up what is there, does the nearest, hands in, leaves out what is too hard, for a group, a dungeon or nowhere, goes to the next zone, skips: OK")
 
 # Grinding spots (Grind.lua, GrindSpots.lua): every level of both sides gets a full list of spots it can use, near ones first
@@ -6051,8 +6138,8 @@ r = L("""function()
         C_QuestLog.IsComplete = function(id) return finished[id] end
         local function look() G.invalidate(); G.again(); local a, why = G.search(); return a and (a.mode .. ":" .. (G.showing(a)).label .. #a.trail) or why end
         out[#out + 1] = G.onlyName() .. "=" .. look()
-        G.nextOnly(1); out[#out + 1] = G.onlyName() .. "=" .. look()
-        G.nextOnly(1); out[#out + 1] = G.onlyName() .. "=" .. look()
+        nextOnly(1); out[#out + 1] = G.onlyName() .. "=" .. look()
+        nextOnly(1); out[#out + 1] = G.onlyName() .. "=" .. look()
         C_SuperTrack = { GetSuperTrackedQuestID = function() return 2 end }; out[#out + 1] = look()
         C_SuperTrack = { GetSuperTrackedQuestID = function() return 1 end }; out[#out + 1] = look()
         -- the focused quest's turn-in is further away than another one: the closest first, and the focused one after that is handed in
@@ -6075,12 +6162,12 @@ r = L("""function()
         end
         log = { 1 }; out[#out + 1] = look(); log = { 1, 2 }; finished[2] = nil; C_SuperTrack = nil
         finished[1] = false; objs[1][2].finished = false; out[#out + 1] = look()
-        finished[1], finished[2] = true, true; UbermocForever.QuestData.Q[2].f = { { 65 } }; G.nextOnly(-1); out[#out + 1] = look()
-        G.nextOnly(-1); out[#out + 1] = G.onlyName()
+        finished[1], finished[2] = true, true; UbermocForever.QuestData.Q[2].f = { { 65 } }; nextOnly(-1); out[#out + 1] = look()
+        nextOnly(-1); out[#out + 1] = G.onlyName()
         -- the lowest level first, though it is further away; by the quest log's level where it gives one
         UbermocForever.QuestData.Q[1].l, UbermocForever.QuestData.Q[2].l = 5, 9
-        G.nextOnly(-1); out[#out + 1] = G.onlyName() .. "=" .. look()
-        G.nextOnly(-1); finished[1], finished[2] = nil, nil; UbermocForever.QuestData.N[64].s = at(50, 90); out[#out + 1] = G.onlyName() .. "=" .. look()
+        nextOnly(-1); out[#out + 1] = G.onlyName() .. "=" .. look()
+        nextOnly(-1); finished[1], finished[2] = nil, nil; UbermocForever.QuestData.N[64].s = at(50, 90); out[#out + 1] = G.onlyName() .. "=" .. look()
         local info = C_QuestLog.GetInfo
         C_QuestLog.GetLogIndexForQuestID = function(id) return id end
         C_QuestLog.GetInfo = function(i) return { questID = log[i], level = i == 1 and 12 or 9 } end
@@ -6844,7 +6931,7 @@ r2 = L("""function()
     press(); press(); out[#out + 1] = tostring(fly.on) .. tostring(item ~= nil) .. now()     -- again and again, the item stays
     page.CreateButton.enabled = false; G.testFocus(slot.Button); G.syncApply(); press(); out[#out + 1] = now() .. tostring(item ~= nil)    -- something is missing: nothing, and the item is not taken out
     page.CreateButton.enabled = true; slot.on = false; G.testFocus(recipe); G.syncApply(); out[#out + 1] = now(); slot.on = true      -- not an enchant: the right click as always
-    G.toggleEnchant(); out[#out + 1] = now(); G.toggleEnchant(); out[#out + 1] = now()
+    G.toggleShortcuts(); out[#out + 1] = now(); G.toggleShortcuts(); out[#out + 1] = now()
     -- crafting: X is Create All on the recipe that is shown, not on another one of the list, and not without the reagents
     slot.on = false
     local list, all = box(page, 100, 300, 200, 500), box(page, 600, 20, 80, 22)
@@ -6856,7 +6943,7 @@ r2 = L("""function()
     local function craft(f) G.testFocus(f); G.syncApply(); return (x.__attr.clickbutton == all and "all" or "other") .. ":" .. tostring(G.xLabel(f)) end
     out[#out + 1] = "| " .. craft(mine) .. " " .. craft(other) .. " " .. craft(icon)
     all.enabled = false; G.syncApply(); out[#out + 1] = craft(icon); all.enabled = true
-    G.toggleCraft(); out[#out + 1] = craft(icon); G.toggleCraft(); out[#out + 1] = craft(icon)
+    G.toggleShortcuts(); out[#out + 1] = craft(icon); G.toggleShortcuts(); out[#out + 1] = craft(icon)
     slot.on = true; out[#out + 1] = craft(mine); UF.DB().navCraft = nil
     w.on = false; GetUIPanel = function() end; G.update()
     for _, n in ipairs(names) do rawset(_G, n, old[n]) end
@@ -7284,6 +7371,554 @@ print("dungeon way:", r)
 assert str(r) == "dungeon=Pick up 20>Pick up 1>The Deadmines: the entrance | dungeon=Do 20>Pick up 1>The Deadmines: the entrance | dungeon=Pick up 2>The Deadmines: the entrance | dungeon=The Deadmines: the entrance | waypoint=Your map waypoint | focused=Do 1>Do 2 | nil | your map waypointtruenilnilfalse | the way to The Deadmines | a quest you focused | nilnil | true | nil", r
 print("Dungeons: the arrow fetches a dungeon's quests, through those before them, then leads to the entrance: OK")
 
+# The buttons on the world map to the nearest class trainer and innkeeper
+r = L("""function()
+    local UF = UbermocForever
+    local T, G, Q, out = UF.Trainers, UF.QuestGuide, UF.QuestArrow, {}
+    local names, kept = { "here", "world", "data", "point", "waypoint", "focused", "picked", "logQuests", "player" }, {}
+    for _, n in ipairs(names) do kept[n] = G[n] end
+    local say, sooner, craft, realMap, realDB = UF.say, UF.Crossing.sooner, IsTradeskillTrainer, WorldMapFrame, UbermocForeverDB
+    local me, focus, way, race, level, class, quick = { map = 0, cont = 0, wx = 0, wy = 0 }, nil, nil, 1, 13, 9, nil
+    UbermocForeverDB = { seedChecked = true }
+    UF.say = function() end
+    G.data = function() return { Q = {}, N = {}, O = {}, I = {}, T = { [9] = {        -- FAKE: the places are in yards
+        { "Starter", 0, 50, 0, "A", true }, { "Goldshire", 0, 200, 0, "A" }, { "Horde", 0, 10, 0, "H" }, { "Stormwind", 0, 1000, 0, "A" }, { "Beside", 0, 1010, 0, "AH" },
+        { "Isle", 2521, 5, 0, "AH" } } },
+        H = { { "Farley", 0, 230, 0, "A" }, { "Grosk", 0, 90, 0, "H" }, { "Wiley", 0, 700, 0, "AH" } } } end
+    G.point = function(z, x, y, label, quest, kind) return { map = z, x = x, y = y, label = label, kind = kind } end
+    G.here = function() return me end
+    G.world = function(m, x, y) return m, x, y end
+    G.waypoint = function() return way end
+    G.focused = function() return focus end
+    G.picked = function() return focus ~= nil end
+    G.logQuests = function() return {} end
+    G.player = function() return { level = level, race = race, class = class, faction = "A" } end
+    UF.Crossing.sooner = function(_, pts) for _, p in ipairs(pts) do if p.name == quick then return p end end end
+    local function look(x)
+        me.wx = x or me.wx
+        G.invalidate(); G.again()
+        local a = G.search()
+        out[#out + 1] = a and (a.mode == "trainer" or a.mode == "inn") and (a.point.name .. " " .. math.floor(a.yards)) or a and a.mode or "none"
+    end
+    look(0)                                       -- not asked for
+    T.press("trainer"); look(); look(590); look(620); look(1006); look(1030)        -- the nearest one, again as you move, not back and forth between two side by side
+    out[#out + 1] = tostring(G.STAY.trainer) .. tostring(UF.Grind.away())
+    level = 5; look(60); level = 13; look()       -- a beginner is sent to the one where characters start
+    quick = "Stormwind"; look(); quick = nil      -- a flight gets you there sooner
+    IsTradeskillTrainer = function() return true end; me.wx = 200; T.met("trainer"); out[#out + 1] = tostring(T.running() ~= nil)
+    IsTradeskillTrainer = function() return false end; me.wx = 500; T.met("trainer"); out[#out + 1] = tostring(T.running() ~= nil)
+    me.wx = 210; T.met("trainer"); out[#out + 1] = tostring(T.running() ~= nil)
+    -- a quest focused before stays for later; one focused afterwards takes the arrow
+    focus = 7; T.press("trainer"); look(0); focus = 8; look(); out[#out + 1] = tostring(T.running() ~= nil); focus = nil
+    way = { map = 0, x = 5, y = 5 }; T.press("trainer"); look(); way = { map = 0, x = 6, y = 6 }; look(); way = nil
+    T.press("trainer"); T.press("trainer"); out[#out + 1] = tostring(T.running() ~= nil)
+    Q.cfg().on = false; T.press("trainer"); out[#out + 1] = tostring(Q.cfg().on); T.stop()
+    class = 1; T.press("trainer"); out[#out + 1] = tostring(T.running() ~= nil); class = 9
+    race, level = 95, 14; me.cont = 2521; T.press("trainer"); look(0); T.stop(); race, me.cont = 1, 0
+    -- the innkeeper: one of the two at a time; it ends when that one talks to you, not somebody else in the inn
+    T.press("trainer"); T.press("inn"); look(0); look(600); out[#out + 1] = T.running() .. " " .. UF.Grind.away()
+    me.wx = 215; T.met("inn"); T.met("trainer"); out[#out + 1] = tostring(T.running()); me.wx = 226; T.met("inn"); out[#out + 1] = tostring(T.running())
+    -- the button: under the game's own two, and gone with its switch
+    local at = {}
+    WorldMapFrame = { GetCanvasContainer = function() return "canvas" end, HookScript = function() end, IsShown = function() return true end,
+        WorldMapTrackingOptionsButton = { IsShown = function() return true end }, WorldMapTrackingPinButton = { IsShown = function() return true end } }
+    T.attach()
+    local b = T._buttons().trainer
+    for kind, one in pairs(T._buttons()) do one.SetPoint = function(_, p, rel, _, x, y) at[kind] = p .. rel .. x .. "," .. y end end
+    T.place(); out[#out + 1] = at.trainer .. " " .. at.inn
+    b.__scripts.OnClick(b); out[#out + 1] = tostring(T.running() ~= nil)
+    out[#out + 1] = at.prof
+    -- professions: only yours are in the list; the trainers are those of your side who can still teach you something; it ends when that one talks to you
+    local gp, gi, mu, rank, made, spots = GetProfessions, GetProfessionInfo, MenuUtil, 40, nil, G.data
+    local old = G.data()
+    old.P = { [197] = { { "Jo", 0, 300, 0, "A", 150 }, { "Ex", 0, 400, 0, "A", 225 }, { "Orc", 0, 210, 0, "H" }, { "Art", 0, 900, 0, "AH" } }, [186] = { { "Digger", 0, 100, 0, "A" } } }
+    G.data = function() return old end
+    GetProfessions = function() return 4, nil, nil, 9 end
+    GetProfessionInfo = function(i) if i == 4 then return "Tailoring", 136249, rank, 150, 1, 0, 197 end return "Archaeology", 1, 1, 75, 1, 0, 794 end
+    MenuUtil = { CreateContextMenu = function(_, gen) made = {}; gen(nil, { CreateTitle = function(_, s) made.title = s end, CreateButton = function(_, s, fn) made[#made + 1] = { s, fn } end }) end }
+    T.stop(); me.wx = 0
+    local p = T._buttons().prof
+    p.__scripts.OnClick(p); out[#out + 1] = #made .. made[1][1]; made[1][2]()
+    local function prof() G.invalidate(); G.again(); local a = G.search(); out[#out + 1] = a and a.mode == "prof" and a.point.label:match("^[^,]+") .. " " .. math.floor(a.yards) or "none" end
+    prof(); rank = 150; prof(); rank = 225; prof(); rank = 40
+    me.wx = 100; T.met("prof"); out[#out + 1] = tostring(T.running())
+    T.press("prof", 186); prof(); me.wx = 300; T.met("prof"); out[#out + 1] = tostring(select(2, T.running()))      -- another profession takes over; somebody else's window
+    p.__scripts.OnClick(p); out[#out + 1] = tostring(made[1][1]:find("on the way") ~= nil)
+    me.wx = 104; T.met("prof"); out[#out + 1] = tostring(T.running())
+    GetProfessions = function() end; p.__scripts.OnClick(p); out[#out + 1] = tostring(#made)
+    GetProfessions, GetProfessionInfo, MenuUtil, G.data, me.wx = gp, gi, mu, spots, 0
+    T.press("trainer")
+    T.toggle("trainer"); out[#out + 1] = tostring(T.running() ~= nil) .. tostring(T.enabled("trainer")) .. at.inn; T.toggle("trainer"); out[#out + 1] = tostring(T.enabled("trainer"))
+    WorldMapFrame, UF.say, UF.Crossing.sooner, IsTradeskillTrainer = realMap, say, sooner, craft
+    for _, n in ipairs(names) do G[n] = kept[n] end
+    UbermocForeverDB = realDB
+    G.invalidate(); G.again()
+    return table.concat(out, " | ")
+end""")()
+print("class trainer:", r)
+assert str(r) == ("none | Goldshire 200 | Goldshire 390 | Stormwind 380 | Stormwind 6 | Stormwind 30 | truethe way to your class trainer | Starter 10 | Goldshire 140 | Stormwind 940 | "
+                  "true | true | false | Goldshire 200 | none | false | Goldshire 200 | waypoint | false | true | false | Isle 5 | Farley 230 | Wiley 100 | inn the way to an innkeeper | inn | nil | TOPRIGHTcanvas-4,-98 TOPRIGHTcanvas-4,-130 | true | TOPRIGHTcanvas-4,-162 | 1|T136249:18|t Tailoring 40/150 | Tailoring trainer: Jo 300 | Tailoring trainer: Ex 400 | Tailoring trainer: Art 900 | prof | Mining trainer: Digger 0 | 186 | false | nil | 12 | falsefalseTOPRIGHTcanvas-4,-98 | true"), r
+print("Class trainers and innkeepers: the buttons on the world map lead to the nearest one, again as you move, and end there: OK")
+
+# In a dungeon the game's own look for friendly players, with its level; name only again outside
+r = lua.eval("""function()
+    local N, real, out = UbermocForever.Nameplates, UbermocForeverDB, {}
+    local get, set, inst, lock, kind = GetCVar, SetCVar, IsInInstance, InCombatLockdown, "none"
+    local fight, wrote = false, {}
+    UbermocForeverDB = { plates = { friendly = true, enemy = true } }
+    GetCVar, SetCVar = function() return "0" end, function(_, v) wrote[#wrote + 1] = v end
+    IsInInstance, InCombatLockdown = function() return kind ~= "none", kind end, function() return fight end
+    local function go(k, ev) kind = k; N._frame.__scripts.OnEvent(N._frame, ev or "PLAYER_ENTERING_WORLD") end
+    go("party"); wrote[#wrote + 1] = "on"; go("none"); N.toggleDungeon()      -- as it comes: name only in there too
+    go("none"); go("party"); go("raid"); go("pvp"); go("none")
+    fight = true; go("party"); wrote[#wrote + 1] = tostring(N.pending); fight = false; go("party", "PLAYER_REGEN_ENABLED")      -- waits for the end of a fight
+    N.toggleDungeon(); N.toggleDungeon()
+    wrote[#wrote + 1] = UbermocForeverDB.plates.prevOnlyName
+    N.toggle("friendly"); wrote[#wrote + 1] = tostring(UbermocForeverDB.plates.prevOnlyName)      -- off: your own value, in a dungeon too
+    IsInInstance = function() error("no") end; wrote[#wrote + 1] = tostring(N.inDungeon())
+    GetCVar, SetCVar, IsInInstance, InCombatLockdown, UbermocForeverDB = get, set, inst, lock, real
+    return table.concat(wrote, ",")
+end""")()
+print("dungeon levels:", r)
+assert str(r) == "1,on,1,1,1,0,0,1,1,true,0,1,0,0,0,nil,false", r
+print("Friendly level in dungeons: name only as it comes; switched on, the game's own there and name only outside, never in a fight: OK")
+
+# Why a friendly player's level is missing: written down for the first few, no names
+r = lua.eval("""function()
+    local PL, W, db, out = UbermocForever.PlateLevel, UbermocForever.PlateLook, UbermocForever.DB(), {}
+    local after, lvl, isp, inst, piece, wait = C_Timer.After, UnitLevel, UnitIsPlayer, IsInInstance, PL.piece, {}
+    C_Timer.After = function(_, fn) wait[#wait + 1] = fn end
+    UnitLevel, UnitIsPlayer, IsInInstance = function() return 14 end, function() return true end, function() return true, "party" end
+    local fs = { IsShown = function() return true end, IsVisible = function() return false end, GetStringWidth = function() return 12.345 end,
+        GetStringHeight = function() return 18 end, GetLeft = function() error("no") end }
+    local uf = { GetLeft = function() return 100 end, GetEffectiveAlpha = function() return 0.4 end }
+    PL.piece = function(f) return f == uf and { fs = fs } or nil end
+    W.again(); W.closed(); W.closed()
+    for i = 1, 9 do W.look(i == 2 and {} or uf, "nameplate1") end
+    for _, fn in ipairs(wait) do fn() end
+    local k = db.plateLook
+    local a, b = k[1], k[2]
+    out[1] = k.closed .. k.where .. #k
+    out[2] = a.player .. a.level .. a.made .. a.shown .. a.visible .. a.wide .. "x" .. a.high .. a.left .. a.plateLeft .. " " .. a.alpha
+    out[3] = b.made .. tostring(b.shown)
+    W.again(); db.plateLook = nil
+    PL.piece, C_Timer.After, UnitLevel, UnitIsPlayer, IsInInstance = piece, after, lvl, isp, inst
+    return table.concat(out, " | ")
+end""")()
+print("plate look:", r)
+assert str(r).startswith("2party6 | true14") and "truefalse12.35x18" in str(r) and "error100" in str(r) and str(r).endswith("| falsenil"), r
+
+# The group finder: listed with A, the game's own search is held back (it would be refused and leave the list spinning), and the refresh button gets the highlight
+r = lua.eval("""function()
+    local UF, G, out = UbermocForever, UbermocForever.GameNav, {}
+    local after, timers, restore = C_Timer.After, {}, G.restore
+    C_Timer.After = function(s, fn) timers[#timers + 1] = { s = s, fn = fn } end
+    local function run(s) local now = timers; timers = {}; for _, x in ipairs(now) do if x.s <= s then x.fn() else timers[#timers + 1] = x end end end
+    local visible, drawn = true, 0
+    local br = { searching = false, RefreshButton = "refresh", IsVisible = function() return visible end }
+    br.UpdateResults = function(self) drawn = drawn + 1; self.seen = self.searching end
+    LFGBrowseFrame = br
+    local function say() out[#out + 1] = tostring(br.searching) .. tostring(G.restore) .. drawn end
+    G.restore = nil
+    G.holdSearch(); say()
+    G._finder.__scripts.OnEvent(G._finder, "LFG_LIST_ACTIVE_ENTRY_UPDATE"); say(); run(0); say()      -- only after the game's own handlers
+    G.restore = nil; run(10); say()                                                                  -- the late timer does nothing any more
+    visible = false; G.holdSearch(); run(5); say(); run(10); say()                                    -- no answer: let go
+    br.searching = true; G.holdSearch(); out[#out + 1] = tostring(G.held); br.searching = false       -- a search of the game's own is left alone
+    G._finder.__scripts.OnEvent(G._finder, "LFG_LIST_ACTIVE_ENTRY_UPDATE"); out[#out + 1] = tostring(#timers)
+    LFGBrowseFrame = nil; G.holdSearch(); out[#out + 1] = tostring(G.held)
+    C_Timer.After, G.restore = after, restore
+    return table.concat(out, " | ")
+end""")()
+print("group finder:", r)
+assert str(r) == "truenil0 | truenil0 | falserefresh1 | falsenil1 | truenil1 | falsenil2 | nil | 0 | nil", r
+assert 'if f == _G.LFGListingFramePostButton then UF.try("Group finder, list yourself", G.holdSearch) end' in open("Ubermoc-Forever/GameNav.lua").read()
+print("Group finder: listing yourself with A no longer leaves the list searching for ever: OK")
+
+# Dungeon maps (BossMap.lua, DungeonMaps.lua): every dungeon of the list has one, every boss lies on a floor of it, the window with the controller
+r = L("""function()
+    local UF = UbermocForever
+    local M, out = UF.BossMap, {}
+    local saved = { IsInInstance, GetInstanceInfo, GetSubZoneText, WorldMapFrame, UF.Grind.go, UF.QuestGuide.player, time, InCombatLockdown, C_Texture, INSTANCE_RESET_SUCCESS }
+    local missing, bad, parts = 0, 0, 0
+    for _, d in ipairs(UF.DUNGEONS) do if not M.named(d[6]) then missing = missing + 1 end end
+    for _, d in ipairs(UF.DUNGEON_MAPS) do
+        if #d.bosses < 1 or #d.bosses > M.ROWS then bad = bad + 1 end
+        for _, b in ipairs(d.bosses) do if not d.floors[b[1]] or b[2] < 0 or b[2] > 10000 or b[3] < 0 or b[3] > 10000 or b[4] == "" then bad = bad + 1 end end
+        for _, f in ipairs(d.floors) do
+            if f.art and #f.art ~= 12 then bad = bad + 1 end
+            if not f.art and not f.parts then parts = parts + 1 end
+            for p in (f.parts or ""):gmatch("[^;]+") do
+                local n = select(2, p:gsub(",", "")) + 1
+                if n ~= 6 and n ~= 14 or not p:match("^[%d%.,%-]+$") then bad = bad + 1 end
+            end
+        end
+    end
+    out[#out + 1] = #UF.DUNGEON_MAPS .. "/" .. missing .. "/" .. bad .. "/" .. parts
+    -- in the Deadmines the world map brings ours; B leaves the game's map open, and closing that one closes ours
+    local inside, clock, went = 36, 1000, nil
+    IsInInstance = function() return inside ~= nil, inside and "party" or "none" end
+    GetInstanceInfo = function() return "x", "party", 1, "", 5, 0, false, inside end
+    GetSubZoneText = function() return "" end
+    time = function() return clock end
+    InCombatLockdown = function() return false end
+    UF.QuestGuide.player = function() return { level = 20 } end
+    UF.Grind.go = function(d) went = d[6] end
+    UF.DB().bossKills = nil
+    local hooks = {}
+    WorldMapFrame = { HookScript = function(_, e, fn) hooks[e] = fn end }
+    M.attached = nil; M.attach()
+    local before = UF.Nav.Count()
+    hooks.OnShow()
+    local win, rows, pins, map = M._parts()
+    local top = UF.Nav._stack[#UF.Nav._stack].map
+    local function now() local d, f, p = M._now(); return UF.DUNGEON_MAPS[d].key .. f .. ":" .. tostring(p) end
+    out[#out + 1] = now() .. tostring(win:IsShown()) .. rows[1].name:GetText() .. "," .. rows[2].sort:GetText() .. #map.tiles .. tostring(pins[1]:IsShown()) .. tostring(pins[5]:IsShown())
+    for _ = 1, 4 do top.PADDDOWN() end; out[#out + 1] = now() .. tostring(pins[5]:IsShown()) .. tostring(win.note:GetText():find("Mr. Smite", 1, true) ~= nil)
+    top.PADRSHOULDER(); out[#out + 1] = now()
+    -- the first boss dies: a tick, and the next time the one after it is up; after half an hour away it counts as back
+    M.event("ENCOUNTER_END", 2741, "", 1, 5, 1); M.event("ENCOUNTER_END", 2742, "", 1, 5, 0)
+    out[#out + 1] = win.count:GetText() .. tostring(pins[1].tick:IsShown()) .. tostring(pins[3].tick:IsShown())
+    top.PAD2(); out[#out + 1] = tostring(win:IsShown()) .. (UF.Nav.Count() - before)
+    hooks.OnShow(); out[#out + 1] = now(); hooks.OnHide(); out[#out + 1] = tostring(win:IsShown())
+    clock = 1500; M.event("PLAYER_ENTERING_WORLD"); out[#out + 1] = M.dead(UF.DUNGEON_MAPS[M.named("The Deadmines")])
+    clock = 4000; M.event("PLAYER_ENTERING_WORLD"); out[#out + 1] = M.dead(UF.DUNGEON_MAPS[M.named("The Deadmines")])
+    -- a reset seen from outside forgets them too
+    M.event("ENCOUNTER_END", 2741, "", 1, 5, 1); inside = nil; INSTANCE_RESET_SUCCESS = "%s has been reset."
+    M.event("CHAT_MSG_SYSTEM", "You are rested."); out[#out + 1] = M.dead(UF.DUNGEON_MAPS[M.named("The Deadmines")])
+    M.event("CHAT_MSG_SYSTEM", "The Deadmines has been reset."); out[#out + 1] = M.dead(UF.DUNGEON_MAPS[M.named("The Deadmines")])
+    -- the wing by the name of the place; outside the map key is the game's own, and the window opens on one for your level, with the way to its entrance
+    inside = 189; GetSubZoneText = function() return "Armory" end; hooks.OnShow(); out[#out + 1] = now(); hooks.OnHide()
+    inside = nil; hooks.OnShow(); out[#out + 1] = tostring(win:IsShown())
+    M.open(); out[#out + 1] = now(); top.PADDRIGHT(); out[#out + 1] = now(); top.PADDLEFT(); top.PAD1(); out[#out + 1] = tostring(went)
+    M.open(M.named("City of Dalaran"), 2); out[#out + 1] = now() .. tostring(win.none:IsShown())
+    M.open(M.named("Ragefire Chasm")); out[#out + 1] = tostring(win.none:IsShown()) .. tostring(win.wrong[1]:IsShown())
+    -- every map can be drawn
+    local before2 = select(2, UF.failures()); local fails = #before2
+    for _ = 1, #UF.DUNGEON_MAPS do top.PADDRIGHT(); for _ = 1, 7 do top.PADRSHOULDER() end end
+    out[#out + 1] = #select(2, UF.failures()) - fails .. now():match("^%a+"); top.PAD2()
+    -- switched off, the map key is the game's own in there too
+    inside = 36; M.toggle(); hooks.OnShow(); out[#out + 1] = tostring(win:IsShown()); M.toggle()
+    UF.DB().bossKills = nil; M.attached = nil
+    IsInInstance, GetInstanceInfo, GetSubZoneText, WorldMapFrame, UF.Grind.go, UF.QuestGuide.player, time, InCombatLockdown, C_Texture, INSTANCE_RESET_SUCCESS = table.unpack(saved, 1, 10)
+    return table.concat(out, " | ")
+end""")()
+assert str(r) == ("43/0/0/4 | deadmines1:1trueRhahk'Zor,rare12truefalse | deadmines2:5truetrue | deadmines1:1 | 1 of 8 downtruefalse | false0 | deadmines1:3 | false | 1 | 0 | 1 | 0 | sm_armory1:1 | false | wailingcaverns1:1 | shadowfang1:1 | Wailing Caverns | dalaran2:1true | falsetrue | 0ragefire | false"), r
+print("Dungeon maps: every dungeon, every boss on a floor, the window with the controller, bosses ticked off and forgotten: OK")
+
+# The game's ready windows (a battleground, a dungeon group): A and B are theirs a moment after they come up, B leaves the queue
+r = L("""function()
+    local G, out, time, clock = UbermocForever.GameNav, {}, GetTime, 100
+    local up, leave = false, true
+    GetTime = function() return clock end
+    local function button(name, is) return { IsVisible = function() return up and is() end, IsShown = function() return up and is() end, GetText = function() return name end } end
+    PVPReadyDialog = { IsShown = function() return up end }
+    PVPReadyDialogEnterBattleButton = button("Enter Battle", function() return true end)
+    PVPReadyDialogLeaveQueueButton = button("Leave Queue", function() return leave end)
+    local function now()
+        local w, yes, no = G.ready()
+        local list, pop = G.windows()
+        out[#out + 1] = w and yes:GetText() .. "/" .. (no and no:GetText() or "-") .. tostring(pop == PVPReadyDialog and list[1] == pop and #list == 1) or "-" .. tostring(pop == PVPReadyDialog)
+    end
+    now(); up = true; now(); clock = 100.5; now(); clock = 100.7; now()
+    leave = false; now(); up = false; now(); up = true; now()                 -- a rated match has no way out; the next one waits again
+    PVPReadyDialog, PVPReadyDialogEnterBattleButton, PVPReadyDialogLeaveQueueButton = nil, nil, nil
+    -- after the yes of a dungeon the same window shows who is ready: nothing to press, so it takes no buttons
+    LFGDungeonReadyPopup = { IsShown = function() return true end }; clock = 200; now(); clock = 201; now(); LFGDungeonReadyPopup = nil
+    GetTime = time; G.ready()
+    return table.concat(out, " | ")
+end""")()
+assert str(r) == "-false | -false | -false | Enter Battle/Leave Queuetrue | Enter Battle/-true | -false | -false | -true | -true", r
+print("Battleground and dungeon ready windows: A accepts, B leaves the queue, neither in the first moment: OK")
+
+# The lists on the world map, the bags window's menu, and Y on a macro
+r = L("""function()
+    local UF, out = UbermocForever, {}
+    local G, T, FB, MM, real = UF.QuestGuide, UF.Trainers, UF.FullBags, UF.MapMenu, UbermocForeverDB
+    UbermocForeverDB = { seedChecked = true }
+    local after, menu, zones, wm, ran = C_Timer.After, T.menu, G.zones, WorldMapFrame, nil
+    C_Timer.After = function(_, fn) fn() end
+    local data = G.data
+    G.data = function() return { Q = {} } end
+    G.zones = function() return { { map = 1, name = "Hills", count = 9, low = 10, high = 14 } } end
+    T.menu = function(_, list) ran = menuOf(list) end
+    WorldMapFrame = { GetCanvasContainer = function() return "canvas" end, IsShown = function() return true end, SetMapID = function(_, id) out[#out + 1] = "map" .. id end }
+    local kept = UF.Leveling.enabled; UF.Leveling.enabled = function() return false end
+    local m = menuOf(MM.entries); out[#out + 1] = table.concat(m.text, ",")
+    m.run["Best zones for my level"](); out[#out + 1] = table.concat(ran.text, ","); ran.run[ran.text[2]]()
+    m.run["Goes to: Everything"](); out[#out + 1] = tostring(ran.is["Everything"]()) .. tostring(ran.is["Ready to turn in"]()); ran.run["Ready to turn in"](); out[#out + 1] = G.onlyName() .. tostring(ran.is["Everything"]())
+    G.setOnly("all"); out[#out + 1] = G.onlyName()
+    m.run["Choose the buttons here"](); out[#out + 1] = #ran.text .. tostring(ran.is["Nearest innkeeper"]()); ran.run["Nearest innkeeper"](); out[#out + 1] = tostring(ran.is["Nearest innkeeper"]())
+    T.toggleAll(); out[#out + 1] = tostring(T.on()); T.toggleAll(); out[#out + 1] = tostring(T.on())
+    -- the zone whose quests go: that one is asked about
+    local ask, all, asked = G.Drop.ask, G.Drop.zones, nil
+    G.Drop.zones = function() return { { name = "Westfall", quests = { 1, 2 } }, { name = "Elwynn", quests = { 3 } } } end
+    G.Drop.ask = function() asked = G.Drop.zone().name end
+    m.run["Drop unfinished quests of a zone"](); ran.run[ran.text[3]](); out[#out + 1] = tostring(ran.text[3]) .. ":" .. tostring(asked)
+    G.Drop.ask, G.Drop.zones, G.Drop.chosen = ask, all, nil
+    UF.Leveling.enabled = kept
+    -- the bags window
+    FB.setNever(5001, "Old Boot", true)
+    local b = menuOf(FB.bagMenu, "owner"); out[#out + 1] = table.concat(b.text, ",")
+    b.run["Never destroy list (1)"](); out[#out + 1] = table.concat(ran.text, ","); ran.run["Old Boot"](); out[#out + 1] = tostring(FB.neverCount())
+    -- a macro of the macro window, and an empty place in it
+    local gm, sel = GetMacroInfo, {}
+    GetMacroInfo = function(i) if i == 122 then return "Fear" end end
+    MacroFrame = { MacroSelector = sel, IsShown = function() return true end, GetMacroDataIndex = function(_, i) return 120 + i end }
+    local function at(i) return { selectorFrame = sel, GetElementData = function() return i end } end
+    out[#out + 1] = tostring(UF.ItemMenu.kind(at(2))) .. tostring((UF.ItemMenu.macroOf(at(2)))) .. tostring((UF.ItemMenu.kind(at(3))))
+    MacroFrame, GetMacroInfo = nil, gm
+    C_Timer.After, T.menu, G.zones, G.data, WorldMapFrame, UbermocForeverDB = after, menu, zones, data, wm, real
+    G.again()
+    return table.concat(out, " | ")
+end""")()
+print("map list:", r)
+assert str(r) == ("[Where to go],Best zones for my level,Dungeons and grinding spots,Dungeon quests and their chains,Dungeon and raid maps,Professions: level up, shop, make money,[Quest arrow],Goes to: Everything,[Quests and map],Drop unfinished quests of a zone,"
+                  "Flight paths I have not found,Choose the buttons here | [Best zones for my level],Hills  9 quests, level 10 to 14 | map1 | truefalse | Ready to turn infalse | Everything | 6true | false | false | true | "
+                  "Elwynn  1:Elwynn | [Ubermoc Forever],Look for upgrades in my bags,Never destroy list (1) | [Never destroy: press one to take it off],Old Boot,Back to how it came | 0 | macro122nil"), r
+print("The list on the world map, the menu of the bags window, Y on a macro: OK")
+
+# The quests of a dungeon with their chains (DungeonQuests.lua)
+r = L("""function()
+    local UF = UbermocForever
+    local M, V, G, out = UF.DungeonQuests, UF.Grind, UF.QuestGuide, {}
+    local names = { "here", "world", "data", "waypoint", "focused", "picked", "logQuests", "targetsFor", "player", "pickupPoints" }
+    local kept, dungeons, quests, log0, say, lock, after = {}, UF.DUNGEONS, UF.DUNGEON_QUESTS, C_QuestLog, UF.say, InCombatLockdown, C_Timer.After
+    for _, n in ipairs(names) do kept[n] = G[n] end
+    local done, have, ready, said, level = {}, {}, {}, nil, 15
+    UF.say = function(s) said = s end
+    InCombatLockdown = function() return false end
+    local me = { map = 0, cont = 0, wx = 0, wy = 0 }
+    UF.DUNGEONS = { { 0, 90000, 0, 10, 20, "Mine", 1, home = "N" }, { 0, 90000, 0, 10, 20, "Empty", 2, home = "N" } }
+    UF.DUNGEON_QUESTS = { [1] = { { 1, "Alone", 15, 10, 0, 0 }, { 5, "Five", 15, 10, 0, 0 }, { 8, "Eight", 18, 17, 0, 0 }, { 9, "Found", 15, 10, 0, 0 } } }
+    local function q(n, more) more = more or {}; more.n, more.r, more.s = n, more.r or 1, more.s or { { 1 } }; return more end
+    -- Five comes after Four and (Three or Other); Three after Two; Other is for the other side; Loop and Two name each other
+    local Q = { [1] = q("Alone"), [2] = q("Two", { ps = { 7 } }), [3] = q("Three", { ps = { 2 } }), [4] = q("Four"), [5] = q("Five", { pg = { 4 }, ps = { 6, 3 } }), [6] = q("Other", { ra = 2 }),
+        [7] = q("Loop", { ps = { 2 } }), [8] = q("Eight", { r = 17 }), [9] = q("Found", { s = { nil, nil, { 5 } } }) }
+    G.data = function() return { Q = Q, N = { [1] = { n = "Ann" } }, O = {}, I = { [5] = { n = "Old Map" } } } end
+    local at = { [1] = 100, [2] = 200, [3] = 300, [4] = 400, [5] = 500, [7] = 700, [8] = 800 }
+    G.pickupPoints = function(ids) return { { map = 0, x = at[ids[1]], y = 0, quest = ids[1], kind = "pickup", label = "Pick up " .. ids[1] } } end
+    G.here, G.world = function() return me end, function(m, x, y) return m, x, y end
+    G.waypoint, G.focused, G.picked = function() end, function() end, function() return false end
+    G.player = function() return { level = level, race = 1, class = 1, faction = "A" } end
+    G.logQuests = function() local l = {}; for id in pairs(have) do l[#l + 1] = id end return l end
+    G.targetsFor = function(id) return { { map = 0, x = at[id] + 50, y = 0, quest = id, kind = "kill", label = "Do " .. id } } end
+    C_QuestLog = { IsQuestFlaggedCompleted = function(id) return done[id] or false end, IsOnQuest = function(id) return have[id] or false end, IsComplete = function() return false end,
+        ReadyForTurnIn = function(id) return ready[id] or false end }
+    Q[2].ps = nil; Q[7].ps = { 2 }
+    local function chain(id) local l = {}; for i, s in ipairs(M.chain(id, G.player())) do l[i] = s.q.n .. ":" .. s.state end return table.concat(l, ">") end
+    out[#out + 1] = chain(5)
+    Q[2].ps = { 7 }; out[#out + 1] = tostring(#M.chain(5, G.player()) < 7); Q[2].ps = nil           -- a circle in the data does not hang
+    M.open(UF.DUNGEONS[1])
+    local win, rows, steps = M._parts()
+    local top = UF.Nav._stack[#UF.Nav._stack].map
+    local function left() local l = {}; for i, r in ipairs(rows) do if r:IsShown() then l[#l + 1] = r.name:GetText() .. "=" .. r.info:GetText() end end return table.concat(l, ",") end
+    out[#out + 1] = left()
+    top.PADDDOWN(); out[#out + 1] = steps[4].name:GetText() .. steps[4].info:GetText() .. " " .. win.words:GetText()
+    -- A: the nearest open step, then the next, until you have the quest
+    local function look() G.invalidate(); G.again(); local a = G.search(); out[#out + 1] = a and a.mode == "dungeon" and a.point.label or "-" end
+    top.PAD1(); look(); out[#out + 1] = V.away()
+    have[2] = true; look(); have[2], done[2] = nil, true; look(); done[3] = true; look(); done[4] = true; look()
+    M.refresh(); out[#out + 1] = left()
+    have[5] = true; look(); out[#out + 1] = tostring(said) .. tostring((V.run())); M.refresh()
+    top.PAD1(); out[#out + 1] = said                                      -- you have it: nothing to lead to
+    top.PADDDOWN(); top.PAD1(); out[#out + 1] = said .. tostring((V.run()))      -- too high yet
+    top.PADDDOWN(); top.PAD1(); out[#out + 1] = said .. tostring((V.run()))      -- starts from an item
+    top.PADDUP(); top.PADDUP(); top.PADDUP(); top.PAD1(); look(); top.PAD1(); out[#out + 1] = tostring((V.run()))      -- and stop
+    top.PAD3(); look(); top.PAD3(); out[#out + 1] = tostring((V.run()))
+    top.PADDRIGHT(); out[#out + 1] = tostring(win.none:IsShown()) .. left(); top.PAD1(); top.PAD3(); top.PAD2(); out[#out + 1] = tostring(win:IsShown())
+    out[#out + 1] = table.concat({ M.part(10, 5, 15) }, "-") .. " " .. table.concat({ M.part(40, 20, 15) }, "-") .. " " .. table.concat({ M.part(40, 39, 15) }, "-")
+    for _, n in ipairs(names) do G[n] = kept[n] end
+    UF.DUNGEONS, UF.DUNGEON_QUESTS = dungeons, quests
+    -- every quest of every dungeon for both sides: each has a chain that ends with it, and no error
+    local bad, longest, hidden = 0, 0, 0
+    local saw = {}
+    for _, who in ipairs({ { 1, 1, "A" }, { 2, 1, "H" }, { 5, 9, "H" }, { 4, 11, "A" } }) do
+        local p = { level = 60, race = who[1], class = who[2], faction = who[3], side = who[3] }
+        done, have = {}, {}
+        for _, d in ipairs(UF.DUNGEONS) do for _, e in ipairs(M.list(d, p)) do
+            longest = math.max(longest, #e.chain)
+            local todo = M.now(e.chain)
+            if e.chain[#e.chain].id ~= e.id or #todo == 0 and not M.why(e.chain) then bad = bad + 1; saw[#saw + 1] = who[3] .. e.name end
+        end end
+    end
+    out[#out + 1] = bad .. "/" .. longest .. " " .. table.concat(saw, ";")
+    C_QuestLog, UF.say, InCombatLockdown = log0, say, lock
+    G.invalidate(); G.again()
+    return table.concat(out, " | ")
+end""")()
+print("dungeon quests:", r)
+assert str(r) == "Four:open>Two:open>Three:locked>Five:locked | true | Alone=Pick it up,Five=Step 1 of 4,Eight=From level 17,Found=From an item | Five Next: pick up Four from Ann, map 0. | Pick up 2 | the way to Five | Do 2 | Pick up 3 | Pick up 4 | Pick up 5 | Alone=Pick it up,Five=Step 4 of 4,Eight=From level 17,Found=From an item | - | You have Five now. The quest arrow goes on as before.nil | You have it. It is done in the dungeon. | Eight can be taken from level 17.nil | Found starts from an item you find (Old Map), so there is nobody to lead you to.nil | Pick up 1 | nil | Pick up 1 | nil | true | false | 1-10 17-31 26-40 | 0/26 ", r
+print("Dungeon quests: the chain of each, where you are in it, and the arrow from pickup to pickup: OK")
+
+# The button hints inside a window (Hints.lua): stand-ins with real sizes, the text 6 wide a letter
+r = L("""function()
+    local UF, out = UbermocForever, {}
+    local H, make = UF.Hints, CreateFrame
+    local function show(p)
+        if not p then return "outside" end
+        local l = {}
+        for _, x in ipairs(p) do local k = {}; for pad, t in pairs(x.texts) do k[#k + 1] = pad:gsub("PAD", "") .. "=" .. t end; table.sort(k); l[#l + 1] = math.floor(x.gap.l) .. "-" .. math.floor(x.gap.r) .. ":" .. table.concat(k, ",") end
+        return table.concat(l, " ")
+    end
+    local function box(l, b, w, h, more)
+        local f = { IsShown = function() return true end, GetCenter = function() return l + w / 2, b + h / 2 end, GetWidth = function() return w end, GetHeight = function() return h end,
+            GetEffectiveScale = function() return 1 end, IsForbidden = function() return false end, IsMouseEnabled = function() return false end,
+            GetRegions = function() end, GetChildren = function() end, GetFrameStrata = function() return "MEDIUM" end, GetFrameLevel = function() return 5 end }
+        for k, v in pairs(more or {}) do f[k] = v end
+        return f
+    end
+    local mouse = { IsMouseEnabled = function() return true end }
+    -- a window like the game's: a title in the middle, a button at the bottom right, content above the bar
+    local function window(w, bar, title)
+        local words = box(100 + 58, 485, w - 82, 12, { GetStringWidth = function() return title end })
+        local kids = { box(100 + w - 90, 104, 80, 22, mouse), box(100, 200, w, 300, mouse) }
+        local f = box(100, 100, w, 400, { TitleContainer = box(158, 479, w - 82, 20, { GetRegions = function() return words end }) })
+        f.Inset = box(104, bar and 126 or 104, w - 10, 300)
+        kids[#kids + 1] = f.TitleContainer; kids[#kids + 1] = f.Inset
+        f.GetChildren = function() return table.unpack(kids) end
+        return f
+    end
+    local function width(t) local n = 0; for _, x in pairs(t) do n = n + 20 + 6 * #x end return n end
+    local bag = { PAD1 = "Select", PAD2 = "Close", PAD3 = "Use", PAD4 = "Options", PADLTRIGGER = "", PADRTRIGGER = "Scroll", PADDUP = "Move" }
+    local function try(w, t) return show(H.pack(H.units(t, width), H.lanes(w))) end
+    out[#out + 1] = try(window(700, true, 80), bag)                  -- all in the bottom bar, left of the button
+    out[#out + 1] = try(window(1000, false, 80), bag)                -- no bar: beside the title
+    out[#out + 1] = try(window(338, true, 60), bag)                  -- narrow: what matters first
+    out[#out + 1] = try(window(178, false, 60), bag)                 -- a bag: no room for Use and Options
+    local s = H.short(bag); out[#out + 1] = tostring(s.PADDUP) .. tostring(s.PAD1) .. s.PAD3 .. s.PADRTRIGGER .. tostring(H.short({ PADDUP = "Move" }).PADDUP)
+    -- drawn, hidden, and the switch
+    local w = window(700, true, 80)
+    out[#out + 1] = tostring(H.show(w, bag, true)) .. tostring((H._parts()):IsShown()) .. tostring(H.show(w, bag, false))
+    H.hide(); out[#out + 1] = tostring((H._parts()):IsShown())
+    H.toggle(); out[#out + 1] = tostring(H.show(w, bag, true)); H.toggle()
+    UF.DB().hintsInside = nil
+    return table.concat(out, " | ")
+end""")()
+assert str(r) == "10-604:1=Select,2=Close,3=Use,4=Options,DUP=Move,LTRIGGER=,RTRIGGER=Scroll | 64-471:1=Select,2=Close,3=Use,4=Options,DUP=Move,LTRIGGER=,RTRIGGER=Scroll | 10-242:3=Use,4=Options,LTRIGGER=,RTRIGGER=Scroll | outside | nilnilUseScrollMove | truetruetrue | false | false", r
+print("Button hints inside the window: in the free room of the bottom bar or the title bar, outside only when there is none: OK")
+
+# The profession guide (Crafting.lua): small made-up professions with prices of our own, then every real one from 1 to 300
+r = L("""function()
+    local UF = UbermocForever
+    local C, T, out = UF.Crafting, UF.Trainers, {}
+    local d, after, say, lock = UF.DB(), C_Timer.After, UF.say, InCombatLockdown
+    local K = { C_Item = rawget(_G, "C_Item"), C_AuctionHouse = rawget(_G, "C_AuctionHouse"), C_TradeSkillUI = rawget(_G, "C_TradeSkillUI"), C_MerchantFrame = rawget(_G, "C_MerchantFrame"), C_CurrencyInfo = rawget(_G, "C_CurrencyInfo"),
+        securecallfunction = rawget(_G, "securecallfunction"),
+        MerchantFrame = rawget(_G, "MerchantFrame"), AuctionHouseFrame = rawget(_G, "AuctionHouseFrame"), AuctionHouseFrameMixin = rawget(_G, "AuctionHouseFrameMixin"), ProfessionsFrame = rawget(_G, "ProfessionsFrame"),
+        GetMerchantNumItems = rawget(_G, "GetMerchantNumItems"), GetMerchantItemID = rawget(_G, "GetMerchantItemID"), GetMerchantItemMaxStack = rawget(_G, "GetMerchantItemMaxStack"), BuyMerchantItem = rawget(_G, "BuyMerchantItem"), GetMoney = rawget(_G, "GetMoney"), StaticPopup_Show = rawget(_G, "StaticPopup_Show") }
+    local of, count, profs, start, recipes, items = UF.Prices.of, UF.Prices.count, T.professions, T.start, UF.RECIPES[197], UF.RECIPE_ITEMS
+    local price, bag, mine, said, later, popup, bought, asked = {}, {}, {}, nil, {}, nil, {}, {}
+    InCombatLockdown = function() return false end
+    C_Timer.After = function(_, f) later[#later + 1] = f end
+    local function run() while #later > 0 do table.remove(later, 1)() end end
+    UF.say = function(s) said = s end
+    UF.Prices.of = function(id) if price[id] then return price[id][1], price[id][2], 0 end end
+    UF.Prices.count = function() return 1, 1 end
+    T.professions = function() return mine end
+    T.start = function(kind, line) asked[#asked + 1] = kind .. line; return true end
+    securecallfunction = function(f, ...) return f(...) end
+    C_CurrencyInfo = nil
+    C_Item = setmetatable({ GetItemCount = function(id) return bag[id] or 0 end, GetItemNameByID = function() end }, { __index = K.C_Item })
+    -- with the real recipes: from 1 to 300 without a hole in all of them but mining
+    price = setmetatable({}, { __index = function(_, id) return { 100 + id % 50, 9 } end })
+    local holes, steps = 0, 0
+    for line in pairs(UF.RECIPES) do
+        if line ~= 186 then
+            local at = 1
+            for _, s in ipairs((C.route(line, 1))) do if s.from ~= at or s.crafts < s.to - s.from then holes = holes + 1 end at = s.to; steps = steps + 1 end
+            if at ~= 300 then holes = holes + 1 end
+            C.money(line, 1, true)
+        end
+    end
+    out[#out + 1] = holes .. tostring(steps > 40)
+    -- line 9197: cloth 1 (auction 10), thread 2 (vendor 5), bolt 3 = 2 cloth, shirt 4 = bolt + thread, cape 5 = 3 bolts from a trainer at 20, robe 6 from a vendor's recipe
+    UF.RECIPES[9197] = "1|Bolt|3|1|1|10|20|a|0|0||1:2|Loom\\n2|Shirt|4|1|1|20|40|a|0|0||3:1,2:1|\\n3|Cape|5|1|20|60|80|t|50|0||3:3|\\n4|Robe|6|1|30|300|300|v|400|77|Ann@7@A|1:9|\\n5|Transmute: Air|1|1|1|300|300|a|0|0||2:1|"
+    UF.RECIPE_ITEMS = "1|Cloth|1|\\n2|Thread|1|5\\n3|Bolt|4|\\n4|Shirt|20|\\n5|Cape|30|\\n6|Robe|40|"
+    C._reset()
+    price = { [1] = { 10, 500 }, [5] = { 200, 30 }, [6] = { 9999, 1 } }
+    mine = { { line = 9197, name = "Sewing", rank = 1, max = 75 } }
+    local route, M = C.route(9197, 1, 100)
+    local l = {}; for _, s in ipairs(route) do l[#l + 1] = s.r.name .. s.from .. "-" .. s.to .. "x" .. s.crafts .. s.how end
+    out[#out + 1] = table.concat(l, ",")
+    out[#out + 1] = table.concat({ M.cost(3) }, "/", 1, 2) .. " " .. table.concat({ M.cost(2) }, "/") .. " " .. select(2, M.cost(99))
+    -- the list: a bolt you have is used, bolts are made from cloth, what is in the mail counts
+    bag[3] = 2; C.mail()[1] = 3
+    local function list(steps_) local s, l = C.shopping(steps_, M), {}; for _, e in ipairs(s) do l[#l + 1] = e.n .. "x" .. C.itemName(e.id) .. e.from end return table.concat(l, ",") end
+    out[#out + 1] = list({ { r = C.recipes(9197)[2], from = 1, to = 11, crafts = 10 } })
+    bag[3] = nil; wipe(C.mail())
+    l = {}; for _, s in ipairs(C.withRanks(route, 75)) do l[#l + 1] = s.rank or s.r.name end out[#out + 1] = table.concat(l, ",")
+    -- money: after the cut, against a vendor; one for sale is no price; what you could learn only when asked
+    local function money(all) local l = {}; for _, e in ipairs(C.money(9197, 40, all)) do l[#l + 1] = e.r.name .. e.where .. e.best .. (e.doubt and "?" or "") end return table.concat(l, ",") end
+    out[#out + 1] = money() .. " " .. money(true)
+    -- the deposit: about, then as the game says it, then by the share seen at the auction house; a better auction that a lost deposit eats is no better
+    local function dep(id, n) local v, about = C.deposit(id, n); return v .. (about and "~" or "") end
+    local cvar, long, answers = rawget(_G, "GetCVar"), 3, true; GetCVar = function() return tostring(long) end
+    C_AuctionHouse = nil; l = { dep(5, 1), dep(1, 1) }
+    C_AuctionHouse = { CalculateCommodityDeposit = function(id, i, n) if answers then return 7 * i * n end end }; l[#l + 1] = dep(5, 2)
+    UF.RECIPE_ITEMS = UF.RECIPE_ITEMS .. "\\n4306|Silk|100|"; C._reset(); C.learnDeposit(); answers = false; l[#l + 1] = dep(4306, 10); long = 1; l[#l + 1] = dep(4306, 10); long = 9; l[#l + 1] = C.long()
+    answers, long = true, 3; price[4] = { 24, 50 }; l[#l + 1] = money(); price[4] = nil
+    out[#out + 1] = table.concat(l, " "); C_AuctionHouse, GetCVar, d.depositShare = nil, cvar, nil
+    -- the window
+    local g = UF.guid()
+    C.open(1)
+    local win, rows, lines, legend = C._parts()
+    local top = UF.Nav._stack[#UF.Nav._stack].map
+    local function left() local l = {}; for i, r in ipairs(rows) do if r:IsShown() then l[#l + 1] = r.name:GetText() .. "=" .. r.info:GetText() end end return table.concat(l, ",") end
+    out[#out + 1] = left():sub(1, 60) .. " " .. lines[1].name:GetText() .. lines[1].info:GetText() .. " " .. win.words:GetText()
+    local opened = {}
+    C_TradeSkillUI = { OpenTradeSkill = function(l) opened[#opened + 1] = l end, OpenRecipe = function(s) opened[#opened + 1] = s end }
+    top.PAD1(); run(); out[#out + 1] = table.concat(opened, "/") .. tostring(win:IsShown())
+    C.open(2); top = UF.Nav._stack[#UF.Nav._stack].map
+    out[#out + 1] = left() .. " " .. d.shopList[g].line .. d.shopList[g].scope; top.PAD3(); top.PAD3(); out[#out + 1] = win.head:GetText() .. " " .. left()
+    -- at the auction house: the item, the amount once the offers are there, and the next one after buying
+    local did = {}
+    AuctionHouseFrameMixin = { Event = { CommoditiesQuantitySelectionChanged = "Amount" } }
+    AuctionHouseFrame = CreateFrame("Frame", nil, UIParent); AuctionHouseFrame:Show()
+    AuctionHouseFrame.SetDisplayMode = function() end; AuctionHouseFrame.AuctionsTab = false
+    AuctionHouseFrame.SelectBrowseResult = function(_, r) did[#did + 1] = "show" .. r.itemKey.itemID end
+    AuctionHouseFrame.TriggerEvent = function(_, e, n) did[#did + 1] = e .. n end
+    local known = false
+    C_AuctionHouse = { MakeItemKey = function(id) return { itemID = id } end, GetItemKeyInfo = function() if not known then known = true; return nil end return { isCommodity = true } end, StartCommoditiesPurchase = function() end }
+    UF.Prices.open = true
+    local ev = function(...) C._event.__scripts.OnEvent(C._event, ...) end
+    ev("AUCTION_HOUSE_SHOW"); run(); C.refresh()
+    top.PAD1(); run(); ev("COMMODITY_SEARCH_RESULTS_UPDATED", 1); run(); ev("COMMODITY_SEARCH_RESULTS_UPDATED", 1); run()
+    out[#out + 1] = table.concat(did, ",") .. " " .. said
+    local want = (C.list())[1].n
+    C.bought(1, want); run(); out[#out + 1] = tostring(C.mail()[1] == want) .. said
+    -- the tab at the bottom, and ours among the tabs
+    out[#out + 1] = tostring(C.tab(AuctionHouseFrame) ~= nil) .. tostring(C.tab(UIParent)); UF.Prices.open = nil
+    -- a vendor: asks once, buys in stacks, not more than the money
+    MerchantFrame = CreateFrame("Frame", nil, UIParent); MerchantFrame:Show()
+    GetMerchantNumItems = function() return 2 end; GetMerchantItemID = function(i) return i == 1 and 2 or 8 end; GetMerchantItemMaxStack = function() return 20 end
+    C_MerchantFrame = { GetItemInfo = function(i) return { price = i == 1 and 6 or 3, stackCount = 1, numAvailable = -1 } end }
+    BuyMerchantItem = function(i, n) bought[#bought + 1] = i .. "x" .. n end
+    local purse = 100000; GetMoney = function() return purse end
+    StaticPopup_Show = function(w, a, b) popup = w .. ":" .. a .. ":" .. b end
+    ev("MERCHANT_SHOW"); run(); out[#out + 1] = tostring(popup) .. " " .. C.asks(2); popup = nil
+    ev("MERCHANT_SHOW"); run(); out[#out + 1] = tostring(popup)
+    C.buyHere(); out[#out + 1] = table.concat(bought, ",") .. said; purse, bought = 1, {}; C.buyHere(); out[#out + 1] = #bought .. said
+    C.toggle(); C.setList(9197, "rank"); popup = nil; ev("MERCHANT_SHOW"); run(); out[#out + 1] = tostring(popup) .. tostring(C.enabled()); C.toggle(); d.crafting = nil
+    -- the money page, a profession you do not have, and one that gathers
+    C.open(3, 9197); top = UF.Nav._stack[#UF.Nav._stack].map; out[#out + 1] = left(); top.PAD3(); out[#out + 1] = left()
+    C.open(1, 171); out[#out + 1] = rows[1].name:GetText() .. rows[1].info:GetText(); top = UF.Nav._stack[#UF.Nav._stack].map; top.PAD1(); out[#out + 1] = table.concat(asked, ",")
+    price = {}; C.open(1, 182); out[#out + 1] = rows[2].name:GetText() .. rows[2].info:GetText(); C.open(2, 356); C.open(3, 356); C.open(1, 356); out[#out + 1] = left(); C.hide()
+    out[#out + 1] = tostring(win:IsShown())
+    -- put everything back
+    UF.Prices.of, UF.Prices.count, T.professions, T.start, UF.RECIPES[9197], UF.RECIPE_ITEMS = of, count, profs, start, nil, items
+    for _, n in ipairs({ "securecallfunction", "C_Item", "C_AuctionHouse", "C_TradeSkillUI", "C_MerchantFrame", "C_CurrencyInfo", "MerchantFrame", "AuctionHouseFrame", "AuctionHouseFrameMixin", "ProfessionsFrame", "GetMerchantNumItems", "GetMerchantItemID",
+        "GetMerchantItemMaxStack", "BuyMerchantItem", "GetMoney", "StaticPopup_Show" }) do rawset(_G, n, K[n]) end
+    C_Timer.After, UF.say, InCombatLockdown = after, say, lock
+    C._made.AuctionHouseFrame = nil
+    d.shopList, d.boughtMail, d.vendorPrices, d.knownRecipes = nil, nil, nil, nil
+    C._reset()
+    return table.concat(out, " | ")
+end""")()
+print("profession guide:", r)
+assert str(r) == "0true | Shirt1-30x33known,Cape30-70x44trainer,Robe70-100x30vendor | 20.0/craft 5/vendor guess | 13xClothauction,10xThreadvendor | Shirt,Cape,Journeyman,Robe | Transmute: Airauction4,Shirtvendor-5.0,Boltvendor-16 Capeauction130.0,Transmute: Airauction4,Shirtvendor-5.0,Boltvendor-16,Robeauction9409? | 18~ 1~ 42 210 70 2 Transmute: Airvendor-4,Shirtvendor-5.0,Boltvendor-16 | 33 x Shirt=1 to 30,44 x Cape=30 to 70,Train Journeyman Sewin Bolt0 of 33 Make about 33. | 9197/2false | 375 x Cloth=0g 37s 50c,33 x Thread=0g 1s 65c 9197rank | To buy for the next step 66 x Cloth=0g 6s 60c,33 x Thread=0g 1s 65c | show1,Amount66 66 Cloth to buy, about 0g 6s 60c. | trueYou have bought everything on your shopping list that the auction house has. It is in your mail. | truenil | UBERMOCFOREVER_SHOP:33 Thread:0g 1s 98c 6.0 | nil | 1x20,1x13Bought from your shopping list for 0g 1s 98c. | 0You do not have the money for that. | nilfalse | Transmute: Air=AH |cff40d040+0g 0s 3c|r,Shirt=Vendor |cffff5040-0g 0s 6c|r,Bolt=Vendor |cffff5040-0g 0s 16c|r | Cape=AH |cff40d040+0g 1s 30c|r,Transmute: Air=AH |cff40d040+0g 0s 3c|r,Shirt=Vendor |cffff5040-0g 0s 6c|r,Bolt=Vendor |cffff5040-0g 0s 16c|r,Robe=AH |cff40d040+0g 94s 9c|r | Train Apprentice AlchemyTrainer | prof171 | Item 2447no price yet | Learn Fishing=Trainer,Fish anywhere= | false", r
+print("Profession guide: the cheapest way to 300, the shopping list, buying at the auction house and at vendors, and what your crafts earn: OK")
+
 # The item of a quest (QuestGuide.questItem): at the stop or in the area, only when carried and usable; on the button, used by a long press on Start
 r = L("""function()
     local UF = UbermocForever
@@ -7561,7 +8196,7 @@ r = L("""function()
     bags[0][2] = it(2, "junk", 3, 0); corpse = { { "sword", 1, 2 } }
     fire(FB._event, "LOOT_OPENED"); full(); run(); FB.neverThis(); win, items, at = FB._state()
     out[#out + 1] = items[at].link .. #items .. tostring(FB.never(2)) .. tostring(FB.couldGo(0, 2)) .. tostring(FB.couldGo(0, 3))
-    FB.neverThis(); out[#out + 1] = tostring(win:IsShown()) .. #FB.cheapest() .. table.concat(FB.neverNames(), "+")
+    FB.neverThis(); out[#out + 1] = tostring(win:IsShown()) .. #FB.cheapest() .. neverNames(FB)
     full(); run(); out[#out + 1] = tostring(win:IsShown())
     -- the Y menu of a bag item: on the list, and off again
     local btn = CreateFrame("Button", "FakeKeep", UIParent)
@@ -7615,7 +8250,7 @@ r = L("""function()
         corpse = { { "sword", 1, 2 } }; fire(FB._event, "LOOT_OPENED"); full(); run(); FB.next(); win, items, at = FB._state()
         out[#out + 1] = items[at].link .. ":" .. win.mine.value:GetText()
         local before = deletes; FB.destroy(); run(); out[#out + 1] = (deletes - before) .. tostring(bags[0][1]) .. ":" .. said[#said]
-        full(); run(); FB.next(); FB.neverThis(); FB.close(); out[#out + 1] = l() .. ":" .. table.concat(FB.neverNames(), "+"); FB.clearNever()
+        full(); run(); FB.next(); FB.neverThis(); FB.close(); out[#out + 1] = l() .. ":" .. neverNames(FB); FB.clearNever()
         bags = { [0] = { shard() } }; full(); run(); win, items, at = FB._state(); out[#out + 1] = tostring(win:IsShown()) .. win.mine.value:GetText(); FB.close()
         UF.Healthstone.mine = mine; UF.DB().fullBagsShards = nil
     end

@@ -267,3 +267,42 @@ local life = CreateFrame("Frame")
 for _, e in ipairs({ "PLAYER_DEAD", "PLAYER_ALIVE", "PLAYER_UNGHOST", "PLAYER_ENTERING_WORLD" }) do life:RegisterEvent(e) end
 life:SetScript("OnEvent", function() UF.try("Diag.ghost", D.ghost) end)
 D._life, D._listen = life, listen      -- for the offline test
+
+----------------------------------------------------------------------
+-- For the author's report of 2026-12-27 (no level on friendly players, with every setting on): what became of the first few of them since the last
+-- loading, kept in the saved settings (plateLook) and read with tools/read_saved.py. No names. Remove it once the cause is known.
+-- `closed` counts the friendly plates the game closes to addons (FORBIDDEN_NAME_PLATE_UNIT_ADDED, in dungeons): nothing of ours can stand there.
+----------------------------------------------------------------------
+local W = {}
+UF.PlateLook = W
+local look
+local function kept()
+    look = look or { closed = 0 }
+    UF.DB().plateLook = look
+    if IsInInstance then look.where = tostring(select(2, IsInInstance())) end
+    return look
+end
+local function said(f, ...)
+    local ok, v = pcall(f, ...)
+    if not ok then return "error" end
+    if issecretvalue and issecretvalue(v) then return "secret" end
+    return type(v) == "number" and math.floor(v * 100 + 0.5) / 100 or tostring(v)
+end
+function W.again() look = nil end      -- for the offline test
+function W.closed() local k = kept(); k.closed = k.closed + 1 end
+function W.look(uf, unit)
+    local k = kept()
+    if #k >= 6 or not (C_Timer and C_Timer.After) then return end
+    C_Timer.After(1, function() UF.try("PlateLook.look", function()
+        if #k >= 6 then return end
+        local o = UF.PlateLevel.piece(uf)
+        local e = { player = said(UnitIsPlayer, unit), level = said(UnitLevel, unit), made = tostring(o ~= nil) }
+        if o then
+            local fs = o.fs
+            e.shown, e.visible = said(fs.IsShown, fs), said(fs.IsVisible, fs)
+            e.wide, e.high, e.left = said(fs.GetStringWidth, fs), said(fs.GetStringHeight, fs), said(fs.GetLeft, fs)
+            e.plateLeft, e.alpha = said(uf.GetLeft, uf), said(uf.GetEffectiveAlpha, uf)
+        end
+        k[#k + 1] = e
+    end) end)
+end

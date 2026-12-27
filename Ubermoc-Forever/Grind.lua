@@ -2,6 +2,7 @@
 -- Ubermoc Forever: grinding spots for your level (UF.Grind), 1.4.24. A window with the best spots on the left and, for the highlighted one, a
 -- small map, the area and every mob worth killing there with its level on the right. A puts your waypoint on it, the bumpers change the level, X on a
 -- dungeon has the quest arrow fetch its quests first, Y gives the arrow back to the leveling guide.
+-- The right trigger on a dungeon opens its map with the bosses (BossMap.lua, 1.4.108), the left one its quests with their chains (DungeonQuests.lua, 1.4.112).
 -- Above the spots stand the two best dungeons for the level (1.4.36), with the quests you have not done there.
 -- The spots are in GrindSpots.lua and the dungeons in Dungeons.lua (both generated); where they come from: docs/RESEARCH-GRINDING.md.
 -- Only the game's own art: its window, its zone maps (C_Map.GetMapArtLayerTextures, drawn like Blizzard_MapCanvasDetailLayer.lua) and its waypoint pin.
@@ -127,20 +128,28 @@ function V.stop()
     all[me] = nil
     UF.QuestGuide.again()
 end
-function V.start(d)
+-- quest: only that one, through what comes before it, until you have it (DungeonQuests.lua)
+function V.start(d, quest)
     local all, me = runs()
-    all[me] = { name = d[6], way = wayKey() }
+    all[me] = { name = d[6], way = wayKey(), quest = quest }
+    UF.Trainers.stop()
     if UF.QuestGuide.focused() then UF.try("Dungeon: no quest is focused now", C_SuperTrack.SetSuperTrackedQuestID, 0) end
     UF.QuestGuide.again()
-    UF.say("The quest arrow leads you to the quests of " .. d[6] .. ", then to its entrance." .. (UF.QuestArrow.cfg().on and "" or " It is switched off: turn it on, on the Quests page."))
+    local q = quest and UF.QuestGuide.data().Q[quest]
+    UF.say((q and "The quest arrow leads you to " .. q.n .. ", through the quests before it." or "The quest arrow leads you to the quests of " .. d[6] .. ", then to its entrance.") .. (UF.QuestArrow.cfg().on and "" or " It is switched off: turn it on, on the Quests page."))
 end
 
 -- Back to what the arrow does by itself, the leveling guide or your quests: the waypoint, the way to a dungeon and a quest you focused all go before it.
 -- nil when nothing does; else what it follows now, in words.
 function V.away()
     local G, d = UF.QuestGuide, V.run()
+    if UF.Trainers.running() then return UF.Trainers.KINDS[UF.Trainers.running()].away end
     if G.focused() and G.picked() then return "a quest you focused" end
-    if d and (not wayKey() or wayKey() == select(2, V.run()).way) then return "the way to " .. d[6] end
+    if d and (not wayKey() or wayKey() == select(2, V.run()).way) then
+        local id = select(2, V.run()).quest
+        local q = id and G.data() and G.data().Q[id]
+        return "the way to " .. (q and q.n or d[6])
+    end
     if G.focused() then return "the focused quest" end
     return wayKey() and "your map waypoint" or nil
 end
@@ -151,6 +160,7 @@ end
 function V.goBack()
     if not V.away() then return false end
     V.stop()
+    UF.Trainers.stop()
     V.dropWaypoint()
     if UF.QuestGuide.focused() then UF.try("Dungeons: no quest is focused now", C_SuperTrack.SetSuperTrackedQuestID, 0) end
     UF.QuestGuide.again()
@@ -206,6 +216,15 @@ function V.guide(here, log)
     if not d or wayKey() and wayKey() ~= r.way then return nil end
     local data = G.data()
     if not (data and data.Q) then return nil end
+    if r.quest then
+        local a, over, words = UF.DungeonQuests.guide(here, log, r.quest)
+        if over then
+            local all, who = runs()
+            all[who] = nil
+            if words then UF.say(words) end
+        end
+        return a
+    end
     local me = G.player()
     me.side = me.faction
     local out, skip = {}, UF.Leveling and UF.Leveling.mine().quests or {}
@@ -322,7 +341,8 @@ local function showDetail(s)
     for i, r in ipairs(detail.mobs) do
         local m = rows[i]
         local have = m and m.id and C_QuestLog and C_QuestLog.IsOnQuest and C_QuestLog.IsOnQuest(m.id)
-        r.name:SetText(m and (have and HAVE or "") .. m[1] or "")
+        local step = m and m.id and not have and UF.QuestGuide.data() and UF.DungeonQuests.step(m.id)      -- where you are in its chain
+        r.name:SetText(m and (have and HAVE or "") .. m[1] .. (step or "") or "")
         r.level:SetText(m and m[2] and V.range(m[2], m[3] or m[2]) or "")
         if m and m[2] then r.level:SetTextColor(levelColor(m[3] or m[2])) end
     end
@@ -383,7 +403,15 @@ function hint(s)
     local t, e = { PAD1 = "Take me there", PAD2 = "Back", PADLSHOULDER = "", PADRSHOULDER = "Level" }, detail.dungeon[s]
     if s and V.run() == s then t.PAD3 = "Stop" elseif e and #e.quests > 0 then t.PAD3 = "Its quests first" end
     if V.away() then t.PAD4 = V.homeName() end
+    if e then t.PADLTRIGGER = "Quests" end
+    if e and UF.BossMap.named(s[6]) then t.PADRTRIGGER = "Boss map" end
     legend:Set(t)
+end
+-- after another window changed where the arrow goes
+function V.refresh()
+    if not (win and win:IsShown()) then return end
+    mark()
+    if detail.now then hint(detail.now) end
 end
 -- X on a dungeon: the way to its quests and then to it, or no longer
 function V.lead(s)
@@ -445,6 +473,7 @@ function V.go(s)
         return false
     end
     marked = s
+    UF.Trainers.stop()
     V.stop()                 -- there, and not first to a dungeon's quests
     UF.Look.sound("place")
     if cards then mark(); hint(s) end
@@ -529,6 +558,15 @@ local function build()
         PAD4 = function()
             if V.goBack() then marked = nil; UF.Look.sound("place"); mark(); hint(UF.Nav.focus and UF.Nav.focus.spot) end
         end,
+        PADLTRIGGER = function()
+            local s = UF.Nav.focus and UF.Nav.focus.spot
+            if s and detail.dungeon[s] then UF.DungeonQuests.open(s) end
+        end,
+        PADRTRIGGER = function()
+            local s = UF.Nav.focus and UF.Nav.focus.spot
+            local i = s and detail.dungeon[s] and UF.BossMap.named(s[6])
+            if i then UF.BossMap.open(i) end
+        end,
         PAD2 = function() win:Hide() end,
     }
     win:SetScript("OnShow", function()
@@ -554,3 +592,294 @@ function V.open()
     win:Show()
 end
 function V._parts() return win, cards, detail end      -- for the offline test
+
+----------------------------------------------------------------------
+-- The way to the nearest class trainer (UF.Trainers, 1.4.101), innkeeper (1.4.102) and trainer of a profession (1.4.109; its button opens a list of the
+-- professions you have): round buttons in the top right corner of the world map. Pressed, the quest arrow leads to the nearest one and looks again as you move (QuestGuide.lua searches twice a second while you walk). It ends when
+-- you talk to that one, when it is pressed again, or when you focus another quest or put a waypoint afterwards; the arrow then goes on with what it did before.
+-- The people are D.T, D.H and D.P of the quest data (tools/build_trainers.py). A button is made like the game's own map pin button (Blizzard_WorldMapTemplates.xml).
+----------------------------------------------------------------------
+local T = {}
+UF.Trainers = T
+T.START_LEVEL = 6           -- up to this level the trainers where new characters start are enough
+T.NEARER = 30               -- yards another trainer has to be nearer by, so the arrow does not go back and forth between two in one building
+-- there: yards; a window of the right sort opened this close to one of them is theirs (others talk to you in an inn too)
+T.KINDS = {
+    guide = { db = "guideButton", title = "Zones, dungeons and guide" },
+    trainer = { db = "trainerButton", there = 60, title = "Nearest class trainer", label = "Class trainer: ", away = "the way to your class trainer", what = "trainer of your class" },
+    inn = { db = "innButton", there = 10, title = "Nearest innkeeper", label = "Innkeeper: ", away = "the way to an innkeeper", what = "innkeeper" },
+    prof = { db = "profButton", there = 15, title = "Profession trainers", label = " trainer: ", away = "the way to a profession trainer", what = "trainer" },
+}
+T.ORDER = { "guide", "trainer", "inn", "prof" }
+-- the skill lines there are trainers for, as the game numbers them, and their names for someone who has none yet
+T.SKILLS = { { 171, "Alchemy" }, { 164, "Blacksmithing" }, { 185, "Cooking" }, { 333, "Enchanting" }, { 202, "Engineering" }, { 129, "First Aid" }, { 356, "Fishing" },
+    { 182, "Herbalism" }, { 165, "Leatherworking" }, { 186, "Mining" }, { 393, "Skinning" }, { 197, "Tailoring" } }
+
+-- your professions that have trainers: { line, name, icon, rank, max } each, in the game's order
+function T.professions()
+    local out, known = {}, {}
+    for _, k in ipairs(T.SKILLS) do known[k[1]] = true end
+    if not (_G.GetProfessions and _G.GetProfessionInfo) then return out end
+    local all = { _G.GetProfessions() }
+    for i = 1, 7 do
+        if all[i] then
+            local name, icon, rank, most, _, _, line = _G.GetProfessionInfo(all[i])
+            if name and known[line] then out[#out + 1] = { line = line, name = name, icon = icon, rank = rank or 0, max = most or 0 } end
+        end
+    end
+    return out
+end
+local function profession(line)
+    for _, p in ipairs(T.professions()) do if p.line == line then return p end end
+    for _, k in ipairs(T.SKILLS) do if k[1] == line then return { line = line, name = k[2], rank = 0, max = 0 } end end
+end
+
+local function ways() local d = UF.DB(); d.trainerWay = d.trainerWay or {}; return d.trainerWay, UF.guid() or "?" end
+-- "trainer", "inn", "prof" or nil; for a profession its skill line too
+function T.running()
+    local all, me = ways()
+    local r = all[me]
+    if not r then return nil end
+    return r.kind or "trainer", r.skill
+end
+function T.on() return UF.DB().mapButtons ~= false end
+function T.enabled(kind) return UF.DB()[T.KINDS[kind].db] ~= false end
+function T.toggleAll()
+    UF.DB().mapButtons = not T.on()
+    if T.buttonsMade() then T.place(); T.show() end
+end
+
+-- those for you: your side, a trainer of your class who teaches more than the first levels, and those of the Skyborne isle for the Skyborne only. Of a
+-- profession: those who still have something to teach at your skill (t[6]: a journeyman teaches up to 150, an expert up to 225).
+local list, listFor
+function T.points(kind, me, skill)
+    local d = UF.QuestGuide.data()
+    local from = d and (kind == "inn" and d.H or kind == "trainer" and d.T and d.T[me.class] or kind == "prof" and d.P and d.P[skill])
+    if not from then return {} end
+    local key = table.concat({ kind, tostring(me.class), tostring(me.faction), tostring(me.race), me.level > T.START_LEVEL and "all" or "start" }, ":")
+    local p = kind == "prof" and profession(skill)
+    if p then key = table.concat({ key, skill, p.rank }, ":") end
+    if listFor == key then return list end
+    list, listFor = {}, key
+    for _, t in ipairs(from) do
+        if t[5]:find(me.faction, 1, true) and not (p and p.rank >= (t[6] or math.huge) or not p and t[6] and me.level > T.START_LEVEL) then
+            local pt = UF.QuestGuide.point(t[2], t[3], t[4], "", nil, kind)
+            if pt and (pt.map ~= V.ISLE or me.race == 95 or me.race == 96) then
+                pt.name = t[1]
+                pt.label = ("%s%s, %s"):format((p and p.name or "") .. T.KINDS[kind].label, t[1], V.zone({ pt.map }))
+                list[#list + 1] = pt
+            end
+        end
+    end
+    return list
+end
+
+local near                  -- the nearest one by the last search
+-- for QuestGuide.lua (G.search): where the arrow goes on the way to one of them, or nil
+function T.guide(here)
+    local all, me = ways()
+    local r, G = all[me], UF.QuestGuide
+    if not r then return nil end
+    local focus, way = G.focused(), wayKey()
+    if focus and focus ~= r.focus and G.picked() or way and way ~= r.way then      -- you chose something else since
+        all[me] = nil
+        T.show()
+        return nil
+    end
+    r.focus, r.way = focus, way
+    local kind = r.kind or "trainer"
+    local points = T.points(kind, G.player(), r.skill)
+    local pt, y, b = G.nearest(here, points)
+    if not pt then return G.across(here, points, kind) end
+    if near and near ~= pt then
+        local _, oldY, oldB = G.nearest(here, { near })
+        local mine = false
+        for _, p in ipairs(points) do mine = mine or p == near end
+        if mine and oldY and oldY - y < T.NEARER then pt, y, b = near, oldY, oldB end
+    end
+    near = pt
+    -- one that a flight, a boat or the tram gets you to sooner
+    if UF.Crossing and UF.Crossing.sooner then
+        local ok, other = UF.try("Trainer: a quicker one", UF.Crossing.sooner, here, points, pt)
+        if ok and other and other ~= pt then
+            local _, y2, b2 = G.nearest(here, { other })
+            if y2 then pt, y, b = other, y2, b2 end
+        end
+    end
+    pt.yards = y
+    return { point = pt, yards = y, bearing = b, mode = kind, trail = { pt } }
+end
+
+function T.stop()
+    local all, me = ways()
+    if not all[me] then return end
+    all[me], near = nil, nil
+    UF.QuestGuide.again()
+    T.show()
+end
+function T.start(kind, skill)
+    local G, K = UF.QuestGuide, T.KINDS[kind]
+    local what = (skill and profession(skill).name .. " " or "") .. K.what
+    if not G.data() then UF.say(K.title .. ": " .. G.noData() .. "."); return false end
+    if #T.points(kind, G.player(), skill) == 0 then UF.say("There is no " .. what .. " for you in the data."); return false end
+    local all, me = ways()
+    all[me], near = { kind = kind, skill = skill, focus = G.focused(), way = wayKey() }, nil
+    local Q = UF.QuestArrow
+    local off = not Q.cfg().on
+    if off then Q.toggle() end
+    G.again()
+    T.show()
+    UF.say("The quest arrow leads you to the nearest " .. what .. "." .. (off and " It was switched off and is on now." or ""))
+    return true
+end
+function T.press(kind, skill)
+    local now, line = T.running()
+    if now == kind and line == skill then T.stop(); UF.say("The quest arrow goes on as before."); UF.Look.sound("place")
+    elseif T.start(kind, skill) then UF.Look.sound("place") end
+end
+-- the list of the profession button, made with the game's own menu: your professions, or all of them while you have none
+function T.entries(_, root)
+    local mine, _, line = T.professions(), T.running()
+    if #mine > 0 then root:CreateTitle("Nearest trainer for")
+    else
+        root:CreateTitle("You have no profession yet. Nearest trainer for")
+        for _, k in ipairs(T.SKILLS) do mine[#mine + 1] = { line = k[1], name = k[2] } end
+    end
+    for _, p in ipairs(mine) do
+        local text = (p.icon and "|T" .. p.icon .. ":18|t " or "") .. p.name .. (p.max and (" %d/%d"):format(p.rank, p.max) or "")
+        if p.line == line then text = text .. "  |cff1aff1a(on the way, press to stop)|r" end
+        root:CreateButton(text, function() UF.try("Profession trainer", T.press, "prof", p.line) end)
+    end
+end
+function T.menu(button, list)
+    if not (MenuUtil and MenuUtil.CreateContextMenu) then return end
+    if GameTooltip then GameTooltip:Hide() end
+    local menu = MenuUtil.CreateContextMenu(button, list or T.entries)
+    if menu and menu.ClearAllPoints then menu:ClearAllPoints(); menu:SetPoint("TOPRIGHT", button, "TOPLEFT") end
+end
+
+-- a window of theirs opened: the one you were led to, when it is where the arrow led
+function T.met(kind)
+    local now, skill = T.running()
+    if now ~= kind or kind == "trainer" and IsTradeskillTrainer and IsTradeskillTrainer() then return end
+    local G = UF.QuestGuide
+    local here = G.here()
+    if here then
+        local _, y = G.nearest(here, T.points(kind, G.player(), skill))
+        if not y or y > T.KINDS[kind].there then return end
+    end
+    T.stop()
+end
+
+local buttons = {}
+function T.buttonsMade() return buttons.inn ~= nil end
+function T.tip(kind)
+    local tip, button, K = GameTooltip, buttons[kind], T.KINDS[kind]
+    if not (tip and button) then return end
+    tip:SetOwner(button, "ANCHOR_LEFT")
+    tip:SetText(K.title, 1, 1, 1)
+    if T.running() == kind then
+        local a = UF.QuestGuide.aim()
+        if a and a.mode == kind then
+            tip:AddLine(a.point.label, 1, 0.82, 0, true)
+            if a.yards then tip:AddLine(("%.0f yards away"):format(a.yards), 1, 0.82, 0) end
+        end
+        tip:AddLine(kind == "prof" and "Press for the list: another profession, or stop." or "Press again to stop.", 0.1, 1, 0.1)
+    elseif kind == "guide" then
+        tip:AddLine("Press for the best zones for your level, dungeons and grinding spots, dungeon maps, your next steps, and what the arrow goes to.", 1, 0.82, 0, true)
+    elseif kind == "prof" then
+        tip:AddLine("Press for a list of your professions. The quest arrow leads you to the nearest trainer of the one you pick.", 1, 0.82, 0, true)
+    else
+        tip:AddLine("The quest arrow leads you to the nearest " .. K.what .. " and looks again as you move.", 1, 0.82, 0, true)
+    end
+    tip:Show()
+end
+-- under the game's own round buttons in that corner
+function T.place()
+    local map = _G.WorldMapFrame
+    local y = -2
+    for _, b in ipairs({ map.WorldMapTrackingOptionsButton or false, map.WorldMapTrackingPinButton or false }) do if b and b:IsShown() then y = y - 32 end end
+    for _, kind in ipairs(T.ORDER) do
+        local b = buttons[kind]
+        b:ClearAllPoints()
+        b:SetPoint("TOPRIGHT", map:GetCanvasContainer(), "TOPRIGHT", -4, y)
+        if T.on() and T.enabled(kind) then y = y - 32 end
+    end
+end
+function T.show()
+    if not buttons.inn then return end
+    for kind, b in pairs(buttons) do
+        b:SetShown(T.on() and T.enabled(kind))
+        b.on:SetShown(T.running() == kind)
+        if GameTooltip and GameTooltip.IsOwned and GameTooltip:IsOwned(b) then T.tip(kind) end
+    end
+end
+function T.toggle(kind)
+    UF.DB()[T.KINDS[kind].db] = not T.enabled(kind)
+    if not T.enabled(kind) and T.running() == kind then T.stop() end
+    if buttons.inn then T.place(); T.show() end
+end
+local function picture(icon, kind)
+    if kind == "trainer" then
+        local class = UnitClass and select(2, UnitClass("player"))
+        UF.try("Trainer button's picture", icon.SetAtlas, icon, "classicon-" .. tostring(class):lower())
+    elseif kind == "guide" then
+        icon:SetTexture("Interface\\Icons\\INV_Misc_Map_01")
+    elseif kind == "prof" then
+        icon:SetTexture("Interface\\Icons\\Trade_BlackSmithing")
+    else
+        local ok, file = UF.try("Innkeeper button's picture", function() return C_Item.GetItemIconByID(UF.Crossing.STONE) end)      -- the Hearthstone
+        icon:SetTexture(ok and file or "Interface\\Icons\\INV_Misc_Rune_01")
+    end
+end
+local function newButton(map, kind)
+    local b = CreateFrame("Button", nil, map)
+    b:SetSize(32, 32)
+    b:SetFrameStrata("HIGH")
+    b:RegisterForClicks("LeftButtonUp")
+    local function piece(layer, size, x, y, file, sub)
+        local t = b:CreateTexture(nil, layer, nil, sub)
+        t:SetSize(size, size); t:SetPoint("TOPLEFT", x, y)
+        if file then t:SetTexture(file) end
+        return t
+    end
+    piece("BACKGROUND", 25, 3, -4, "Interface\\Minimap\\UI-Minimap-Background")
+    b.icon = piece("ARTWORK", 20, 6, -6)
+    picture(b.icon, kind)
+    if b.CreateMaskTexture and b.icon.AddMaskTexture then
+        local m = b:CreateMaskTexture()
+        m:SetTexture("Interface\\CharacterFrame\\TempPortraitAlphaMask", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+        m:SetAllPoints(b.icon)
+        b.icon:AddMaskTexture(m)
+    end
+    piece("OVERLAY", 54, 0, 0, "Interface\\Minimap\\MiniMap-TrackingBorder", 1)
+    b.on = piece("OVERLAY", 32, 0, 0, "Interface\\Minimap\\UI-Minimap-ZoomButton-Toggle", 2)
+    b.on:SetBlendMode("ADD")
+    b:SetHighlightTexture("Interface\\Minimap\\UI-Minimap-ZoomButton-Highlight", "ADD")
+    b:SetScript("OnClick", function()
+        if kind == "guide" then UF.try("Map menu", T.menu, b, UF.MapMenu.entries) elseif kind == "prof" then UF.try("Profession list", T.menu, b) else UF.try("Trainer button", T.press, kind) end end)
+    b:SetScript("OnEnter", function() UF.try("Trainer tooltip", T.tip, kind) end)
+    b:SetScript("OnLeave", function() if GameTooltip and GameTooltip:IsOwned(b) then GameTooltip:Hide() end end)
+    return b
+end
+function T.attach()
+    local map = _G.WorldMapFrame
+    if buttons.inn or not (map and map.GetCanvasContainer and map.HookScript) then return end
+    for _, kind in ipairs(T.ORDER) do buttons[kind] = newButton(map, kind) end
+    map:HookScript("OnShow", function() UF.try("Trainer button's place", T.place); T.show() end)
+    T.place(); T.show()
+end
+function T._buttons() return buttons end          -- for the offline test
+
+-- an innkeeper talks to you, or with nothing to say opens the shop at once
+local OPENS = { TRAINER_SHOW = "trainer", GOSSIP_SHOW = "inn", MERCHANT_SHOW = "inn", HEARTHSTONE_BOUND = "inn" }
+local trainerEvents = CreateFrame("Frame")
+trainerEvents:RegisterEvent("ADDON_LOADED")
+for e in pairs(OPENS) do trainerEvents:RegisterEvent(e) end
+trainerEvents:SetScript("OnEvent", function(_, e, name)
+    if OPENS[e] then
+        UF.try("Trainer or innkeeper met", T.met, OPENS[e])
+        if e == "TRAINER_SHOW" then UF.try("Profession trainer met", T.met, "prof") end
+    elseif name == "Blizzard_WorldMap" then UF.try("Trainer button", T.attach) end
+end)
+if UF.OnLogin then UF.OnLogin(function() UF.try("Trainer button", T.attach) end) end

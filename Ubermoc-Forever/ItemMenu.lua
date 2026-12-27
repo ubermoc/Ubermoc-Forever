@@ -135,7 +135,16 @@ function M.bagBarSlot(btn)
     return bagID, inv, reagent
 end
 
--- What the highlighted button is: "bag", "equip", "spell", "bagslot" or nil.
+-- A macro in the game's macro window: its number and name (an empty place has none).
+function M.macroOf(btn)
+    local w = _G.MacroFrame
+    if not (type(btn) == "table" and w and w.MacroSelector and w.GetMacroDataIndex and w:IsShown() and btn.selectorFrame == w.MacroSelector and btn.GetElementData) then return nil end
+    local ok, index = pcall(function() return w:GetMacroDataIndex(btn:GetElementData()) end)
+    local name = ok and index and GetMacroInfo and GetMacroInfo(index)
+    if name then return index, name end
+end
+
+-- What the highlighted button is: "bag", "equip", "spell", "macro", "bagslot" or nil.
 function M.kind(btn)
     if not btn then return nil end
     if M.bagBarSlot(btn) then return "bagslot" end
@@ -147,6 +156,7 @@ function M.kind(btn)
     end
     if equipSlot(btn) then return "equip" end
     if spellOf(btn) then return "spell" end
+    if M.macroOf(btn) then return "macro" end
 end
 
 -- 1.4.3: a piece you wear. The game's right click on a gear slot is UseInventoryItem (Camelot/PaperDollFrame.lua, PaperDollItemSlotButton_OnClick), refused
@@ -231,6 +241,7 @@ function M.rightClickAction(btn)
     -- at the auction house the secure click does nothing on purpose: the item goes into the sell slot after the press
     -- (M.postToAuction, run by GameNav's X button), because "/use" is not read as a post there
     if M.auctionSlot(btn) then return { type = "macro", macrotext = "" } end
+    if M.bagToPut(btn) then return { type = "macro", macrotext = "" } end      -- put on after the press (M.equipBag)
     -- with no vendor open the game's right click is the item's own use: learning a recipe, using a hearthstone,
     -- applying a poison or a kit, equipping a bag - the same secure action as the Y menu's "Use / equip" entry
     -- (C140: it equips when the item is equippable and not equipped, else uses it; C141: the game's right click
@@ -629,13 +640,17 @@ end
 -- Extras.lua openBagSlotMenu and Toolbar.lua bag picker). The comparison is written on each entry, because the controller
 -- highlight does not raise tooltips: "Bag slot 2: Small Brown Pouch +4".
 ----------------------------------------------------------------------
-local CONTAINER, REAGENT_SUB = 1, 11
+local CONTAINER, QUIVER, REAGENT_SUB, SOUL_SUB = 1, 11, 11, 1
 
--- Is this item a bag you can equip? Returns true and whether it is a reagent bag.
+-- Is this item a bag you can equip? Returns true, whether it is a reagent bag, and what it is: "reagent", "soul", "quiver" (ammo pouches too) or
+-- "bag" (the bags of the professions too: they go where any bag goes). Quivers are an item class of their own (Enum.ItemClass.Quiver).
 function M.isBag(itemID)
     local classID, subClassID, equipLoc = instant(itemID)
-    if classID ~= CONTAINER or equipLoc ~= "INVTYPE_BAG" then return false end
-    return true, subClassID == REAGENT_SUB
+    local worn = equipLoc == "INVTYPE_BAG" or equipLoc == "INVTYPE_QUIVER"
+    if classID == QUIVER and worn then return true, false, "quiver" end
+    if classID ~= CONTAINER or not (worn or subClassID == REAGENT_SUB) then return false end
+    if subClassID == REAGENT_SUB then return true, true, "reagent" end
+    return true, false, subClassID == SOUL_SUB and "soul" or "bag"
 end
 
 -- The slot count written on a bag's tooltip ("%d Slot %s", the game's CONTAINER_SLOTS).
@@ -655,17 +670,20 @@ local function bagItemSlots(bag, slot)
     return nil
 end
 
--- The equipped bag slots a bag can go in: bag slots 1 to 4 for a normal bag, the reagent slot for a reagent bag.
+-- The equipped bag slots a bag can go in: bag slots 1 to 4 for a normal bag, the reagent slot for a reagent bag, and both for a warlock's soul bag
+-- (Forever lets it in the reagent slot; a quiver not). kind: what isBag says, or true for a reagent bag.
 -- Each: { bagID, inv (inventory slot), label, link of the bag there (nil when empty), size, used }
-function M.bagSlotsFor(reagent)
+function M.bagSlotsFor(kind)
     local out = {}
     local C = C_Container
     local ids = {}
-    if reagent then
-        local r = Enum and Enum.BagIndex and Enum.BagIndex.ReagentBag
-        if r then ids[1] = { r, "Reagent bag slot" } end
-    else
+    local reagent = kind == true or kind == "reagent"
+    if not reagent then
         for i = 1, (NUM_BAG_SLOTS or 4) do ids[#ids + 1] = { i, "Bag slot " .. i } end
+    end
+    if reagent or kind == "soul" then
+        local r = Enum and Enum.BagIndex and Enum.BagIndex.ReagentBag
+        if r then ids[#ids + 1] = { r, "Reagent bag slot" } end
     end
     for _, e in ipairs(ids) do
         local okI, inv = pcall(C.ContainerIDToInventoryID, e[1])
@@ -688,29 +706,86 @@ function M.bagGain(mine, s)
     return "|cffaaaaaasame|r", 0
 end
 
-local function openBagSlots(btn, bag, slot, info, reagent)
+-- Puts a bag from your bags into a bag slot. One that binds when you equip it (nearly every crafted reagent bag) stays on the cursor while the game
+-- asks about that; letting go of it then took the question back and the bag was never put on (up to 1.4.109). So it is only let go of when no
+-- question is open: half a second later, and again after you have answered.
+local ASKS = { "EQUIP_BIND", "EQUIP_BIND_REFUNDABLE", "EQUIP_BIND_TRADEABLE" }
+local function asking()
+    for _, n in ipairs(ASKS) do if StaticPopup_Visible and StaticPopup_Visible(n) then return true end end
+    return false
+end
+function M.putBag(bag, slot, inv)
+    if InCombatLockdown() then say("Bags can't be changed in combat."); return false end
+    local info = C_Container.GetContainerItemInfo(bag, slot)
+    if not info or info.isLocked then say("Your bags changed: nothing was put on."); return false end
+    ClearCursor()
+    C_Container.PickupContainerItem(bag, slot)
+    if not CursorHasItem() then say("The bag could not be picked up."); return false end
+    PutItemInBag(inv)
+    local asked = false
+    local function look()
+        if not CursorHasItem() then return end
+        if asking() then asked = true; C_Timer.After(0.5, look); return end
+        local kind, held = GetCursorInfo()
+        if kind ~= "item" then return end
+        ClearCursor()
+        if held == info.itemID and not asked then say("The game would not put that bag there (a bag that holds items has to be emptied first).") end
+    end
+    if CursorHasItem() then C_Timer.After(0.5, look) end
+    return true
+end
+
+-- X on a bag that the game's own use would not put on, or put in a wrong slot: a reagent bag, and any other bag while bag slots 1 to 4 are taken.
+-- Returns its bag, slot, itemID, kind and the empty slot it goes in (nil: you choose which one it replaces). Not while a use means something
+-- else (a vendor, the bank, a letter, a trade, the auction house).
+function M.bagToPut(btn)
+    local bag, slot = bagSlot(btn)
+    if not bag or InCombatLockdown() then return nil end
+    for _, n in ipairs({ "MerchantFrame", "BankFrame", "GuildBankFrame", "MailFrame", "TradeFrame", "AuctionHouseFrame" }) do
+        local w = _G[n]
+        if w and w.IsShown and w:IsShown() then return nil end
+    end
+    local ok, info = pcall(C_Container.GetContainerItemInfo, bag, slot)
+    if not (ok and info and info.itemID) then return nil end
+    local isBag, reagent, kind = M.isBag(info.itemID)
+    if not isBag then return nil end
+    local slots, empty = M.bagSlotsFor(kind), nil
+    if #slots == 0 then return nil end
+    for _, s in ipairs(slots) do if not s.link then empty = s; break end end
+    if empty and not reagent and empty.bagID <= (NUM_BAG_SLOTS or 4) then return nil end      -- the game's own use does it
+    return bag, slot, info, kind, empty
+end
+
+local function openBagSlots(btn, bag, slot, info, kind)
     local name = itemName(info.hyperlink, "Bag")
     local mine = bagItemSlots(bag, slot)
     title:SetText("Put " .. name .. (mine and (" (" .. mine .. " slots)") or "") .. " in")
     reset()
-    for _, s in ipairs(M.bagSlotsFor(reagent)) do
+    for _, s in ipairs(M.bagSlotsFor(kind)) do
         local now = s.link and (itemName(s.link, "bag") .. " (" .. s.size .. ")") or "empty"
         local gain = M.bagGain(mine, s)
         local label = s.label:gsub("Bag slot ", "") .. ": " .. now .. "  " .. gain
         if s.link and s.used > 0 then label = label .. " |cffffaa33(holds items)|r" end
-        add(label, nil, function()
-            if InCombatLockdown() then say("Bags can't be changed in combat."); return end
-            pcall(ClearCursor)
-            pcall(C_Container.PickupContainerItem, bag, slot)
-            if CursorHasItem and CursorHasItem() then pcall(PutItemInBag, s.inv) end
-            if CursorHasItem and CursorHasItem() then ClearCursor(); say("The game would not put that bag there (a bag that holds items has to be emptied first).") end
-        end)
+        add(label, nil, function() UF.try("Put a bag in a slot", M.putBag, bag, slot, s.inv) end)
     end
     add("Back", nil, function() M.reopen = btn end)
     fit()
 end
 
--- The bags you carry that fit a bag slot (a reagent bag only in the reagent slot), with their slot counts.
+-- After X's press (GameNav.lua): true when it was a bag of ours to put on.
+function M.equipBag(btn)
+    local bag, slot, info, kind, empty = M.bagToPut(btn)
+    if not bag then return false end
+    if empty then M.putBag(bag, slot, empty.inv); return true end
+    build()
+    M.from = btn
+    openBagSlots(btn, bag, slot, info, kind)
+    M.place(btn)
+    menu:Show()
+    return true
+end
+
+-- The bags you carry that fit a bag slot (the reagent slot takes reagent bags and soul bags), with their slot counts.
 local function carriedBags(reagent)
     local out = {}
     for bag = 0, (NUM_BAG_SLOTS or 4) + 1 do
@@ -718,8 +793,8 @@ local function carriedBags(reagent)
         for slot = 1, n do
             local info = C_Container.GetContainerItemInfo(bag, slot)
             if info and info.itemID then
-                local isBag, isReagent = M.isBag(info.itemID)
-                if isBag and (isReagent and true or false) == (reagent and true or false) then
+                local isBag, isReagent, kind = M.isBag(info.itemID)
+                if isBag and (reagent and (isReagent or kind == "soul") or not reagent and not isReagent) then
                     out[#out + 1] = { bag = bag, slot = slot, link = info.hyperlink, size = bagItemSlots(bag, slot) }
                 end
             end
@@ -743,13 +818,7 @@ local function openBagBarSlot(btn)
     for _, b in ipairs(list) do
         if count >= MAX - 1 then break end
         local gain = M.bagGain(b.size, here)
-        add(itemName(b.link, "Bag") .. (b.size and (" (" .. b.size .. ")") or "") .. "  " .. gain, nil, function()
-            if InCombatLockdown() then say("Bags can't be changed in combat."); return end
-            pcall(ClearCursor)
-            pcall(C_Container.PickupContainerItem, b.bag, b.slot)
-            if CursorHasItem and CursorHasItem() then pcall(PutItemInBag, inv) end
-            if CursorHasItem and CursorHasItem() then ClearCursor(); say("The game would not put that bag there (a bag that holds items has to be emptied first).") end
-        end)
+        add(itemName(b.link, "Bag") .. (b.size and (" (" .. b.size .. ")") or "") .. "  " .. gain, nil, function() UF.try("Put a bag in this slot", M.putBag, b.bag, b.slot, inv) end)
     end
     if #list == 0 then say(reagent and "You carry no other reagent bag." or "You carry no other bag.") end
     if link and here.used > 0 and #list > 0 then say("The bag in that slot still holds " .. here.used .. " item" .. (here.used == 1 and "" or "s") .. ": the game may want it emptied first.") end
@@ -811,24 +880,24 @@ local function openBag(btn)
         if auction and bname and bname ~= "" then
             add("Sell at auction", { type = "macro", macrotext = "/click " .. bname .. " RightButton" })
         end
-        -- 1.3.154: the same route as X, so both do the identical thing (C157, C158)
-        add("Use / equip", { type = "macro", macrotext = "/use " .. bag .. " " .. slot })
+        -- 1.3.154: the same route as X, so both do the identical thing (C157, C158); a bag X puts on itself has its own entry below
+        if not M.bagToPut(btn) then add("Use / equip", { type = "macro", macrotext = "/use " .. bag .. " " .. slot }) end
     end
 
     -- a bag: put it in one of your bag slots, with the best gain on the entry itself
     do
-        local isBag, reagent = M.isBag(itemID)
-        if isBag and not vendor then
+        local isBag, _, kind = M.isBag(itemID)
+        if isBag then
             local mine = bagItemSlots(bag, slot)
             local best
-            for _, s in ipairs(M.bagSlotsFor(reagent)) do
+            for _, s in ipairs(M.bagSlotsFor(kind)) do
                 local _, d = M.bagGain(mine, s)
                 if d and (not best or d > best) then best = d end
             end
             local hint = ""
             if best and best > 0 then hint = "  |cff40ff40+" .. best .. " slots|r"
             elseif best and best <= 0 then hint = "  |cffaaaaaano gain|r" end
-            add("Equip in a bag slot" .. hint, nil, function() openBagSlots(btn, bag, slot, info, reagent) end, true)
+            add("Equip in a bag slot" .. hint, nil, function() openBagSlots(btn, bag, slot, info, kind) end, true)
         end
     end
 
@@ -880,7 +949,7 @@ end
 -- Items in the bags that are used on another item, one per kind, with where they are.
 local function carriedEnhancers()
     local out, seen = {}, {}
-    local lastBag = NUM_BAG_SLOTS or 4
+    local lastBag = (NUM_BAG_SLOTS or 4) + 1      -- the reagent bag too
     for bag = 0, lastBag do
         local n = C_Container.GetContainerNumSlots(bag) or 0
         for slot = 1, n do
@@ -935,6 +1004,15 @@ local function openSpell(btn)
     return true
 end
 
+local function openMacro(btn)
+    local index, name = M.macroOf(btn)
+    if not index then return false end
+    title:SetText(name)
+    reset()
+    add("Put on a button", nil, function() UF.GameNav.beginPlace(btn, { macro = function() return index end }) end, true)
+    return true
+end
+
 -- Open the list for the highlighted button. Returns true when it opened.
 function M.open(btn)
     if InCombatLockdown() then return false end
@@ -953,7 +1031,7 @@ function M.open(btn)
         M.from = nil
     end
     if not kind then
-        say("The options menu works on items in your bags, items you are wearing, your bag slots, and spells in the spellbook.")
+        say("The options menu works on items in your bags, items you are wearing, your bag slots, spells in the spellbook, and macros.")
         return false
     end
     build()
@@ -962,6 +1040,7 @@ function M.open(btn)
         if kind == "bag" then return openBag(btn) end
         if kind == "equip" then return openEquip(btn) end
         if kind == "bagslot" then return openBagBarSlot(btn) end
+        if kind == "macro" then return openMacro(btn) end
         return openSpell(btn)
     end)
     if not (ok and opened) then

@@ -143,7 +143,7 @@ function P.read()
     local line = T and T.GetAllRecipeIDs and openLine()
     local ids = line and T.GetAllRecipeIDs()
     if not ids or #ids == 0 then return end
-    local run, items, at, learned = {}, {}, 0, 0
+    local run, items, known, at, learned = {}, {}, {}, 0, 0
     reading = run
     local function slice()
         if reading ~= run then return end
@@ -154,12 +154,13 @@ function P.read()
             if not id then
                 reading = nil
                 local s = store()
-                if s and learned > 0 then s[line] = items end
+                if s and learned > 0 then s[line] = items; UF.Crafting.learned(line, known) end
                 return
             end
             local info = T.GetRecipeInfo(id)
             if info and info.learned then
                 learned = learned + 1
+                known[id] = true
                 local plan, had = T.GetRecipeSchematic(id, false), {}
                 for _, slot in ipairs(plan and plan.reagentSlotSchematics or {}) do
                     for _, r in ipairs(slot.reagents or {}) do
@@ -178,7 +179,7 @@ local f = CreateFrame("Frame")
 P._event = f
 f:RegisterEvent("TRADE_SKILL_LIST_UPDATE")
 f:SetScript("OnEvent", function()
-    if waiting or not P.enabled() then return end
+    if waiting or not (P.enabled() or UF.Crafting.enabled()) then return end
     waiting = true
     C_Timer.After(0.5, function() waiting = nil; UF.try("Reading your recipes", P.read) end)
 end)

@@ -122,10 +122,41 @@ end
 -- Finding the windows
 ----------------------------------------------------------------------
 local POPUPS = { "StaticPopup1", "StaticPopup2", "StaticPopup3", "StaticPopup4" }
+-- The game's other question windows (1.4.111): a battleground or a dungeon group is ready, a role check, an invite of the group finder, a ready check.
+-- { window, its yes, its no }. Asked only while the yes button is there: after you accepted a dungeon the same window shows who is ready.
+local READY = {
+    { "PVPReadyDialog", "PVPReadyDialogEnterBattleButton", "PVPReadyDialogLeaveQueueButton" },
+    { "PVPFramePopup", "PVPFramePopupAcceptButton", "PVPFramePopupDeclineButton" },
+    { "LFGDungeonReadyPopup", "LFGDungeonReadyDialogEnterDungeonButton", "LFGDungeonReadyDialogLeaveQueueButton" },
+    { "PVPRoleCheckPopup", "PVPRoleCheckPopupAcceptButton", "PVPRoleCheckPopupDeclineButton" },
+    { "LFDRoleCheckPopup", "LFDRoleCheckPopupAcceptButton", "LFDRoleCheckPopupDeclineButton" },
+    { "LFGInvitePopup", "LFGInvitePopupAcceptButton", "LFGInvitePopupDeclineButton" },
+    { "LFGListInviteDialog", "AcceptButton", "DeclineButton" },
+    { "ReadyCheckFrame", "ReadyCheckFrameYesButton", "ReadyCheckFrameNoButton" },
+}
+G.READY_WAIT = 0.6          -- seconds after it came up before A and B are its buttons: they were yours a moment ago, and leaving a queue cannot be taken back
 local FIXED = { "WorldMapFrame", "SettingsPanel", "ContainerFrameCombinedBags" }
 local SIDES = { "left", "center", "right", "doublewide", "fullscreen" }
 
 local function shown(f) return type(f) == "table" and f.IsShown and f:IsShown() and true or false end
+
+-- the one that is up: the window, its yes and its no (nil when it has none to press)
+local function visible(b) return type(b) == "table" and b.IsVisible and b:IsVisible() and b or nil end
+function G.ready()
+    for _, r in ipairs(READY) do
+        local w = _G[r[1]]
+        if shown(w) then
+            local yes = visible(_G[r[2]]) or visible(rawget(w, r[2])) or visible(rawget(w, "AcknowledgeButton"))
+            if yes then
+                local now = GetTime and GetTime() or 0
+                if G.readyWin ~= w then G.readyWin, G.readyAt = w, now end
+                if now - G.readyAt >= G.READY_WAIT then return w, yes, visible(_G[r[3]]) or visible(rawget(w, r[3])) end
+                return nil
+            end
+        end
+    end
+    G.readyWin = nil
+end
 
 local function isOurs(f)
     if f.ubfNavOk then return false end   -- our own menu (ItemMenu) is moved through like a game window
@@ -277,6 +308,8 @@ function G.windows()
         local p = _G[n]
         if shown(p) then return { p }, p end
     end
+    local ready = G.ready()
+    if ready then return { ready }, ready end
     local drop = openMenus()
     if #drop > 0 then return drop, nil end
     local menu = _G.UbermocForeverItemMenu
@@ -552,6 +585,35 @@ local function takeMail(index)
     end
 end
 
+-- The group finder (1.4.104). Once you are listed the game searches for groups by itself (Blizzard_LFGVanilla_Listing.lua, LFG_LIST_ACTIVE_ENTRY_UPDATE).
+-- After a listing made with A that search counts as ours and comes from no press, so the game refuses it (C_LFGList.Search: BugGrabber, 2026-12-27), and
+-- LFGBrowse_DoSearch has "searching" set by then for good: the list spins and its refresh button stays off. So that one search is held back with the
+-- game's own "searching" mark, and the highlight goes to the refresh button: A there searches, a press of yours is allowed.
+local finder
+function G.holdSearch()
+    local br = _G.LFGBrowseFrame
+    if G.held or not br or br.searching or not (C_Timer and C_Timer.After) then return end
+    if not finder then
+        finder = CreateFrame("Frame")
+        finder:SetScript("OnEvent", function() if G.held then C_Timer.After(0, G.freeSearch) end end)      -- after the game's own handlers of the same event
+        finder:RegisterEvent("LFG_LIST_ACTIVE_ENTRY_UPDATE")
+        finder:RegisterEvent("LFG_LIST_ENTRY_CREATION_FAILED")
+        G._finder = finder      -- for the offline test
+    end
+    local mine = {}
+    G.held, br.searching = mine, true
+    C_Timer.After(10, function() if G.held == mine then G.freeSearch() end end)      -- no answer came
+end
+function G.freeSearch()
+    local br = _G.LFGBrowseFrame
+    if not G.held then return end
+    G.held = nil
+    if not br then return end
+    br.searching = false
+    UF.try("Group finder, results", br.UpdateResults, br)
+    if br:IsVisible() and br.RefreshButton then G.restore = br.RefreshButton end
+end
+
 local function buttons()
     if not clicker then
         clicker = secureButton("UbermocForeverGameClick")
@@ -604,6 +666,7 @@ local function buttons()
                 end
                 return
             end
+            if f == _G.LFGListingFramePostButton then UF.try("Group finder, list yourself", G.holdSearch) end
             if f:GetScript("OnClick") and not isDrop then return end
             local down, up = f:GetScript("OnMouseDown"), f:GetScript("OnMouseUp")
             local wasOpen = isDrop and select(2, pcall(f.IsMenuOpen, f)) or false
@@ -649,6 +712,10 @@ local function buttons()
             if idx then pcall(takeMail, idx); return end
             -- X on a bag item at the auction house: into the sell slot, the way the game's right click does it
             if UF.ItemMenu and UF.ItemMenu.postToAuction then UF.try("X puts an item up for auction", UF.ItemMenu.postToAuction, focus) end
+            if UF.ItemMenu and UF.ItemMenu.bagToPut and UF.ItemMenu.bagToPut(focus) then
+                if G.xAction(focus) then UF.try("X puts a bag on", UF.ItemMenu.equipBag, focus) end
+                return
+            end
             -- X on a bag item at a vendor whose button has no name: sold after the press (ItemMenu.lua, M.vendorSlot)
             if UF.ItemMenu and UF.ItemMenu.vendorSlot then
                 local bag, slot = UF.ItemMenu.vendorSlot(focus)
@@ -803,8 +870,6 @@ function G.craftAll(f)
     end
     return b
 end
-function G.toggleCraft() UF.DB().navCraft = not G.craftOn(); G.syncApply() end
-function G.toggleEnchant() UF.DB().navEnchant = not G.enchantOn(); G.syncApply() end
 
 -- Y takes a point out of the talent under the highlight, as in the game's controller mode (GAMEPAD_FACE_TOP, "Remove point"): the talent's own right click.
 function G.canTakeOut(f)
@@ -917,6 +982,7 @@ function G.xLabel(f)
     if UF.ItemMenu and UF.ItemMenu.auctionSlot and UF.ItemMenu.auctionSlot(f) then return "Auction" end
     local act = G.xAction(f)
     if not act then return nil end
+    if UF.ItemMenu and UF.ItemMenu.bagToPut and UF.ItemMenu.bagToPut(f) then return "Equip" end
     if act.type == "item" then return "Use" end       -- the secure use of the item (a recipe, a hearthstone)
     if act.type == "macro" and act.macrotext and act.macrotext:find("^/use ") then return "Use" end   -- the game's use command (1.3.154)
     return "Right-click"
@@ -975,7 +1041,8 @@ local function setTargets()
     if G.placing then
         closer = nil   -- B cancels the placing (fallbackClose)
     elseif popup then
-        closer = popup.GetButton2 and popup:GetButton2()
+        local w, _, no = G.ready()
+        closer = w == popup and no or popup.GetButton2 and popup:GetButton2()
         if not (closer and closer:IsShown()) then closer = nil end
     else
         local w = G.windowOfFocus() or wins[#wins]
@@ -995,7 +1062,13 @@ function G.syncApply()
     if not InCombatLockdown() and (G.applyButton(focus) ~= G.applyAt or G.pressFor(focus) ~= G.pressAt or G.enchantMode(focus) ~= G.enchantAt
         or G.craftAll(focus) ~= G.craftAt) then setTargets() end
 end
-function G.toggleApply() UF.DB().navApply = not G.applyOn(); G.syncApply() end
+-- the X and Y of the talent, enchanting and crafting windows, one switch for the three (1.4.111)
+function G.shortcutsOn() return G.applyOn() or G.enchantOn() or G.craftOn() end
+function G.toggleShortcuts()
+    local on, d = not G.shortcutsOn(), UF.DB()
+    d.navApply, d.navEnchant, d.navCraft = on, on, on
+    G.syncApply()
+end
 
 function G.fallbackClose()
     if G.placing then G.endPlace(true); return end
@@ -1360,12 +1433,16 @@ local function collectGroups(f, depth, out, seen)
     if type(f.Tabs) == "table" then
         local list = {}
         for _, b in ipairs(f.Tabs) do if usable(b) then list[#list + 1] = b end end
+        local ours = UF.Crafting and UF.Crafting.tab(f)
+        if #list > 0 and usable(ours) then list[#list + 1] = ours end
         add(list)
     end
     if type(f.rightProfessionTabs) == "table" then
         local list = {}
         if usable(f.ProfessionsOverviewTab) then list[1] = f.ProfessionsOverviewTab end
         for _, b in ipairs(f.rightProfessionTabs) do if usable(b) then list[#list + 1] = b end end
+        local ours = UF.Crafting and UF.Crafting.tab(f)
+        if usable(ours) then list[#list + 1] = ours end
         add(list)
     end
     if type(f.numTabs) == "number" and f.numTabs > 1 then
@@ -1686,7 +1763,8 @@ local function startNode()
         if b and b:IsShown() then return b end
     end
     if popup then
-        local b1 = popup.GetButton1 and popup:GetButton1()
+        local w, yes = G.ready()
+        local b1 = w == popup and yes or popup.GetButton1 and popup:GetButton1()
         if b1 and b1:IsShown() then return b1 end
     end
     local d = G.dialogStart and G.dialogStart()
@@ -1853,6 +1931,12 @@ local function legendTexts()
     end
     if popup then
         t.PAD1, t.PAD2 = "Accept", "Decline"
+        local w, _, no = G.ready()
+        if w == popup then
+            t.PAD1 = "Select"
+            local text = no and no.GetText and no:GetText()
+            t.PAD2 = no and (type(text) == "string" and text ~= "" and text or "Decline") or nil
+        end
         return t
     end
     if inMenu then
@@ -1866,7 +1950,7 @@ local function legendTexts()
         local dc = dialogCloser(w)
         if dc then t.PAD2 = "Decline" end
         local kind = UF.ItemMenu and UF.ItemMenu.kind(focus)
-        if kind then t.PAD4 = (kind == "spell") and "Bind" or "Options" elseif G.undoButton(focus) then t.PAD4 = G.canTakeOut(focus) and "Remove (hold: undo all)" or "Hold: undo all"
+        if kind then t.PAD4 = (kind == "spell" or kind == "macro") and "Bind" or "Options" elseif G.undoButton(focus) then t.PAD4 = G.canTakeOut(focus) and "Remove (hold: undo all)" or "Hold: undo all"
         elseif G.canTakeOut(focus) then t.PAD4 = "Remove" end
         if scrollable(focus) then t.PADLTRIGGER, t.PADRTRIGGER = "", "Scroll" end
     end
@@ -1945,12 +2029,21 @@ local function updateBar()
         if b:IsShown() then b:Hide() end
         return
     elseif D then D.hint(nil) end
+    -- any other window of the game: in its own bottom bar or title bar when there is room (Hints.lua)
+    local H = UF.Hints
+    if w and not popup and not G.edit.entry and not w.ubfNavOk then
+        if H.show(w, lastTexts, again) then
+            if b:IsShown() then b:Hide() end
+            return
+        end
+    else H.hide() end
     local maxW = 600
     if w and w.GetWidth and w.GetEffectiveScale and UIParent.GetEffectiveScale then
         local ww = (w:GetWidth() or 0) * ((w:GetEffectiveScale() or 1) / (UIParent:GetEffectiveScale() or 1))
         if ww > 0 then maxW = math.max(360, ww - 2 * UF.FOOTER_PAD) end
     end
     barLegend:SetMaxWidth(maxW)
+    if H.on() and lastTexts and barLegend.texts == lastTexts and barLegend:GetHeight() > 30 then barLegend:Set(H.short(lastTexts)) end      -- one row covers less
     local sc = barLegend:GetScale() or 1   -- the legend may have shrunk to fit
     b:SetSize(barLegend:GetWidth() * sc + 2 * UF.FOOTER_PAD, barLegend:GetHeight() * sc + 2 * UF.FOOTER_PAD)
     if again or w ~= anchoredTo then anchorBar(b) end      -- after the size: whether it fits under the window depends on it
@@ -1970,6 +2063,7 @@ local function release()
     UF.try("GameNav.tooltipHide", tooltipHide)
     if bar then bar:Hide() end
     if UF.DialogButtons then UF.DialogButtons.hint(nil) end
+    UF.Hints.hide()
     barSig, anchoredTo, hung = nil, nil, nil
 end
 
