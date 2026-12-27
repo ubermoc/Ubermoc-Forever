@@ -1,3 +1,6 @@
+Ubermoc-Forever 1.4.126
+Fixed: beside a flight master the arrow could send you running to a place a flight gets you to about as fast, like the near side of Westfall from Stormwind. It now counts the real way on foot instead of a straight line, and beside the flight master a flight may take up to half a minute longer than running.
+
 Ubermoc-Forever 1.4.125
 Added: a material you can also make, like a bolt of linen, shows both ways in the profession guide: buy it, or make it from its own materials, with how much more or less the other way costs. The cheaper one is used; A on the other line takes that one instead, and A again goes back.
 Fixed: "Level up" listed such a material without saying that it is cheaper to make. It now says "make it", with what goes into it under it.

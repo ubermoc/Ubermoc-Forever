@@ -270,6 +270,28 @@ r = L.eval("""(function()
 end)()""")
 print("one quest in two places, from Stormwind:", r)
 assert r == "hill by flight to Sentinel Hill, nearest, nearest, nearest", r
+# Beside the gryphon you fly to all of Westfall, and it does not go back and forth; from the gate the near side of it is walked to (the author's report, 1.4.126)
+r = L.eval("""(function()
+    local out = {}
+    for _, me in ipairs({ { -8833, 479 }, { -9060, 420 } }) do
+        for _, g in ipairs({ { -9689, 972 }, { -9900, 1300 }, { -10628, 1037 } }) do
+            T.forget(); X.forget(); ME.cont, ME.x, ME.y, GOALCONT = 0, me[1], me[2], 0
+            local stop, last, changes = stopAt(g[1], g[2]), nil, 0
+            for i = 1, 150 do
+                TIME = TIME + 0.1; frames()
+                local a = X.first(stop, here())
+                local now = a and a.kind or "walk"
+                T.guide(a and { map = "dock", x = a.from.x, y = a.from.y, world = { map = 0, x = a.from.x, y = a.from.y, z = a.from.z } } or stop, here())
+                if last and now ~= last then changes = changes + 1 end
+                last = now
+            end
+            out[#out + 1] = last .. (changes > 1 and " after " .. changes or "")
+        end
+    end
+    return table.concat(out, ", ")
+end)()""")
+print("Stormwind to Westfall, beside the gryphon and from the gate:", r)
+assert r == "flight, flight, flight, walk, walk, flight", r
 L.execute("know(2, 4, 12)")
 trip("Goldshire to Northshire, flights found", "Alliance", (0, -9459, 43), (0, -8914, -135), "walk")
 L.execute("for id in pairs(UbermocForever.Paths.TaxiNodes) do KNOWN[id] = true end UbermocForever.FlightPaths.version = 99")
