@@ -189,11 +189,6 @@ function C.chance(r, skill)
     if skill >= r.grey then return 0 end
     return skill < (r.yellow + r.grey) / 2 and 0.75 or 0.25
 end
-function C.color(r, skill)
-    if skill >= r.grey then return "grey" end
-    local c = C.chance(r, skill)
-    return c == 1 and "orange" or c == 0.75 and "yellow" or "green"
-end
 -- { { r, from, to, crafts, fee, how } } : what to make from this skill on, for the least money. For each skill from the top down: the cheapest way on from
 -- there with every recipe in hand, which either goes on with it for the next point or changes to the best one there (paying for learning it).
 function C.route(line, rank, top)
@@ -242,7 +237,8 @@ function C.route(line, rank, top)
 end
 
 -- the route with the ranks to train on the way: { rank = "Expert", cap } among the steps
-function C.withRanks(route, max)
+-- andNext: the rank to train after them too
+function C.withRanks(route, max, andNext)
     local out, n = {}, 1
     if max == 0 then out[1] = { rank = "Apprentice", cap = 0 } end
     while C.CAPS[n] and C.CAPS[n][1] < math.max(max, 75) do n = n + 1 end
@@ -250,6 +246,7 @@ function C.withRanks(route, max)
         while C.CAPS[n] and step.to > C.CAPS[n][1] do out[#out + 1] = { rank = C.CAPS[n][2], cap = C.CAPS[n][1] }; n = n + 1 end
         out[#out + 1] = step
     end
+    if andNext and C.CAPS[n] then out[#out + 1] = { rank = C.CAPS[n][2], cap = C.CAPS[n][1] } end
     return out
 end
 
@@ -259,10 +256,10 @@ end
 C.SCOPES = { "next", "rank", "all" }
 C.SCOPE_NAMES = { next = "the next step", rank = "up to the next rank", all = "all the way" }
 -- What these steps need beyond what you have: { { id, n, each, from } }, the sum, and what to make first on the way { item id: crafts }. What one step
--- makes is there for the next.
+-- makes is there for the next. Last: the same for each step, { step: { buy = { those }, make = { { id, crafts } } } } (1.4.122).
 function C.shopping(steps, M, have)
     have = have or C.have
-    local stock, need, order, first = {}, {}, {}, {}
+    local stock, need, order, first, by, cur = {}, {}, {}, {}, {}, nil
     local function left(id) if not stock[id] then stock[id] = have(id) end return stock[id] end
     local function want(id, n, skill, depth)
         local use = math.min(n, left(id))
@@ -273,33 +270,43 @@ function C.shopping(steps, M, have)
         if from == "craft" and depth < 6 then
             local runs = math.ceil(n / r.count)
             first[id] = (first[id] or 0) + runs
+            if not cur.made[id] then cur.made[id] = { id, 0 }; cur.make[#cur.make + 1] = cur.made[id] end
+            cur.made[id][2] = cur.made[id][2] + runs
             for _, m in ipairs(r.mats) do want(m[1], m[2] * runs, skill, depth + 1) end
             stock[id] = left(id) + runs * r.count - n
             return
         end
         if not need[id] then need[id] = 0; order[#order + 1] = id end
         need[id] = need[id] + n
+        if not cur.at[id] then cur.at[id] = { id = id, n = 0 }; cur.buy[#cur.buy + 1] = cur.at[id] end
+        cur.at[id].n = cur.at[id].n + n
     end
     for _, s in ipairs(steps) do
         if s.r then
+            cur = { buy = {}, make = {}, at = {}, made = {} }
+            by[s] = cur
             for _, m in ipairs(s.r.mats) do want(m[1], m[2] * s.crafts, s.r.learn or 0, 1) end
             if s.r.item > 0 then stock[s.r.item] = left(s.r.item) + s.crafts * s.r.count end
         end
     end
-    local out, sum = {}, 0
+    local out, sum, of = {}, 0, {}
     for _, id in ipairs(order) do
         local each, from = M.cost(id)
         if from == "craft" then each, from = C.asks(id) or UF.Prices.of(id) or each, C.asks(id) and "vendor" or UF.Prices.of(id) and "auction" or "guess" end
-        out[#out + 1] = { id = id, n = need[id], each = each, from = from }
+        of[id] = { id = id, n = need[id], each = each, from = from }
+        out[#out + 1] = of[id]
         sum = sum + each * need[id]
     end
     local rankOf = { auction = 1, guess = 2, vendor = 3 }
-    table.sort(out, function(a, b)
+    for _, g in pairs(by) do for _, e in ipairs(g.buy) do e.each, e.from = of[e.id].each, of[e.id].from end end
+    local function before(a, b)
         if a.from ~= b.from then return rankOf[a.from] < rankOf[b.from] end
         if a.each * a.n ~= b.each * b.n then return a.each * a.n > b.each * b.n end
         return a.id < b.id
-    end)
-    return out, sum, first
+    end
+    table.sort(out, before)
+    for _, g in pairs(by) do table.sort(g.buy, before) end
+    return out, sum, first, by
 end
 -- the steps a scope takes in
 function C.within(route, scope, max)
@@ -457,6 +464,19 @@ function C.plan(p)
     end
     return k.route, k.M
 end
+-- what to buy next at the auction house, in the order of the page: { id, n } of the first step that still needs something from there
+function C.nextBuy()
+    local g = UF.guid()
+    local l = g and UF.DB().shopList and UF.DB().shopList[g]
+    for _, p in ipairs(l and C.lines() or {}) do
+        if p.line == l.line then
+            local route, M = C.plan(p)
+            local steps = C.within(route, l.scope, p.max)
+            local _, _, _, by = C.shopping(steps, M)
+            for _, s in ipairs(steps) do for _, e in ipairs(by[s] and by[s].buy or {}) do if e.from == "auction" then return e end end end
+        end
+    end
+end
 -- your list: of the profession and as far as you last looked at on the shopping page
 function C.list()
     local g = UF.guid()
@@ -520,7 +540,8 @@ function C.bought(id, n)
     going = nil
     C_Timer.After(1, function()
         if going or not atAuction() then return end
-        for _, e in ipairs(C.list() or {}) do if e.from == "auction" then C.find(e.id, e.n); return end end
+        local e = C.nextBuy()
+        if e then C.find(e.id, e.n); return end
         UF.say("You have bought everything on your shopping list that the auction house has. It is in your mail.")
     end)
 end
@@ -601,7 +622,7 @@ end
 local W, H, LIST_W, ROW_H = 860, 596, 440, 24         -- as large as the profession window and the auction house, whose place it takes
 C.ROWS, C.LINES = 18, 15
 local TEXT_W = W - LIST_W - 60
-local PAGES = { "Level up", "Shopping list", "Make money" }
+local PAGES = { "Shopping list", "Make money" }        -- the first was two pages, "Level up" and the list, until 1.4.122
 local TINT = { orange = { 1, 0.5, 0.25 }, yellow = { 1, 1, 0 }, green = { 0.25, 0.75, 0.25 }, grey = { 0.5, 0.5, 0.5 }, white = { 1, 1, 1 }, gold = { 1, 0.82, 0 } }
 local FROM = { auction = "auction house", vendor = "vendor", guess = "no price yet" }
 local win, legend, entry, back, rows, info, lines, now, data, none, sum
@@ -630,7 +651,9 @@ function C.how(r, fee, how)
 end
 local function seen(days) return days == 0 and "today" or days == 1 and "yesterday" or days .. " days ago" end
 
--- The lines of a page: { name, info, tint, title, side, words, list = { { name, info, tint } }, act, does }
+local function iconOf(id) return C_Item and C_Item.GetItemIconByID and C_Item.GetItemIconByID(id) or 134400 end
+
+-- The lines of a page: head and sub stand for a thing to make and what goes into it: { name, info, tint, title, side, words, list = { { name, info, tint } }, act, does }
 local function gathered(p, out)
     for _, g in ipairs(GATHER[p.line] or {}) do
         local price, up, days = UF.Prices.of(g[2])
@@ -652,60 +675,68 @@ local function openRecipe(r)
 end
 local function toTrainer(p) return function() win:Hide(); UF.Trainers.start("prof", p.line) end end
 
-function C.levelRows(p)
-    local out, route, M = {}, C.plan(p)
+-- a rank to train
+local function rankRow(p, s)
+    local other = RANKS[p.line] and RANKS[p.line][s.rank]
+    return { name = "Train " .. s.rank .. " " .. p.name, info = other and "" or "Trainer", tint = "gold", head = true, icon = 136241, title = s.rank .. " " .. p.name, side = s.cap > 0 and "At skill " .. s.cap or "",
+        words = other or (s.cap > 0 and "Your skill stops at " .. s.cap .. " until you have trained this. You can train it a little earlier." or "Learn the profession from a trainer to begin."), list = {},
+        act = not other and toTrainer(p) or nil, does = "Take me there" }
+end
+-- what to make: how many, and for which part of your skill
+local function makeRow(p, s, M)
+    local r, list = s.r, {}
+    local cost, guess = M.craft(r)
+    for _, m in ipairs(r.mats) do
+        local want, have = m[2] * s.crafts, C.have(m[1])
+        list[#list + 1] = { C.itemName(m[1]), ("%d of %d"):format(math.min(have, want), want), have >= want and "green" or "white" }
+    end
+    list[#list + 1] = { "Materials", (guess and "about " or "") .. coin(cost * s.crafts), "gold" }
+    if C.sells(r.item) > 0 then list[#list + 1] = { "A vendor gives back", coin(C.sells(r.item) * r.count * s.crafts), "gold" } end
+    local known = s.how == "known"
+    local trainer = s.how == "trainer" and p.rank >= (r.learn or 0)
+    return { name = ("%d x %s"):format(s.crafts, r.name), info = ("Skill %d to %d"):format(s.from, s.to), tint = "gold", head = true, icon = r.item > 0 and iconOf(r.item) or 136244, title = r.name, side = ("Skill %d to %d"):format(s.from, s.to),
+        words = ("Make about %d."):format(s.crafts) .. (known and "" or " " .. C.how(r, s.fee, s.how)) .. (r.tools and " Needs: " .. r.tools .. "." or ""), list = list,
+        act = p.mine and (known and function() openRecipe(r) end or trainer and toTrainer(p)) or nil, does = known and "Open the recipe" or "Take me there" }
+end
+-- a material under it, still to buy
+local function buyRow(e, shop, atAH)
+    local price, up, days = UF.Prices.of(e.id)
+    local about = e.from == "guess" and "about " or ""
+    local l = { { "To buy", e.n .. "" }, { "You have", C.have(e.id) .. "" }, { "Each", about .. coin(e.each) }, { "Together", about .. coin(e.each * e.n), "gold" } }
+    if price then l[#l + 1] = { "Auction house", ("%s, %d up, %s"):format(coin(price), up, seen(days)) } end
+    if C.asks(e.id) then l[#l + 1] = { "Vendor", coin(C.asks(e.id)) } end
+    local act, does
+    if shop[e.id] then act, does = function() C.buyHere(e.id) end, "Buy it"
+    elseif atAH and e.from ~= "vendor" then act, does = function() win:Hide(); C.find(e.id, e.n) end, "Find it" end
+    return { name = ("%d x %s"):format(e.n, C.itemName(e.id)), info = e.from == "guess" and "no price yet" or coin(e.each * e.n) .. (e.from == "vendor" and ", vendor" or ""), tint = "white", sub = true, icon = iconOf(e.id), title = C.itemName(e.id), side = FROM[e.from],
+        words = shop[e.id] and "This vendor has it." or e.from == "vendor" and "Vendors with trade goods have this. When you talk to one, you are asked whether to buy it." or atAH and "The auction house opens it with the amount filled in. You press Buy." or "Open this list at the auction house to buy it there.",
+        list = l, act = act, does = does }
+end
+-- The list: each thing to make on the way, how many and for which skill, and under it what you still have to buy for it.
+function C.shopRows(p)
     if #C.recipes(p.line) == 0 or p.line == 186 then
+        local out = {}
         if not p.mine then out[1] = { name = "Learn " .. p.name, info = "Trainer", tint = "gold", title = "Learn " .. p.name, words = "Learn it from a trainer.", list = {}, act = toTrainer(p), does = "Take me there" } end
         gathered(p, out)
         if #out == 0 or not GATHER[p.line] then out[#out + 1] = { name = "Fish anywhere", tint = "white", title = p.name, words = "There is nothing to buy or make: every catch can raise your skill, in any water.", list = {} } end
         return out
     end
-    for _, s in ipairs(C.withRanks(route, p.max)) do
-        if s.rank then
-            local other = RANKS[p.line] and RANKS[p.line][s.rank]
-            out[#out + 1] = { name = "Train " .. s.rank .. " " .. p.name, info = other and "" or "Trainer", tint = "gold", title = s.rank .. " " .. p.name, side = s.cap > 0 and "At skill " .. s.cap or "",
-                words = other or (s.cap > 0 and "Your skill stops at " .. s.cap .. " until you have trained this. You can train it a little earlier." or "Learn the profession from a trainer to begin."), list = {},
-                act = not other and toTrainer(p) or nil, does = "Take me there" }
+    local route, M = C.plan(p)
+    local steps = C.within(route, scope, p.max)
+    local _, sum, _, by = C.shopping(steps, M)
+    local out, atAH, shop = {}, atAuction(), _G.MerchantFrame and _G.MerchantFrame:IsShown() and goods() or {}
+    for _, s in ipairs(C.withRanks(steps, p.max, scope == "rank")) do
+        if s.rank then out[#out + 1] = rankRow(p, s)
         else
-            local r, cost, guess, list = s.r, nil, nil, {}
-            cost, guess = M.craft(r)
-            for _, m in ipairs(r.mats) do
-                local want, have = m[2] * s.crafts, C.have(m[1])
-                list[#list + 1] = { C.itemName(m[1]), ("%d of %d"):format(math.min(have, want), want), have >= want and "green" or "white" }
+            out[#out + 1] = makeRow(p, s, M)
+            for _, e in ipairs(by[s].buy) do out[#out + 1] = buyRow(e, shop, atAH) end
+            for _, m in ipairs(by[s].make) do
+                out[#out + 1] = { name = ("First make %d x %s"):format(m[2], C.itemName(m[1])), info = "", tint = "white", sub = true, icon = iconOf(m[1]), title = C.itemName(m[1]), side = "", words = "Made from what stands above it, and then used for " .. s.r.name .. ".", list = {} }
             end
-            list[#list + 1] = { "Materials", (guess and "about " or "") .. coin(cost * s.crafts), "gold" }
-            if C.sells(r.item) > 0 then list[#list + 1] = { "A vendor gives back", coin(C.sells(r.item) * r.count * s.crafts), "gold" } end
-            local known = s.how == "known"
-            local trainer = s.how == "trainer" and p.rank >= (r.learn or 0)
-            out[#out + 1] = { name = ("%d x %s"):format(s.crafts, r.name), info = ("%d to %d"):format(s.from, s.to), tint = C.color(r, s.from), title = r.name, side = ("Skill %d to %d"):format(s.from, s.to),
-                words = ("Make about %d."):format(s.crafts) .. (known and "" or " " .. C.how(r, s.fee, s.how)) .. (r.tools and " Needs: " .. r.tools .. "." or ""), list = list,
-                act = p.mine and (known and function() openRecipe(r) end or trainer and toTrainer(p)) or nil, does = known and "Open the recipe" or "Take me there" }
+            if #by[s].buy == 0 and #by[s].make == 0 then out[#out + 1] = { name = "You have everything for this", info = "", tint = "green", sub = true, title = s.r.name, words = "Nothing left to buy for this one.", list = {} } end
         end
     end
-    return out
-end
-function C.shopRows(p)
-    if #C.recipes(p.line) == 0 or p.line == 186 then return {}, "Nothing to buy: you gather with this one." end
-    local route, M = C.plan(p)
-    local list, sum, first = C.shopping(C.within(route, scope, p.max), M)
-    local out, made = {}, {}
-    for id, n in pairs(first) do made[#made + 1] = { "Make: " .. C.itemName(id), n .. " x", "white" } end
-    table.sort(made, function(a, b) return a[1] < b[1] end)
-    local atAH, shop = atAuction(), _G.MerchantFrame and _G.MerchantFrame:IsShown() and goods() or {}
-    for _, e in ipairs(list) do
-        local price, up, days = UF.Prices.of(e.id)
-        local l = { { "To buy", e.n .. "" }, { "You have", C.have(e.id) .. "" }, { "Each", (e.from == "guess" and "about " or "") .. coin(e.each) }, { "Together", (e.from == "guess" and "about " or "") .. coin(e.each * e.n), "gold" } }
-        if price then l[#l + 1] = { "Auction house", ("%s, %d up, %s"):format(coin(price), up, seen(days)) } end
-        if C.asks(e.id) then l[#l + 1] = { "Vendor", coin(C.asks(e.id)) } end
-        if #made > 0 then l[#l + 1] = { "" }; for _, m in ipairs(made) do l[#l + 1] = m end end
-        local act, does
-        if shop[e.id] then act, does = function() C.buyHere(e.id) end, "Buy " .. e.n
-        elseif atAH and e.from ~= "vendor" then act, does = function() win:Hide(); C.find(e.id, e.n) end, "Find it" end
-        out[#out + 1] = { name = ("%d x %s"):format(e.n, C.itemName(e.id)), info = e.from == "guess" and "no price yet" or coin(e.each * e.n), tint = e.from == "vendor" and "gold" or "white", title = C.itemName(e.id), side = FROM[e.from],
-            words = shop[e.id] and "This vendor has it." or e.from == "vendor" and "Vendors with trade goods have this. When you talk to one, you are asked whether to buy it." or atAH and "The auction house opens it with the amount filled in. You press Buy." or "Open this list at the auction house to buy it there.",
-            list = l, act = act, does = does }
-    end
-    return out, #out == 0 and "You have everything for this." or nil, sum
+    return out, nil, sum
 end
 function C.moneyRows(p)
     if #C.recipes(p.line) == 0 then return gathered(p, {}), GATHER[p.line] and "" or "Sell what you catch: the tooltip of a fish has its auction price." end
@@ -753,11 +784,18 @@ local function draw()          -- a move of the highlight only draws; the sums a
             r.name:SetText(e.name); r.info:SetText(e.info or "")
             local c = TINT[e.tint or "white"]
             r.name:SetTextColor(c[1], c[2], c[3])
+            r.icon:SetShown(e.icon ~= nil)
+            if e.icon then r.icon:SetTexture(e.icon) end
+            r.icon:SetPoint("LEFT", e.sub and 30 or 6, 0)
+            local x = (e.sub and 30 or 6) + (e.icon and 24 or 4)
+            r.name:SetPoint("LEFT", x, 0); r.name:SetWidth(310 - x)
+            r.name:SetFontObject(e.head and "GameFontNormal" or "GameFontHighlight"); r.name:SetTextColor(c[1], c[2], c[3])
+            r.back:SetShown(e.head and true or false)
         end
     end
-    win.count:SetText(page == 2 and sum and #list > 0 and "Together about " .. coin(sum) or #list > C.ROWS and ("%d of %d"):format(pick, #list) or "")
+    win.count:SetText(page == 1 and sum and sum > 0 and "Together about " .. coin(sum) or #list > C.ROWS and ("%d of %d"):format(pick, #list) or "")
     local known = not p.mine or #C.recipes(p.line) == 0 or C.known(p.line)
-    win.head:SetText(page == 2 and "To buy for " .. C.SCOPE_NAMES[scope] or not known and "Open your " .. p.name .. " window once: your recipes are not known yet" or page == 1 and "Cheapest way at the prices you have seen" or "Profit for one craft")
+    win.head:SetText(not known and "Open your " .. p.name .. " window once: your recipes are not known yet" or page == 1 and "The cheapest way, " .. C.SCOPE_NAMES[scope] or "Profit for one craft")
     win.none:SetText(#list == 0 and none or "")
     local e = list[pick]
     win.title:SetText(e and e.title or ""); win.side:SetText(e and e.side or ""); win.words:SetText(e and e.words or "")
@@ -768,13 +806,13 @@ local function draw()          -- a move of the highlight only draws; the sums a
         l.name:SetTextColor(c[1], c[2], c[3])
     end
     if e and rows[pick - top + 1] then UF.Nav.SetFocus(rows[pick - top + 1]) else UF.Nav.ClearFocus() end
-    legend:Set({ PAD1 = e and e.act and e.does or nil, PAD2 = "Back", PAD3 = page == 2 and "How far" or page == 3 and p.mine and #C.recipes(p.line) > 0 and (learnable and "Only mine" or "What I could learn") or nil,
+    legend:Set({ PAD1 = e and e.act and e.does or nil, PAD2 = "Back", PAD3 = page == 1 and #C.recipes(p.line) > 0 and "How far" or page == 2 and p.mine and #C.recipes(p.line) > 0 and (learnable and "Only mine" or "What I could learn") or nil,
         PADLSHOULDER = "", PADRSHOULDER = "Page", PADLTRIGGER = C.standing(win) and "" or nil, PADRTRIGGER = C.standing(win) and "Tab" or nil, PADDUP = "Line, profession" })
 end
 local function show()
     local p = data[now]
     none, sum = nil, nil
-    if page == 1 then info = C.levelRows(p) elseif page == 2 then info, none, sum = C.shopRows(p) else info, none = C.moneyRows(p) end
+    if page == 1 then info, none, sum = C.shopRows(p) else info, none = C.moneyRows(p) end
     draw()
 end
 function C.refresh()
@@ -784,7 +822,7 @@ function C.refresh()
     for i, p in ipairs(data) do if p.line == line then now = i end end
     show()
 end
-local function remember() if page == 2 and #C.recipes(data[now].line) > 0 then C.setList(data[now].line, scope); refused = nil end end
+local function remember() if page == 1 and data[now].mine and #C.recipes(data[now].line) > 0 then C.setList(data[now].line, scope); refused = nil end end
 function C.turn(dir)
     if C.standing(win) and (page + dir < 1 or page + dir > #PAGES) then C.stepAuction(dir); return end      -- past its pages: the next tab of the auction house
     page = (page - 1 + dir) % #PAGES + 1; pick, top = 1, 1; UF.Look.sound("tab"); remember(); show()
@@ -796,10 +834,10 @@ function C.act()
     if e and e.act then UF.Look.sound("place"); e.act(); C.refresh() end
 end
 function C.more()
-    if page == 2 then
+    if page == 1 then
         for i, s in ipairs(C.SCOPES) do if s == scope then scope = C.SCOPES[i % #C.SCOPES + 1]; break end end
         remember()
-    elseif page == 3 then learnable = not learnable
+    elseif page == 2 then learnable = not learnable
     else return end
     pick, top = 1, 1
     show()
@@ -825,7 +863,7 @@ local function build()
     win.tabs = {}
     for i, name in ipairs(PAGES) do
         local t = text(win, "GameFontNormalLarge", "LEFT", 140)
-        t:SetPoint("TOPLEFT", win, "TOPLEFT", 16 + (i - 1) * 144, -34)
+        t:SetPoint("TOPLEFT", win, "TOPLEFT", 16 + (i - 1) * 160, -34)
         t:SetText(name)
         win.tabs[i] = t
     end
@@ -839,6 +877,8 @@ local function build()
         r:SetPoint("TOPLEFT", win, "TOPLEFT", 12, -78 - (i - 1) * ROW_H)
         UF.Look.art(r, "HIGHLIGHT", "Options_List_Hover", 1, 1, 1, 0.06)
         UF.Rows.focusBox(r)
+        r.back = UF.Look.art(r, "BACKGROUND", "auctionhouse-rowstripe-1", 1, 1, 1, 0.08); r.back:Hide()      -- behind a thing to make
+        r.icon = r:CreateTexture(nil, "ARTWORK"); r.icon:SetSize(18, 18)
         r.name = text(r, "GameFontHighlight", "LEFT", LIST_W - 180); r.name:SetPoint("LEFT", 10, 0)
         r.info = text(r, "GameFontNormalSmall", "RIGHT", 160); r.info:SetPoint("RIGHT", -8, 0)
         r:SetScript("OnClick", function() if r.at then pick = r.at; draw(); C.act() end end)
@@ -889,12 +929,12 @@ local function build()
     end)
 end
 
--- which: 1 level up, 2 shopping list, 3 make money; line: a profession, else the one last looked at or your first; over: the game's window whose place it takes
+-- which: 1 shopping list, 2 make money; line: a profession, else the one last looked at or your first; over: the game's window whose place it takes
 function C.open(which, line, over)
     if UF.Nav.InCombat() then UF.say("Can't open this in combat."); return end
     if not win then build() end
     local want = line or data and data[now] and data[now].line
-    if which == 2 and not line then local g = UF.guid(); local list = g and UF.DB().shopList and UF.DB().shopList[g]; if list then want, scope = list.line, list.scope end end
+    if which ~= 2 and not line then local g = UF.guid(); local list = g and UF.DB().shopList and UF.DB().shopList[g]; if list then want, scope = list.line, list.scope end end
     data, now = C.lines(), 1
     for i, p in ipairs(data) do if p.line == want then now = i end end
     page, pick, top = which or 1, 1, 1
@@ -902,6 +942,7 @@ function C.open(which, line, over)
     C.stand(win, over, over and C.tab(over))
     win:Show()
     show()
+    if page == 1 and atAuction() then for i, e in ipairs(info) do if e.sub and e.act then pick = i; draw(); break end end end      -- there to buy: on the first thing to buy
 end
 function C._parts() return win, rows, lines, legend end      -- for the offline test
 
@@ -1017,7 +1058,7 @@ function C.bottomTab(f, label, last, click)
     else b:SetPoint("TOPLEFT", f, "BOTTOMLEFT", 20, 2) end
     return b
 end
-local function shoppingTab(f) return C.bottomTab(f, "Shopping list", f.AuctionsTab, function() C.open(2, nil, f) end) end
+local function shoppingTab(f) return C.bottomTab(f, "Shopping list", f.AuctionsTab, function() C.open(1, nil, f) end) end
 function C.tab(f)              -- ours on this window, for the bumpers and triggers
     for name, b in pairs(made) do if rawget(_G, name) == f then return b end end
     return nil

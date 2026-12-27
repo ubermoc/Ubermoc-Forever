@@ -1,3 +1,6 @@
+Ubermoc-Forever 1.4.122
+Changed: the shopping list and "Level up" of the profession guide are one page now. Each thing to make stands on a line of its own with how many and for which skill, and under it what you still have to buy for it, each with its amount and price. What has to be made first and the ranks to train are in it too. X goes from the next step to the next rank to all the way.
+
 Ubermoc-Forever 1.4.121
 Fixed: at the auction house the triggers and bumpers stopped at our tabs. They now go on through all of them, both ways. In the shopping list the bumpers turn its pages first, and past the last page they go to the next tab.
 

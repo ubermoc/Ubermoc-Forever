@@ -7870,7 +7870,7 @@ r = L("""function()
     local opened = {}
     C_TradeSkillUI = { OpenTradeSkill = function(l) opened[#opened + 1] = l end, OpenRecipe = function(s) opened[#opened + 1] = s end }
     top.PAD1(); run(); out[#out + 1] = table.concat(opened, "/") .. tostring(win:IsShown())
-    C.open(2); top = UF.Nav._stack[#UF.Nav._stack].map
+    C.open(1); top = UF.Nav._stack[#UF.Nav._stack].map
     out[#out + 1] = left() .. " " .. d.shopList[g].line .. d.shopList[g].scope; top.PAD3(); top.PAD3(); out[#out + 1] = win.head:GetText() .. " " .. left()
     -- at the auction house: the item, the amount once the offers are there, and the next one after buying
     local did = {}
@@ -7884,7 +7884,7 @@ r = L("""function()
     UF.Prices.open = true
     local ev = function(...) C._event.__scripts.OnEvent(C._event, ...) end
     ev("AUCTION_HOUSE_SHOW"); run(); C.refresh()
-    top.PAD1(); run(); ev("COMMODITY_SEARCH_RESULTS_UPDATED", 1); run(); ev("COMMODITY_SEARCH_RESULTS_UPDATED", 1); run()
+    top.PADDDOWN(); top.PAD1(); run(); ev("COMMODITY_SEARCH_RESULTS_UPDATED", 1); run(); ev("COMMODITY_SEARCH_RESULTS_UPDATED", 1); run()
     out[#out + 1] = table.concat(did, ",") .. " " .. said
     local want = (C.list())[1].n
     C.bought(1, want); run(); out[#out + 1] = tostring(C.mail()[1] == want) .. said
@@ -7902,9 +7902,9 @@ r = L("""function()
     C.buyHere(); out[#out + 1] = table.concat(bought, ",") .. said; purse, bought = 1, {}; C.buyHere(); out[#out + 1] = #bought .. said
     C.toggle(); C.setList(9197, "rank"); popup = nil; ev("MERCHANT_SHOW"); run(); out[#out + 1] = tostring(popup) .. tostring(C.enabled()); C.toggle(); d.crafting = nil
     -- the money page, a profession you do not have, and one that gathers
-    C.open(3, 9197); top = UF.Nav._stack[#UF.Nav._stack].map; out[#out + 1] = left(); top.PAD3(); out[#out + 1] = left()
+    C.open(2, 9197); top = UF.Nav._stack[#UF.Nav._stack].map; out[#out + 1] = left(); top.PAD3(); out[#out + 1] = left()
     C.open(1, 171); out[#out + 1] = rows[1].name:GetText() .. rows[1].info:GetText(); top = UF.Nav._stack[#UF.Nav._stack].map; top.PAD1(); out[#out + 1] = table.concat(asked, ",")
-    price = {}; C.open(1, 182); out[#out + 1] = rows[2].name:GetText() .. rows[2].info:GetText(); C.open(2, 356); C.open(3, 356); C.open(1, 356); out[#out + 1] = left(); C.hide()
+    price = {}; C.open(1, 182); out[#out + 1] = rows[2].name:GetText() .. rows[2].info:GetText(); C.open(2, 356); C.open(1, 356); out[#out + 1] = left(); C.hide()
     out[#out + 1] = tostring(win:IsShown())
     -- gear to disenchant: worth more than it costs, by your skill, a material hardly for sale last, and gear the table does not know by what the game says of it
     local D, ids = UF.DisenchantList, UF.Prices.ids
@@ -7929,7 +7929,7 @@ r = L("""function()
     PanelTemplates_UpdateTabs = function() look[#look + 1] = "game" end
     hooksecurefunc = function(f_, n, fn) local was = f_[n]; f_[n] = function(...) was(...); fn(...) end end
     AuctionHouseFrame.Tabs = { "Buy", "Sell" }; AuctionHouseFrame.SetDisplayMode = function() end
-    D.open(AuctionHouseFrame); local dw_, dr_ = D._parts(); C.open(2, nil, AuctionHouseFrame); out[#out + 1] = tostring(dw_:IsShown()) .. tostring(win:IsShown())
+    D.open(AuctionHouseFrame); local dw_, dr_ = D._parts(); C.open(1, nil, AuctionHouseFrame); out[#out + 1] = tostring(dw_:IsShown()) .. tostring(win:IsShown())
     AuctionHouseFrame:SetDisplayMode(1); out[#out + 1] = tostring(win:IsShown()) .. table.concat(look, ",") .. dr_[1].over.__blend .. dr_[1].chosen.__blend
     -- the triggers: Buy, Sell, the shopping list, Disenchant and around, from our windows and from the game's
     local went = {}
@@ -7980,7 +7980,7 @@ r = L("""function()
     return table.concat(out, " | ")
 end""")()
 print("profession guide:", r)
-assert str(r) == "0true | Shirt1-30x33known,Cape30-70x44trainer,Robe70-100x30vendor | 20.0/craft 5/vendor guess | 13xClothauction,10xThreadvendor | Shirt,Cape,Journeyman,Robe | Transmute: Airauction4,Shirtvendor-5.0,Boltvendor-16 Capeauction130.0,Transmute: Airauction4,Shirtvendor-5.0,Boltvendor-16,Robeauction9409? | 18~ 1~ 42 210 70 2 Transmute: Airvendor-4,Shirtvendor-5.0,Boltvendor-16 | 33 x Shirt=1 to 30,44 x Cape=30 to 70,Train Journeyman Sewin Bolt0 of 33 Make about 33. | 9197/2false | 375 x Cloth=0g 37s 50c,33 x Thread=0g 1s 65c 9197rank | To buy for the next step 66 x Cloth=0g 6s 60c,33 x Thread=0g 1s 65c | show1,Amount66 66 Cloth to buy, about 0g 6s 60c. | trueYou have bought everything on your shopping list that the auction house has. It is in your mail. | truenil | UBERMOCFOREVER_SHOP:33 Thread:0g 1s 98c 6.0 | nil | 1x20,1x13Bought from your shopping list for 0g 1s 98c. | 0You do not have the money for that. | nilfalse | Transmute: Air=AH |cff40d040+0g 0s 3c|r,Shirt=Vendor |cffff5040-0g 0s 6c|r,Bolt=Vendor |cffff5040-0g 0s 16c|r | Cape=AH |cff40d040+0g 1s 30c|r,Transmute: Air=AH |cff40d040+0g 0s 3c|r,Shirt=Vendor |cffff5040-0g 0s 6c|r,Bolt=Vendor |cffff5040-0g 0s 16c|r,Robe=AH |cff40d040+0g 94s 9c|r | Train Apprentice AlchemyTrainer | prof171 | Item 2447no price yet | Learn Fishing=Trainer,Fish anywhere= | false | 1009+200/1 890001+815,1009+200/1 /1 890001+815,1009+200/1 | 1009+200,890004+168?,890002+138?/0 | nil | truenil | falsetrue | false-Buy,-Sell,+D,-D,game,-Buy,-Sell,+S,-S,gameADDADD | Sell,Shop,Dis,Buy,Sell,falsefalse,Shop,Dis,Shop,Dis,Buy,nil,left,Dis,Shop,Sell,Buy,Dis,bumpers,Shop,Dis,Shop,Sell,false | Your Enchanting: 1. Showing what you can disenchant | 0g 0s 56c>0g 2s 57c=|cff40d040+0g 2s 1c|r 1-2 x Item 1094020% Needs Enchanting 1, you have 1. 3 for sale, seen today. | 1 of 3Your Enchanting: 1. Showing gear for any skillNeeds Enchanting 1, you have 1. 3 for sale, seen today. | 2 of 3 | Item 1009,gofalseItem 1009: worth buying for up to 0g 2s 57c. | 1009:60x3,,1009:900x1,Item 1009 now costs 0g 9s 0c, more than its materials bring. Leave it.,1009:nilxnil,Item 1009 is sold: nobody has it up any more. It is off the list., | 0 | 1The auction house's own filter was on and could hide it, so it is cleared. | 2 | Needs Enchanting 1, you have 1. 3 for sale, seen today. |cffff8040The prices are 2 hours old: it may be sold.|r | Nothing you can disenchant is for sale for less than its materials bring. X also shows what needs more skill.", r
+assert str(r) == "0true | Shirt1-30x33known,Cape30-70x44trainer,Robe70-100x30vendor | 20.0/craft 5/vendor guess | 13xClothauction,10xThreadvendor | Shirt,Cape,Journeyman,Robe | Transmute: Airauction4,Shirtvendor-5.0,Boltvendor-16 Capeauction130.0,Transmute: Airauction4,Shirtvendor-5.0,Boltvendor-16,Robeauction9409? | 18~ 1~ 42 210 70 2 Transmute: Airvendor-4,Shirtvendor-5.0,Boltvendor-16 | 33 x Shirt=Skill 1 to 30,66 x Cloth=0g 6s 60c,33 x Thread=0g Bolt0 of 33 Make about 33. | 9197/2false | 33 x Shirt=Skill 1 to 30,66 x Cloth=0g 6s 60c,33 x Thread=0g 1s 65c, vendor,First make 33 x Bolt=,44 x Cape=Skill 30 to 70,264 x Cloth=0g 26s 40c,First make 132 x Bolt=,5 x Robe=Skill 70 to 75,45 x Cloth=0g 4s 50c,Train Journeyman Sewing=Trainer 9197rank | Open your Sewing window once: your recipes are not known yet 33 x Shirt=Skill 1 to 30,66 x Cloth=0g 6s 60c,33 x Thread=0g 1s 65c, vendor,First make 33 x Bolt= | show1,Amount66 66 Cloth to buy, about 0g 6s 60c. | trueYou have bought everything on your shopping list that the auction house has. It is in your mail. | truenil | UBERMOCFOREVER_SHOP:33 Thread:0g 1s 98c 6.0 | nil | 1x20,1x13Bought from your shopping list for 0g 1s 98c. | 0You do not have the money for that. | nilfalse | Transmute: Air=AH |cff40d040+0g 0s 3c|r,Shirt=Vendor |cffff5040-0g 0s 6c|r,Bolt=Vendor |cffff5040-0g 0s 16c|r | Cape=AH |cff40d040+0g 1s 30c|r,Transmute: Air=AH |cff40d040+0g 0s 3c|r,Shirt=Vendor |cffff5040-0g 0s 6c|r,Bolt=Vendor |cffff5040-0g 0s 16c|r,Robe=AH |cff40d040+0g 94s 9c|r | Train Apprentice AlchemyTrainer | prof171 | Item 2447no price yet | Learn Fishing=Trainer,Fish anywhere= | false | 1009+200/1 890001+815,1009+200/1 /1 890001+815,1009+200/1 | 1009+200,890004+168?,890002+138?/0 | nil | truenil | falsetrue | false-Buy,-Sell,+D,-D,game,-Buy,-Sell,+S,-S,gameADDADD | Sell,Shop,Dis,Buy,Sell,falsefalse,Shop,Dis,Shop,Dis,Buy,nil,left,Dis,Shop,Sell,Buy,Dis,bumpers,Shop,Dis,Shop,Sell,false | Your Enchanting: 1. Showing what you can disenchant | 0g 0s 56c>0g 2s 57c=|cff40d040+0g 2s 1c|r 1-2 x Item 1094020% Needs Enchanting 1, you have 1. 3 for sale, seen today. | 1 of 3Your Enchanting: 1. Showing gear for any skillNeeds Enchanting 1, you have 1. 3 for sale, seen today. | 2 of 3 | Item 1009,gofalseItem 1009: worth buying for up to 0g 2s 57c. | 1009:60x3,,1009:900x1,Item 1009 now costs 0g 9s 0c, more than its materials bring. Leave it.,1009:nilxnil,Item 1009 is sold: nobody has it up any more. It is off the list., | 0 | 1The auction house's own filter was on and could hide it, so it is cleared. | 2 | Needs Enchanting 1, you have 1. 3 for sale, seen today. |cffff8040The prices are 2 hours old: it may be sold.|r | Nothing you can disenchant is for sale for less than its materials bring. X also shows what needs more skill.", r
 print("Profession guide: the cheapest way to 300, the shopping list, buying at the auction house and at vendors, and what your crafts earn: OK")
 
 # Buying at the auction house with A (GameNav.lua). FAKE: the game's buy pages
