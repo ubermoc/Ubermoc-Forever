@@ -2356,7 +2356,7 @@ r = L("""function()
     UbermocForeverDB, UnitClass, GetNumMacros = saved, class, macros
     return table.concat(out, ",")
 end""")()
-assert str(r) == "screen31/4,quests21/3,combat18/3,bags30/5,game25/5,combat24/4,bags31/5", r
+assert str(r) == "screen31/4,quests21/3,combat18/3,bags30/5,game26/5,combat24/4,bags31/5", r
 print("Pages: every line has a name and a value, switches and steps, and steps back to where it was: OK (%s)" % r)
 # Descriptions (Describe.lua): a title and text per button; the bottom panel follows the controller highlight, with a default
 # when nothing is highlighted or the highlighted button has none; the mouse tooltip uses the same words.
@@ -7739,6 +7739,53 @@ end""")()
 print("dungeon quests:", r)
 assert str(r) == "Four:open>Two:open>Three:locked>Five:locked | true | Alone=Pick it up,Five=Step 1 of 4,Eight=From level 17,Found=From an item | Five Next: pick up Four from Ann, map 0. | Pick up 2 | the way to Five | Do 2 | Pick up 3 | Pick up 4 | Pick up 5 | Alone=Pick it up,Five=Step 4 of 4,Eight=From level 17,Found=From an item | - | You have Five now. The quest arrow goes on as before.nil | You have it. It is done in the dungeon. | Eight can be taken from level 17.nil | Found starts from an item you find (Old Map), so there is nobody to lead you to.nil | Pick up 1 | nil | Pick up 1 | nil | true | false | 1-10 17-31 26-40 | 0/26 ", r
 print("Dungeon quests: the chain of each, where you are in it, and the arrow from pickup to pickup: OK")
+
+# The button hints inside a window (Hints.lua): stand-ins with real sizes, the text 6 wide a letter
+r = L("""function()
+    local UF, out = UbermocForever, {}
+    local H, make = UF.Hints, CreateFrame
+    local function show(p)
+        if not p then return "outside" end
+        local l = {}
+        for _, x in ipairs(p) do local k = {}; for pad, t in pairs(x.texts) do k[#k + 1] = pad:gsub("PAD", "") .. "=" .. t end; table.sort(k); l[#l + 1] = math.floor(x.gap.l) .. "-" .. math.floor(x.gap.r) .. ":" .. table.concat(k, ",") end
+        return table.concat(l, " ")
+    end
+    local function box(l, b, w, h, more)
+        local f = { IsShown = function() return true end, GetCenter = function() return l + w / 2, b + h / 2 end, GetWidth = function() return w end, GetHeight = function() return h end,
+            GetEffectiveScale = function() return 1 end, IsForbidden = function() return false end, IsMouseEnabled = function() return false end,
+            GetRegions = function() end, GetChildren = function() end, GetFrameStrata = function() return "MEDIUM" end, GetFrameLevel = function() return 5 end }
+        for k, v in pairs(more or {}) do f[k] = v end
+        return f
+    end
+    local mouse = { IsMouseEnabled = function() return true end }
+    -- a window like the game's: a title in the middle, a button at the bottom right, content above the bar
+    local function window(w, bar, title)
+        local words = box(100 + 58, 485, w - 82, 12, { GetStringWidth = function() return title end })
+        local kids = { box(100 + w - 90, 104, 80, 22, mouse), box(100, 200, w, 300, mouse) }
+        local f = box(100, 100, w, 400, { TitleContainer = box(158, 479, w - 82, 20, { GetRegions = function() return words end }) })
+        f.Inset = box(104, bar and 126 or 104, w - 10, 300)
+        kids[#kids + 1] = f.TitleContainer; kids[#kids + 1] = f.Inset
+        f.GetChildren = function() return table.unpack(kids) end
+        return f
+    end
+    local function width(t) local n = 0; for _, x in pairs(t) do n = n + 20 + 6 * #x end return n end
+    local bag = { PAD1 = "Select", PAD2 = "Close", PAD3 = "Use", PAD4 = "Options", PADLTRIGGER = "", PADRTRIGGER = "Scroll", PADDUP = "Move" }
+    local function try(w, t) return show(H.pack(H.units(t, width), H.lanes(w))) end
+    out[#out + 1] = try(window(700, true, 80), bag)                  -- all in the bottom bar, left of the button
+    out[#out + 1] = try(window(1000, false, 80), bag)                -- no bar: beside the title
+    out[#out + 1] = try(window(338, true, 60), bag)                  -- narrow: what matters first
+    out[#out + 1] = try(window(178, false, 60), bag)                 -- a bag: no room for Use and Options
+    local s = H.short(bag); out[#out + 1] = tostring(s.PADDUP) .. tostring(s.PAD1) .. s.PAD3 .. s.PADRTRIGGER .. tostring(H.short({ PADDUP = "Move" }).PADDUP)
+    -- drawn, hidden, and the switch
+    local w = window(700, true, 80)
+    out[#out + 1] = tostring(H.show(w, bag, true)) .. tostring((H._parts()):IsShown()) .. tostring(H.show(w, bag, false))
+    H.hide(); out[#out + 1] = tostring((H._parts()):IsShown())
+    H.toggle(); out[#out + 1] = tostring(H.show(w, bag, true)); H.toggle()
+    UF.DB().hintsInside = nil
+    return table.concat(out, " | ")
+end""")()
+assert str(r) == "10-604:1=Select,2=Close,3=Use,4=Options,DUP=Move,LTRIGGER=,RTRIGGER=Scroll | 64-471:1=Select,2=Close,3=Use,4=Options,DUP=Move,LTRIGGER=,RTRIGGER=Scroll | 10-242:3=Use,4=Options,LTRIGGER=,RTRIGGER=Scroll | outside | nilnilUseScrollMove | truetruetrue | false | false", r
+print("Button hints inside the window: in the free room of the bottom bar or the title bar, outside only when there is none: OK")
 
 # The item of a quest (QuestGuide.questItem): at the stop or in the area, only when carried and usable; on the button, used by a long press on Start
 r = L("""function()

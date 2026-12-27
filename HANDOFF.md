@@ -1,5 +1,7 @@
 # WHERE THINGS STAND (read this first), newest entry on top
 
+**2026-12-27 (1.4.114, branch ubermoc/polish; offline tests only):** `Hints.lua` (`UF.Hints`): the legend of a game window goes inside it. `lanes` measures the free gaps of the bottom bar (only when `Inset` ends above it) and of `TitleContainer`; `H.pack` puts the prompts in, what a player knows (Move, Select, Close, Right-click) last. No room for the important ones: GameNav's bar outside, shortened by `H.short`. To see in the game: which windows still have it outside, and whether anything overlaps.
+
 **2026-12-27 (1.4.113, branch ubermoc/polish; offline tests only):** Auctioneer (Forever) 4.0.17 is installed on the author's computer. `P.auctioneer` in `Vendor.lua` starts its full scan (`AucAdvanced.Scan.StartScan`, sixth argument GetAll) in place of our own request; both read the same list from the game. While its 15 minutes run, neither asks.
 
 **2026-12-27 (1.4.112, branch ubermoc/polish; offline tests only):** `DungeonQuests.lua` (`UF.DungeonQuests`): a window with a dungeon's quests and the chain of each, worked out from `pg` (all) and `ps` (one of; the way with the least left is shown) by `M.chain`, with a state for each step. `V.start(d, quest)` keeps one quest in `dungeonRun`; `V.guide` then asks `M.guide`, which ends the way when you have the quest or when the next step can't be taken (level, starts from an item, another quest taken instead) and says why. Opened with the left trigger in the dungeon list or from `MapMenu.lua`.

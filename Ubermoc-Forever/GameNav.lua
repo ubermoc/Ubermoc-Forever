@@ -2025,12 +2025,21 @@ local function updateBar()
         if b:IsShown() then b:Hide() end
         return
     elseif D then D.hint(nil) end
+    -- any other window of the game: in its own bottom bar or title bar when there is room (Hints.lua)
+    local H = UF.Hints
+    if w and not popup and not G.edit.entry and not w.ubfNavOk then
+        if H.show(w, lastTexts, again) then
+            if b:IsShown() then b:Hide() end
+            return
+        end
+    else H.hide() end
     local maxW = 600
     if w and w.GetWidth and w.GetEffectiveScale and UIParent.GetEffectiveScale then
         local ww = (w:GetWidth() or 0) * ((w:GetEffectiveScale() or 1) / (UIParent:GetEffectiveScale() or 1))
         if ww > 0 then maxW = math.max(360, ww - 2 * UF.FOOTER_PAD) end
     end
     barLegend:SetMaxWidth(maxW)
+    if H.on() and lastTexts and barLegend.texts == lastTexts and barLegend:GetHeight() > 30 then barLegend:Set(H.short(lastTexts)) end      -- one row covers less
     local sc = barLegend:GetScale() or 1   -- the legend may have shrunk to fit
     b:SetSize(barLegend:GetWidth() * sc + 2 * UF.FOOTER_PAD, barLegend:GetHeight() * sc + 2 * UF.FOOTER_PAD)
     if again or w ~= anchoredTo then anchorBar(b) end      -- after the size: whether it fits under the window depends on it
@@ -2050,6 +2059,7 @@ local function release()
     UF.try("GameNav.tooltipHide", tooltipHide)
     if bar then bar:Hide() end
     if UF.DialogButtons then UF.DialogButtons.hint(nil) end
+    UF.Hints.hide()
     barSig, anchoredTo, hung = nil, nil, nil
 end
 

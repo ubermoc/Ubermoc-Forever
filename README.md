@@ -1,6 +1,6 @@
 # Ubermoc-Forever
 
-Current version: 1.4.113. Made for World of Warcraft: Forever only.
+Current version: 1.4.114. Made for World of Warcraft: Forever only.
 
 A default look for World of Warcraft: Forever that works 100% with a controller. It is designed for the **Steam Deck** and the **Steam Controller** and also works with PlayStation 5, Xbox and Nintendo Switch controllers. It uses only Blizzard's own art, frames and button pictures, so it looks like it has always been part of the game.
 
@@ -129,7 +129,7 @@ A default look for World of Warcraft: Forever that works 100% with a controller.
   - The bumpers change tabs and pages, and the triggers scroll the list you are in. With nothing to scroll the triggers stay your own bind, so a spell put on the right trigger still fires (a window with tabs both across the top and down the side has the side ones on them). The D-pad goes through a list row by row and the list moves along until its end, and the right stick scrolls a quest's text or a long list.
   - Drop-down menus open and the highlight jumps into them; new windows, like an opened letter in the mail, take the highlight.
   - In quest and conversation windows the controller buttons are part of the window: A and B stand on its own Accept and Decline buttons, and the rest on the bar between them. When a quest lets you choose a reward, a gold coin marks the one a vendor pays the most for; A picks one, and A again completes the quest.
-  - A legend under each window lists what every button does there, in the frame the game itself hangs under its windows for a controller, and the item's tooltip shows beside the highlight on whichever side has room.
+  - What each button does stands inside the window, in the free room of its bottom bar or beside its title, and only where there is no room in a small bar outside it. It can be switched off to always have the bar outside. And the item's tooltip shows beside the highlight on whichever side has room.
   - Quest and gossip windows start on their first option (or the Accept, Continue or Complete button). A accepts, B declines.
   - When a battleground or a dungeon group is ready, A enters and B leaves the queue; role checks, group invites and ready checks work the same way. Not in a fight: the buttons are yours then, and go to the window when the fight ends.
   - Trainers: A selects a skill, X trains it.

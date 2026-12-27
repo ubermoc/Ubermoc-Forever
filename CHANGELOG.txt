@@ -1,3 +1,6 @@
+Ubermoc-Forever 1.4.114
+Changed: the button hints of the game's windows stand inside the window, in its bottom bar or beside its title, so they no longer cover what is below. A window without room keeps the bar outside, now on one row. Switch: "Button hints inside windows".
+
 Ubermoc-Forever 1.4.113
 Added: with Auctioneer installed, the scan at the auction house fills Auctioneer too, so one scan does both. Keep the window open until Auctioneer says it is finished.
 
