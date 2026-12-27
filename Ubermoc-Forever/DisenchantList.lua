@@ -33,15 +33,65 @@ local function color(quality)
 end
 local function icon(id) return C_Item and C_Item.GetItemIconByID and C_Item.GetItemIconByID(id) or 134400 end
 
+-- how old the prices are, in words, and whether that is old enough that others may have bought it
+D.OLD = 30 * 60
+local function age()
+    local s = UF.Prices.age()
+    if not s then return "", false end
+    local function many(n, word) return n .. " " .. word .. (n == 1 and "" or "s") end
+    return s < 60 and "less than a minute" or s < 3600 and many(math.floor(s / 60), "minute") or s < 86400 and many(math.floor(s / 3600), "hour") or many(math.floor(s / 86400), "day"), s >= D.OLD
+end
+
+-- the filter of the auction house (level, rarity, only what you can use) hides what we look for: the author's was set to level 16 (1.4.120)
+local function openFilter(bar)
+    local f, base = _G.g_auctionHouseFilters, _G.AUCTION_HOUSE_DEFAULT_FILTERS
+    if not (type(f) == "table" and bar.FilterButton and bar.FilterButton.Reset) then return end
+    local set = (f.minLevel or 0) > 0 or (f.maxLevel or 0) > 0
+    for k, on in pairs(base or {}) do if (f.filters and f.filters[k] or false) ~= on then set = true end end
+    if set then
+        bar.FilterButton:Reset()
+        UF.say("The auction house's own filter was on and could hide it, so it is cleared.")
+    end
+end
+-- the answer to our search: the price of now, or it is sold and leaves the list
+local wanted
+function D.answer()
+    local w = wanted
+    local A = _G.C_AuctionHouse
+    if not (w and A and A.GetBrowseResults) then return end
+    local box = _G.AuctionHouseFrame and _G.AuctionHouseFrame.SearchBar and _G.AuctionHouseFrame.SearchBar.SearchBox
+    if GetTime() - w.at > 15 or box and box.GetSearchString and box:GetSearchString() ~= w.name then wanted = nil; return end      -- something else was searched for
+    local price, n = nil, 0
+    for _, r in ipairs(A.GetBrowseResults() or {}) do
+        if r.itemKey and r.itemKey.itemID == w.id and (r.totalQuantity or 0) > 0 then
+            n = n + r.totalQuantity
+            if (r.minPrice or 0) > 0 and (not price or r.minPrice < price) then price = r.minPrice end
+        end
+    end
+    if n > 0 then
+        wanted = nil
+        if price then
+            UF.Prices.found(w.id, price, n)
+            if price >= w.value then UF.say(("%s now costs %s, more than its materials bring. Leave it."):format(w.name, coin(price))) end
+        end
+    elseif not A.HasFullBrowseResults or A.HasFullBrowseResults() then
+        wanted = nil
+        UF.Prices.found(w.id)
+        UF.say(w.name .. " is sold: nobody has it up any more. It is off the list.")
+    end
+end
+
 -- the auction house searches for it by name: gear is listed there by item level, so the game's own list has to show it
-function D.find(id)
+function D.find(id, value)
     if not atAuction() then return false end
     local AH, bar = _G.AuctionHouseFrame, _G.AuctionHouseFrame.SearchBar
     if not (bar and bar.SetSearchText and bar.StartSearch) then return false end
     if AuctionHouseFrameDisplayMode then AH:SetDisplayMode(AuctionHouseFrameDisplayMode.Buy) end
     local cats = AH.GetCategoriesList and AH:GetCategoriesList()
     if cats and cats.SetSelectedCategory then cats:SetSelectedCategory(nil) end
-    bar:SetSearchText(C.itemName(id))
+    openFilter(bar)
+    wanted = { id = id, name = C.itemName(id), value = value or math.huge, at = GetTime() }
+    bar:SetSearchText(wanted.name)
     bar:StartSearch()
     return true
 end
@@ -83,11 +133,13 @@ local function draw()
     end
     local e, p = list[pick], mine()
     win.head:SetText(p and ("Your Enchanting: %d. %s"):format(p.rank, all and "Showing gear for any skill" or "Showing what you can disenchant") or "Showing gear for any skill")
+    local when, old = age()
+    if win.SetTitle then win:SetTitle("Buy to disenchant" .. (when ~= "" and (old and " (prices are %s old, some may be sold)" or " (prices from %s ago)"):format(when) or "")) end
     win.none:SetText(e and "" or (UF.Prices.count() or 0) == 0 and "Scan the auction house first, so there are prices to compare." or all and "Nothing is for sale for less than its materials bring." or "Nothing you can disenchant is for sale for less than its materials bring. X also shows what needs more skill.")
     win.count:SetText(e and ("%d of %d"):format(pick, #list) or "")
     win.icon:SetShown(e ~= nil)
     win.title:SetText(e and C.itemName(e.id) or "")
-    win.words:SetText(e and ((e.g.skill and "Needs Enchanting " .. e.g.skill .. (p and p.rank < e.g.skill and ", |cffff5040you have " .. p.rank .. "|r" or p and ", you have " .. p.rank or "") .. ". " or "") .. ("%d for sale, seen %s."):format(e.up, seen(e.days)) .. (e.doubt and " Few of its materials are for sale, so do not count on their price." or "")) or "")
+    win.words:SetText(e and ((e.g.skill and "Needs Enchanting " .. e.g.skill .. (p and p.rank < e.g.skill and ", |cffff5040you have " .. p.rank .. "|r" or p and ", you have " .. p.rank or "") .. ". " or "") .. ("%d for sale, seen %s."):format(e.up, seen(e.days)) .. (old and " |cffff8040The prices are " .. when .. " old: it may be sold.|r" or "") .. (e.doubt and " Few of its materials are for sale, so do not count on their price." or "")) or "")
     if e then win.icon:SetTexture(icon(e.id)); win.title:SetTextColor(color(e.g.quality)) end
     local l = e and D.details(e) or {}
     for i, x in ipairs(lines) do
@@ -97,7 +149,7 @@ local function draw()
         x.name:SetTextColor(c[1], c[2], c[3])
     end
     if e and rows[pick - top + 1] then UF.Nav.SetFocus(rows[pick - top + 1]) else UF.Nav.ClearFocus() end
-    legend:Set({ PAD1 = e and atAuction() and "Search for it" or nil, PAD2 = "Back", PAD3 = mine() and (all and "Only my skill" or "Any skill") or nil, PADDUP = "Item, page" })
+    legend:Set({ PAD1 = e and atAuction() and "Search for it" or nil, PAD2 = "Back", PAD3 = mine() and (all and "Only my skill" or "Any skill") or nil, PADLTRIGGER = C.standing(win) and "" or nil, PADRTRIGGER = C.standing(win) and "Tab" or nil, PADDUP = "Item, page" })
 end
 function D.refresh()
     if not (win and win:IsShown()) then return end
@@ -115,7 +167,7 @@ function D.act()
     if not (e and atAuction()) then return end
     UF.Look.sound("place")
     win:Hide()
-    UF.try("Disenchant list: search", D.find, e.id)
+    UF.try("Disenchant list: search", D.find, e.id, e.value)
     UF.say(("%s: worth buying for up to %s."):format(C.itemName(e.id), coin(e.value)))
 end
 function D.more() if mine() then all = not all; pick, top = 1, 1; D.refresh() end end
@@ -197,6 +249,7 @@ local function build()
     win:SetScript("OnShow", function()
         UF.Look.sound("open")
         back = UF.Nav.focus
+        C.tabTriggers(win, navMap, true)
         entry = UF.Nav.Push(navMap)
         legend:SetMaxWidth(W - 24, true)
     end)
@@ -218,6 +271,7 @@ function D.open(over)
     C.stand(win, over, tab)
     win:Show()
     D.refresh()
+    if atAuction() and UF.Prices.scanOn() and UF.Prices.ready() then UF.Prices.ask() end       -- the window was open a while: read them again
 end
 function D._parts() return win, rows, lines end      -- for the offline test
 
@@ -228,3 +282,8 @@ function D.button(f, after)
     if on and not tab then tab = C.bottomTab(f, "Disenchant", after, function() D.open(f) end) end
     if tab then tab:SetShown(on) end
 end
+
+local f = CreateFrame("Frame")
+D._event = f
+for _, e in ipairs({ "AUCTION_HOUSE_BROWSE_RESULTS_UPDATED", "AUCTION_HOUSE_BROWSE_RESULTS_ADDED" }) do UF.try("Disenchant list: " .. e, f.RegisterEvent, f, e) end
+f:SetScript("OnEvent", function() UF.try("Disenchant list: the answer", D.answer) end)

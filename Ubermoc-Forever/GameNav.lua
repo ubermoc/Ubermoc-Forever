@@ -772,9 +772,56 @@ end
 
 G.dialogCloser = dialogCloser
 
+-- Buying at the auction house (1.4.120). On the page of an item the auction under the highlight is chosen by itself, and A there presses the game's Buyout
+-- (Bid for one without a buyout); the game then asks, with the price, and A accepts. The page opens with the highlight on the first auction, or for goods
+-- sold by the piece on Buy, and the question of those on Buy Now. Nothing is bought without the game's own question.
+local function auctionPage(name)
+    local ah = _G.AuctionHouseFrame
+    local p = ah and shown(ah) and ah[name]
+    return p and p.IsVisible and p:IsVisible() and p or nil
+end
+local function auctionRow(f)
+    local p = f and auctionPage("ItemBuyFrame")
+    local row = p and p.ItemList and f.rowData
+    if type(row) == "table" and row.auctionID and G.inside(f, p.ItemList) then return p, row end
+end
+local function usableButton(b) return b and b.IsVisible and b:IsVisible() and b.IsEnabled and b:IsEnabled() and b or nil end
+function G.auctionPick(f)
+    local p, row = auctionRow(f)
+    if not p or not G.shortcutsOn() then return end
+    local at = p.ItemList.GetSelectedEntry and p.ItemList:GetSelectedEntry()
+    if (at and at.auctionID) ~= row.auctionID then secureCall(p.ItemList.SetSelectedEntry, p.ItemList, row) end
+end
+-- second: what it is, for the legend
+function G.auctionBuy(f)
+    local p, row = auctionRow(f)
+    if not p or not G.shortcutsOn() then return nil end
+    local at = p.ItemList.GetSelectedEntry and p.ItemList:GetSelectedEntry()
+    if not at or at.auctionID ~= row.auctionID or p.auctionID ~= row.auctionID then return nil end      -- only what the game has chosen as well
+    if (row.buyoutAmount or 0) > 0 then return usableButton(p.BuyoutFrame and p.BuyoutFrame.BuyoutButton), "Buy" end
+    return usableButton(p.BidFrame and p.BidFrame.BidButton), "Bid"
+end
+-- where the highlight goes when one of those pages opens: the page, and its button once it is there
+function G.auctionStart()
+    local d, goods, item = auctionPage("BuyDialog"), auctionPage("CommoditiesBuyFrame"), auctionPage("ItemBuyFrame")
+    if d then
+        local b = usableButton(d.BuyNowButton) or usableButton(d.OkayButton)
+        return b or "dialog", b
+    elseif goods then return goods, usableButton(goods.BuyDisplay and goods.BuyDisplay.BuyButton)
+    elseif item then
+        local box, best = item.ItemList and item.ItemList.ScrollBox, nil
+        for _, r in ipairs(box and box.GetFrames and box:GetFrames() or {}) do
+            if r:IsVisible() and auctionRow(r) and (not best or (r:GetTop() or 0) > (best:GetTop() or 0)) then best = r end
+        end
+        return item, best
+    end
+end
+
 -- A quest item that is only there to be looked at: what the quest asks for, and the rewards while there is nothing to choose. Clicking one does nothing
 -- (QuestInfoItem_OnClick), so A presses the window's Continue, Accept or Complete from there (the author's screen, 1.4.56).
 function G.pressFor(f)
+    local buy = G.auctionBuy(f)
+    if buy then return buy end
     local q = _G.QuestFrame
     if not (f and shown(q) and G.inside(f, q)) then return nil end
     local n = f.GetName and f:GetName()
@@ -1017,6 +1064,7 @@ end
 
 local function setTargets()
     if InCombatLockdown() then return end
+    if not G.placing then UF.try("Auction house: the chosen one", G.auctionPick, focus) end
     local c, b, rc = buttons()
     local target = (not G.placing) and (flyoutOpener(focus) or G.pressFor(focus) or focus or G.direct) or nil
     local mark = G.markerOf(target)
@@ -1559,8 +1607,13 @@ local function sidePages()
     local other = side and pickGroup()
     return other and other.buttons[1] ~= side.buttons[1] and side or nil
 end
+-- At the auction house the triggers go through the tabs at the bottom, ours included (the author's wish, 1.4.120); its lists scroll with the right stick.
+local function atAuctionTabs()
+    local ah = _G.AuctionHouseFrame
+    return focus and shown(ah) and not popup and G.inside(focus, ah) and UF.Crafting and #UF.Crafting.auctionTabs() > 1 or false
+end
 local function triggersUsable()
-    return scrollable(focus) ~= nil or sidePages() ~= nil
+    return atAuctionTabs() or scrollable(focus) ~= nil or sidePages() ~= nil
 end
 G.triggersUsable = triggersUsable       -- for the offline test
 
@@ -1947,6 +2000,8 @@ local function legendTexts()
     end
     t.PAD1, t.PAD2 = "Select", "Close"
     if focus then
+        local _, buy = G.auctionBuy(focus)
+        t.PAD1 = buy or t.PAD1
         t.PAD3 = G.xLabel(focus)
         local w = G.windowOfFocus()
         local dc = dialogCloser(w)
@@ -1954,7 +2009,7 @@ local function legendTexts()
         local kind = UF.ItemMenu and UF.ItemMenu.kind(focus)
         if kind then t.PAD4 = (kind == "spell" or kind == "macro") and "Bind" or "Options" elseif G.undoButton(focus) then t.PAD4 = G.canTakeOut(focus) and "Remove (hold: undo all)" or "Hold: undo all"
         elseif G.canTakeOut(focus) then t.PAD4 = "Remove" end
-        if scrollable(focus) then t.PADLTRIGGER, t.PADRTRIGGER = "", "Scroll" end
+        if atAuctionTabs() then t.PADLTRIGGER, t.PADRTRIGGER = "", "Tab" elseif scrollable(focus) then t.PADLTRIGGER, t.PADRTRIGGER = "", "Scroll" end
     end
     if not t.PADRTRIGGER and sidePages() then t.PADLTRIGGER, t.PADRTRIGGER = "", "Page" end
     if pickGroup() then t.PADLSHOULDER, t.PADRSHOULDER = "", sidePages() and "Tab" or "Page" end
@@ -2175,8 +2230,8 @@ local function entryMaps()
     -- scroll the triggers stay the player's own bind (see triggersUsable above)
     claimedTriggers = triggersUsable()
     if claimedTriggers then
-        map.PADLTRIGGER = function() if scrollable(focus) then scrollBy(-1) else stepTab(-1, true) end end
-        map.PADRTRIGGER = function() if scrollable(focus) then scrollBy(1) else stepTab(1, true) end end
+        map.PADLTRIGGER = function() if atAuctionTabs() then UF.Crafting.stepAuction(-1); forgetTabs(); G.scrolled = true elseif scrollable(focus) then scrollBy(-1) else stepTab(-1, true) end end
+        map.PADRTRIGGER = function() if atAuctionTabs() then UF.Crafting.stepAuction(1); forgetTabs(); G.scrolled = true elseif scrollable(focus) then scrollBy(1) else stepTab(1, true) end end
     end
     G.escBound = G.escB
     return map, {
@@ -2653,6 +2708,11 @@ function G.update()
         elseif G.flyoutFrom then
             G.restore = G.restore or G.flyoutFrom
             G.flyoutFrom = nil
+        end
+        if not popup and not G.placing and G.shortcutsOn() then
+            local page, at = G.auctionStart()
+            if not page then G.auctionAt = nil
+            elseif page ~= G.auctionAt and at then G.auctionAt, G.restore = page, at end
         end
         if G.restore then
             local back = G.restore

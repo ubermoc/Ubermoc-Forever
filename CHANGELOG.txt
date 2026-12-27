@@ -1,3 +1,9 @@
+Ubermoc-Forever 1.4.120
+Fixed: an item from the Disenchant list could not be found although it was for sale. The auction house's own filter (a level range, for example) hid it; the search from the list now clears that filter and says so.
+Added: the Disenchant list says how old its prices are, and warns when they are older than 30 minutes. What the last scan or your search does not find any more leaves the list. Opening the list reads the prices again when the game allows it.
+Added: buying takes fewer presses. The page of an item opens on its first auction, and A there is Buy (Bid when it has no buyout). The game asks with the price, and A accepts. For goods sold by the piece the highlight starts on Buy, then on Buy Now. Switch: "X and Y in windows".
+Changed: at the auction house the triggers go left and right through all the tabs at the bottom, the game's and ours, also from inside our lists. Its lists scroll with the right stick.
+
 Ubermoc-Forever 1.4.119
 Fixed: in the Disenchant list at the auction house a bar covered the text of the chosen item and of the one under the mouse.
 Fixed: the tabs at the bottom of the auction house stay in sight while the Disenchant list or the shopping list is open. Ours shows as the open one, and a click on one of the game's tabs goes back to it.

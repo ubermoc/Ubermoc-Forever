@@ -425,7 +425,7 @@ function C.deals(skill, all)
     for _, id in ipairs(UF.Prices.ids()) do
         local g, unknown = groupFor(id)
         if unknown then ask_[#ask_ + 1] = id
-        elseif g and (all or g.skill and g.skill <= skill) then
+        elseif g and UF.Prices.isUp(id) and (all or g.skill and g.skill <= skill) then
             if worth[g] == nil then worth[g], doubt[g] = C.dust(g); worth[g] = worth[g] or false end
             local price, up, days = UF.Prices.of(id)
             if worth[g] and price < worth[g] then out[#out + 1] = { id = id, price = price, up = up, days = days, g = g, value = worth[g], gain = worth[g] - price, doubt = doubt[g] } end
@@ -769,7 +769,7 @@ local function draw()          -- a move of the highlight only draws; the sums a
     end
     if e and rows[pick - top + 1] then UF.Nav.SetFocus(rows[pick - top + 1]) else UF.Nav.ClearFocus() end
     legend:Set({ PAD1 = e and e.act and e.does or nil, PAD2 = "Back", PAD3 = page == 2 and "How far" or page == 3 and p.mine and #C.recipes(p.line) > 0 and (learnable and "Only mine" or "What I could learn") or nil,
-        PADLSHOULDER = "", PADRSHOULDER = "Page", PADDUP = "Line, profession" })
+        PADLSHOULDER = "", PADRSHOULDER = "Page", PADLTRIGGER = C.standing(win) and "" or nil, PADRTRIGGER = C.standing(win) and "Tab" or nil, PADDUP = "Line, profession" })
 end
 local function show()
     local p = data[now]
@@ -865,6 +865,7 @@ local function build()
     win:SetScript("OnShow", function()
         UF.Look.sound("open")
         back = UF.Nav.focus
+        C.tabTriggers(win, navMap)
         entry = UF.Nav.Push(navMap)
         legend:SetMaxWidth(W - 24, true)
     end)
@@ -962,6 +963,30 @@ function C.unstand(w)
         if b and PanelTemplates_DeselectTab then PanelTemplates_DeselectTab(b) end
         if PanelTemplates_UpdateTabs and f.Tabs then PanelTemplates_UpdateTabs(f) end
     end)
+end
+
+function C.standing(w) return standing and standing[1] == w or false end
+-- The tabs under the auction house from left to right, the game's and ours, and which one is open; the triggers go through them, from our windows too (1.4.120).
+function C.auctionTabs()
+    local f = rawget(_G, "AuctionHouseFrame")
+    if not (f and f:IsShown()) then return {}, 1 end
+    local list, at = {}, 1
+    local function add(b, on) if b and b.IsShown and b:IsShown() then list[#list + 1] = b; if on then at = #list end end end
+    for i, b in ipairs(f.Tabs or {}) do add(b, not standing and i == f.selectedTab) end
+    for _, b in ipairs({ C.tab(f) or false, UF.DisenchantList and UF.DisenchantList.tab(f) or false }) do add(b, standing and standing[3] == b) end
+    return list, at
+end
+function C.stepAuction(dir)
+    local list, at = C.auctionTabs()
+    if #list < 2 then return end
+    UF.try("Auction house: the next tab", function() list[(at - 1 + dir) % #list + 1]:Click() end)
+end
+-- the triggers in the buttons of one of our windows: only while it stands on the auction house
+function C.tabTriggers(w, map, bumpers)
+    local on = C.standing(w)
+    local left, right = on and function() C.stepAuction(-1) end or nil, on and function() C.stepAuction(1) end or nil
+    map.PADLTRIGGER, map.PADRTRIGGER = left, right
+    if bumpers then map.PADLSHOULDER, map.PADRSHOULDER = left, right end
 end
 
 function C.bottomTab(f, label, last, click)
