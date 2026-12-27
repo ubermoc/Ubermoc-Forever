@@ -1,3 +1,7 @@
+Ubermoc-Forever 1.4.125
+Added: a material you can also make, like a bolt of linen, shows both ways in the profession guide: buy it, or make it from its own materials, with how much more or less the other way costs. The cheaper one is used; A on the other line takes that one instead, and A again goes back.
+Fixed: "Level up" listed such a material without saying that it is cheaper to make. It now says "make it", with what goes into it under it.
+
 Ubermoc-Forever 1.4.124
 Changed: the profession guide has four pages. "Level up" shows each thing to make, how many and to which skill, with the materials it uses under it. "Shop to level" is what you still have to buy for that, with what each material is for beside it. "Shop to sell" lists what you can make at a profit: A puts one on your list (X takes one off) and under it stands what to buy for it; making one takes it off. "Make money" is as before. Vendors and the auction house go by the list you looked at last.
 Changed: in the profession window the guide takes the window's own size and place, so the tabs on the side stay in sight, and the bumpers go on through them. The triggers go through the guide's pages.

@@ -127,6 +127,16 @@ end
 ----------------------------------------------------------------------
 -- What things cost
 ----------------------------------------------------------------------
+-- a material you can buy and make: the cheaper way, unless you chose the other one yourself ("buy" or "make", for each character)
+function C.way(id) local g, all = UF.guid(), UF.DB().matWay; return g and all and all[g] and all[g][id] or nil end
+function C.setWay(id, way)
+    local d, g = UF.DB(), UF.guid()
+    if not g then return end
+    d.matWay = d.matWay or {}
+    d.matWay[g] = d.matWay[g] or {}
+    d.matWay[g][id] = way
+    C.changed()
+end
 -- M.cost(id, skill): the cheapest way to one of an item: copper, "vendor", "auction", "craft" (from what you know, or can learn by that skill in this
 -- profession) or "guess" (no price known), and for a craft the recipe
 function C.market(line, rank)
@@ -137,24 +147,36 @@ function C.market(line, rank)
         if r.line == line then return knows(r) or (r.kind == "a" or r.kind == "t") and (r.learn or 999) <= skill end
         return mineToo[r.line] and knows(r)
     end
+    -- both ways to one of an item: what buying costs and where, what making costs, with which recipe, and whether that is a guess (1.4.125)
+    function M.ways(id, skill)
+        skill = math.max(skill or 0, rank or 0)
+        local buy, from = C.asks(id), "vendor"
+        local a = UF.Prices.of(id)
+        if a and (not buy or a < buy) then buy, from = a, "auction" end
+        local make, recipe, guess
+        visiting[id] = true
+        for _, r in ipairs(makersOf(id)) do
+            if not r.slow and can(r, skill) then
+                local sum, about = 0, false
+                for _, m in ipairs(r.mats) do
+                    local each, how = M.cost(m[1], skill)
+                    sum, about = sum + each * m[2], about or how == "guess"
+                end
+                sum = sum / r.count
+                if sum < (make or math.huge) then make, recipe, guess = sum, r, about end
+            end
+        end
+        visiting[id] = nil
+        return buy, buy and from or nil, make, recipe, guess
+    end
     function M.cost(id, skill)
         skill = math.max(skill or 0, rank or 0)
         local key = id * 1000 + skill
         if memo[key] then return memo[key][1], memo[key][2], memo[key][3] end
         if visiting[id] then return math.huge, "guess" end
-        local best, from, recipe = C.asks(id), "vendor", nil
-        local a = UF.Prices.of(id)
-        if a and (not best or a < best) then best, from = a, "auction" end
-        visiting[id] = true
-        for _, r in ipairs(makersOf(id)) do
-            if not r.slow and can(r, skill) then
-                local sum = 0
-                for _, m in ipairs(r.mats) do sum = sum + M.cost(m[1], skill) * m[2] end
-                sum = sum / r.count
-                if sum < (best or math.huge) then best, from, recipe = sum, "craft", r end
-            end
-        end
-        visiting[id] = nil
+        local best, from, make, recipe = M.ways(id, skill)
+        local way = C.way(id)
+        if recipe and (not best or way == "make" or way ~= "buy" and make < best) then best, from = make, "craft" else recipe = nil end
         if not best then best, from = math.max(50, C.sells(id) * 4), "guess" end
         if not next(visiting) then memo[key] = { best, from, recipe } end        -- not what was found on the way through a circle
         return best, from, recipe
@@ -742,28 +764,58 @@ local function buyRow(e, shop, atAH)
         words = shop[e.id] and "This vendor has it." or e.from == "vendor" and "Vendors with trade goods have this. When you talk to one, you are asked whether to buy it." or atAH and "The auction house opens it with the amount filled in. You press Buy." or "Open this list at the auction house to buy it there.",
         list = l, act = act, does = does }
 end
+-- the other way to a material that can be bought and made: what it takes and how much more or less it costs; A changes to it
+local function otherRow(id, n, skill, M, deep)
+    local buy, where, make, r, guess = M.ways(id, skill)
+    if not (buy and r and n > 0) then return nil end
+    local _, from = M.cost(id, skill)
+    local made = from == "craft"
+    local more = (made and buy - make or make - buy) * n
+    local about = guess and "about " or ""
+    local runs = math.ceil(n / r.count)
+    local parts, l = {}, { { "Buy " .. n, coin(buy * n), buy <= make and "green" or "white" }, { "Make " .. n, about .. coin(make * n), make < buy and "green" or "white" }, { "" } }
+    for _, m in ipairs(r.mats) do
+        parts[#parts + 1] = m[2] * runs .. " x " .. C.itemName(m[1])
+        l[#l + 1] = { "Takes " .. parts[#parts], coin(M.cost(m[1], skill) * m[2] * runs) }
+    end
+    local _, up = UF.Prices.of(id)
+    local cheaper = make < buy and "Making it is cheaper" or make > buy and "Buying it is cheaper" or "Both cost the same"
+    return { name = made and "or buy " .. n or "or make: " .. table.concat(parts, ", "), info = about .. coin(math.abs(more)) .. (more < 0 and " less" or " more"), tint = more < 0 and "green" or "grey", sub = true, deep = deep, way = true, icon = iconOf(made and id or r.mats[1][1]),
+        title = C.itemName(id), side = made and FROM[where] or "Make it yourself",
+        words = cheaper .. (make ~= buy and ", by " .. about .. coin(math.abs(make - buy) * n) or "") .. "." .. (where == "auction" and up and up < n and (" Only %d for sale."):format(up) or "") .. " The cheaper way is used unless you choose the other.",
+        list = l, does = made and "Buy it instead" or "Make it instead",
+        act = function()
+            local to = made and "buy" or "make"
+            local cheapest = make < buy and "make" or "buy"
+            C.setWay(id, to ~= cheapest and to or nil)          -- the cheaper one again: follow the prices from here on
+        end }
+end
+local function firstMake(id, runs, words)
+    return { name = ("First make %d x %s"):format(runs, C.itemName(id)), info = "", tint = "white", sub = true, icon = iconOf(id), title = C.itemName(id), side = "", words = words, list = {} }
+end
 -- all that stands under a thing to make
-local function under(out, s, needs, shop, atAH)
-    for _, e in ipairs(needs.buy) do out[#out + 1] = buyRow(e, shop, atAH) end
+local function under(out, s, needs, shop, atAH, M)
+    local function other(id, n) out[#out + 1] = otherRow(id, n, s.r.learn or 0, M, true) end
+    for _, e in ipairs(needs.buy) do out[#out + 1] = buyRow(e, shop, atAH); other(e.id, e.n) end
     for _, m in ipairs(needs.make) do
-        out[#out + 1] = { name = ("First make %d x %s"):format(m[2], C.itemName(m[1])), info = "", tint = "white", sub = true, icon = iconOf(m[1]), title = C.itemName(m[1]), side = "", words = "Made from what stands above it, and then used for " .. s.r.name .. ".", list = {} }
+        out[#out + 1] = firstMake(m[1], m[2], "Made from what stands above it, and then used for " .. s.r.name .. ".")
+        local _, _, r = M.cost(m[1], s.r.learn or 0)
+        other(m[1], m[2] * (r and r.count or 1))
     end
     if #needs.buy == 0 and #needs.make == 0 then out[#out + 1] = { name = "You have everything for this", info = "", tint = "green", sub = true, title = s.r.name, words = "Nothing left to buy for this one.", list = {} } end
 end
--- a material a step uses: all of it, and what you have
-local function useRow(m, s, M, atAH)
-    local n, have = m[2] * s.crafts, C.have(m[1])
-    local each, from, made = M.cost(m[1], s.r.learn or 0)
+-- a material a step uses: all of it, and what you have; under one you make what goes into it, and under one with two ways the other one
+local function useRows(out, id, n, s, M, atAH, depth)
+    local skill, have = s.r.learn or 0, C.have(id)
+    local each, from, made = M.cost(id, skill)
     local short = n - have
-    local l = { { "Needed", n .. "" }, { "You have", have .. "" }, { "Each", (from == "guess" and "about " or "") .. coin(each) } }
-    if from == "craft" and short > 0 then
-        l[#l + 1] = { "" }
-        for _, x in ipairs(made.mats) do l[#l + 1] = { "Takes " .. C.itemName(x[1]), x[2] * math.ceil(short / made.count) .. "" } end
-    end
-    return { name = ("%d x %s"):format(n, C.itemName(m[1])), info = have >= n and "you have it" or "you have " .. have, tint = have >= n and "green" or "white", sub = true, icon = iconOf(m[1]), title = C.itemName(m[1]), side = FROM[from] or "",
-        words = "For " .. s.crafts .. " x " .. s.r.name .. "." .. (from == "craft" and " Cheapest to make yourself: the shopping list has what goes into it." or ""),
-        list = l,
-        act = atAH and short > 0 and from == "auction" and function() win:Hide(); C.find(m[1], short) end or nil, does = "Find it" }
+    out[#out + 1] = { name = ("%d x %s"):format(n, C.itemName(id)), info = have >= n and "you have it" or from == "craft" and "make it" or "you have " .. have, tint = have >= n and "green" or "white", sub = true, deep = depth > 0, icon = iconOf(id), title = C.itemName(id), side = FROM[from] or "",
+        words = "For " .. s.crafts .. " x " .. s.r.name .. "." .. (from == "craft" and " You make this one yourself, from what stands under it." or ""),
+        list = { { "Needed", n .. "" }, { "You have", have .. "" }, { "Each", (from == "guess" and "about " or "") .. coin(each) } },
+        act = atAH and short > 0 and from == "auction" and function() win:Hide(); C.find(id, short) end or nil, does = "Find it" }
+    if short <= 0 or depth > 3 then return end
+    if from == "craft" then for _, m in ipairs(made.mats) do useRows(out, m[1], m[2] * math.ceil(short / made.count), s, M, atAH, depth + 1) end end
+    out[#out + 1] = otherRow(id, short, skill, M, true)
 end
 -- The way to 300: each thing to make, how many and for which skill, and under it the materials it uses.
 function C.levelRows(p)
@@ -780,7 +832,7 @@ function C.levelRows(p)
         if s.rank then out[#out + 1] = rankRow(p, s)
         else
             out[#out + 1] = makeRow(p, s, M)
-            for _, m in ipairs(s.r.mats) do out[#out + 1] = useRow(m, s, M, atAH) end
+            for _, m in ipairs(s.r.mats) do useRows(out, m[1], m[2] * s.crafts, s, M, atAH, 0) end
         end
     end
     return out
@@ -790,7 +842,7 @@ function C.shopRows(p)
     if #C.recipes(p.line) == 0 or p.line == 186 then return {}, "Nothing to buy: you gather with this one." end
     local route, M = C.plan(p)
     local steps = C.within(route, scope, p.max)
-    local list, sum, _, by = C.shopping(steps, M)
+    local list, sum, first, by = C.shopping(steps, M)
     local out, atAH, shop = {}, atAuction(), _G.MerchantFrame and _G.MerchantFrame:IsShown() and goods() or {}
     for _, e in ipairs(list) do
         local row = buyRow(e, shop, atAH)
@@ -798,6 +850,19 @@ function C.shopRows(p)
         row.list[#row.list + 1] = { "" }
         for _, s in ipairs(steps) do for _, b in ipairs(by[s].buy) do if b.id == e.id then row.list[#row.list + 1] = { ("For %d x %s"):format(s.crafts, s.r.name), b.n .. "" } end end end
         out[#out + 1] = row
+        out[#out + 1] = otherRow(e.id, e.n, 0, M, false)
+    end
+    local make = {}
+    for id in pairs(first) do make[#make + 1] = id end
+    table.sort(make)
+    for _, id in ipairs(make) do
+        local skill = 0
+        for _, s in ipairs(steps) do for _, m in ipairs(by[s].make) do if m[1] == id then skill = math.max(skill, s.r.learn or 0) end end end
+        local _, _, r = M.cost(id, skill)
+        local row = firstMake(id, first[id], "Made from the materials on this list.")
+        row.sub = nil
+        out[#out + 1] = row
+        out[#out + 1] = otherRow(id, first[id] * (r and r.count or 1), skill, M, false)
     end
     return out, #out == 0 and "You have everything for this." or nil, sum
 end
@@ -822,13 +887,13 @@ function C.sellRows(p)
         out[#out + 1] = { name = n > 0 and ("%d x %s"):format(n, r.name) or r.name, info = profit(e.best * s.crafts) .. (n > 0 and "" or " each"), tint = n > 0 and "gold" or "white", head = true, icon = iconOf(r.item), title = r.name,
             side = e.where == "auction" and "Sell it at the auction house" or "Sell it to a vendor", words = (n > 0 and "On your shopping list." or "Not on your list yet. Under it is what one takes.") .. (e.doubt and " Few are for sale, so do not count on this price." or ""), list = l, act = add(1), does = n > 0 and "One more" or "Put on the list", less = n > 0 and add(-1) or nil }
         local from = #out
-        under(out, s, n > 0 and by[s] or select(4, C.shopping({ s }, M))[s], shop, atAH)
+        under(out, s, n > 0 and by[s] or select(4, C.shopping({ s }, M))[s], shop, atAH, M)
         for i = from + 1, #out do
             local x = out[i]
             x.less = out[from].less
             if n == 0 then
                 x.tint = "grey"
-                if x.act then local go = x.act; x.act = function() add(1)(); go() end end
+                if x.act and not x.way then local go = x.act; x.act = function() add(1)(); go() end end
             end
         end
     end
@@ -882,8 +947,8 @@ local function draw()          -- a move of the highlight only draws; the sums a
             r.name:SetTextColor(c[1], c[2], c[3])
             r.icon:SetShown(e.icon ~= nil)
             if e.icon then r.icon:SetTexture(e.icon) end
-            r.icon:SetPoint("LEFT", e.sub and 30 or 6, 0)
-            local x = (e.sub and 30 or 6) + (e.icon and 24 or 4)
+            r.icon:SetPoint("LEFT", e.deep and 54 or e.sub and 30 or 6, 0)
+            local x = (e.deep and 54 or e.sub and 30 or 6) + (e.icon and 24 or 4)
             r.name:SetPoint("LEFT", x, 0); r.name:SetWidth((r.wide or LIST_W) - ((e.info or "") == "" and 10 or 142) - x)
             r.name:SetFontObject(e.head and "GameFontNormal" or "GameFontHighlight"); r.name:SetTextColor(c[1], c[2], c[3])
             r.back:SetShown(e.head and true or false)
@@ -1081,7 +1146,7 @@ function C.open(which, line, over)
     end
     win:Show()
     show()
-    if (page == 2 or page == 3) and atAuction() then for i, e in ipairs(info) do if (page == 2 or e.sub) and e.act then pick = i; draw(); break end end end      -- there to buy: on the first thing to buy
+    if (page == 2 or page == 3) and atAuction() then for i, e in ipairs(info) do if (page == 2 or e.sub) and e.act and not e.way then pick = i; draw(); break end end end      -- there to buy: on the first thing to buy
 end
 function C._parts() return win, rows, lines, legend end      -- for the offline test
 
