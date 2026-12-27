@@ -1433,12 +1433,16 @@ local function collectGroups(f, depth, out, seen)
     if type(f.Tabs) == "table" then
         local list = {}
         for _, b in ipairs(f.Tabs) do if usable(b) then list[#list + 1] = b end end
+        local ours = UF.Crafting and UF.Crafting.tab(f)
+        if #list > 0 and usable(ours) then list[#list + 1] = ours end
         add(list)
     end
     if type(f.rightProfessionTabs) == "table" then
         local list = {}
         if usable(f.ProfessionsOverviewTab) then list[1] = f.ProfessionsOverviewTab end
         for _, b in ipairs(f.rightProfessionTabs) do if usable(b) then list[#list + 1] = b end end
+        local ours = UF.Crafting and UF.Crafting.tab(f)
+        if usable(ours) then list[#list + 1] = ours end
         add(list)
     end
     if type(f.numTabs) == "number" and f.numTabs > 1 then

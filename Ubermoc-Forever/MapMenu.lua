@@ -66,6 +66,8 @@ function M.buttons(_, root)
     for _, kind in ipairs(T.ORDER) do
         if kind ~= "guide" then root:CreateCheckbox(T.KINDS[kind].title, function() return T.enabled(kind) end, function() UF.try("Map menu: button", T.toggle, kind) end) end
     end
+    root:CreateTitle("Elsewhere")
+    root:CreateCheckbox("Profession guide: its tabs, and asking at vendors", UF.Crafting.enabled, function() UF.try("Map menu: profession guide", UF.Crafting.toggle) end)
 end
 
 function M.entries(_, root)
@@ -76,6 +78,7 @@ function M.entries(_, root)
     line(root, "Dungeons and grinding spots", GR.open)
     line(root, "Dungeon quests and their chains", function() UF.DungeonQuests.open() end)
     line(root, "Dungeon and raid maps", function() UF.BossMap.open() end)
+    line(root, "Professions: level up, shop, make money", function() UF.Crafting.open(1) end)
     if on then
         root:CreateTitle("Quest arrow")
         line(root, "Goes to: " .. G.onlyName(), function() then_(M.arrow) end)

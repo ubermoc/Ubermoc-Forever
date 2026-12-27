@@ -7673,8 +7673,8 @@ r = L("""function()
     return table.concat(out, " | ")
 end""")()
 print("map list:", r)
-assert str(r) == ("[Where to go],Best zones for my level,Dungeons and grinding spots,Dungeon quests and their chains,Dungeon and raid maps,[Quest arrow],Goes to: Everything,[Quests and map],Drop unfinished quests of a zone,"
-                  "Flight paths I have not found,Choose the buttons here | [Best zones for my level],Hills  9 quests, level 10 to 14 | map1 | truefalse | Ready to turn infalse | Everything | 4true | false | false | true | "
+assert str(r) == ("[Where to go],Best zones for my level,Dungeons and grinding spots,Dungeon quests and their chains,Dungeon and raid maps,Professions: level up, shop, make money,[Quest arrow],Goes to: Everything,[Quests and map],Drop unfinished quests of a zone,"
+                  "Flight paths I have not found,Choose the buttons here | [Best zones for my level],Hills  9 quests, level 10 to 14 | map1 | truefalse | Ready to turn infalse | Everything | 6true | false | false | true | "
                   "Elwynn  1:Elwynn | [Ubermoc Forever],Look for upgrades in my bags,Never destroy list (1) | [Never destroy: press one to take it off],Old Boot,Back to how it came | 0 | macro122nil"), r
 print("The list on the world map, the menu of the bags window, Y on a macro: OK")
 
@@ -7797,6 +7797,119 @@ r = L("""function()
 end""")()
 assert str(r) == "10-604:1=Select,2=Close,3=Use,4=Options,DUP=Move,LTRIGGER=,RTRIGGER=Scroll | 64-471:1=Select,2=Close,3=Use,4=Options,DUP=Move,LTRIGGER=,RTRIGGER=Scroll | 10-242:3=Use,4=Options,LTRIGGER=,RTRIGGER=Scroll | outside | nilnilUseScrollMove | truetruetrue | false | false", r
 print("Button hints inside the window: in the free room of the bottom bar or the title bar, outside only when there is none: OK")
+
+# The profession guide (Crafting.lua): small made-up professions with prices of our own, then every real one from 1 to 300
+r = L("""function()
+    local UF = UbermocForever
+    local C, T, out = UF.Crafting, UF.Trainers, {}
+    local d, after, say, lock = UF.DB(), C_Timer.After, UF.say, InCombatLockdown
+    local K = { C_Item = rawget(_G, "C_Item"), C_AuctionHouse = rawget(_G, "C_AuctionHouse"), C_TradeSkillUI = rawget(_G, "C_TradeSkillUI"), C_MerchantFrame = rawget(_G, "C_MerchantFrame"), C_CurrencyInfo = rawget(_G, "C_CurrencyInfo"),
+        securecallfunction = rawget(_G, "securecallfunction"),
+        MerchantFrame = rawget(_G, "MerchantFrame"), AuctionHouseFrame = rawget(_G, "AuctionHouseFrame"), AuctionHouseFrameMixin = rawget(_G, "AuctionHouseFrameMixin"), ProfessionsFrame = rawget(_G, "ProfessionsFrame"),
+        GetMerchantNumItems = rawget(_G, "GetMerchantNumItems"), GetMerchantItemID = rawget(_G, "GetMerchantItemID"), GetMerchantItemMaxStack = rawget(_G, "GetMerchantItemMaxStack"), BuyMerchantItem = rawget(_G, "BuyMerchantItem"), GetMoney = rawget(_G, "GetMoney"), StaticPopup_Show = rawget(_G, "StaticPopup_Show") }
+    local of, count, profs, start, recipes, items = UF.Prices.of, UF.Prices.count, T.professions, T.start, UF.RECIPES[197], UF.RECIPE_ITEMS
+    local price, bag, mine, said, later, popup, bought, asked = {}, {}, {}, nil, {}, nil, {}, {}
+    InCombatLockdown = function() return false end
+    C_Timer.After = function(_, f) later[#later + 1] = f end
+    local function run() while #later > 0 do table.remove(later, 1)() end end
+    UF.say = function(s) said = s end
+    UF.Prices.of = function(id) if price[id] then return price[id][1], price[id][2], 0 end end
+    UF.Prices.count = function() return 1, 1 end
+    T.professions = function() return mine end
+    T.start = function(kind, line) asked[#asked + 1] = kind .. line; return true end
+    securecallfunction = function(f, ...) return f(...) end
+    C_CurrencyInfo = nil
+    C_Item = setmetatable({ GetItemCount = function(id) return bag[id] or 0 end, GetItemNameByID = function() end }, { __index = K.C_Item })
+    -- with the real recipes: from 1 to 300 without a hole in all of them but mining
+    price = setmetatable({}, { __index = function(_, id) return { 100 + id % 50, 9 } end })
+    local holes, steps = 0, 0
+    for line in pairs(UF.RECIPES) do
+        if line ~= 186 then
+            local at = 1
+            for _, s in ipairs((C.route(line, 1))) do if s.from ~= at or s.crafts < s.to - s.from then holes = holes + 1 end at = s.to; steps = steps + 1 end
+            if at ~= 300 then holes = holes + 1 end
+            C.money(line, 1, true)
+        end
+    end
+    out[#out + 1] = holes .. tostring(steps > 40)
+    -- line 9197: cloth 1 (auction 10), thread 2 (vendor 5), bolt 3 = 2 cloth, shirt 4 = bolt + thread, cape 5 = 3 bolts from a trainer at 20, robe 6 from a vendor's recipe
+    UF.RECIPES[9197] = "1|Bolt|3|1|1|10|20|a|0|0||1:2|Loom\\n2|Shirt|4|1|1|20|40|a|0|0||3:1,2:1|\\n3|Cape|5|1|20|60|80|t|50|0||3:3|\\n4|Robe|6|1|30|300|300|v|400|77|Ann@7@A|1:9|\\n5|Transmute: Air|1|1|1|300|300|a|0|0||2:1|"
+    UF.RECIPE_ITEMS = "1|Cloth|1|\\n2|Thread|1|5\\n3|Bolt|4|\\n4|Shirt|20|\\n5|Cape|30|\\n6|Robe|40|"
+    C._reset()
+    price = { [1] = { 10, 500 }, [5] = { 200, 30 }, [6] = { 9999, 1 } }
+    mine = { { line = 9197, name = "Sewing", rank = 1, max = 75 } }
+    local route, M = C.route(9197, 1, 100)
+    local l = {}; for _, s in ipairs(route) do l[#l + 1] = s.r.name .. s.from .. "-" .. s.to .. "x" .. s.crafts .. s.how end
+    out[#out + 1] = table.concat(l, ",")
+    out[#out + 1] = table.concat({ M.cost(3) }, "/", 1, 2) .. " " .. table.concat({ M.cost(2) }, "/") .. " " .. select(2, M.cost(99))
+    -- the list: a bolt you have is used, bolts are made from cloth, what is in the mail counts
+    bag[3] = 2; C.mail()[1] = 3
+    local function list(steps_) local s, l = C.shopping(steps_, M), {}; for _, e in ipairs(s) do l[#l + 1] = e.n .. "x" .. C.itemName(e.id) .. e.from end return table.concat(l, ",") end
+    out[#out + 1] = list({ { r = C.recipes(9197)[2], from = 1, to = 11, crafts = 10 } })
+    bag[3] = nil; wipe(C.mail())
+    l = {}; for _, s in ipairs(C.withRanks(route, 75)) do l[#l + 1] = s.rank or s.r.name end out[#out + 1] = table.concat(l, ",")
+    -- money: after the cut, against a vendor; one for sale is no price; what you could learn only when asked
+    local function money(all) local l = {}; for _, e in ipairs(C.money(9197, 40, all)) do l[#l + 1] = e.r.name .. e.where .. e.best .. (e.doubt and "?" or "") end return table.concat(l, ",") end
+    out[#out + 1] = money() .. " " .. money(true)
+    -- the window
+    local g = UF.guid()
+    C.open(1)
+    local win, rows, lines, legend = C._parts()
+    local top = UF.Nav._stack[#UF.Nav._stack].map
+    local function left() local l = {}; for i, r in ipairs(rows) do if r:IsShown() then l[#l + 1] = r.name:GetText() .. "=" .. r.info:GetText() end end return table.concat(l, ",") end
+    out[#out + 1] = left():sub(1, 60) .. " " .. lines[1].name:GetText() .. lines[1].info:GetText() .. " " .. win.words:GetText()
+    local opened = {}
+    C_TradeSkillUI = { OpenTradeSkill = function(l) opened[#opened + 1] = l end, OpenRecipe = function(s) opened[#opened + 1] = s end }
+    top.PAD1(); run(); out[#out + 1] = table.concat(opened, "/") .. tostring(win:IsShown())
+    C.open(2); top = UF.Nav._stack[#UF.Nav._stack].map
+    out[#out + 1] = left() .. " " .. d.shopList[g].line .. d.shopList[g].scope; top.PAD3(); top.PAD3(); out[#out + 1] = win.head:GetText() .. " " .. left()
+    -- at the auction house: the item, the amount once the offers are there, and the next one after buying
+    local did = {}
+    AuctionHouseFrameMixin = { Event = { CommoditiesQuantitySelectionChanged = "Amount" } }
+    AuctionHouseFrame = CreateFrame("Frame", nil, UIParent); AuctionHouseFrame:Show()
+    AuctionHouseFrame.SetDisplayMode = function() end; AuctionHouseFrame.AuctionsTab = false
+    AuctionHouseFrame.SelectBrowseResult = function(_, r) did[#did + 1] = "show" .. r.itemKey.itemID end
+    AuctionHouseFrame.TriggerEvent = function(_, e, n) did[#did + 1] = e .. n end
+    local known = false
+    C_AuctionHouse = { MakeItemKey = function(id) return { itemID = id } end, GetItemKeyInfo = function() if not known then known = true; return nil end return { isCommodity = true } end, StartCommoditiesPurchase = function() end }
+    UF.Prices.open = true
+    local ev = function(...) C._event.__scripts.OnEvent(C._event, ...) end
+    ev("AUCTION_HOUSE_SHOW"); run(); C.refresh()
+    top.PAD1(); run(); ev("COMMODITY_SEARCH_RESULTS_UPDATED", 1); run(); ev("COMMODITY_SEARCH_RESULTS_UPDATED", 1); run()
+    out[#out + 1] = table.concat(did, ",") .. " " .. said
+    local want = (C.list())[1].n
+    C.bought(1, want); run(); out[#out + 1] = tostring(C.mail()[1] == want) .. said
+    -- the tab at the bottom, and ours among the tabs
+    out[#out + 1] = tostring(C.tab(AuctionHouseFrame) ~= nil) .. tostring(C.tab(UIParent)); UF.Prices.open = nil
+    -- a vendor: asks once, buys in stacks, not more than the money
+    MerchantFrame = CreateFrame("Frame", nil, UIParent); MerchantFrame:Show()
+    GetMerchantNumItems = function() return 2 end; GetMerchantItemID = function(i) return i == 1 and 2 or 8 end; GetMerchantItemMaxStack = function() return 20 end
+    C_MerchantFrame = { GetItemInfo = function(i) return { price = i == 1 and 6 or 3, stackCount = 1, numAvailable = -1 } end }
+    BuyMerchantItem = function(i, n) bought[#bought + 1] = i .. "x" .. n end
+    local purse = 100000; GetMoney = function() return purse end
+    StaticPopup_Show = function(w, a, b) popup = w .. ":" .. a .. ":" .. b end
+    ev("MERCHANT_SHOW"); run(); out[#out + 1] = tostring(popup) .. " " .. C.asks(2); popup = nil
+    ev("MERCHANT_SHOW"); run(); out[#out + 1] = tostring(popup)
+    C.buyHere(); out[#out + 1] = table.concat(bought, ",") .. said; purse, bought = 1, {}; C.buyHere(); out[#out + 1] = #bought .. said
+    C.toggle(); C.setList(9197, "rank"); popup = nil; ev("MERCHANT_SHOW"); run(); out[#out + 1] = tostring(popup) .. tostring(C.enabled()); C.toggle(); d.crafting = nil
+    -- the money page, a profession you do not have, and one that gathers
+    C.open(3, 9197); top = UF.Nav._stack[#UF.Nav._stack].map; out[#out + 1] = left(); top.PAD3(); out[#out + 1] = left()
+    C.open(1, 171); out[#out + 1] = rows[1].name:GetText() .. rows[1].info:GetText(); top = UF.Nav._stack[#UF.Nav._stack].map; top.PAD1(); out[#out + 1] = table.concat(asked, ",")
+    price = {}; C.open(1, 182); out[#out + 1] = rows[2].name:GetText() .. rows[2].info:GetText(); C.open(2, 356); C.open(3, 356); C.open(1, 356); out[#out + 1] = left(); C.hide()
+    out[#out + 1] = tostring(win:IsShown())
+    -- put everything back
+    UF.Prices.of, UF.Prices.count, T.professions, T.start, UF.RECIPES[9197], UF.RECIPE_ITEMS = of, count, profs, start, nil, items
+    for _, n in ipairs({ "securecallfunction", "C_Item", "C_AuctionHouse", "C_TradeSkillUI", "C_MerchantFrame", "C_CurrencyInfo", "MerchantFrame", "AuctionHouseFrame", "AuctionHouseFrameMixin", "ProfessionsFrame", "GetMerchantNumItems", "GetMerchantItemID",
+        "GetMerchantItemMaxStack", "BuyMerchantItem", "GetMoney", "StaticPopup_Show" }) do rawset(_G, n, K[n]) end
+    C_Timer.After, UF.say, InCombatLockdown = after, say, lock
+    C._made.AuctionHouseFrame = nil
+    d.shopList, d.boughtMail, d.vendorPrices, d.knownRecipes = nil, nil, nil, nil
+    C._reset()
+    return table.concat(out, " | ")
+end""")()
+print("profession guide:", r)
+assert str(r) == "0true | Shirt1-30x33known,Cape30-70x44trainer,Robe70-100x30vendor | 20.0/craft 5/vendor guess | 13xClothauction,10xThreadvendor | Shirt,Cape,Journeyman,Robe | Transmute: Airauction4,Shirtvendor-5.0,Boltvendor-16 Capeauction130.0,Transmute: Airauction4,Shirtvendor-5.0,Boltvendor-16,Robeauction9409? | 33 x Shirt=1 to 30,44 x Cape=30 to 70,Train Journeyman Sewin Bolt0 of 33 Make about 33. | 9197/2false | 375 x Cloth=0g 37s 50c,33 x Thread=0g 1s 65c 9197rank | To buy for the next step 66 x Cloth=0g 6s 60c,33 x Thread=0g 1s 65c | show1,Amount66 66 Cloth to buy, about 0g 6s 60c. | trueYou have bought everything on your shopping list that the auction house has. It is in your mail. | truenil | UBERMOCFOREVER_SHOP:33 Thread:0g 1s 98c 6.0 | nil | 1x20,1x13Bought from your shopping list for 0g 1s 98c. | 0You do not have the money for that. | nilfalse | Transmute: Air=AH |cff40d040+0g 0s 3c|r,Shirt=Vendor |cffff5040-0g 0s 6c|r,Bolt=Vendor |cffff5040-0g 0s 16c|r | Cape=AH |cff40d040+0g 1s 30c|r,Transmute: Air=AH |cff40d040+0g 0s 3c|r,Shirt=Vendor |cffff5040-0g 0s 6c|r,Bolt=Vendor |cffff5040-0g 0s 16c|r,Robe=AH |cff40d040+0g 94s 9c|r | Train Apprentice AlchemyTrainer | prof171 | Item 2447no price yet | Learn Fishing=Trainer,Fish anywhere= | false", r
+print("Profession guide: the cheapest way to 300, the shopping list, buying at the auction house and at vendors, and what your crafts earn: OK")
 
 # The item of a quest (QuestGuide.questItem): at the stop or in the area, only when carried and usable; on the button, used by a long press on Start
 r = L("""function()
