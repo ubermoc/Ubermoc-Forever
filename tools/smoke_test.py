@@ -2037,8 +2037,9 @@ r = L("""function()
     out[#out + 1] = now() .. " " .. H.state                                  -- no rank yet
     spells[6201], spells[6202] = true, true
     out[#out + 1] = now() .. " " .. tostring(macros[1].own)                   -- nothing carried: it makes one
-    bags[5512] = 1; out[#out + 1] = tostring(now():find("/cast") ~= nil)       -- only a lower one: still makes the best
-    bags[19007] = 1; out[#out + 1] = now()                                    -- the talent's version of the best
+    bags[5512] = 1; out[#out + 1] = now()                                     -- only a lower one and no shard: that one
+    bags[6265] = 1; out[#out + 1] = now() .. " " .. tostring(H.ours(macros[1].body))      -- with a shard: it in a fight, else the best is made
+    bags[5511], bags[19007] = 1, 1; out[#out + 1] = now()                                    -- the talent's version of the best
     fight = true; bags[19007] = nil; out[#out + 1] = tostring(now():find("19007") ~= nil); fight = false      -- not in a fight
     bags[9421] = 1; out[#out + 1] = now()                                     -- a better one from somebody else
     macros[1].body = "/dance"; out[#out + 1] = now() .. " " .. H.state        -- yours now
@@ -2091,7 +2092,7 @@ r = L("""function()
     return table.concat(out, " ; ")
 end""")()
 make = "#showtooltip Create Healthstone|/use [combat] Lesser Healthstone|/cast Create Healthstone"
-assert str(r) == ("none low ; " + make + " true ; true ; #showtooltip|/use item:19007 ; true ; #showtooltip|/use item:9421 ; /dance yours ; none deleted ; "
+assert str(r) == ("none low ; " + make + " true ; #showtooltip|/use item:5512 ; #showtooltip|/use [combat] item:5512|/cast [nocombat] Create Healthstone true ; #showtooltip|/use item:19007 ; true ; #showtooltip|/use item:9421 ; /dance yours ; none deleted ; "
                   "#showtooltip|/use item:9421 ok ; true ; 121nil ; 0From level 8 ; "
                   "Fear #showtooltip Fear|/cast [@mouseover,harm,nodead][] Fear trueChoose button ; /cast Fear yours ; "
                   "5,30,64 ; 0wait ; 0 ; 1FearFearspellnilok ; 1deleted ; yours ; /cast Fearyours"), r
@@ -3404,6 +3405,76 @@ end""")()
 assert str(r) == "nosecure,true,true,false,1:4|1:4,Auction,false", r
 print("X at the auction house: bag item goes into the sell slot (named and unnamed), label Auction: OK")
 
+# X again on that item posts it (1.4.128): a click on the game's own button, once the auction house has said what others ask; the price stands on X.
+# FAKE: the sell frames, the game's answers, the clock
+r = L("""function()
+    local UF = UbermocForever
+    local M, G, d = UF.ItemMenu, UF.GameNav, UF.DB()
+    local out, puts, said, timers, now = {}, 0, {}, {}, 100
+    local names = { "C_Container", "ItemLocation", "AuctionHouseFrame", "C_AuctionHouse", "C_Item", "C_Timer", "GetTime", "C_CurrencyInfo" }
+    local old = {}
+    for _, n in ipairs(names) do old[n] = rawget(_G, n) end
+    local say, of = UF.say, UF.Prices.of
+    UF.say = function(s) said[#said + 1] = s end
+    UF.Prices.of = function(id) if id == 8 then return 4000, 0, 1 end end
+    C_CurrencyInfo = nil
+    GetTime = function() return now end
+    C_Timer = { After = function(_, f) timers[#timers + 1] = f end }
+    local function tick() local l = timers; timers = {}; for _, f in ipairs(l) do f() end end
+    C_Container = { GetContainerItemInfo = function(bag, slot) if bag == 1 and slot <= 2 then return { itemID = 6 + slot } end end }
+    C_Item = { GetItemID = function(loc) return 6 + loc.slot end }
+    ItemLocation = { CreateFromBagAndSlot = function(_, bag, slot) return { bag = bag, slot = slot, GetBagAndSlot = function(l) return l.bag, l.slot end } end }
+    -- a sell frame as the game's: a price of its own making first, and the button off without a price
+    local offers, auto = { [7] = 2500 }, true
+    local function sell()
+        local f = { shown = false, amount = 0, on = true }
+        f.IsShown = function() return f.shown end
+        f.GetItem = function() return f.item end
+        f.GetDefaultPrice = function() return auto and 150 or 0 end
+        f.PriceInput = { GetAmount = function() return f.amount end, SetAmount = function(_, v) f.amount = v end }
+        f.GetTotalPrice = function() return f.amount end
+        f.GetBestEntry = function() local o = offers[C_Item.GetItemID(f.item)]; return o and { buyoutAmount = o } end
+        f.PostButton = { IsEnabled = function() return f.on and f.amount > 0 end, tooltip = "Set a price." }
+        return f
+    end
+    local items, goods = sell(), sell()
+    AuctionHouseFrame = { IsShown = function() return true end, ItemSellFrame = items, CommoditiesSellFrame = goods, SetPostItem = function(_, loc)
+        puts = puts + 1
+        local f = loc.slot == 1 and items or goods
+        items.shown, goods.shown = f == items, f == goods
+        f.item, f.amount = loc, f.GetDefaultPrice()
+    end }
+    C_AuctionHouse = { GetCommoditySearchResultInfo = function(id) return offers[id] and { unitPrice = offers[id] } end, SupportsCopperValues = function() return false end }
+    local function btn(slot) return { GetBagID = function() return 1 end, GetID = function() return slot end, GetName = function() return nil end } end
+    local a, b = btn(1), btn(2)
+    local function x(f)       -- what X is, and what pressing it does
+        local act = M.rightClickAction(f)
+        if act.type == "click" then return act.clickbutton == items.PostButton and "posts gear" or act.clickbutton == goods.PostButton and "posts goods" or "?" end
+        M.postToAuction(f); return "in" .. puts
+    end
+    local function answer(what) M._answers.__scripts.OnEvent(M._answers, "ITEM_SEARCH_RESULTS_UPDATED", what) end
+    out[#out + 1] = G.xLabel(a) .. "," .. x(a) .. "," .. G.xLabel(a) .. "," .. x(a) .. "," .. #said        -- too soon: neither posted nor put in again
+    answer({ itemID = 9 }); tick(); out[#out + 1] = G.xLabel(a)                                      -- an answer about something else
+    items.amount = 2500; answer({ itemID = 7 }); tick(); out[#out + 1] = G.xLabel(a) .. "," .. x(a) .. "," .. tostring(G.postOf(a) == items.PostButton)
+    items.on = false; out[#out + 1] = G.xLabel(a) .. "," .. x(a) .. "," .. said[#said]; items.on = true                     -- the game's reason
+    out[#out + 1] = G.xLabel(b) .. "," .. x(b)                                                     -- another item takes the slot
+    answer(8); tick(); out[#out + 1] = goods.amount .. "," .. x(b)                                 -- nobody sells it: the last price seen, not the vendor's
+    -- just posted: the item is still in the bag for a moment and is not put in again
+    M.wasPosted(b); goods.item = nil; out[#out + 1] = x(b); now = now + 2; out[#out + 1] = x(b)
+    -- the game fills nothing in: the lowest offer in whole silver; a price you set stays; no answer at all: it can be posted after a while
+    auto = false; offers[8] = 3310; x(a); x(b); answer(8); tick(); out[#out + 1] = goods.amount .. ""
+    x(a); items.amount = 777; answer({ itemID = 7 }); tick(); out[#out + 1] = items.amount .. ""
+    x(b); goods.amount = 5; out[#out + 1] = G.xLabel(b); now = now + 11; out[#out + 1] = x(b)
+    -- switched off: X only puts it in, as before
+    d.navPost = false; out[#out + 1] = G.xLabel(b) .. "," .. (x(b):gsub("%d", "")); d.navPost = nil
+    UF.say, UF.Prices.of = say, of
+    for _, n in ipairs(names) do rawset(_G, n, old[n]) end
+    return table.concat(out, " | ")
+end""")()
+assert str(r) == ("Auction,in1,Looking up the price,in1,0 | Looking up the price | Post for 0g 25s 0c,posts gear,true | Not ready to post,in1,Set a price. | Auction,in2 | 4000,posts goods | "
+                  "in2 | in3 | 3400 | 777 | Looking up the price | posts goods | Auction,in"), r
+print("X at the auction house: X again posts the item, only once the price is known, for the price on the button; never put in twice: OK")
+
 # X follows the game's right click in the three places it did not (1.4.3): worn gear, a bag slot with no name at a vendor, and a button that only has
 # mouse scripts. The press itself is run through the real right-click button's PostClick hook.
 r = L("""function()
@@ -3659,6 +3730,89 @@ end""")()
 assert str(r) == "staggered:3:timers:1,one:321:timers:1,two:3:timers:1,+32,+321,+321:timers:0,next:one:Instant loop,two:Staggered loop", r
 print("Fast loot loops: Staggered one per tick, Instant all at once, newest first, loop button switches and is labelled: OK")
 
+# Recipe sellers (1.4.129): every recipe a vendor sells names sellers we have a spot for; A on its line leads the arrow to the nearest of your side,
+# the line then stops it, and it ends when that seller's window opens. FAKE: the sellers in the second half, places in yards
+r = L("""function()
+    local UF = UbermocForever
+    local C, T, G, Q = UF.Crafting, UF.Trainers, UF.QuestGuide, UF.QuestArrow
+    C._reset()
+    local n, without, known = 0, 0, {}
+    for id in UF.SELLERS:gmatch("\\n?(%d+)|") do known[id] = true end
+    for line in pairs(UF.RECIPES) do
+        for _, rec in ipairs(C.recipes(line)) do
+            if rec.kind == "v" then
+                n = n + 1
+                if rec.where == "" then without = without + 1 end
+                for id in rec.where:gmatch("%d+") do assert(known[id], id) end
+            end
+        end
+    end
+    assert(n > 100 and without * 10 < n, n .. " " .. without)
+    local kept, out = {}, {}
+    local names = { "here", "world", "data", "waypoint", "focused", "picked", "logQuests", "player" }
+    for _, k in ipairs(names) do kept[k] = G[k] end
+    local sellers, say, lv, db = UF.SELLERS, UF.say, UF.Leveling.nameOf, UbermocForeverDB
+    local me = { map = 0, cont = 0, wx = 0, wy = 0 }
+    UbermocForeverDB = { seedChecked = true }
+    UF.say = function() end
+    UF.Leveling.nameOf = function(m) return "map" .. m end
+    local quests = UF.QuestData
+    UF.QuestData = { Q = {}, N = {}, O = {}, I = {} }
+    G.data = function() return UF.QuestData end
+    G.here, G.world = function() return me end, function(m, x, y) return m, x, y end
+    G.waypoint, G.focused, G.picked, G.logQuests = function() end, function() end, function() return false end, function() return {} end
+    G.player = function() return { level = 10, race = 1, class = 9, faction = "A" } end
+    UF.SELLERS = "7|Far|A|0|9000|0\\n8|Near|AH|0|20000|0\\n9|Orc|H|0|100|0"
+    C._reset()
+    out[#out + 1] = C.how({ where = "7,8,9" }, 400, "vendor"):gsub("%(.-%)", "(x)")
+    local function look() G.invalidate(); G.again(); local a = G.search(); out[#out + 1] = a and a.mode == "sell" and a.point.label or "none" end
+    me.wx = 190; T.start("sell", "7,8,9"); look(); out[#out + 1] = tostring(G.STAY.sell) .. tostring(T.running())
+    me.wx = 0; T.met("sell"); out[#out + 1] = tostring(T.running()); me.wx = 195; T.met("sell"); out[#out + 1] = tostring(T.running())
+    out[#out + 1] = #C.sellers("9") .. ""
+    -- its line in the guide: A leads there, and again stops
+    UF.RECIPES[9197] = "4|Robe|6|1|1|300|300|v|400|77|7,8|1:9|"
+    local prof = { line = 9197, name = "Sewing", rank = 1, max = 75, mine = true }
+    local function row() for _, x in ipairs(C.levelRows(prof)) do if x.head and x.name:find("Robe") then return x end end end
+    local x = row(); out[#out + 1] = x.does; x.act(); out[#out + 1] = tostring(T.running())
+    x = row(); out[#out + 1] = x.does; x.act(); out[#out + 1] = tostring(T.running())
+    UF.RECIPES[9197] = nil
+    UF.SELLERS, UF.say, UF.Leveling.nameOf, UbermocForeverDB, UF.QuestData = sellers, say, lv, db, quests
+    G.again()
+    for _, k in ipairs(names) do G[k] = kept[k] end
+    C._reset()
+    return table.concat(out, "|")
+end""")()
+assert str(r) == "Recipe from Far, map0 (x), or 1 other.|Recipe seller: Near, map0|truesell|sell|nil|0|Take me there|sell|Stop leading me there|nil", r
+print("Recipe sellers: all of them have a spot; the arrow goes to the nearest of your side and ends at their window: OK")
+
+# What gear disenchants into (Disenchant.lua) against what was recorded in Forever (tools/build_disenchant.py says where): for each kind of gear and level
+# the material that comes most, and the chance of it. Weapons of level 26-30 said Greater Astral Essence until 1.4.128, which cost the author gold.
+STRANGE, SOUL, VISION, DREAM, ILLUSION = 10940, 11083, 11137, 11176, 16204
+RECORDED = {      # (item class, quality): { lowest level: (most, its chance, second, the shard) }
+    (2, 2): {5: (10938, 80, STRANGE, None), 16: (10939, 75, STRANGE, 10978), 21: (10939, 75, STRANGE, 10978), 26: (10939, 75, SOUL, 11084), 31: (11134, 75, SOUL, 11138), 36: (11135, 75, VISION, 11139),
+             41: (11174, 75, VISION, 11177), 46: (11175, 75, DREAM, 11178), 51: (16202, 75, DREAM, 14343), 56: (16203, 75, ILLUSION, 14344), 61: (16203, 75, ILLUSION, 14344)},
+    (4, 2): {5: (STRANGE, 80, 10938, None), 16: (STRANGE, 75, 10939, 10978), 21: (STRANGE, 75, 10998, 10978), 26: (SOUL, 75, 11082, 11084), 31: (SOUL, 75, 11134, 11138), 36: (VISION, 75, 11135, 11139),
+             41: (VISION, 75, 11174, 11177), 46: (DREAM, 75, 11175, 11178), 51: (DREAM, 77, 16202, 14343), 56: (ILLUSION, 77, 16203, 14344), 61: (ILLUSION, 77, 16203, 14344)},
+}
+BLUE = {21: 10978, 26: 11084, 31: 11138, 36: 11139, 41: 11177, 46: 11178, 51: 14343, 56: 14344, 61: 14344}
+rows_ = {}
+for line in open(ADDON + "/Disenchant.lua", encoding="utf-8").read().split("[==[")[1].split("]==]")[0].strip().split("\n"):
+    c_, q_, lo_, hi_, _, gives, _ = line.split("|")
+    v = [float(x) for x in gives.split(",")]
+    rows_[int(c_), int(q_), int(lo_)] = (int(hi_), [(int(v[k]), v[k + 1], v[k + 2], v[k + 3]) for k in range(0, len(v), 4)])
+for (c_, q_), want in RECORDED.items():
+    for lo_, (most, chance, second, shard) in want.items():
+        got = sorted(rows_[c_, q_, lo_][1], key=lambda x: -x[1])
+        assert (got[0][0], got[0][1], got[1][0], got[2][0] if len(got) > 2 else None) == (most, chance, second, shard), (c_, q_, lo_, got)
+        assert abs(sum(x[1] for x in got) - 100) < 0.01, got
+for c_ in (2, 4):
+    for lo_, shard in BLUE.items(): assert rows_[c_, 3, lo_][1][0][0] == shard and rows_[c_, 3, lo_][1][0][1] >= 99, (c_, lo_)
+    for lo_ in (5, 16): assert rows_[c_, 3, lo_] == rows_[c_, 2, lo_], (c_, lo_)          # blue gear up to level 20 gives what green gear does
+    for q_ in (2, 3):          # no level between them is missing
+        at = sorted(k[2] for k in rows_ if k[:2] == (c_, q_))
+        assert at[0] == 5 and all(rows_[c_, q_, a][0] + 1 == b for a, b in zip(at, at[1:])), at
+print("Disenchanting: what each kind of gear gives is what was recorded in Forever, every chance adds up, no level is missing: OK")
+
 # Auction prices (Vendor.lua, UF.Prices). FAKE: the game's list of auctions, the clock, a tooltip
 r = L("""function()
     local UF = UbermocForever
@@ -3690,14 +3844,27 @@ r = L("""function()
     out[#out + 1] = asks .. tostring(frames > 1) .. said .. table.concat({ P.of(7) }, "/") .. tostring((P.of(8)))
     ev("REPLICATE_ITEM_LIST_UPDATE"); out[#out + 1] = tostring(P.job)                     -- the same list again, and a visit too soon: nothing
     ev("AUCTION_HOUSE_CLOSED"); ev("AUCTION_HOUSE_SHOW"); out[#out + 1] = asks .. ""
-    -- two days later: a new price, what is not up keeps its old one; the goblins' prices stay apart
+    -- two days later: a new price, what is not up keeps its old one and counts as none for sale; the goblins' prices stay apart, and count while their window is open
     clock = clock + 2 * 86400; list = {}; put(9, 1, 40)
     ev("AUCTION_HOUSE_SHOW"); ev("REPLICATE_ITEM_LIST_UPDATE"); run(); out[#out + 1] = asks .. ":" .. table.concat({ P.of(7) }, "/") .. ":" .. table.concat({ P.of(9) }, "/")
     out[#out + 1] = tostring(P.isUp(7)) .. tostring(P.isUp(9)) .. P.age(); P.found(7, 60, 2); out[#out + 1] = tostring(P.isUp(7)) .. P.of(7); P.found(7); out[#out + 1] = tostring(P.isUp(7)) .. P.of(7); P.found(7, 75, 7); d.prices["Realm-Alliance"].n[7] = d.prices["Realm-Alliance"].n[7] - 2 * 100000
     clock, map, list = clock + 1000, 1434, {}; put(9, 1, 9999); ev("AUCTION_HOUSE_SHOW"); ev("REPLICATE_ITEM_LIST_UPDATE"); run()
-    out[#out + 1] = tostring((P.of(9))) .. "/" .. d.prices["Realm-Goblin"].p[9]
+    out[#out + 1] = tostring((P.of(9))) .. tostring(P.atGoblins()) .. UF.Crafting.cut(); ev("AUCTION_HOUSE_CLOSED"); out[#out + 1] = tostring((P.of(9))) .. tostring(P.atGoblins()) .. UF.Crafting.cut() .. "/" .. d.prices["Realm-Goblin"].p[9]
     -- the list goes away while it is read: nothing is written
     clock = clock + 1000; map = 1453; for i = 1, 400 do put(9, 1, 5) end; ev("AUCTION_HOUSE_SHOW"); ev("REPLICATE_ITEM_LIST_UPDATE"); P.work(); list = {}; run(); out[#out + 1] = tostring((P.of(9)))
+    -- what a number of them costs: the cheapest 20, without what is far too dear; one of a kind cheap alone does not make them all cheap
+    do
+        local o = { p = {}, n = {}, l = {} }
+        local real, rows = C_AuctionHouse.GetReplicateItemInfo, { { 21, 5, 500 }, { 21, 1, 10 }, { 21, 30, 3300 }, { 21, 10, 1200 }, { 22, 1, 100 }, { 22, 1, 90000 }, { 23, 40, 4000 }, { 24, 2, 200 }, { 24, 2, 220 } }
+        C_AuctionHouse.GetReplicateItemInfo = function(i) local a = rows[i]; return nil, nil, a[2], 1, nil, 1, nil, 0, 0, a[3], 0, nil, nil, nil, nil, 0, a[1], false end
+        for i = 1, #rows do P.read(i, o) end
+        C_AuctionHouse.GetReplicateItemInfo = real
+        P.keep(o, "Realm-Alliance", false)
+        local l = {}
+        for id = 21, 24 do l[#l + 1] = P.of(id) .. ">" .. P.buy(id) end
+        P.found(21, 100, 3); l[#l + 1] = P.of(21) .. ">" .. P.buy(21); l[#l + 1] = tostring(P.buy(25))
+        out[#out + 1] = table.concat(l, " ")
+    end
     -- with Auctioneer: its scan makes the one request and both read it; while the game makes it wait, nobody asks
     local kept, scans, on, cool = rawget(_G, "AucAdvanced"), {}, false, 0
     d.pricesAt, list = nil, {}; put(9, 1, 40); asks = 0
@@ -3736,8 +3903,8 @@ r = L("""function()
     for _, n in ipairs(names) do rawset(_G, n, old[n]) end
     return table.concat(out, " | ")
 end""")()
-assert str(r) == ("None yet | 1trueAuction prices saved for 301 items.75/7/0nil | nil | 1 | 2:75/7/2:40/1/0 | falsetrue0 | true60 | false60 | 40/9999 | 40 | 1true1true40 11The game gives the prices again in 6 minutes. | 2 | 77 | false,false,truefalse,77nilnil,nil | "
-    "[Auction house=0g 0s 75c;All 4=0g 3s 0c;7 for sale, seen 2 days ago] | [Auction house=0g 0s 40c;1 for sale, seen today][] | [] | [] | []"), r
+assert str(r) == ("None yet | 1trueAuction prices saved for 301 items.75/7/0nil | nil | 1 | 2:75/0/2:40/1/0 | falsetrue0 | true60 | false60 | 9999true0.15 | 40false0.05/9999 | 40 | 10>103 100>100 100>100 100>105 100>100 nil | 1true1true40 11The game gives the prices again in 6 minutes. | 2 | 77 | false,false,truefalse,77nilnil,nil | "
+    "[Auction house=0g 0s 75c;All 4=0g 3s 0c;None for sale now, seen 2 days ago] | [Auction house=0g 0s 40c;1 for sale, seen today][] | [] | [] | []"), r
 print("Auction prices: read in slices when the auction house opens, kept by realm and faction, shown in the tooltip: OK")
 
 # Vendor: the guild bank pays a repair only when allowed and both the allowance and the bank cover it, else your own money
@@ -7848,7 +8015,7 @@ r = L("""function()
     end
     out[#out + 1] = holes .. tostring(steps > 40)
     -- line 9197: cloth 1 (auction 10), thread 2 (vendor 5), bolt 3 = 2 cloth, shirt 4 = bolt + thread, cape 5 = 3 bolts from a trainer at 20, robe 6 from a vendor's recipe
-    UF.RECIPES[9197] = "1|Bolt|3|1|1|10|20|a|0|0||1:2|Loom\\n2|Shirt|4|1|1|20|40|a|0|0||3:1,2:1|\\n3|Cape|5|1|20|60|80|t|50|0||3:3|\\n4|Robe|6|1|30|300|300|v|400|77|Ann@7@A|1:9|\\n5|Transmute: Air|1|1|1|300|300|a|0|0||2:1|"
+    UF.RECIPES[9197] = "1|Bolt|3|1|1|10|20|a|0|0||1:2|Loom\\n2|Shirt|4|1|1|20|40|a|0|0||3:1,2:1|\\n3|Cape|5|1|20|60|80|t|50|0||3:3|\\n4|Robe|6|1|30|300|300|v|400|77|7,8|1:9|\\n5|Transmute: Air|1|1|1|300|300|a|0|0||2:1|"
     UF.RECIPE_ITEMS = "1|Cloth|1|\\n2|Thread|1|5\\n3|Bolt|4|\\n4|Shirt|20|\\n5|Cape|30|\\n6|Robe|40|"
     C._reset()
     price = { [1] = { 10, 500 }, [5] = { 200, 30 }, [6] = { 9999, 1 } }
@@ -7951,7 +8118,24 @@ r = L("""function()
     C_Item.GetItemInfo = function(id) if id == 890002 and not seen_ then return nil end return "Axe", "", id == 890001 and 3 or 2, 28 end
     local function deals(skill, all) local d_, u = C.deals(skill, all); local l = {}; for _, e in ipairs(d_) do l[#l + 1] = e.id .. "+" .. math.floor(e.gain) .. (e.doubt and "?" or "") end return table.concat(l, ",") .. "/" .. #u end
     out[#out + 1] = deals(1) .. " " .. deals(50) .. " " .. deals(0) .. " " .. deals(0, true)
-    price[890001] = nil; price[890004] = { 10, 1 }; price[11083] = { 100, 1 }; price[11082] = { 100, 30 }; seen_ = true; out[#out + 1] = deals(50)
+    price[890001] = nil; price[890004] = { 10, 1 }; price[11083] = { 100, 1 }; price[10939] = { 100, 30 }; seen_ = true; out[#out + 1] = deals(50)
+    -- the game's own word on an item goes first: a skill it asks for in red, or that it cannot be disenchanted; gone from the auction house: no deal to count on
+    do
+        local tip_, min_, never_ = rawget(_G, "C_TooltipInfo"), rawget(_G, "ITEM_DISENCHANT_MIN_SKILL"), rawget(_G, "ITEM_DISENCHANT_NOT_DISENCHANTABLE")
+        ITEM_DISENCHANT_MIN_SKILL, ITEM_DISENCHANT_NOT_DISENCHANTABLE = "Disenchanting requires %s (%d)", "Cannot be disenchanted"
+        local say_ = { leftText = "Disenchanting requires Enchanting (80)", leftColor = { r = 1, g = 0.1, b = 0.1 } }
+        C_TooltipInfo = { GetItemByID = function(id) return { lines = { { leftText = "Axe" }, id == 1009 and say_ or { leftText = "Two-Hand" } } } end }
+        local l = { deals(51), deals(51, true), tostring(C.deals(51, true)[1].need) }
+        say_ = { leftText = "Cannot be disenchanted" }; l[#l + 1] = deals(52, true); C_TooltipInfo = nil; l[#l + 1] = deals(53)
+        -- cloth nobody sells: the bolt is still made from it, about; a bolt nobody sells is made and not bought; the goblins keep 15%
+        local keep_, goblins = price, UF.Prices.atGoblins
+        price = { [2592] = { 50, 0 }, [2996] = { 1, 0 }, [10940] = { 100, 50 }, [10938] = { 200, 50 } }
+        local ids2 = {}; for id in pairs(price) do ids2[#ids2 + 1] = id end
+        l[#l + 1] = select(2, C.market(197, 1).cost(2592)) .. ""
+        UF.Prices.atGoblins = function() return true end; price = keep_; l[#l + 1] = deals(1); UF.Prices.atGoblins = goblins
+        out[#out + 1] = table.concat(l, " ")
+        C_TooltipInfo, ITEM_DISENCHANT_MIN_SKILL, ITEM_DISENCHANT_NOT_DISENCHANTABLE = tip_, min_, never_
+    end
     -- its window and its tab: only with Enchanting; A has the auction house search by name
     mine = {}; C.buttons(); out[#out + 1] = tostring(D.tab(AuctionHouseFrame))
     mine = { { line = 333, name = "Enchanting", rank = 1, max = 75 } }; UF.Prices.open = true; C.buttons(); out[#out + 1] = tostring(D.tab(AuctionHouseFrame) ~= nil) .. tostring(D.tab(UIParent))
@@ -8038,7 +8222,7 @@ r = L("""function()
     return table.concat(out, " | ")
 end""")()
 print("profession guide:", r)
-assert str(r) == "0true | Shirt1-30x33known,Cape30-70x44trainer,Robe70-100x30vendor | 20.0/craft 5/vendor guess | 13xClothauction,10xThreadvendor | Shirt,Cape,Journeyman,Robe | Transmute: Airauction4,Shirtvendor-5.0,Boltvendor-16 Capeauction130.0,Transmute: Airauction4,Shirtvendor-5.0,Boltvendor-16,Robeauction9409? | 18~ 1~ 42 210 70 2 Transmute: Airvendor-4,Shirtvendor-5.0,Boltvendor-16 | 33 x Shirt=Skill 1 to 30,33 x Bolt=make it,66 x Cloth=you ha Bolt0 of 33 Make about 33. | 9197/2false | 375 x Cloth=0g 37s 50c,33 x Thread=0g 1s 65c, vendor,First make 165 x Bolt= 9197rank | Open your Sewing window once: your recipes are not known yet 66 x Cloth=0g 6s 60c,33 x Thread=0g 1s 65c, vendor,First make 33 x Bolt= | show1,Amount66 66 Cloth to buy, about 0g 6s 60c. | trueYou have bought everything on your shopping list that the auction house has. It is in your mail. | truenil | UBERMOCFOREVER_SHOP:33 Thread:0g 1s 98c 6.0 | nil | 1x20,1x13Bought from your shopping list for 0g 1s 98c. | 0You do not have the money for that. | nilfalse | Transmute: Air=AH |cff40d040+0g 0s 3c|r,Shirt=Vendor |cffff5040-0g 0s 6c|r,Bolt=Vendor |cffff5040-0g 0s 16c|r | Cape=AH |cff40d040+0g 1s 30c|r,Transmute: Air=AH |cff40d040+0g 0s 3c|r,Shirt=Vendor |cffff5040-0g 0s 6c|r,Bolt=Vendor |cffff5040-0g 0s 16c|r,Robe=AH |cff40d040+0g 94s 9c|r | or buy 33=0g 1s 65c more auction house. Making it is cheaper, by 0g 1s 65c. Only 9 for sale. The cheaper way is used unless you choose the other. / 33 x Shirt=Skill 1 to 30,33 x Bolt=you have 0,or make: 66 x Cloth=0g 1s 65c less,33 x Thread=you have 0,30 x Cape=Skill 30 to 60,9buy / nil / or buy 33=0g 1s 65c more auction house. Making it is cheaper, by 0g 1s 65c. Only 9 for sale. The cheaper way is used unless you choose the other. / 33 x Bolt=0g 8s 25c,or make: 66 x Cloth=0g 1s 65c less,33 x Thread=0g 1s 98c, vendorbuy / nil | Cape=|cff40d040+0g 1s 30c|r each,First make 3 x Bolt=,Transmute: Air=|cff40d040+0g 0s 3c|r each,1 x Thread=0g 0s 6c, vendor / rank / 2 x Cape=|cff40d040+0g 2s 60c|r,First make 6 x Bolt=,Transmute: Air=|cff40d040+0g 0s 3c|r each,1 x Thread=0g 0s 6c, vendor / money / nil / What you make to sell, and what to buy for it / 1 x Cape=|cff40d040+0g 1s 30c|r,First make 3 x Bolt=,Transmute: Air=|cff40d040+0g 0s 3c|r each,1 x Thread=0g 0s 6c, vendor / nil | Train Apprentice AlchemyTrainer | prof171 | Item 2447no price yet | Learn Fishing=Trainer,Fish anywhere= | false | 1009+200/1 890001+815,1009+200/1 /1 890001+815,1009+200/1 | 1009+200,890004+168?,890002+138?/0 | nil | truenil | falsetrue | false-Buy,-Sell,+D,-D,game,-Buy,-Sell,+S,-S,gameADDADD | Sell,Shop,Dis,Buy,Sell,falsefalse,Shop,Dis,Shop,Dis,Buy,nil,left,Dis,Shop,Sell,Buy,Dis,bumpers,Shop,Dis,Shop,Sell,false | Your Enchanting: 1. Showing what you can disenchant | 0g 0s 56c>0g 2s 57c=|cff40d040+0g 2s 1c|r 1-2 x Item 1094020% Needs Enchanting 1, you have 1. 3 for sale, seen today. | 1 of 3Your Enchanting: 1. Showing gear for any skillNeeds Enchanting 1, you have 1. 3 for sale, seen today. | 2 of 3 | Item 1009,gofalseItem 1009: worth buying for up to 0g 2s 57c. | 1009:60x3,,1009:900x1,Item 1009 now costs 0g 9s 0c, more than its materials bring. Leave it.,1009:nilxnil,Item 1009 is sold: nobody has it up any more. It is off the list., | 0 | 1The auction house's own filter was on and could hide it, so it is cleared. | 2 | Needs Enchanting 1, you have 1. 3 for sale, seen today. |cffff8040The prices are 2 hours old: it may be sold.|r | Nothing you can disenchant is for sale for less than its materials bring. X also shows what needs more skill. | falsetruetrue,truetrue,cook,falsetrue,over,false,false", r
+assert str(r) == "0true | Shirt1-30x33known,Cape30-70x44trainer,Robe70-100x30vendor | 20.0/craft 5/vendor guess | 13xClothauction,10xThreadvendor | Shirt,Cape,Journeyman,Robe | Transmute: Airauction4,Shirtvendor-5.0,Boltvendor-16 Capeauction130.0,Transmute: Airauction4,Shirtvendor-5.0,Boltvendor-16,Robeauction9409? | 18~ 1~ 42 210 70 2 Transmute: Airvendor-4,Shirtvendor-5.0,Boltvendor-16 | 33 x Shirt=Skill 1 to 30,33 x Bolt=make it,66 x Cloth=you ha Bolt0 of 33 Make about 33. | 9197/2false | 375 x Cloth=0g 37s 50c,33 x Thread=0g 1s 65c, vendor,First make 165 x Bolt= 9197rank | Open your Sewing window once: your recipes are not known yet 66 x Cloth=0g 6s 60c,33 x Thread=0g 1s 65c, vendor,First make 33 x Bolt= | show1,Amount66 66 Cloth to buy, about 0g 6s 60c. | trueYou have bought everything on your shopping list that the auction house has. It is in your mail. | truenil | UBERMOCFOREVER_SHOP:33 Thread:0g 1s 98c 6.0 | nil | 1x20,1x13Bought from your shopping list for 0g 1s 98c. | 0You do not have the money for that. | nilfalse | Transmute: Air=AH |cff40d040+0g 0s 3c|r,Shirt=Vendor |cffff5040-0g 0s 6c|r,Bolt=Vendor |cffff5040-0g 0s 16c|r | Cape=AH |cff40d040+0g 1s 30c|r,Transmute: Air=AH |cff40d040+0g 0s 3c|r,Shirt=Vendor |cffff5040-0g 0s 6c|r,Bolt=Vendor |cffff5040-0g 0s 16c|r,Robe=AH |cff40d040+0g 94s 9c|r | or buy 33=0g 1s 65c more auction house. Making it is cheaper, by 0g 1s 65c. Only 9 for sale. The cheaper way is used unless you choose the other. / 33 x Shirt=Skill 1 to 30,33 x Bolt=you have 0,or make: 66 x Cloth=0g 1s 65c less,33 x Thread=you have 0,30 x Cape=Skill 30 to 60,9buy / nil / or buy 33=0g 1s 65c more auction house. Making it is cheaper, by 0g 1s 65c. Only 9 for sale. The cheaper way is used unless you choose the other. / 33 x Bolt=0g 8s 25c,or make: 66 x Cloth=0g 1s 65c less,33 x Thread=0g 1s 98c, vendorbuy / nil | Cape=|cff40d040+0g 1s 30c|r each,First make 3 x Bolt=,Transmute: Air=|cff40d040+0g 0s 3c|r each,1 x Thread=0g 0s 6c, vendor / rank / 2 x Cape=|cff40d040+0g 2s 60c|r,First make 6 x Bolt=,Transmute: Air=|cff40d040+0g 0s 3c|r each,1 x Thread=0g 0s 6c, vendor / money / nil / What you make to sell, and what to buy for it / 1 x Cape=|cff40d040+0g 1s 30c|r,First make 3 x Bolt=,Transmute: Air=|cff40d040+0g 0s 3c|r each,1 x Thread=0g 0s 6c, vendor / nil | Train Apprentice AlchemyTrainer | prof171 | Item 2447no price yet | Learn Fishing=Trainer,Fish anywhere= | false | 1009+200/1 890001+815,1009+200/1 /1 890001+815,1009+200/1 | 1009+200,890004+168?,890002+138?/0 | 890004+168?,890002+138?/0 1009+200,890004+168?,890002+138?/0 80 890004+168?,890002+138?/0 1009+200,890004+168?,890002+138?/0 gone 1009+173/0 | nil | truenil | falsetrue | false-Buy,-Sell,+D,-D,game,-Buy,-Sell,+S,-S,gameADDADD | Sell,Shop,Dis,Buy,Sell,falsefalse,Shop,Dis,Shop,Dis,Buy,nil,left,Dis,Shop,Sell,Buy,Dis,bumpers,Shop,Dis,Shop,Sell,false | Your Enchanting: 1. Showing what you can disenchant | 0g 0s 56c>0g 2s 57c=|cff40d040+0g 2s 1c|r 1-2 x Item 1094020% Needs Enchanting 1, you have 1. 3 for sale, seen today. | 1 of 3Your Enchanting: 1. Showing gear for any skillNeeds Enchanting 1, you have 1. 3 for sale, seen today. | 2 of 3 | Item 1009,gofalseItem 1009: worth buying for up to 0g 2s 57c. | 1009:60x3,,1009:900x1,Item 1009 now costs 0g 9s 0c, more than its materials bring. Leave it.,1009:nilxnil,Item 1009 is sold: nobody has it up any more. It is off the list., | 0 | 1The auction house's own filter was on and could hide it, so it is cleared. | 2 | Needs Enchanting 1, you have 1. 3 for sale, seen today. |cffff8040The prices are 2 hours old: it may be sold.|r | Nothing you can disenchant is for sale for less than its materials bring. X also shows what needs more skill. | falsetruetrue,truetrue,cook,falsetrue,over,false,false", r
 print("Profession guide: the cheapest way to 300, the shopping list, buying at the auction house and at vendors, and what your crafts earn: OK")
 
 # Buying at the auction house with A (GameNav.lua). FAKE: the game's buy pages

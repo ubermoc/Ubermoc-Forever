@@ -66,10 +66,88 @@ function M.auctionSlot(btn)
     if ok and info then return bag, slot end
 end
 
+-- X again on that item posts it (1.4.128): X is then a secure click on the game's own Create Auction. Right after an item is put in, the game has filled
+-- in a price made from what a vendor pays; what others ask comes a moment later (ITEM_SEARCH_RESULTS_UPDATED, COMMODITY_SEARCH_RESULTS_UPDATED) and is
+-- filled in then. Until that answer X does not post, and what it is posted for stands on X.
+local asked, posted            -- { id, at }: put in, no answer yet; { bag, slot, at }: just posted
+local WAIT = 10                -- seconds: no answer at all
+local answers = CreateFrame("Frame")
+M._answers = answers           -- for the offline test
+for _, e in ipairs({ "ITEM_SEARCH_RESULTS_UPDATED", "COMMODITY_SEARCH_RESULTS_UPDATED" }) do UF.try("Auction house: " .. e, answers.RegisterEvent, answers, e) end
+-- The game fills in the lowest price itself, unless it is set not to (C_AuctionHouse.ShouldAutoPopulatePrice) or nobody else sells the item: then it is the
+-- lowest offer, else the last price we saw. Not over a price that was set.
+function M.fillPrice(id)
+    local _, sf = M.auctionPost()
+    local input = sf and sf.PriceInput
+    if not (input and input.GetAmount and input.SetAmount and sf.GetDefaultPrice) or C_Item.GetItemID(sf:GetItem()) ~= id then return end
+    local amount, low = input:GetAmount(), nil
+    if amount ~= sf:GetDefaultPrice() then return end
+    if sf == AuctionHouseFrame.CommoditiesSellFrame then
+        local first = C_AuctionHouse.GetCommoditySearchResultInfo(id, 1)
+        low = first and first.unitPrice
+    else
+        local best = sf.GetBestEntry and sf:GetBestEntry()
+        low = best and best.buyoutAmount
+    end
+    low = low or UF.Prices.of(id)
+    if not low or low <= 0 then return end
+    if C_AuctionHouse.SupportsCopperValues and not C_AuctionHouse.SupportsCopperValues() then low = math.ceil(low / 100) * 100 end
+    if low ~= amount then input:SetAmount(low) end
+end
+answers:SetScript("OnEvent", function(_, _, what)
+    local id = type(what) == "table" and what.itemID or what
+    local a = asked
+    if not (a and id == a.id) then return end
+    C_Timer.After(0, function()            -- the game's own window hears of it first
+        if asked ~= a then return end
+        UF.try("Auction house: the price to post for", M.fillPrice, id)
+        asked = nil
+    end)
+end)
+local function waiting() return asked ~= nil and GetTime() - asked.at < WAIT end
+function M.postOn() return UF.DB().navPost ~= false end
+-- the sell frame and its button when the highlighted bag item is the one that waits in its slot
+function M.slotted(btn)
+    if not M.postOn() then return nil end
+    local bag, slot = M.auctionSlot(btn)
+    if not bag then return nil end
+    local post, sf = M.auctionPost()
+    local loc = sf and sf:GetItem()
+    if not (type(loc) == "table" and loc.GetBagAndSlot) then return nil end
+    local ok, b, s = pcall(loc.GetBagAndSlot, loc)
+    if ok and b == bag and s == slot then return sf, post end
+end
+-- the game's button, when X on this item posts it now
+function M.postNow(btn)
+    local sf, post = M.slotted(btn)
+    if not sf or waiting() or post.IsEnabled and not post:IsEnabled() then return nil end
+    return post
+end
+function M.postLabel(btn)
+    local sf = M.slotted(btn)
+    if not sf then return "Auction" end
+    if waiting() then return "Looking up the price" end
+    if not M.postNow(btn) then return "Not ready to post" end
+    local ok, sum = pcall(function() return sf:GetTotalPrice() end)
+    return ok and type(sum) == "number" and sum > 0 and "Post for " .. UF.Vendor.coinText(sum) or "Post"
+end
+function M.wasPosted(btn)
+    local bag, slot = M.auctionSlot(btn)
+    posted = bag and { bag, slot, GetTime() } or nil
+end
+
 function M.postToAuction(btn)
     local bag, slot = M.auctionSlot(btn)
     if not bag then return false end
     if not (ItemLocation and ItemLocation.CreateFromBagAndSlot) then return false end
+    local sf, post = M.slotted(btn)
+    if sf then         -- it is in the slot and cannot be posted yet: putting it in again would undo a price you set
+        if not waiting() then say(type(post.tooltip) == "string" and post.tooltip ~= "" and post.tooltip or "Create Auction is not ready: set a price first.") end
+        return true
+    end
+    if posted and posted[1] == bag and posted[2] == slot and GetTime() - posted[3] < 1.5 then return true end      -- it is on its way out of the bag
+    local ok, info = pcall(C_Container.GetContainerItemInfo, bag, slot)
+    asked = ok and info and { id = info.itemID, at = GetTime() } or nil
     AuctionHouseFrame:SetPostItem(ItemLocation:CreateFromBagAndSlot(bag, slot))
     return true
 end
@@ -240,7 +318,10 @@ function M.rightClickAction(btn)
     if not (ok and info) then return no() end
     -- at the auction house the secure click does nothing on purpose: the item goes into the sell slot after the press
     -- (M.postToAuction, run by GameNav's X button), because "/use" is not read as a post there
-    if M.auctionSlot(btn) then return { type = "macro", macrotext = "" } end
+    if M.auctionSlot(btn) then
+        local post = M.postNow(btn)
+        return post and { type = "click", clickbutton = post } or { type = "macro", macrotext = "" }
+    end
     if M.bagToPut(btn) then return { type = "macro", macrotext = "" } end      -- put on after the press (M.equipBag)
     -- with no vendor open the game's right click is the item's own use: learning a recipe, using a hearthstone,
     -- applying a poison or a kit, equipping a bag - the same secure action as the Y menu's "Use / equip" entry
@@ -615,7 +696,7 @@ function M.auctionPost()
         local sf = ah[key]
         if sf and sf.IsShown and sf:IsShown() and sf.PostButton then
             local ok, has = pcall(function() return sf.GetItem and sf:GetItem() end)
-            if ok and has then return sf.PostButton end
+            if ok and has then return sf.PostButton, sf end
         end
     end
     return nil

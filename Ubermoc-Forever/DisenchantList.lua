@@ -139,7 +139,7 @@ local function draw()
     win.count:SetText(e and ("%d of %d"):format(pick, #list) or "")
     win.icon:SetShown(e ~= nil)
     win.title:SetText(e and C.itemName(e.id) or "")
-    win.words:SetText(e and ((e.g.skill and "Needs Enchanting " .. e.g.skill .. (p and p.rank < e.g.skill and ", |cffff5040you have " .. p.rank .. "|r" or p and ", you have " .. p.rank or "") .. ". " or "") .. ("%d for sale, seen %s."):format(e.up, seen(e.days)) .. (old and " |cffff8040The prices are " .. when .. " old: it may be sold.|r" or "") .. (e.doubt and " Few of its materials are for sale, so do not count on their price." or "")) or "")
+    win.words:SetText(e and ((e.need and "Needs Enchanting " .. e.need .. (p and p.rank < e.need and ", |cffff5040you have " .. p.rank .. "|r" or p and ", you have " .. p.rank or "") .. ". " or "") .. ("%d for sale, seen %s."):format(e.up, seen(e.days)) .. (old and " |cffff8040The prices are " .. when .. " old: it may be sold.|r" or "") .. (e.doubt and " Few of its materials are for sale, so do not count on their price." or "")) or "")
     if e then win.icon:SetTexture(icon(e.id)); win.title:SetTextColor(color(e.g.quality)) end
     local l = e and D.details(e) or {}
     for i, x in ipairs(lines) do

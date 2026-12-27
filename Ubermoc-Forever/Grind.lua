@@ -609,6 +609,7 @@ T.KINDS = {
     trainer = { db = "trainerButton", there = 60, title = "Nearest class trainer", label = "Class trainer: ", away = "the way to your class trainer", what = "trainer of your class" },
     inn = { db = "innButton", there = 10, title = "Nearest innkeeper", label = "Innkeeper: ", away = "the way to an innkeeper", what = "innkeeper" },
     prof = { db = "profButton", there = 15, title = "Profession trainers", label = " trainer: ", away = "the way to a profession trainer", what = "trainer" },
+    sell = { there = 15, title = "Recipe seller", label = "Recipe seller: ", away = "the way to a recipe seller", what = "seller of that recipe" },       -- from the profession guide, no button
 }
 T.ORDER = { "guide", "trainer", "inn", "prof" }
 -- the skill lines there are trainers for, as the game numbers them, and their names for someone who has none yet
@@ -653,6 +654,15 @@ end
 -- profession: those who still have something to teach at your skill (t[6]: a journeyman teaches up to 150, an expert up to 225).
 local list, listFor
 function T.points(kind, me, skill)
+    if kind == "sell" then
+        local key = "sell:" .. tostring(me.faction) .. ":" .. tostring(skill)
+        if listFor == key then return list end
+        list, listFor = {}, key
+        for _, s in ipairs(UF.Crafting.sellers(skill)) do
+            list[#list + 1] = { map = s.map, x = s.x, y = s.y, kind = kind, name = s.name, label = ("%s%s, %s"):format(T.KINDS.sell.label, s.name, V.zone({ s.map })) }
+        end
+        return list
+    end
     local d = UF.QuestGuide.data()
     local from = d and (kind == "inn" and d.H or kind == "trainer" and d.T and d.T[me.class] or kind == "prof" and d.P and d.P[skill])
     if not from then return {} end
@@ -719,7 +729,7 @@ function T.stop()
 end
 function T.start(kind, skill)
     local G, K = UF.QuestGuide, T.KINDS[kind]
-    local what = (skill and profession(skill).name .. " " or "") .. K.what
+    local what = (kind == "prof" and skill and profession(skill).name .. " " or "") .. K.what
     if not G.data() then UF.say(K.title .. ": " .. G.noData() .. "."); return false end
     if #T.points(kind, G.player(), skill) == 0 then UF.say("There is no " .. what .. " for you in the data."); return false end
     local all, me = ways()
@@ -880,6 +890,7 @@ trainerEvents:SetScript("OnEvent", function(_, e, name)
     if OPENS[e] then
         UF.try("Trainer or innkeeper met", T.met, OPENS[e])
         if e == "TRAINER_SHOW" then UF.try("Profession trainer met", T.met, "prof") end
+        if e == "MERCHANT_SHOW" then UF.try("Recipe seller met", T.met, "sell") end
     elseif name == "Blizzard_WorldMap" then UF.try("Trainer button", T.attach) end
 end)
 if UF.OnLogin then UF.OnLogin(function() UF.try("Trainer button", T.attach) end) end

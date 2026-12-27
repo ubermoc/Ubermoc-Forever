@@ -10,7 +10,8 @@ UF.Crafting = C
 
 C.TOP = 300
 C.CAPS = { { 75, "Journeyman" }, { 150, "Expert" }, { 225, "Artisan" } }     -- the skill where a rank ends and the next one, needed to go on
-C.CUT = 0.05                -- what the auction house keeps (the goblins' keep more)
+C.CUT, C.CUT_GOBLINS = 0.05, 0.15       -- what the auction house keeps of a sale: your faction's, and the goblins' in Booty Bay, Gadgetzan and Everlook
+function C.cut() return UF.Prices.atGoblins() and C.CUT_GOBLINS or C.CUT end
 local EFFORT = 10           -- copper: of two ways that cost the same, the one with fewer crafts
 local SWITCH = 60           -- and the one that changes recipes less often
 -- where a rank does not come from a trainer
@@ -138,7 +139,7 @@ function C.setWay(id, way)
     C.changed()
 end
 -- M.cost(id, skill): the cheapest way to one of an item: copper, "vendor", "auction", "craft" (from what you know, or can learn by that skill in this
--- profession) or "guess" (no price known), and for a craft the recipe
+-- profession), "gone" (nobody sells it now: its last price) or "guess" (no price known), and for a craft the recipe
 function C.market(line, rank)
     local M, memo, visiting = {}, {}, {}
     local mineToo = {}
@@ -151,8 +152,8 @@ function C.market(line, rank)
     function M.ways(id, skill)
         skill = math.max(skill or 0, rank or 0)
         local buy, from = C.asks(id), "vendor"
-        local a = UF.Prices.of(id)
-        if a and (not buy or a < buy) then buy, from = a, "auction" end
+        local a, up = UF.Prices.buy(id)
+        if a and (not buy or a < buy and up ~= 0) then buy, from = a, up == 0 and "gone" or "auction" end
         local make, recipe, guess
         visiting[id] = true
         for _, r in ipairs(makersOf(id)) do
@@ -160,7 +161,7 @@ function C.market(line, rank)
                 local sum, about = 0, false
                 for _, m in ipairs(r.mats) do
                     local each, how = M.cost(m[1], skill)
-                    sum, about = sum + each * m[2], about or how == "guess"
+                    sum, about = sum + each * m[2], about or how == "guess" or how == "gone"
                 end
                 sum = sum / r.count
                 if sum < (make or math.huge) then make, recipe, guess = sum, r, about end
@@ -176,7 +177,7 @@ function C.market(line, rank)
         if visiting[id] then return math.huge, "guess" end
         local best, from, make, recipe = M.ways(id, skill)
         local way = C.way(id)
-        if recipe and (not best or way == "make" or way ~= "buy" and make < best) then best, from = make, "craft" else recipe = nil end
+        if recipe and (not best or way == "make" or way ~= "buy" and (make < best or from == "gone")) then best, from = make, "craft" else recipe = nil end
         if not best then best, from = math.max(50, C.sells(id) * 4), "guess" end
         if not next(visiting) then memo[key] = { best, from, recipe } end        -- not what was found on the way through a circle
         return best, from, recipe
@@ -187,7 +188,7 @@ function C.market(line, rank)
         for _, m in ipairs(r.mats) do
             local c, from = M.cost(m[1], math.max(skill or 0, r.learn or 0))
             sum = sum + c * m[2]
-            guess = guess or from == "guess"
+            guess = guess or from == "guess" or from == "gone"
         end
         return sum, guess
     end
@@ -317,7 +318,7 @@ function C.shopping(steps, M, have)
         out[#out + 1] = of[id]
         sum = sum + each * need[id]
     end
-    local rankOf = { auction = 1, guess = 2, vendor = 3 }
+    local rankOf = { auction = 1, guess = 2, gone = 3, vendor = 4 }
     for _, g in pairs(by) do for _, e in ipairs(g.buy) do e.each, e.from = of[e.id].each, of[e.id].from end end
     local function before(a, b)
         if a.from ~= b.from then return rankOf[a.from] < rankOf[b.from] end
@@ -350,6 +351,8 @@ local SAMPLES = { 4306, 2592, 2841, 3575, 4338, 2589 }      -- silk, wool, bronz
 local function ask(id, long, n)
     local f = C_AuctionHouse and C_AuctionHouse.CalculateCommodityDeposit
     if not f then return nil end
+    local stack = C_Item and C_Item.GetItemInfo and select(8, C_Item.GetItemInfo(id))
+    if stack == 1 then return nil end           -- it answers for goods sold by the piece; gear has a sum of its own, which wants the very item
     local ok, v = pcall(f, id, long, n)
     if ok and type(v) == "number" and not (issecretvalue and issecretvalue(v)) and v > 0 then return v end
 end
@@ -387,7 +390,7 @@ function C.money(line, rank, learnable)
             local price, up, days = UF.Prices.of(r.item)
             local e = { r = r, cost = cost, guess = guess, price = price, up = up, days = days, known = known, how = how, vendor = C.sells(r.item) * r.count - cost }
             if price then
-                e.auction = math.floor(price * r.count * (1 - C.CUT)) - cost
+                e.auction = math.floor(price * r.count * (1 - C.cut())) - cost
                 e.deposit, e.depositGuess = C.deposit(r.item, r.count)
                 e.doubt = up <= 1 or up <= 3 and e.auction > cost
             end
@@ -444,7 +447,20 @@ function C.dust(g)
         if up <= 3 and m[2] >= 0.15 then doubt = true end
         sum = sum + p * m[2] * (m[3] + m[4]) / 2
     end
-    return sum * (1 - C.CUT), doubt
+    return sum * (1 - C.cut()), doubt
+end
+-- What the game says on the item itself: whether it can be disenchanted at all, and the skill it asks for when yours is too low. Read once for a skill.
+local says, saysAt = {}, nil
+function C.gameSays(id, g, skill)
+    if saysAt ~= skill then says, saysAt = {}, skill end
+    if says[id] == nil then
+        local ok, data = pcall(function() return C_TooltipInfo and C_TooltipInfo.GetItemByID and C_TooltipInfo.GetItemByID(id) end)
+        local l = ok and type(data) == "table" and data.lines
+        if type(l) ~= "table" or #l < 2 then return true end          -- not there yet
+        local can, need = UF.Professions.canDisenchant(g.class, g.quality, l, nil, id)
+        says[id] = { can and true or false, need }
+    end
+    return says[id][1], says[id][2]
 end
 -- { { id, price, up, days, g, value, gain, doubt } }, the most money for one first and the doubtful ones last, and the items to ask the game for. all: also those your Enchanting is too low for
 function C.deals(skill, all)
@@ -455,7 +471,12 @@ function C.deals(skill, all)
         elseif g and UF.Prices.isUp(id) and (all or g.skill and g.skill <= skill) then
             if worth[g] == nil then worth[g], doubt[g] = C.dust(g); worth[g] = worth[g] or false end
             local price, up, days = UF.Prices.of(id)
-            if worth[g] and price < worth[g] then out[#out + 1] = { id = id, price = price, up = up, days = days, g = g, value = worth[g], gain = worth[g] - price, doubt = doubt[g] } end
+            if worth[g] and price < worth[g] then
+                local can, need = C.gameSays(id, g, skill)
+                if can and (all or not need) then
+                    out[#out + 1] = { id = id, price = price, up = up, days = days, g = g, need = need or g.skill, value = worth[g], gain = worth[g] - price, doubt = doubt[g] }
+                end
+            end
         end
     end
     table.sort(out, function(a, b) if a.doubt ~= b.doubt then return b.doubt end if a.gain ~= b.gain then return a.gain > b.gain end return a.id < b.id end)
@@ -471,7 +492,7 @@ local function atAuction() return UF.Prices.open and _G.AuctionHouseFrame and _G
 
 local plans = {}
 function C.changed() plans = {} end
-function C._reset() recipes, items, makers, plans = {}, nil, nil, {} end      -- for the offline test
+function C._reset() recipes, items, makers, plans, C.shops = {}, nil, nil, {}, nil end      -- for the offline test
 -- the route of a profession, kept until something it depends on changes
 function C.plan(p)
     local _, at = UF.Prices.count()
@@ -568,7 +589,7 @@ function C.find(id, n)
         run.commodity = info.isCommodity
         if AuctionHouseFrameDisplayMode then AH:SetDisplayMode(AuctionHouseFrameDisplayMode.Buy) end        -- so the page of the item opens anew and asks for its offers
         AH:SelectBrowseResult({ itemKey = key, minPrice = UF.Prices.of(id) or 0 })
-        UF.say(("%d %s to buy%s."):format(n, C.itemName(id), UF.Prices.of(id) and ", about " .. coin(UF.Prices.of(id) * n) or ""))
+        UF.say(("%d %s to buy%s."):format(n, C.itemName(id), UF.Prices.of(id) and ", about " .. coin(UF.Prices.buy(id) * n) or ""))
     end
     go()
     return true
@@ -676,7 +697,7 @@ C.ROWS, C.LINES = 18, 15
 local TEXT_W = W - LIST_W - 60
 local PAGES = { "Level up", "Shop to level", "Shop to sell", "Make money" }
 local TINT = { orange = { 1, 0.5, 0.25 }, yellow = { 1, 1, 0 }, green = { 0.25, 0.75, 0.25 }, grey = { 0.5, 0.5, 0.5 }, white = { 1, 1, 1 }, gold = { 1, 0.82, 0 } }
-local FROM = { auction = "auction house", vendor = "vendor", guess = "no price yet" }
+local FROM = { auction = "auction house", vendor = "vendor", guess = "no price yet", gone = "nobody sells it now" }
 local win, legend, entry, back, rows, info, lines, now, data, none, sum
 local page, pick, top, scope, learnable = 1, 1, 1, "rank", false
 
@@ -688,13 +709,45 @@ local function text(parent, font, justify, width)
     return fs
 end
 local function profit(n) return (n >= 0 and "|cff40d040+" or "|cffff5040") .. coin(n) .. "|r" end
+-- who sells a recipe (ids: "66,3364"), of your side, each with where they stand: { name, map, x, y }
+function C.sellers(ids)
+    local shops = C.shops
+    if not shops then
+        shops = {}
+        for id, name, side, map, x, y in (UF.SELLERS or ""):gmatch("(%d+)|([^|\n]*)|(%a+)|(%d+)|([%d.]+)|([%d.]+)") do
+            shops[tonumber(id)] = { name = name, side = side, map = tonumber(map), x = tonumber(x) / 100, y = tonumber(y) / 100 }
+        end
+        C.shops = shops
+    end
+    local side, out = UF.QuestGuide.player().faction, {}
+    for id in (ids or ""):gmatch("%d+") do
+        local s = shops[tonumber(id)]
+        if s and s.side:find(side, 1, true) then out[#out + 1] = s end
+    end
+    return out
+end
+-- the line that leads to one of them: the arrow goes to the nearest, and pressed again it stops
+local function toSeller(r)
+    if r.kind ~= "v" or #C.sellers(r.where) == 0 then return nil end
+    local kind, ids = UF.Trainers.running()
+    local on = kind == "sell" and ids == r.where
+    return function()
+        if on then UF.Trainers.stop(); C.refresh()
+        else
+            if win then win:Hide() end
+            UF.Trainers.start("sell", r.where)
+        end
+    end, on and "Stop leading me there" or "Take me there"
+end
 -- where to learn a recipe
 function C.how(r, fee, how)
     if how == "trainer" then return "Learn it from a trainer" .. (fee > 0 and " (" .. coin(fee) .. ")" or "") .. "." end
     if how == "vendor" then
-        local side = UF.QuestGuide.player().faction
-        for name, map, s in r.where:gmatch("([^@;]+)@(%d+)@(%u)") do
-            if s == side then return ("Recipe from %s, %s (%s)."):format(name, UF.Leveling.nameOf(tonumber(map)), coin(fee)) end
+        local all = C.sellers(r.where)
+        if all[1] then
+            local here = UF.QuestGuide.here()
+            local s = here and UF.QuestGuide.nearest(here, all) or all[1]
+            return ("Recipe from %s, %s (%s)%s."):format(s.name, UF.Leveling.nameOf(s.map), coin(fee), #all > 1 and ", or " .. #all - 1 .. " other" .. (#all > 2 and "s" or "") or "")
         end
         return "A vendor sells the recipe (" .. coin(fee) .. ")."
     end
@@ -712,7 +765,7 @@ local function gathered(p, out)
         local deposit, about = C.deposit(g[2], 1)
         out[#out + 1] = { name = C.itemName(g[2]), info = price and coin(price) or "no price yet", tint = p.rank >= g[1] and "white" or "grey", title = C.itemName(g[2]), side = "From skill " .. g[1],
             words = p.line == 393 and "Skinned from animals. The skill you need goes by their level." or "You gather this yourself, so all of it is profit.",
-            list = { { "Auction house, each", price and coin(price) or "no price yet" }, { "After the auction house's cut", price and coin(price * (1 - C.CUT)) or "-" }, { "Deposit, back when it sells", (about and "about " or "") .. coin(deposit) }, { "For sale", price and up .. ", " .. seen(days) or "-" }, { "A vendor pays", C.sells(g[2]) > 0 and coin(C.sells(g[2])) or "?" } } }
+            list = { { "Auction house, each", price and coin(price) or "no price yet" }, { "After the auction house's cut", price and coin(price * (1 - C.cut())) or "-" }, { "Deposit, back when it sells", (about and "about " or "") .. coin(deposit) }, { "For sale", price and up .. ", " .. seen(days) or "-" }, { "A vendor pays", C.sells(g[2]) > 0 and coin(C.sells(g[2])) or "?" } } }
     end
     return out
 end
@@ -746,22 +799,29 @@ local function makeRow(p, s, M)
     if C.sells(r.item) > 0 then list[#list + 1] = { "A vendor gives back", coin(C.sells(r.item) * r.count * s.crafts), "gold" } end
     local known = s.how == "known"
     local trainer = s.how == "trainer" and p.rank >= (r.learn or 0)
+    local act, does = nil, known and "Open the recipe" or "Take me there"
+    if known then act = p.mine and function() openRecipe(r) end or nil
+    elseif trainer then act = p.mine and toTrainer(p) or nil
+    elseif s.how == "vendor" then
+        local go, words = toSeller(r)
+        act, does = go, words or does
+    end
     return { name = ("%d x %s"):format(s.crafts, r.name), info = ("Skill %d to %d"):format(s.from, s.to), tint = "gold", head = true, icon = r.item > 0 and iconOf(r.item) or 136244, title = r.name, side = ("Skill %d to %d"):format(s.from, s.to),
         words = ("Make about %d."):format(s.crafts) .. (known and "" or " " .. C.how(r, s.fee, s.how)) .. (r.tools and " Needs: " .. r.tools .. "." or ""), list = list,
-        act = p.mine and (known and function() openRecipe(r) end or trainer and toTrainer(p)) or nil, does = known and "Open the recipe" or "Take me there" }
+        act = act, does = does }
 end
 -- a material under it, still to buy
 local function buyRow(e, shop, atAH)
     local price, up, days = UF.Prices.of(e.id)
-    local about = e.from == "guess" and "about " or ""
+    local about = (e.from == "guess" or e.from == "gone") and "about " or ""
     local l = { { "To buy", e.n .. "" }, { "You have", C.have(e.id) .. "" }, { "Each", about .. coin(e.each) }, { "Together", about .. coin(e.each * e.n), "gold" } }
     if price then l[#l + 1] = { "Auction house", ("%s, %d up, %s"):format(coin(price), up, seen(days)) } end
     if C.asks(e.id) then l[#l + 1] = { "Vendor", coin(C.asks(e.id)) } end
     local act, does
     if shop[e.id] then act, does = function() C.buyHere(e.id) end, "Buy it"
     elseif atAH and e.from ~= "vendor" then act, does = function() win:Hide(); C.find(e.id, e.n) end, "Find it" end
-    return { name = ("%d x %s"):format(e.n, C.itemName(e.id)), info = e.from == "guess" and "no price yet" or coin(e.each * e.n) .. (e.from == "vendor" and ", vendor" or ""), tint = "white", sub = true, icon = iconOf(e.id), title = C.itemName(e.id), side = FROM[e.from],
-        words = shop[e.id] and "This vendor has it." or e.from == "vendor" and "Vendors with trade goods have this. When you talk to one, you are asked whether to buy it." or atAH and "The auction house opens it with the amount filled in. You press Buy." or "Open this list at the auction house to buy it there.",
+    return { name = ("%d x %s"):format(e.n, C.itemName(e.id)), info = e.from == "guess" and "no price yet" or coin(e.each * e.n) .. (e.from == "vendor" and ", vendor" or e.from == "gone" and ", none for sale" or ""), tint = "white", sub = true, icon = iconOf(e.id), title = C.itemName(e.id), side = FROM[e.from],
+        words = shop[e.id] and "This vendor has it." or e.from == "gone" and "Nobody has it up at the auction house right now. The price is the last one seen." or e.from == "vendor" and "Vendors with trade goods have this. When you talk to one, you are asked whether to buy it." or atAH and "The auction house opens it with the amount filled in. You press Buy." or "Open this list at the auction house to buy it there.",
         list = l, act = act, does = does }
 end
 -- the other way to a material that can be bought and made: what it takes and how much more or less it costs; A changes to it
@@ -779,14 +839,14 @@ local function otherRow(id, n, skill, M, deep)
         l[#l + 1] = { "Takes " .. parts[#parts], coin(M.cost(m[1], skill) * m[2] * runs) }
     end
     local _, up = UF.Prices.of(id)
-    local cheaper = make < buy and "Making it is cheaper" or make > buy and "Buying it is cheaper" or "Both cost the same"
+    local cheaper = where == "gone" and "Nobody sells it right now, so make it" or make < buy and "Making it is cheaper" or make > buy and "Buying it is cheaper" or "Both cost the same"
     return { name = made and "or buy " .. n or "or make: " .. table.concat(parts, ", "), info = about .. coin(math.abs(more)) .. (more < 0 and " less" or " more"), tint = more < 0 and "green" or "grey", sub = true, deep = deep, way = true, icon = iconOf(made and id or r.mats[1][1]),
         title = C.itemName(id), side = made and FROM[where] or "Make it yourself",
-        words = cheaper .. (make ~= buy and ", by " .. about .. coin(math.abs(make - buy) * n) or "") .. "." .. (where == "auction" and up and up < n and (" Only %d for sale."):format(up) or "") .. " The cheaper way is used unless you choose the other.",
+        words = cheaper .. (where ~= "gone" and make ~= buy and ", by " .. about .. coin(math.abs(make - buy) * n) or "") .. "." .. (where == "auction" and up and up < n and (" Only %d for sale."):format(up) or "") .. " The cheaper way is used unless you choose the other.",
         list = l, does = made and "Buy it instead" or "Make it instead",
         act = function()
             local to = made and "buy" or "make"
-            local cheapest = make < buy and "make" or "buy"
+            local cheapest = (make < buy or where == "gone") and "make" or "buy"
             C.setWay(id, to ~= cheapest and to or nil)          -- the cheaper one again: follow the prices from here on
         end }
 end
@@ -923,9 +983,17 @@ function C.moneyRows(p)
         local words = e.best <= 0 and "This one loses money right now." or e.where == "auction" and "Best: sell it at the auction house." or "Best: sell it to a vendor."
         if e.doubt then words = (e.up == 1 and "Only one is" or "Only " .. e.up .. " are") .. " for sale, so do not count on this price." elseif e.guess then words = words .. " A material has no price yet, so this is a guess." end
         if r.slow then words = words .. " You can only make it once every few days or so." end
-        if not e.known then words = words .. " " .. C.how(r, M.fee(r)) end
+        local act, does = p.mine and e.known and function() openRecipe(r) end or nil, "Open the recipe"
+        if not e.known then
+            local fee, how = M.fee(r)
+            words = words .. " " .. C.how(r, fee, how)
+            if how == "vendor" then
+                local go, what = toSeller(r)
+                act, does = go, what or does
+            end
+        end
         out[#out + 1] = { name = r.name, info = (e.where == "auction" and "AH " or "Vendor ") .. profit(e.best), tint = (e.doubt or e.guess) and "grey" or e.known and "white" or "gold", title = r.name,
-            side = e.price and "Seen " .. seen(e.days) or "", words = words, list = l, act = p.mine and e.known and function() openRecipe(r) end or nil, does = "Open the recipe" }
+            side = e.price and "Seen " .. seen(e.days) or "", words = words, list = l, act = act, does = does }
     end
     return out, #out == 0 and (C.known(p.line) and "Nothing you can make sells yet. X also shows what you could learn." or "Open your " .. p.name .. " window once, so your recipes are known.") or nil
 end
