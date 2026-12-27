@@ -578,11 +578,12 @@ T.START_LEVEL = 6           -- up to this level the trainers where new character
 T.NEARER = 30               -- yards another trainer has to be nearer by, so the arrow does not go back and forth between two in one building
 -- there: yards; a window of the right sort opened this close to one of them is theirs (others talk to you in an inn too)
 T.KINDS = {
+    guide = { db = "guideButton", title = "Zones, dungeons and guide" },
     trainer = { db = "trainerButton", there = 60, title = "Nearest class trainer", label = "Class trainer: ", away = "the way to your class trainer", what = "trainer of your class" },
     inn = { db = "innButton", there = 10, title = "Nearest innkeeper", label = "Innkeeper: ", away = "the way to an innkeeper", what = "innkeeper" },
     prof = { db = "profButton", there = 15, title = "Profession trainers", label = " trainer: ", away = "the way to a profession trainer", what = "trainer" },
 }
-T.ORDER = { "trainer", "inn", "prof" }
+T.ORDER = { "guide", "trainer", "inn", "prof" }
 -- the skill lines there are trainers for, as the game numbers them, and their names for someone who has none yet
 T.SKILLS = { { 171, "Alchemy" }, { 164, "Blacksmithing" }, { 185, "Cooking" }, { 333, "Enchanting" }, { 202, "Engineering" }, { 129, "First Aid" }, { 356, "Fishing" },
     { 182, "Herbalism" }, { 165, "Leatherworking" }, { 186, "Mining" }, { 393, "Skinning" }, { 197, "Tailoring" } }
@@ -614,7 +615,12 @@ function T.running()
     if not r then return nil end
     return r.kind or "trainer", r.skill
 end
+function T.on() return UF.DB().mapButtons ~= false end
 function T.enabled(kind) return UF.DB()[T.KINDS[kind].db] ~= false end
+function T.toggleAll()
+    UF.DB().mapButtons = not T.on()
+    if T.buttonsMade() then T.place(); T.show() end
+end
 
 -- those for you: your side, a trainer of your class who teaches more than the first levels, and those of the Skyborne isle for the Skyborne only. Of a
 -- profession: those who still have something to teach at your skill (t[6]: a journeyman teaches up to 150, an expert up to 225).
@@ -718,10 +724,10 @@ function T.entries(_, root)
         root:CreateButton(text, function() UF.try("Profession trainer", T.press, "prof", p.line) end)
     end
 end
-function T.menu(button)
+function T.menu(button, list)
     if not (MenuUtil and MenuUtil.CreateContextMenu) then return end
     if GameTooltip then GameTooltip:Hide() end
-    local menu = MenuUtil.CreateContextMenu(button, T.entries)
+    local menu = MenuUtil.CreateContextMenu(button, list or T.entries)
     if menu and menu.ClearAllPoints then menu:ClearAllPoints(); menu:SetPoint("TOPRIGHT", button, "TOPLEFT") end
 end
 
@@ -739,6 +745,7 @@ function T.met(kind)
 end
 
 local buttons = {}
+function T.buttonsMade() return buttons.inn ~= nil end
 function T.tip(kind)
     local tip, button, K = GameTooltip, buttons[kind], T.KINDS[kind]
     if not (tip and button) then return end
@@ -751,6 +758,8 @@ function T.tip(kind)
             if a.yards then tip:AddLine(("%.0f yards away"):format(a.yards), 1, 0.82, 0) end
         end
         tip:AddLine(kind == "prof" and "Press for the list: another profession, or stop." or "Press again to stop.", 0.1, 1, 0.1)
+    elseif kind == "guide" then
+        tip:AddLine("Press for the best zones for your level, dungeons and grinding spots, dungeon maps, your next steps, and what the arrow goes to.", 1, 0.82, 0, true)
     elseif kind == "prof" then
         tip:AddLine("Press for a list of your professions. The quest arrow leads you to the nearest trainer of the one you pick.", 1, 0.82, 0, true)
     else
@@ -767,13 +776,13 @@ function T.place()
         local b = buttons[kind]
         b:ClearAllPoints()
         b:SetPoint("TOPRIGHT", map:GetCanvasContainer(), "TOPRIGHT", -4, y)
-        if T.enabled(kind) then y = y - 32 end
+        if T.on() and T.enabled(kind) then y = y - 32 end
     end
 end
 function T.show()
     if not buttons.inn then return end
     for kind, b in pairs(buttons) do
-        b:SetShown(T.enabled(kind))
+        b:SetShown(T.on() and T.enabled(kind))
         b.on:SetShown(T.running() == kind)
         if GameTooltip and GameTooltip.IsOwned and GameTooltip:IsOwned(b) then T.tip(kind) end
     end
@@ -787,6 +796,8 @@ local function picture(icon, kind)
     if kind == "trainer" then
         local class = UnitClass and select(2, UnitClass("player"))
         UF.try("Trainer button's picture", icon.SetAtlas, icon, "classicon-" .. tostring(class):lower())
+    elseif kind == "guide" then
+        icon:SetTexture("Interface\\Icons\\INV_Misc_Map_01")
     elseif kind == "prof" then
         icon:SetTexture("Interface\\Icons\\Trade_BlackSmithing")
     else
@@ -818,7 +829,8 @@ local function newButton(map, kind)
     b.on = piece("OVERLAY", 32, 0, 0, "Interface\\Minimap\\UI-Minimap-ZoomButton-Toggle", 2)
     b.on:SetBlendMode("ADD")
     b:SetHighlightTexture("Interface\\Minimap\\UI-Minimap-ZoomButton-Highlight", "ADD")
-    b:SetScript("OnClick", function() if kind == "prof" then UF.try("Profession list", T.menu, b) else UF.try("Trainer button", T.press, kind) end end)
+    b:SetScript("OnClick", function()
+        if kind == "guide" then UF.try("Map menu", T.menu, b, UF.MapMenu.entries) elseif kind == "prof" then UF.try("Profession list", T.menu, b) else UF.try("Trainer button", T.press, kind) end end)
     b:SetScript("OnEnter", function() UF.try("Trainer tooltip", T.tip, kind) end)
     b:SetScript("OnLeave", function() if GameTooltip and GameTooltip:IsOwned(b) then GameTooltip:Hide() end end)
     return b

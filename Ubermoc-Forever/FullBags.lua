@@ -92,14 +92,42 @@ function FB.setNever(id, name, on)
     else list()[id] = name and plain(name) and name or ("item " .. id) end
 end
 function FB.neverCount() local n = 0; for _, v in pairs(list()) do if v then n = n + 1 end end return n end
-function FB.neverNames()
+-- what you put on it: { { id, name } }, by name
+function FB.neverList()
     local out = {}
-    for _, name in pairs(list()) do if name then out[#out + 1] = name end end
-    table.sort(out)
+    for id, name in pairs(list()) do if name then out[#out + 1] = { id = id, name = name } end end
+    table.sort(out, function(a, b) return a.name < b.name end)
     return out
 end
 function FB.changed() return next(list()) ~= nil end
 function FB.clearNever() UF.DB().fullBagsNever = nil end
+
+-- The menu of the bags window (the picture in its corner) has our lines too (1.4.111): Menu.ModifyMenu is the game's own way in for addons.
+function FB.neverMenu(_, root)
+    root:CreateTitle("Never destroy: press one to take it off")
+    local mine = FB.neverList()
+    if #mine == 0 then root:CreateButton("Nothing added. Press Y on an item in your bags.", function() end) end
+    for _, it in ipairs(mine) do root:CreateButton(it.name, function() FB.setNever(it.id, it.name, false) end) end
+    if FB.changed() then root:CreateButton("Back to how it came", function() FB.clearNever() end) end
+end
+function FB.bagMenu(owner, root)
+    root:CreateDivider()
+    root:CreateTitle("Ubermoc Forever")
+    root:CreateButton("Look for upgrades in my bags", function()
+        local ok, found = UF.try("Bags menu: upgrades", UF.GearUp.lookNow)
+        if ok and not found then UF.say(InCombatLockdown() and "Not in combat: wait until the fight is over." or "Nothing in your bags is better than what you wear.") end
+    end)
+    root:CreateButton(("Never destroy list (%d)"):format(FB.neverCount()), function()
+        C_Timer.After(0, function() UF.try("Bags menu: never destroy", UF.Trainers.menu, owner, FB.neverMenu) end)
+    end)
+end
+if Menu and Menu.ModifyMenu then
+    UF.try("Bags menu", Menu.ModifyMenu, "MENU_CONTAINER_FRAME_COMBINED", function(owner, root) FB.bagMenu(owner, root) end)
+    UF.try("Backpack menu", Menu.ModifyMenu, "MENU_CONTAINER_FRAME", function(owner, root)      -- separate bags: only on the backpack
+        local bag = owner and owner.GetParent and owner:GetParent()
+        if bag and bag.GetBagID and bag:GetBagID() == 0 then FB.bagMenu(owner, root) end
+    end)
+end
 
 -- Does a quest in your log ask for this item? Cloth and the like are no quest items to the game. Only when the quest data is loaded (the quest arrow).
 function FB.wanted(id)

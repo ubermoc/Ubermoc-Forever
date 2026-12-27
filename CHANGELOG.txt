@@ -1,3 +1,10 @@
+Ubermoc-Forever 1.4.111
+Added: the window that says a battleground or a dungeon group is ready works with the controller: A enters, B leaves the queue. Role checks, group invites and ready checks too. Not in a fight; when it ends the buttons go to the window.
+Added: a map button in the top right corner of the world map. Its list has the best zones for your level, dungeons and grinding spots, dungeon maps, what the arrow goes to, the leveling guide's steps and skips, dropping the quests of a zone, and the flight paths you have not found.
+Changed: all of that is gone from the options. The Quests page went from 37 lines to 21.
+Added: Y on any macro in the macro window puts it on a button. The five "Put ... on a button" lines on the Combat page are now one that opens that window.
+Changed: looking for upgrades in your bags and the Never destroy list are in the menu of the bags window, the picture in its corner. The X and Y shortcuts in the talent, enchanting and crafting windows are one switch.
+
 Ubermoc-Forever 1.4.110
 Fixed: reagent bags, and every other bag that binds when you equip it, could not be put on from the Y menu: the game's question about binding was taken back at once.
 Fixed: X on a reagent bag puts it in the reagent bag slot. With no bag slot free, X on any bag lets you choose which one it replaces.

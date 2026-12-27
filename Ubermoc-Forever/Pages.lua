@@ -167,23 +167,11 @@ local function questPreview(f)
 end
 
 function S.quests()
-    local Q, G, FP, T, X, V, W = UF.QuestArrow, UF.QuestGuide, UF.FlightPaths, UF.QuestTrail, UF.Crossing, UF.Leveling, UF.Ways
-    local GR = UF.Grind
-    local route, steps, nextUp
-    local leveling = function() return Q.cfg().on and V.enabled() end
+    local Q, G, T, X, V, W = UF.QuestArrow, UF.QuestGuide, UF.QuestTrail, UF.Crossing, UF.Leveling, UF.Ways
     local on = function() return Q.cfg().on end
-    local zones
-    local function zonesText()
-        local z = G.zones()
-        if not (G.data() and #z > 0) then return G.data() and "No quest in the data suits your level right now." or ("The " .. G.noData() .. ".") end
-        local out = {}
-        for i = 1, math.min(6, #z) do out[#out + 1] = ("%s: %d quests, levels %d to %d"):format(z[i].name, z[i].count, z[i].low, z[i].high) end
-        return table.concat(out, "\n")
-    end
     local items = {
         { head = "Quest arrow" },
         onOff("Quest arrow", on, Q.toggle, "A small arrow that points at the next thing to do: the nearest unfinished part of the quest you focused in the tracker, or where to turn it in. With no quest focused it takes the nearest from your whole log, and with an empty log the nearest quest you can pick up. The distance and the stop after it are written below."),
-        step("Arrow goes to", G.onlyName, G.nextOnly, "Everything: the leveling guide or the nearest thing to do, turn-ins and new quests too. Quests to finish: only the closest quest you still have to complete. Ready to turn in: only quests you have completed. Both take the closest one, then the next closest. A quest you focus yourself comes first until you have handed it in. Finish lowest level and Turn in lowest level do the same with the lowest quest level first.", { enabled = on }),
         step("Size", Q.sizeName, Q.nextSize, "How wide the arrow is on the screen.", amount(Q.sizePx, { Q.SIZESTEPS[1], Q.SIZESTEPS[#Q.SIZESTEPS] }, on)),
         step("Place", Q.positionName, Q.nextPosition, "Where the arrow sits on the screen. You can also drag the arrow with a mouse or the trackpad; then it says Custom.", { enabled = on }),
         step("Opacity", Q.opacityName, function(dir) Q.nextOpacity(-dir) end, "How solid the arrow and its text are.", { enabled = on, share = function() return Q.cfg().opacity / 100 end }),
@@ -201,42 +189,11 @@ function S.quests()
         onOff("Hearthstone when it is quicker", X.hearthOn, X.toggleHearth, function() return "Below the arrow it says when your Hearthstone gets you to the next stop at least 30 seconds sooner than walking, flying, a boat or the tram. Only while the stone is ready.\n\n" .. X.homeText() end, on),
         onOff("Hearthstone button", X.buttonOn, X.toggleButton, "While your Hearthstone is offered, it shows beside the arrow. Hold Start for half a second and let go to use it, or click it. A tap on Start does what it always does. Not in a fight.", function() return on() and X.hearthOn() end),
         onOff("Quest item button", G.itemOn, G.toggleItem, "Where a quest wants an item used, that item shows beside the arrow. Hold Start for half a second and let go to use it, or click it. In a fight it stays, but only a click uses it.", on),
-        { head = "Leveling guide" },
-        onOff("Leveling guide", V.enabled, function() route, steps = nil, nil; V.toggle() end, "Leads you from level 1 to 60: the arrow takes you to the quests worth doing in one zone, hands them in, and then goes on to the next zone. It is worked out for your level, race and class from the quests you have not done yet. A quest you focus in the tracker still comes first. Off: the arrow takes whatever quest is nearest.", on),
-        act("Arrow back to the guide", function() return GR.away() and "Go back" or "It follows it" end, GR.goBack, function()
-            local away = GR.away()
-            return (away and "The arrow follows " .. away .. " right now. Press to take that away, so it follows the leveling guide again." or "Takes the arrow back to the leveling guide after a waypoint, a dungeon or a quest you focused.") ..
-                (G.only() and " \"Arrow goes to\" is set to " .. G.onlyName() .. ": set it to Everything for the guide." or "")
-        end, function() return leveling() and GR.away() ~= nil end),
-        act("My next steps", "Show", function() steps = V.stepsText() end, function() return steps or "Lists the next things to do, here in this panel." end, leveling),
-        act("My way to 60", "Show", function() route = V.routeText() end, function() return route or "Lists the zones from your level to 60, here in this panel. It is an estimate and changes with what you do." end, leveling),
-        act("Skip this quest", function() nextUp = leveling() and V.next() or nil; return nextUp and nextUp.name or "None" end, function()
-            if not nextUp then return end
-            V.skipStep(nextUp.id)
-            steps = steps and V.stepsText()
-        end, function()
-            if not nextUp then return "Leaves out the quest the guide has for you now and goes on with the next one. There is none to skip right now." end
-            return "Now: " .. nextUp.label .. ".\n\nPress to skip " .. nextUp.name .. ". The next quest then stands here, so you can go on skipping." ..
-                (nextUp.arrow and "" or " The arrow itself follows what you chose for it, the quest you focused or your waypoint.")
-        end, leveling),
-        act("Skip this zone", V.zoneText, function() route, steps = nil, nil; V.skipZone() end, "The guide leaves out the zone you are leveling in and picks another one.", function() return leveling() and V.mine().map ~= nil end),
-        act("Skipped", function() local n = V.skipped(); return n > 0 and ("Bring back " .. n) or "None" end, V.unskip, function()
-            return "Brings back the quests and zones you told the guide to skip." .. (V.skipped() > 0 and " Skipped: " .. table.concat(V.skippedNames(), ", ") .. "." or "")
-        end, function() return V.skipped() > 0 end),
-        { head = "Quest log and rewards" },
-        step("Zone to clear", G.Drop.name, G.Drop.next, "The zone whose unfinished quests the next line drops. It starts on the zone you are in.", { enabled = function() return G.Drop.count() > 0 end }),
-        act("Drop unfinished quests", function() local n = G.Drop.count(); return n > 0 and ("Drop " .. n) or "None" end, G.Drop.ask, "Takes the unfinished quests of that zone out of your quest log. It shows you which ones and asks first. Quests that are ready to turn in stay. You can take a dropped quest again from who gave it, but what you did for it is lost.", function() return G.Drop.count() > 0 end),
+        { head = "Guide, rewards and map" },
+        onOff("Leveling guide", V.enabled, V.toggle, "Leads you from level 1 to 60. Its steps and skips are in the list on the world map. The arrow takes you to the quests worth doing in one zone, hands them in, and then goes on to the next zone. It is worked out for your level, race and class from the quests you have not done yet. A quest you focus in the tracker still comes first. Off: the arrow takes whatever quest is nearest.", on),
         onOff("Coin on the best seller", UF.BestReward.enabled, UF.BestReward.toggle, "When a quest lets you choose a reward, a gold coin sits on the one a vendor pays the most for."),
-        { head = "Map" },
-        onOff("Flight paths I have not found", function() return FP.cfg().on end, FP.togglePins, "Shows the flight masters of your faction that you have not found yet as pins on the world map. On a pin, A puts your waypoint there and X hides the pin. A pin goes away once you have found that flight path."),
-        onOff("Class trainer button", function() return UF.Trainers.enabled("trainer") end, function() UF.Trainers.toggle("trainer") end, "A round button in the top right corner of the world map, with the picture of your class. Press it and the quest arrow leads you to the nearest trainer of your class, and looks again as you move. It ends at the trainer, or when you press it again."),
-        onOff("Innkeeper button", function() return UF.Trainers.enabled("inn") end, function() UF.Trainers.toggle("inn") end, "A round button with a Hearthstone in the top right corner of the world map. Press it and the quest arrow leads you to the nearest innkeeper of your side, and looks again as you move. It ends when you talk to the innkeeper, or when you press it again."),
-        onOff("Profession trainer button", function() return UF.Trainers.enabled("prof") end, function() UF.Trainers.toggle("prof") end, "A round button with an anvil in the top right corner of the world map. Press it for a list of the professions you have and pick one: the quest arrow leads you to the nearest trainer who still has something to teach you, and looks again as you move. It ends at the trainer, or when you pick it again."),
+        onOff("Buttons on the world map", UF.Trainers.on, UF.Trainers.toggleAll, "The round buttons in the top right corner of the world map. The map one opens a list: the best zones for your level, dungeons and grinding spots, dungeon maps, what the arrow goes to, your next steps, skipping a quest or a zone, dropping quests. The others lead the arrow to your class trainer, an innkeeper or a profession trainer."),
         onOff("Dungeon maps", UF.BossMap.enabled, UF.BossMap.toggle, "In a dungeon or raid the map key shows its map, with every boss numbered in order and the ones that are dead ticked off. B goes to the game's own map. Where you stand is not shown: the game does not tell addons in there."),
-        act("Dungeon and raid maps", "Open", function() UF.BossMap.open() end, "Opens the maps of all dungeons and raids with their bosses: the one you are in, else one for your level. Up and down go through the bosses, the bumpers change the floor, left and right the dungeon, and outside A puts your waypoint on the entrance."),
-        act("Hidden flight pins", function() local n = FP.hiddenCount(); return n > 0 and ("Bring back " .. n) or "None" end, FP.unhideAll, "Brings back the flight path pins you have hidden on the map.", function() return FP.hiddenCount() > 0 end),
-        act("Best zones for my level", "Show list", function() zones = zonesText() end, function() return zones or "Lists the zones with the most quests that suit your level, race and class, here in this panel." end),
-        act("Dungeons and grinding spots", "Open", GR.open, "Opens a window with the best dungeons and the best places to grind at your level: the quests you have left in each dungeon, the mobs and their levels at each spot, and where it is on the map. A puts your waypoint on one, and the bumpers show other levels."),
     }
     return items
 end
@@ -297,7 +254,6 @@ end
 
 function S.loot()
     local L, V, B = UF.Loot, UF.Vendor, UF.FullBags
-    local showList
     local lines = {
         { head = "Loot and vendors" },
         onOff("Fast loot", L.enabled, L.toggle, "Takes everything the moment you open a corpse or chest. The window stays only for what is left. Not used while you are the master looter."),
@@ -310,13 +266,8 @@ function S.loot()
         onOff("Auction price in tooltips", UF.Prices.tipOn, UF.Prices.toggleTip, "The tooltip of an item says what it goes for at the auction house: the lowest buyout for one, for all you have in that slot, how many were for sale, and when that was. Not on soulbound items in your bags."),
         act("Saved auction prices", UF.Prices.text, UF.Prices.press, UF.Prices.about),
         { head = "Your bags" },
-        onOff("Full bags: make room", UF.FullBags.enabled, UF.FullBags.toggle, "When loot does not fit and is worth more than something in your bags, a window shows both and offers to destroy the cheapest. Nothing goes without your press. Never quest items or rare ones. The D-pad moves the window."),
+        onOff("Full bags: make room", UF.FullBags.enabled, UF.FullBags.toggle, "When loot does not fit and is worth more than something in your bags, a window shows both and offers to destroy the cheapest. Nothing goes without your press. Never quest items or rare ones. The D-pad moves the window. Items it must never offer: Y on the item, Never destroy. The list is in the menu of the bags window, the picture in its corner."),
         onOff("Keep crafting reagents", B.keepReagents, B.toggleReagents, "The full bags window never offers what professions use: cloth, leather, ore, herbs, enchanting dust and the like. To let one of them go anyway, press Y on it in your bags and choose May be destroyed again.", B.enabled),
-        act("Never destroy", function() local n = B.neverCount(); return n > 0 and ("Show " .. n) or "None added" end, function() showList = true end, function()
-            if showList and B.neverCount() > 0 then return "Added by you: " .. table.concat(B.neverNames(), ", ") .. "." end
-            return "Items the full bags window never offers. On it from the start: profession tools such as skinning knives, mining picks and enchanting rods, fishing poles, spell reagents and keys, and crafting reagents while the line above is on. To add your own, press Y on an item in your bags and choose Never destroy, or press Y in the window itself. The same menu takes it off again."
-        end, B.enabled),
-        act("Clear that list", function() return B.changed() and "Clear" or "Nothing to clear" end, B.clearNever, "Takes off what you added. Tools you took off go back on.", B.changed),
         onOff("Professions in the Y menu", UF.Professions.enabled, UF.Professions.toggle, "Y on an item in your bags also offers what your professions can do with it: disenchant it, open a locked box, or open the profession whose recipes use it. Open each profession window once so its recipes are known."),
     }
     if UF.Healthstone.mine() then       -- nothing for the other classes to see here
@@ -328,18 +279,20 @@ end
 function S.macros()
     local HS, FE, DL, VW, SU = UF.Healthstone, UF.Fear, UF.DrainLife, UF.Demons.void, UF.Demons.succubus
     if not HS.mine() then return {} end
+    -- what stands in the way of it, if anything, above what it does
+    local function about(H, text) return function() return ((H.state ~= "ok" and H.state ~= "wait") and H.buttonText() .. ".\n\n" or "") .. text end end
     return {
         { head = "Warlock macros" },
-        onOff("Healthstone macro", HS.enabled, HS.toggle, "Keeps a macro called Healthstone in your character's macros. It uses the best Healthstone you can make if you carry one, and makes one if you do not. It follows your highest rank by itself. Off: the macro stays as it is."),
-        act("Put Healthstone on a button", HS.buttonText, HS.place, "This window closes. Then press the button you want the macro on, together with the paddles you hold for it. B cancels.", HS.canPlace),
-        onOff("Fear macro", FE.enabled, FE.toggle, "Keeps a macro called Fear in your character's macros. It fears the enemy under the mouse or the pointer dot, and your target when there is none. Off: the macro stays as it is."),
-        act("Put Fear on a button", FE.buttonText, FE.place, "This window closes. Then press the button you want the macro on, together with the paddles you hold for it. B cancels.", FE.canPlace),
-        onOff("Drain Life macro", DL.enabled, DL.toggle, "Keeps a macro called Drain Life in your character's macros. It sends your pet and drains your target, and pressing it again while it drains does not start it over. Off: the macro stays as it is."),
-        act("Put Drain Life on a button", DL.buttonText, DL.place, "This window closes. Then press the button you want the macro on, together with the paddles you hold for it. B cancels.", DL.canPlace),
-        onOff("Voidwalker macro", VW.enabled, VW.toggle, "Keeps a macro called Voidwalker in your character's macros. It summons your Voidwalker, and sacrifices it when it is out already. Your Voidwalker must know Sacrifice. Off: the macro stays as it is."),
-        act("Put Voidwalker on a button", VW.buttonText, VW.place, "This window closes. Then press the button you want the macro on, together with the paddles you hold for it. B cancels.", VW.canPlace),
-        onOff("Succubus macro", SU.enabled, SU.toggle, "Keeps a macro called Succubus in your character's macros. It summons your Succubus, and has it seduce your target when it is out already. Your Succubus must know Seduction. Off: the macro stays as it is."),
-        act("Put Succubus on a button", SU.buttonText, SU.place, "This window closes. Then press the button you want the macro on, together with the paddles you hold for it. B cancels.", SU.canPlace),
+        act("Put a macro on a button", "Open macros", function()
+            if InCombatLockdown() then UF.say("Not in combat: wait until the fight is over."); return end
+            if _G.UbermocForeverOptions then _G.UbermocForeverOptions:Hide() end
+            if _G.ShowMacroFrame then securecallfunction(_G.ShowMacroFrame) end
+        end, "Opens the game's macro window. Press Y on a macro, any of yours, and then the button you want it on. These here are on the tab with your character's name."),
+        onOff("Healthstone macro", HS.enabled, HS.toggle, about(HS, "Keeps a macro called Healthstone in your character's macros. It uses the best Healthstone you can make if you carry one, and makes one if you do not. It follows your highest rank by itself. Off: the macro stays as it is.")),
+        onOff("Fear macro", FE.enabled, FE.toggle, about(FE, "Keeps a macro called Fear in your character's macros. It fears the enemy under the mouse or the pointer dot, and your target when there is none. Off: the macro stays as it is.")),
+        onOff("Drain Life macro", DL.enabled, DL.toggle, about(DL, "Keeps a macro called Drain Life in your character's macros. It sends your pet and drains your target, and pressing it again while it drains does not start it over. Off: the macro stays as it is.")),
+        onOff("Voidwalker macro", VW.enabled, VW.toggle, about(VW, "Keeps a macro called Voidwalker in your character's macros. It summons your Voidwalker, and sacrifices it when it is out already. Your Voidwalker must know Sacrifice. Off: the macro stays as it is.")),
+        onOff("Succubus macro", SU.enabled, SU.toggle, about(SU, "Keeps a macro called Succubus in your character's macros. It summons your Succubus, and has it seduce your target when it is out already. Your Succubus must know Seduction. Off: the macro stays as it is.")),
     }
 end
 
@@ -348,13 +301,10 @@ end
 ----------------------------------------------------------------------
 function S.gear()
     local U, S = UF.GearUp, UF.GearScore
-    local looked
     local lines = {
         { head = "Better gear" },
-        onOff("Suggest upgrades", U.enabled, U.toggle, "When you pick up something you can wear that is worth more to you than what you have on, a window shows both and what changes. A puts it on, B leaves it. In a fight it waits until the fight is over. The D-pad moves the window."),
+        onOff("Suggest upgrades", U.enabled, U.toggle, "When you pick up something you can wear that is worth more to you than what you have on, a window shows both and what changes. A puts it on, B leaves it. In a fight it waits until the fight is over. The D-pad moves the window. To look through your bags yourself: the menu of the bags window, the picture in its corner."),
         step("How much better", U.minText, U.nextMin, "How much more an item has to be worth before it is suggested. The worth is each stat times its weight below, added up.", { enabled = U.enabled }),
-        act("Look through my bags", "Look now", function() looked = U.lookNow() and "Something was found." or "Nothing in your bags is better than what you wear." end,
-            function() return (looked and looked .. "\n\n" or "") .. "Checks everything in your bags right now, also what you said no to. Handy after changing a weight. Not in a fight." end),
         { head = "What a stat is worth" },
     }
     if S.roleCount() > 1 then
@@ -411,9 +361,7 @@ function S.controller()
         onOff("Sounds", UF.Look.soundsOn, UF.Look.toggleSounds, "Our windows make the sounds the game makes for the same thing: opening, closing, a tab, a check box."),
         onOff("Pointer on what is selected", UF.GameNav.pointerOn, UF.GameNav.togglePointer, "The game's own controller pointer shows beside what the highlight is on, in every window, so you can find it at a glance.", function() return d().gameNav ~= false end),
         onOff("Move things in Edit Mode", UF.GameNav.edit.enabled, UF.GameNav.edit.toggle, "In the game's Edit Mode the D-pad puts the game's pointer on the next piece or button and the left stick moves it freely. A selects; hold A and move the left stick to drag a piece."),
-        onOff("X and Y in the talent window", UF.GameNav.applyOn, UF.GameNav.toggleApply, "X applies your changes while there are any to apply. Y takes a point out of the talent you are on, and held for half a second it takes back everything you just placed. The same buttons as the game's own controller mode.", function() return d().gameNav ~= false end),
-        onOff("X enchants", UF.GameNav.enchantOn, UF.GameNav.toggleEnchant, "In the enchanting window X shows the items you can put the enchant on. Pick one with A, and X presses Enchant from then on, as often as you like.", function() return d().gameNav ~= false end),
-        onOff("X creates all", UF.GameNav.craftOn, UF.GameNav.toggleCraft, "In the crafting window X presses Create All for the recipe you picked with A, while you have what it needs. On a recipe you have not picked, X is the right click.", function() return d().gameNav ~= false end),
+        onOff("X and Y in windows", UF.GameNav.shortcutsOn, UF.GameNav.toggleShortcuts, "Talents: X applies your changes, Y takes a point out, and held for half a second it takes back all you just placed. Enchanting: X shows the items, A picks one, and X enchants from then on. Crafting: X presses Create All.", function() return d().gameNav ~= false end),
         onOff("Reverse right stick scrolling", function() return d().stickFlip and true or false end, function() d().stickFlip = not d().stickFlip end, "The right stick scrolls lists and text. On turns the direction round."),
         onOff("Interact opens the target's menu", UF.TargetMenu.enabled, function() UF.TargetMenu.set(not UF.TargetMenu.enabled()) end, "When your target is someone you cannot interact with, the interact button opens their menu (whisper, invite, inspect)."),
         onOff("Fish with the interact button", UF.Fishing.enabled, UF.Fishing.toggle, "With a fishing pole in your hand the interact button casts Fishing. Press it again at the splash to take the fish, and once more to cast again."),

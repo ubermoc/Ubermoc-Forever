@@ -135,7 +135,16 @@ function M.bagBarSlot(btn)
     return bagID, inv, reagent
 end
 
--- What the highlighted button is: "bag", "equip", "spell", "bagslot" or nil.
+-- A macro in the game's macro window: its number and name (an empty place has none).
+function M.macroOf(btn)
+    local w = _G.MacroFrame
+    if not (type(btn) == "table" and w and w.MacroSelector and w.GetMacroDataIndex and w:IsShown() and btn.selectorFrame == w.MacroSelector and btn.GetElementData) then return nil end
+    local ok, index = pcall(function() return w:GetMacroDataIndex(btn:GetElementData()) end)
+    local name = ok and index and GetMacroInfo and GetMacroInfo(index)
+    if name then return index, name end
+end
+
+-- What the highlighted button is: "bag", "equip", "spell", "macro", "bagslot" or nil.
 function M.kind(btn)
     if not btn then return nil end
     if M.bagBarSlot(btn) then return "bagslot" end
@@ -147,6 +156,7 @@ function M.kind(btn)
     end
     if equipSlot(btn) then return "equip" end
     if spellOf(btn) then return "spell" end
+    if M.macroOf(btn) then return "macro" end
 end
 
 -- 1.4.3: a piece you wear. The game's right click on a gear slot is UseInventoryItem (Camelot/PaperDollFrame.lua, PaperDollItemSlotButton_OnClick), refused
@@ -994,6 +1004,15 @@ local function openSpell(btn)
     return true
 end
 
+local function openMacro(btn)
+    local index, name = M.macroOf(btn)
+    if not index then return false end
+    title:SetText(name)
+    reset()
+    add("Put on a button", nil, function() UF.GameNav.beginPlace(btn, { macro = function() return index end }) end, true)
+    return true
+end
+
 -- Open the list for the highlighted button. Returns true when it opened.
 function M.open(btn)
     if InCombatLockdown() then return false end
@@ -1012,7 +1031,7 @@ function M.open(btn)
         M.from = nil
     end
     if not kind then
-        say("The options menu works on items in your bags, items you are wearing, your bag slots, and spells in the spellbook.")
+        say("The options menu works on items in your bags, items you are wearing, your bag slots, spells in the spellbook, and macros.")
         return false
     end
     build()
@@ -1021,6 +1040,7 @@ function M.open(btn)
         if kind == "bag" then return openBag(btn) end
         if kind == "equip" then return openEquip(btn) end
         if kind == "bagslot" then return openBagBarSlot(btn) end
+        if kind == "macro" then return openMacro(btn) end
         return openSpell(btn)
     end)
     if not (ok and opened) then

@@ -6,7 +6,7 @@
 --   * nothing focused, and the leveling guide on: its next step (Leveling.lua)
 --   * nothing focused: the nearest unfinished objective or turn-in over every quest in your log
 --   * an empty log (or nothing on this continent): the nearest quest you can pick up that suits your level
---   * "Arrow goes to" on the Quests page narrows all that to the quests you still have to finish, or to those ready to turn in (G.only)
+--   * "Goes to" in the list of the map button narrows all that to the quests you still have to finish, or to those ready to turn in (G.only)
 --   * before all of these, once you press the button on the world map: the nearest trainer of your class or innkeeper (Grind.lua, UF.Trainers)
 --   * the trail: the next few stops in closest-first order
 --   * where to level: zones ranked by how many quests suit your level there
@@ -651,10 +651,7 @@ function G.questLevel(id)
     if not (type(l) == "number" and l > 0) then local d = D(); l = d and d.Q and d.Q[id] and d.Q[id].l end
     return type(l) == "number" and l > 0 and l or UnitLevel and UnitLevel("player") or 1
 end
-function G.nextOnly(dir)
-    local at = 1
-    for i, v in ipairs(G.ONLY) do if v == UF.DB().arrowOnly then at = i end end
-    local v = G.ONLY[UF.stepIndex(at, #G.ONLY, dir)]
+function G.setOnly(v)
     UF.DB().arrowOnly = v ~= "all" and v or nil
     G.again()
 end

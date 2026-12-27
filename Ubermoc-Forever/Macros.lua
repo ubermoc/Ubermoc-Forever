@@ -120,7 +120,7 @@ function M.new(def)
                 UF.say(("Your %s macro was gone from the game: it is back."):format(def.name))
                 return
             end
-            UF.say(('Your %s macro is ready. To use it: the options, Combat page, "Put %s on a button".'):format(def.name, def.name))
+            UF.say(('Your %s macro is ready. To use it: open Macros in the game menu and press Y on it.'):format(def.name))
             return
         end
         local k = kept()
@@ -145,14 +145,6 @@ function M.new(def)
 
     function H.index() local i = find(); return i end
     function H.buttonText() return H.state == "low" and ("From level " .. def.level) or TEXT[H.state] or "Choose button" end
-    function H.canPlace() return H.mine() and find() ~= nil end
-    -- The options window closes and the next button you press gets the macro, as with a spell from the spellbook.
-    function H.place()
-        if InCombatLockdown() then UF.say("Not in combat: wait until the fight is over."); return end
-        if not find() then return end
-        if _G.UbermocForeverOptions then _G.UbermocForeverOptions:Hide() end
-        UF.GameNav.beginPlace(nil, { macro = H.index })
-    end
     return H
 end
 

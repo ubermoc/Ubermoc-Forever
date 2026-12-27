@@ -122,10 +122,41 @@ end
 -- Finding the windows
 ----------------------------------------------------------------------
 local POPUPS = { "StaticPopup1", "StaticPopup2", "StaticPopup3", "StaticPopup4" }
+-- The game's other question windows (1.4.111): a battleground or a dungeon group is ready, a role check, an invite of the group finder, a ready check.
+-- { window, its yes, its no }. Asked only while the yes button is there: after you accepted a dungeon the same window shows who is ready.
+local READY = {
+    { "PVPReadyDialog", "PVPReadyDialogEnterBattleButton", "PVPReadyDialogLeaveQueueButton" },
+    { "PVPFramePopup", "PVPFramePopupAcceptButton", "PVPFramePopupDeclineButton" },
+    { "LFGDungeonReadyPopup", "LFGDungeonReadyDialogEnterDungeonButton", "LFGDungeonReadyDialogLeaveQueueButton" },
+    { "PVPRoleCheckPopup", "PVPRoleCheckPopupAcceptButton", "PVPRoleCheckPopupDeclineButton" },
+    { "LFDRoleCheckPopup", "LFDRoleCheckPopupAcceptButton", "LFDRoleCheckPopupDeclineButton" },
+    { "LFGInvitePopup", "LFGInvitePopupAcceptButton", "LFGInvitePopupDeclineButton" },
+    { "LFGListInviteDialog", "AcceptButton", "DeclineButton" },
+    { "ReadyCheckFrame", "ReadyCheckFrameYesButton", "ReadyCheckFrameNoButton" },
+}
+G.READY_WAIT = 0.6          -- seconds after it came up before A and B are its buttons: they were yours a moment ago, and leaving a queue cannot be taken back
 local FIXED = { "WorldMapFrame", "SettingsPanel", "ContainerFrameCombinedBags" }
 local SIDES = { "left", "center", "right", "doublewide", "fullscreen" }
 
 local function shown(f) return type(f) == "table" and f.IsShown and f:IsShown() and true or false end
+
+-- the one that is up: the window, its yes and its no (nil when it has none to press)
+local function visible(b) return type(b) == "table" and b.IsVisible and b:IsVisible() and b or nil end
+function G.ready()
+    for _, r in ipairs(READY) do
+        local w = _G[r[1]]
+        if shown(w) then
+            local yes = visible(_G[r[2]]) or visible(rawget(w, r[2])) or visible(rawget(w, "AcknowledgeButton"))
+            if yes then
+                local now = GetTime and GetTime() or 0
+                if G.readyWin ~= w then G.readyWin, G.readyAt = w, now end
+                if now - G.readyAt >= G.READY_WAIT then return w, yes, visible(_G[r[3]]) or visible(rawget(w, r[3])) end
+                return nil
+            end
+        end
+    end
+    G.readyWin = nil
+end
 
 local function isOurs(f)
     if f.ubfNavOk then return false end   -- our own menu (ItemMenu) is moved through like a game window
@@ -277,6 +308,8 @@ function G.windows()
         local p = _G[n]
         if shown(p) then return { p }, p end
     end
+    local ready = G.ready()
+    if ready then return { ready }, ready end
     local drop = openMenus()
     if #drop > 0 then return drop, nil end
     local menu = _G.UbermocForeverItemMenu
@@ -837,8 +870,6 @@ function G.craftAll(f)
     end
     return b
 end
-function G.toggleCraft() UF.DB().navCraft = not G.craftOn(); G.syncApply() end
-function G.toggleEnchant() UF.DB().navEnchant = not G.enchantOn(); G.syncApply() end
 
 -- Y takes a point out of the talent under the highlight, as in the game's controller mode (GAMEPAD_FACE_TOP, "Remove point"): the talent's own right click.
 function G.canTakeOut(f)
@@ -1010,7 +1041,8 @@ local function setTargets()
     if G.placing then
         closer = nil   -- B cancels the placing (fallbackClose)
     elseif popup then
-        closer = popup.GetButton2 and popup:GetButton2()
+        local w, _, no = G.ready()
+        closer = w == popup and no or popup.GetButton2 and popup:GetButton2()
         if not (closer and closer:IsShown()) then closer = nil end
     else
         local w = G.windowOfFocus() or wins[#wins]
@@ -1030,7 +1062,13 @@ function G.syncApply()
     if not InCombatLockdown() and (G.applyButton(focus) ~= G.applyAt or G.pressFor(focus) ~= G.pressAt or G.enchantMode(focus) ~= G.enchantAt
         or G.craftAll(focus) ~= G.craftAt) then setTargets() end
 end
-function G.toggleApply() UF.DB().navApply = not G.applyOn(); G.syncApply() end
+-- the X and Y of the talent, enchanting and crafting windows, one switch for the three (1.4.111)
+function G.shortcutsOn() return G.applyOn() or G.enchantOn() or G.craftOn() end
+function G.toggleShortcuts()
+    local on, d = not G.shortcutsOn(), UF.DB()
+    d.navApply, d.navEnchant, d.navCraft = on, on, on
+    G.syncApply()
+end
 
 function G.fallbackClose()
     if G.placing then G.endPlace(true); return end
@@ -1721,7 +1759,8 @@ local function startNode()
         if b and b:IsShown() then return b end
     end
     if popup then
-        local b1 = popup.GetButton1 and popup:GetButton1()
+        local w, yes = G.ready()
+        local b1 = w == popup and yes or popup.GetButton1 and popup:GetButton1()
         if b1 and b1:IsShown() then return b1 end
     end
     local d = G.dialogStart and G.dialogStart()
@@ -1888,6 +1927,12 @@ local function legendTexts()
     end
     if popup then
         t.PAD1, t.PAD2 = "Accept", "Decline"
+        local w, _, no = G.ready()
+        if w == popup then
+            t.PAD1 = "Select"
+            local text = no and no.GetText and no:GetText()
+            t.PAD2 = no and (type(text) == "string" and text ~= "" and text or "Decline") or nil
+        end
         return t
     end
     if inMenu then
@@ -1901,7 +1946,7 @@ local function legendTexts()
         local dc = dialogCloser(w)
         if dc then t.PAD2 = "Decline" end
         local kind = UF.ItemMenu and UF.ItemMenu.kind(focus)
-        if kind then t.PAD4 = (kind == "spell") and "Bind" or "Options" elseif G.undoButton(focus) then t.PAD4 = G.canTakeOut(focus) and "Remove (hold: undo all)" or "Hold: undo all"
+        if kind then t.PAD4 = (kind == "spell" or kind == "macro") and "Bind" or "Options" elseif G.undoButton(focus) then t.PAD4 = G.canTakeOut(focus) and "Remove (hold: undo all)" or "Hold: undo all"
         elseif G.canTakeOut(focus) then t.PAD4 = "Remove" end
         if scrollable(focus) then t.PADLTRIGGER, t.PADRTRIGGER = "", "Scroll" end
     end
