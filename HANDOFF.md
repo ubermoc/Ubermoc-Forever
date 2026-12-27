@@ -1,5 +1,7 @@
 # WHERE THINGS STAND (read this first), newest entry on top
 
+**2026-12-27 (1.4.105, branch ubermoc/polish; offline tests only):** the Drain Life macro sends the pet. OPEN: the author sees no level on friendly players although every setting is on (`plates.friendlyLevel`, the game's name-only setting). The cause is not known; `UF.PlateLook` in Diag.lua writes down what became of the first six such plates (`python3 tools/read_saved.py plateLook` after a `/reload`), and how many plates the game closes to addons (dungeons). Remove it once the cause is known.
+
 **2026-12-27 (1.4.104, branch ubermoc/polish; offline tests only):** the group finder (`G.holdSearch`, `G.freeSearch` in GameNav.lua). After a listing made with A the game's own search ran as ours and was refused (`C_LFGList.Search`, BugGrabber), with `LFGBrowseFrame.searching` left on. That search is held back and the highlight goes to the refresh button. To check in the game: that A there does search.
 
 **2026-12-27 (1.4.103, branch ubermoc/polish; offline tests only):** the Drain Life macro (`UF.DrainLife` in Fear.lua): `/cast [nochanneling:Drain Life] Drain Life`, the name in the game's language.

@@ -2079,6 +2079,7 @@ r = L("""function()
     local L = UF.DrainLife
     macros = {}; L.update(); out[#out + 1] = #macros .. L.buttonText()
     spells[689] = true; L.update(); out[#out + 1] = text(1) .. tostring(L.ours(macros[1].body)) .. tostring(UF.Fear.ours(macros[1].body))
+    macros[1].body = "#showtooltip Drain Life\\n/cast [nochanneling:Drain Life] Drain Life"; L.update(); out[#out + 1] = text(1)      -- the one of 1.4.103
     macros[1].body = "/cast Drain Life"; L.update(); out[#out + 1] = macros[1].body .. L.state
     local d = UF.DB()
     d.drainMacroMade, d.drainMacroKept, L.state = nil, nil, "wait"
@@ -2090,7 +2091,7 @@ end""")()
 assert str(r) == ("0From level 10From level 20 ; Voidwalker:#showtooltip|/cast [pet:Voidwalker] Sacrifice; Summon Voidwalkertrue1 ; "
     "Succubus:#showtooltip|/cast [pet:Succubus][pet:Incubus] Seduction; Summon Succubustruefalse ; "
     "Voidwalker:#showtooltip|/cast [pet:Leerwandler] Sacrifice; Summon Voidwalkerok ; truenil ; /cast Summon Voidwalkeryours ; "
-    "0From level 14 ; Drain Life:#showtooltip Drain Life|/cast [nochanneling:Drain Life] Drain Lifetruefalse ; /cast Drain Lifeyours"), r
+    "0From level 14 ; Drain Life:#showtooltip Drain Life|/petattack|/cast [nochanneling:Drain Life] Drain Lifetruefalse ; Drain Life:#showtooltip Drain Life|/petattack|/cast [nochanneling:Drain Life] Drain Life ; /cast Drain Lifeyours"), r
 print("Demon macros: summon, or Sacrifice and Seduction while the demon is out: OK")
 # Cinematic: the minimap is hidden for a talk (its marks do not fade), and parts with an opacity of their own go to 0 with the rest
 r = L("""function()
@@ -7358,6 +7359,31 @@ print("class trainer:", r)
 assert str(r) == ("none | Goldshire 200 | Goldshire 390 | Stormwind 380 | Stormwind 6 | Stormwind 30 | truethe way to your class trainer | Starter 10 | Goldshire 140 | Stormwind 940 | "
                   "true | true | false | Goldshire 200 | none | false | Goldshire 200 | waypoint | false | true | false | Isle 5 | Farley 230 | Wiley 100 | inn the way to an innkeeper | inn | nil | TOPRIGHTcanvas-4,-66 TOPRIGHTcanvas-4,-98 | true | falsefalseTOPRIGHTcanvas-4,-66 | true"), r
 print("Class trainers and innkeepers: the buttons on the world map lead to the nearest one, again as you move, and end there: OK")
+
+# Why a friendly player's level is missing: written down for the first few, no names
+r = lua.eval("""function()
+    local PL, W, db, out = UbermocForever.PlateLevel, UbermocForever.PlateLook, UbermocForever.DB(), {}
+    local after, lvl, isp, inst, piece, wait = C_Timer.After, UnitLevel, UnitIsPlayer, IsInInstance, PL.piece, {}
+    C_Timer.After = function(_, fn) wait[#wait + 1] = fn end
+    UnitLevel, UnitIsPlayer, IsInInstance = function() return 14 end, function() return true end, function() return true, "party" end
+    local fs = { IsShown = function() return true end, IsVisible = function() return false end, GetStringWidth = function() return 12.345 end,
+        GetStringHeight = function() return 18 end, GetLeft = function() error("no") end }
+    local uf = { GetLeft = function() return 100 end, GetEffectiveAlpha = function() return 0.4 end }
+    PL.piece = function(f) return f == uf and { fs = fs } or nil end
+    W.again(); W.closed(); W.closed()
+    for i = 1, 9 do W.look(i == 2 and {} or uf, "nameplate1") end
+    for _, fn in ipairs(wait) do fn() end
+    local k = db.plateLook
+    local a, b = k[1], k[2]
+    out[1] = k.closed .. k.where .. #k
+    out[2] = a.player .. a.level .. a.made .. a.shown .. a.visible .. a.wide .. "x" .. a.high .. a.left .. a.plateLeft .. " " .. a.alpha
+    out[3] = b.made .. tostring(b.shown)
+    W.again(); db.plateLook = nil
+    PL.piece, C_Timer.After, UnitLevel, UnitIsPlayer, IsInInstance = piece, after, lvl, isp, inst
+    return table.concat(out, " | ")
+end""")()
+print("plate look:", r)
+assert str(r).startswith("2party6 | true14") and "truefalse12.35x18" in str(r) and "error100" in str(r) and str(r).endswith("| falsenil"), r
 
 # The group finder: listed with A, the game's own search is held back (it would be refused and leave the list spinning), and the refresh button gets the highlight
 r = lua.eval("""function()

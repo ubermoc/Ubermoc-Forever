@@ -24,14 +24,15 @@ end
 
 ----------------------------------------------------------------------
 -- Drain Life (UF.DrainLife), 1.4.103: pressed again while it drains, nothing happens, so the drain runs to its end. Another spell you channel does not hold it back.
+-- Since 1.4.105 it sends the pet too; the macro as 1.4.103 wrote it still counts as ours, so it is brought up to date.
 ----------------------------------------------------------------------
 local L = M.new({ key = "drainMacro", name = "Drain Life", class = "WARLOCK", level = 14 })
 UF.DrainLife = L
 local DRAINS = { 11700, 11699, 7651, 709, 699, 689 }      -- levels 54 down to 14
-function L.body(drain) return "#showtooltip " .. drain .. "\n/cast [nochanneling:" .. drain .. "] " .. drain end
+function L.body(drain) return "#showtooltip " .. drain .. "\n/petattack\n/cast [nochanneling:" .. drain .. "] " .. drain end
 function L.ours(body)
     body = tostring(body or ""):gsub("\r", ""):gsub("%s+$", "")
-    local a, b, c = body:match("^#showtooltip ([^\n]+)\n/cast %[nochanneling:([^%]\n]+)%] ([^\n]+)$")
+    local a, b, c = body:gsub("\n/petattack\n", "\n", 1):match("^#showtooltip ([^\n]+)\n/cast %[nochanneling:([^%]\n]+)%] ([^\n]+)$")
     return a ~= nil and a == b and b == c
 end
 function L.want()

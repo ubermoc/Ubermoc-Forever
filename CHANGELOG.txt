@@ -1,3 +1,6 @@
+Ubermoc-Forever 1.4.105
+Changed: the Drain Life macro sends your pet to attack too. A macro you already have is updated by itself.
+
 Ubermoc-Forever 1.4.104
 Fixed: in the group finder, listing yourself with the controller raised an error and left the list of groups searching for ever. The refresh button is now highlighted after listing: press A to search.
 

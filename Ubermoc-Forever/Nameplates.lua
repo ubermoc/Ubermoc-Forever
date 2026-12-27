@@ -132,6 +132,7 @@ function N.style(plate)
             if okP then isPlayer = plain(p) end      -- a secret answer: nil, left to the game
         end
         local ok, ours = pcall(PL.show, uf, unit, wanted and (kind == "enemy" or isPlayer ~= nil), kind == "enemy" and "enemy" or isPlayer == false and "npc" or nil)
+        if kind == "friendly" and isPlayer ~= false and UF.PlateLook then UF.try("PlateLook.look", UF.PlateLook.look, uf, unit) end
         local badge = uf.PlayerLevelDiffFrame
         if badge then if ok and ours then N.hide(badge) else N.restore(badge) end end
     end
@@ -206,6 +207,7 @@ end
 local f = CreateFrame("Frame")
 N._frame = f   -- for the offline test
 f:RegisterEvent("NAME_PLATE_UNIT_ADDED")
+f:RegisterEvent("FORBIDDEN_NAME_PLATE_UNIT_ADDED")      -- only counted (Diag.lua, UF.PlateLook)
 f:RegisterEvent("UNIT_FACTION")
 f:RegisterEvent("UNIT_CLASSIFICATION_CHANGED")   -- PlateRare
 f:RegisterEvent("UNIT_NAME_UPDATE")          -- a name the game did not have yet when the plate appeared (it was left as "Unknown")
@@ -218,6 +220,10 @@ f:RegisterEvent("PLAYER_LOGIN")
 f:RegisterEvent("PLAYER_ENTERING_WORLD")
 f:RegisterEvent("PLAYER_REGEN_ENABLED")
 f:SetScript("OnEvent", function(_, event, unit)
+    if event == "FORBIDDEN_NAME_PLATE_UNIT_ADDED" then
+        if UF.PlateLook then UF.try("PlateLook.closed", UF.PlateLook.closed) end
+        return
+    end
     if event == "PLAYER_REGEN_ENABLED" then
         if N.pending then
             if UF.diag then UF.diag("ours", "nameplate setting written") end
