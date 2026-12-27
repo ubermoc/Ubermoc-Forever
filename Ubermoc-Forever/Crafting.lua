@@ -807,7 +807,7 @@ local function draw()          -- a move of the highlight only draws; the sums a
     end
     if e and rows[pick - top + 1] then UF.Nav.SetFocus(rows[pick - top + 1]) else UF.Nav.ClearFocus() end
     legend:Set({ PAD1 = e and e.act and e.does or nil, PAD2 = "Back", PAD3 = page == 1 and #C.recipes(p.line) > 0 and "How far" or page == 2 and p.mine and #C.recipes(p.line) > 0 and (learnable and "Only mine" or "What I could learn") or nil,
-        PADLSHOULDER = "", PADRSHOULDER = "Page", PADLTRIGGER = C.standing(win) and "" or nil, PADRTRIGGER = C.standing(win) and "Tab" or nil, PADDUP = "Line, profession" })
+        PADLSHOULDER = C.standing(win) and "" or nil, PADRSHOULDER = C.standing(win) and "Page" or nil, PADLTRIGGER = "", PADRTRIGGER = "Tab", PADDUP = "Line, profession" })
 end
 local function show()
     local p = data[now]
@@ -1039,6 +1039,7 @@ function C.tabTriggers(w, map, bumpers)
     local on = C.standing(w)
     local left, right = on and function() C.stepAuction(-1) end or nil, on and function() C.stepAuction(1) end or nil
     map.PADLTRIGGER, map.PADRTRIGGER = left, right
+    if not on and not bumpers then map.PADLTRIGGER, map.PADRTRIGGER = function() C.turn(-1) end, function() C.turn(1) end end      -- on its own: its two pages are the tabs
     if bumpers then map.PADLSHOULDER, map.PADRSHOULDER = left, right end
 end
 

@@ -1,3 +1,6 @@
+Ubermoc-Forever 1.4.123
+Changed: the same buttons for tabs in every window. The triggers go left and right through the tabs at the bottom, and the bumpers through the tabs on the side. A window with one row of tabs has them on the bumpers too. The right stick scrolls lists; the triggers only do that in a window without tabs of its own.
+
 Ubermoc-Forever 1.4.122
 Changed: the shopping list and "Level up" of the profession guide are one page now. Each thing to make stands on a line of its own with how many and for which skill, and under it what you still have to buy for it, each with its amount and price. What has to be made first and the ranks to train are in it too. X goes from the next step to the next rank to all the way.
 

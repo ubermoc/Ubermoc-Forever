@@ -776,7 +776,21 @@ r = L("""function()
     for i = 1, 2 do top[i] = node("ThirdTop" .. i, "Button", win3, 200 + i * 60, 520) end
     win3.Tabs = top
     UF.GameNav.forgetTabs(); G.update()
-    out[#out + 1] = claim(); win3.Tabs = nil; UF.GameNav.forgetTabs()
+    out[#out + 1] = claim()
+    -- the triggers press the row at the bottom, the bumpers the side ones; without side ones the bumpers have the upper row, and one row is on both
+    local hit = {}
+    local function press(key) UF.GameNav.forgetTabs(); G.entryMaps()[key]() end
+    for i, x in ipairs(top) do x.Click = function() hit[#hit + 1] = "top" .. i end end
+    for i, x in ipairs(tabs) do x.GetScript = function(_, n) if n == "OnMouseUp" then return function() hit[#hit + 1] = "side" .. i end end end end
+    press("PADRTRIGGER"); press("PADRSHOULDER"); press("PADLSHOULDER")
+    local low = {}
+    for i = 1, 2 do low[i] = node("ThirdLow" .. i, "Button", win3, 200 + i * 60, 20); low[i].Click = function() hit[#hit + 1] = "low" .. i end end
+    local inner = node("ThirdInner", "Frame", win3, 300, 300); inner.Tabs = top; win3.Tabs = low
+    win3.GetChildren = function() return tabs[1], tabs[2], tabs[3], inner end
+    press("PADRTRIGGER"); press("PADRSHOULDER")
+    win3.GetChildren = function() return inner, tabs[1] end; press("PADRTRIGGER"); press("PADRSHOULDER")
+    inner.Tabs = nil; press("PADRTRIGGER"); press("PADRSHOULDER")
+    out[#out + 1] = table.concat(hit, ","); win3.Tabs = nil; UF.GameNav.forgetTabs()
     -- 4. back to a window with nothing to do: the triggers are given back, and the entry's map is rebuilt only when
     -- the claim changes (2 changes so far: taken at 2, given back here)
     G.windows = function() return { win } end
@@ -788,7 +802,7 @@ r = L("""function()
     for i = #stash, 1, -1 do UF.Nav._stack[#UF.Nav._stack + 1] = stash[i] end
     return table.concat(out, "|")
 end""")()
-assert str(r) == "true,true,false:free|true:taken|false:free|true:taken|false:free,4", r
+assert str(r) == "true,true,false:free|true:taken|false:free|true:taken|top2,side3,side1,low2,side3,low2,top2,low2,low2|false:free,4", r
 print("The triggers are only claimed when they have something to do, and given back when they have nothing: OK")
 # A list longer than its window: the D-pad goes through it row by row and the list moves along, before the button below it (1.4.99)
 r = L("""function()
@@ -7871,6 +7885,7 @@ r = L("""function()
     C_TradeSkillUI = { OpenTradeSkill = function(l) opened[#opened + 1] = l end, OpenRecipe = function(s) opened[#opened + 1] = s end }
     top.PAD1(); run(); out[#out + 1] = table.concat(opened, "/") .. tostring(win:IsShown())
     C.open(1); top = UF.Nav._stack[#UF.Nav._stack].map
+    local was = left(); top.PADRTRIGGER(); local gone = left(); top.PADLTRIGGER(); assert(gone ~= was and left() == was, "the triggers turn its pages")
     out[#out + 1] = left() .. " " .. d.shopList[g].line .. d.shopList[g].scope; top.PAD3(); top.PAD3(); out[#out + 1] = win.head:GetText() .. " " .. left()
     -- at the auction house: the item, the amount once the offers are there, and the next one after buying
     local did = {}

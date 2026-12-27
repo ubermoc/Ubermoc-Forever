@@ -1,5 +1,7 @@
 # WHERE THINGS STAND (read this first), newest entry on top
 
+**2026-12-27 (1.4.123, branch ubermoc/polish; offline tests only):** One rule for tabs (the author's wish; it replaces that of 1.4.99): `triggerTabs` (side by side, the lowest row of the window you are in) and `bumperTabs` (down the side, else another row, else the same) in GameNav.lua.
+
 **2026-12-27 (1.4.122, branch ubermoc/polish; offline tests only):** The profession guide has two pages: `C.shopRows` puts each step (`makeRow`) with its materials (`buyRow`) under it, from the new last answer of `C.shopping` (by step); `C.nextBuy` follows the same order after a purchase. `C.open`: 1 list, 2 money.
 
 **2026-12-27 (1.4.121, branch ubermoc/polish; offline tests only):** `PanelTabButtonTemplate` has parentArray="Tabs", so our tabs at the auction house are in the game's `f.Tabs` too and were counted twice; `C.auctionTabs` and GameNav's groups now take each once. `C.turn` goes to the next tab past the pages of the list.
