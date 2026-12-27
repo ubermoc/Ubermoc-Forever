@@ -81,12 +81,13 @@ local function draw()
             r.chosen:SetShown(r.at == pick)
         end
     end
-    local e = list[pick]
+    local e, p = list[pick], mine()
+    win.head:SetText(p and ("Your Enchanting: %d. %s"):format(p.rank, all and "Showing gear for any skill" or "Showing what you can disenchant") or "Showing gear for any skill")
     win.none:SetText(e and "" or (UF.Prices.count() or 0) == 0 and "Scan the auction house first, so there are prices to compare." or all and "Nothing is for sale for less than its materials bring." or "Nothing you can disenchant is for sale for less than its materials bring. X also shows what needs more skill.")
     win.count:SetText(e and ("%d of %d"):format(pick, #list) or "")
     win.icon:SetShown(e ~= nil)
     win.title:SetText(e and C.itemName(e.id) or "")
-    win.words:SetText(e and ((e.g.skill and "Needs Enchanting " .. e.g.skill .. ". " or "") .. ("%d for sale, seen %s."):format(e.up, seen(e.days)) .. (e.doubt and " Few of its materials are for sale, so do not count on their price." or "")) or "")
+    win.words:SetText(e and ((e.g.skill and "Needs Enchanting " .. e.g.skill .. (p and p.rank < e.g.skill and ", |cffff5040you have " .. p.rank .. "|r" or p and ", you have " .. p.rank or "") .. ". " or "") .. ("%d for sale, seen %s."):format(e.up, seen(e.days)) .. (e.doubt and " Few of its materials are for sale, so do not count on their price." or "")) or "")
     if e then win.icon:SetTexture(icon(e.id)); win.title:SetTextColor(color(e.g.quality)) end
     local l = e and D.details(e) or {}
     for i, x in ipairs(lines) do
@@ -133,7 +134,6 @@ local function build()
     win:Hide()
     if UISpecialFrames then table.insert(UISpecialFrames, "UbermocForeverDisenchant") end
     win.head = text(win, "GameFontHighlightSmall", "LEFT", LIST_W - 100); win.head:SetPoint("TOPLEFT", win, "TOPLEFT", 16, -36)
-    win.head:SetText("For sale for less than what it disenchants into")
     win.count = text(win, "GameFontNormalSmall", "RIGHT"); win.count:SetPoint("TOPRIGHT", win, "TOPLEFT", 8 + LIST_W, -36)
     -- the headers and the rows as the auction house has them
     local x = 12
@@ -152,8 +152,13 @@ local function build()
         r:SetSize(LIST_W, ROW_H)
         r:SetPoint("TOPLEFT", win, "TOPLEFT", 12, -80 - (i - 1) * ROW_H)
         UF.Look.art(r, "BACKGROUND", i % 2 == 1 and "auctionhouse-rowstripe-1" or "auctionhouse-rowstripe-2", 0, 0, 0, i % 2 == 1 and 0.3 or 0.15)
-        UF.Look.art(r, "HIGHLIGHT", "auctionhouse-ui-row-highlight", 1, 1, 1, 0.06)
+        -- both behind the words, and see-through as in the game's own list: on the HIGHLIGHT layer the bar covered the text (1.4.119)
+        r.over = UF.Look.art(r, "BORDER", "auctionhouse-ui-row-highlight", 1, 1, 1, 0.06)
         r.chosen = UF.Look.art(r, "BORDER", "auctionhouse-ui-row-select", 1, 0.82, 0, 0.15)
+        r.over:SetBlendMode("ADD"); r.chosen:SetBlendMode("ADD")
+        r.over:Hide()
+        r:SetScript("OnEnter", function() r.over:Show() end)
+        r:SetScript("OnLeave", function() r.over:Hide() end)
         UF.Rows.focusBox(r)
         r.icon = r:CreateTexture(nil, "ARTWORK"); r.icon:SetSize(20, 20); r.icon:SetPoint("LEFT", 6, 0)
         r.cells = {}
@@ -197,6 +202,7 @@ local function build()
     end)
     win:SetScript("OnHide", function()
         UF.Look.sound("close")
+        C.unstand(win)
         if entry then UF.Nav.Pop(entry); entry = nil end
         UF.Nav.ClearFocus()
         if back and back.IsVisible and back:IsVisible() then UF.Nav.SetFocus(back) end
@@ -209,8 +215,7 @@ function D.open(over)
     if UF.Nav.InCombat() then UF.say("Can't open this in combat."); return end
     if not win then build() end
     pick, top, tries, list = 1, 1, 0, {}
-    win:ClearAllPoints()
-    win:SetPoint("CENTER", over or UIParent, "CENTER")
+    C.stand(win, over, tab)
     win:Show()
     D.refresh()
 end

@@ -870,6 +870,7 @@ local function build()
     end)
     win:SetScript("OnHide", function()
         UF.Look.sound("close")
+        C.unstand(win)
         if entry then UF.Nav.Pop(entry); entry = nil end
         UF.Nav.ClearFocus()
         if back and back.IsVisible and back:IsVisible() then UF.Nav.SetFocus(back) end
@@ -894,8 +895,7 @@ function C.open(which, line, over)
     for i, p in ipairs(data) do if p.line == want then now = i end end
     page, pick, top = which or 1, 1, 1
     remember()
-    win:ClearAllPoints()
-    win:SetPoint("CENTER", over or UIParent, "CENTER")
+    C.stand(win, over, over and C.tab(over))
     win:Show()
     show()
 end
@@ -934,6 +934,36 @@ local function sideTab(f)
     place()
     return b
 end
+-- Our window stands on the bottom edge of the auction house, so the tabs under it stay in sight. Our tab looks chosen while it is open; a tab of the
+-- game's closes it. `standing` is { window, auction house, our tab }.
+local standing, watched
+function C.stand(w, f, b)
+    w:ClearAllPoints()
+    if not (f and f == rawget(_G, "AuctionHouseFrame")) then w:SetPoint("CENTER", f or UIParent, "CENTER"); return end
+    if standing and standing[1] ~= w then standing[1]:Hide() end
+    w:SetPoint("BOTTOM", f, "BOTTOM")
+    standing = { w, f, b }
+    if not watched and hooksecurefunc and f.SetDisplayMode then
+        watched = true
+        hooksecurefunc(f, "SetDisplayMode", function() if standing then standing[1]:Hide() end end)
+    end
+    if PanelTemplates_DeselectTab and PanelTemplates_SelectTab then
+        UF.try("Auction house tabs", function()
+            for _, x in ipairs(f.Tabs or {}) do PanelTemplates_DeselectTab(x) end
+            if b then PanelTemplates_SelectTab(b) end
+        end)
+    end
+end
+function C.unstand(w)
+    if not (standing and standing[1] == w) then return end
+    local f, b = standing[2], standing[3]
+    standing = nil
+    UF.try("Auction house tabs", function()
+        if b and PanelTemplates_DeselectTab then PanelTemplates_DeselectTab(b) end
+        if PanelTemplates_UpdateTabs and f.Tabs then PanelTemplates_UpdateTabs(f) end
+    end)
+end
+
 function C.bottomTab(f, label, last, click)
     local ok, b = pcall(CreateFrame, "Button", nil, f, "PanelTabButtonTemplate")
     if not ok then ok, b = pcall(CreateFrame, "Button", nil, f, "CharacterFrameTabButtonTemplate") end

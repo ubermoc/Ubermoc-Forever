@@ -1,3 +1,8 @@
+Ubermoc-Forever 1.4.119
+Fixed: in the Disenchant list at the auction house a bar covered the text of the chosen item and of the one under the mouse.
+Fixed: the tabs at the bottom of the auction house stay in sight while the Disenchant list or the shopping list is open. Ours shows as the open one, and a click on one of the game's tabs goes back to it.
+Added: the Disenchant list shows your Enchanting skill, and beside what an item needs what you have. It starts with only what you can disenchant; X also shows the rest.
+
 Ubermoc-Forever 1.4.118
 Added: a "Disenchant" tab at the bottom of the auction house for enchanters. It lists the gear that is for sale for less than what it disenchants into brings, with its price, what its materials sell for after the auction house's cut, and your profit, the most first. The right side shows what the item can give and how likely, and the most you should pay. A has the auction house search for it, X also shows what needs more skill. The same list opens from the "Make money" page of Enchanting.
 

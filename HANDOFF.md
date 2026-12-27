@@ -1,5 +1,7 @@
 # WHERE THINGS STAND (read this first), newest entry on top
 
+**2026-12-27 (1.4.119, branch ubermoc/polish; offline tests only):** From the author's test of the Disenchant list: art on a button's HIGHLIGHT layer is drawn over its words and stays on with LockHighlight, so the auction row art now sits on BORDER with blend ADD, as Blizzard has it. `C.stand`/`C.unstand` (Crafting.lua) put our two windows on the bottom edge of the auction house so its tabs show, mark our tab as chosen, and close ours when the game's `SetDisplayMode` runs. The list shows the player's skill.
+
 **2026-12-27 (1.4.118, branch ubermoc/polish; offline tests only):** Buying gear to disenchant: `Disenchant.lua` (made by `tools/build_disenchant.py` from Profit, MIT), the sums `C.deals`/`C.dust` in Crafting.lua, the window and tab `DisenchantList.lua` (`UF.DisenchantList`) with the auction house's own row art and column headers. Prices are kept by item, so gear with random suffixes has one price, the lowest. A searches by name, because gear is listed by item level there.
 
 **2026-12-27 (1.4.117, branch ubermoc/polish; offline tests only):** The deposit on the money page (`C.deposit`): `C_AuctionHouse.CalculateCommodityDeposit` with the duration the auction house remembers (CVar auctionHouseDurationDropdown); its share of the vendor price is saved at the auction house (`depositShare`) for when the game does not answer elsewhere, and until then it is a guess marked "about". It is assumed that gear pays the same share as commodities (CalculateItemDeposit needs the item in the bags).
