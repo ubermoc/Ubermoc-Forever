@@ -1,3 +1,6 @@
+Ubermoc-Forever 1.4.129
+Added: in the profession guide, a recipe that a vendor sells can be selected: A has the quest arrow lead you to the nearest vendor of your side who sells it, and the line says who that is and where. A again, or opening that vendor, ends it.
+
 Ubermoc-Forever 1.4.128
 Fixed: "Buy to disenchant" promised Greater Astral Essence from green weapons (wands too) of item level 26 to 30. In Forever they give Greater Magic Essence. The whole list of what gear gives is checked against what was recorded in Forever, and also corrected: blue gear up to item level 20 gives dust and essence like green gear and no certain shard, green armor from item level 51 gives fewer shards, and epics from 56 do not always give a crystal.
 Fixed: what nobody sells at the auction house any more still counted as for sale. It now says so, its price counts as uncertain, and a material like that is made when you can make it.

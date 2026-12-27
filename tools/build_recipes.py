@@ -30,14 +30,15 @@ def main(profit, folder):
         m = re.match(r'\s*\[(\d+)\] = \{ name = "([^"]+)"(.*)', l)
         if m:
             side = re.search(r'faction = "(\w+)"', m[3])
-            npcs[int(m[1])] = (m[2], side[1] if side else "", number(m[3], "map"))
+            x, y = (re.search(r"\b%s = ([\d.]+)" % k, m[3]) for k in "xy")
+            npcs[int(m[1])] = (m[2], side[1] if side else "", number(m[3], "map"), x and x[1], y and y[1])
     more = {}
     for name in LINES:
         for l in open(os.path.join(folder, name.replace(" ", "") + ".lua"), encoding="utf-8"):
             m = re.match(r"\s*\[(\d+)\] = \{(.*)\},?\s*$", l)
             if m:
                 more[int(m[1])] = m[2]
-    items, used, out = data["items"], set(), {}
+    items, used, out, shops = data["items"], set(), {}, {}
     for r in data["recipes"]:
         if r["issues"] or not r["reagents"] or r["skill"]["grey"] is None:
             continue
@@ -52,12 +53,9 @@ def main(profit, folder):
             kind, fee = "a" if "auto" in src else "t", number(b, "trainer") or 0
         elif "vendor" in src and teach and items.get(str(teach), {}).get("buy_price"):
             kind, fee = "v", items[str(teach)]["buy_price"]
-            sellers = [npcs[int(n)] for n in re.findall(r"\d+", group(b, "vendors")) if int(n) in npcs and npcs[int(n)][2]]
-            found = {}
-            for n, side, where_ in sellers:
-                for s in side or "AH":
-                    found.setdefault(s, "%s@%d@%s" % (n, where_, s))
-            where = ";".join(found.values())
+            sellers = [int(n) for n in re.findall(r"\d+", group(b, "vendors")) if int(n) in npcs and npcs[int(n)][2] and npcs[int(n)][3]]
+            shops.update((n, npcs[n]) for n in sellers)
+            where = ",".join(str(n) for n in sellers)
         used.update(g["item"] for g in r["reagents"])
         used.update(x for x in (makes["item"], teach) if x)
         out.setdefault(LINES[r["profession"]], []).append((learn or 0, r["name"], "|".join(str(x) for x in (
@@ -66,7 +64,7 @@ def main(profit, folder):
     with open(OUT, "w", encoding="utf-8") as f:
         f.write("-- Made by tools/build_recipes.py from Profit (MIT, Copyright (c) 2026 seth; game build %s) and ForeverProfessional (GPL-3.0). Do not edit; see THIRD-PARTY.md.\n" % data["build"])
         f.write("-- Kept as text and taken apart by Crafting.lua when it is asked for, so it costs next to nothing until then.\n")
-        f.write("-- R[skill line]: spell|name|item made|how many|skill to learn|yellow from|grey from|a: comes with the profession, t: trainer, v: recipe from a vendor, o: other|price of learning|recipe item|sellers name@map@side|materials|tools and place\n")
+        f.write("-- R[skill line]: spell|name|item made|how many|skill to learn|yellow from|grey from|a: comes with the profession, t: trainer, v: recipe from a vendor, o: other|price of learning|recipe item|sellers (their numbers in SELLERS)|materials|tools and place\n")
         f.write("-- I: item|name|a vendor pays|a vendor asks (only for what vendors always have)\n")
         f.write("local _, UF = ...\nlocal R = {}\nUF.RECIPES = R\n")
         for line, rows in sorted(out.items()):
@@ -77,6 +75,8 @@ def main(profit, folder):
             if x:
                 rows.append("%d|%s|%d|%s" % (i, x["name"], x["sell_price"] or 0, x["buy_price"] if x["vendor"] == "unlimited" and x["buy_price"] else ""))
         f.write("UF.RECIPE_ITEMS = [==[\n%s\n]==]\n" % "\n".join(rows))
+        f.write("-- S: number|name|side (A, H or AH)|map|x|y, in percent of the map: who sells a recipe\n")
+        f.write("UF.SELLERS = [==[\n%s\n]==]\n" % "\n".join("%d|%s|%s|%d|%s|%s" % (n, v[0], v[1] or "AH", v[2], v[3], v[4]) for n, v in sorted(shops.items())))
     print({k: len(v) for k, v in out.items()}, len(rows), "items", os.path.getsize(OUT) // 1024, "KB")
 
 

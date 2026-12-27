@@ -1,6 +1,6 @@
 -- Made by tools/build_recipes.py from Profit (MIT, Copyright (c) 2026 seth; game build 1.60.1.71346) and ForeverProfessional (GPL-3.0). Do not edit; see THIRD-PARTY.md.
 -- Kept as text and taken apart by Crafting.lua when it is asked for, so it costs next to nothing until then.
--- R[skill line]: spell|name|item made|how many|skill to learn|yellow from|grey from|a: comes with the profession, t: trainer, v: recipe from a vendor, o: other|price of learning|recipe item|sellers name@map@side|materials|tools and place
+-- R[skill line]: spell|name|item made|how many|skill to learn|yellow from|grey from|a: comes with the profession, t: trainer, v: recipe from a vendor, o: other|price of learning|recipe item|sellers (their numbers in SELLERS)|materials|tools and place
 -- I: item|name|a vendor pays|a vendor asks (only for what vendors always have)
 local _, UF = ...
 local R = {}
@@ -23,21 +23,21 @@ R[129] = [==[
 1262996|Toxin Study|279940|1|140|140|140|o|0|273105||6452:1,8544:2,4470:2|
 7928|Silk Bandage|6450|1|150|150|210|t|5000|0||4306:1|
 1244434|Greater Healing Potion|1710|1|155|175|215|o|0|255723||3372:1,2692:3,3357:1|
-7929|Heavy Silk Bandage|6451|1|180|180|240|v|2200|16112|Deneb Walker@1417@A;Balai Lok'Wein@1413@H|4306:2|
+7929|Heavy Silk Bandage|6451|1|180|180|240|v|2200|16112|2805,13476|4306:2|
 1259348|Leather Tourniquet|255721|1|200|220|280|o|0|255726||4304:2,4291:2|
-10840|Mageweave Bandage|8544|1|210|210|270|v|5000|16113|Deneb Walker@1417@A;Balai Lok'Wein@1413@H|4338:1|
+10840|Mageweave Bandage|8544|1|210|210|270|v|5000|16113|2805,13476|4338:1|
 1259344|Superior Poultice|255718|3|210|225|285|o|0|255727||7070:1,2692:1,2596:1|
 1259341|Potent Anti-Venom|255715|3|215|230|290|o|0|255728||255645:1|
 1244435|Superior Healing Potion|3928|1|215|230|270|o|0|255725||8925:1,3713:1,8838:1|
 10841|Heavy Mageweave Bandage|8545|1|240|240|300|t|0|0||4338:2|
 18629|Runecloth Bandage|14529|1|260|260|320|t|0|0||14047:1|
 1259349|Surgical Tourniquet|255722|1|265|280|340|o|0|255730||8170:2,14047:2,8343:2|
-1244436|Major Healing Potion|13446|1|275|290|330|v|80000|255729|Pexmit@2482@A;Pexmit@2482@H|8925:1,3713:3,13464:1|
+1244436|Major Healing Potion|13446|1|275|290|330|v|80000|255729|266901|8925:1,3713:3,13464:1|
 1259345|Powerful Poultice|255719|3|280|295|355|o|0|255731||7080:1,2692:1,2594:1|
 18630|Heavy Runecloth Bandage|14530|1|290|290|350|t|0|0||14047:2|
 470349|Dense Runecloth Bandage|232433|1|300|315|340|o|0|232434||14530:2|
 1263001|Plague Doctor's Laboratory|279951|1|300|300|300|o|0|273118||4470:2,6453:2,14530:5|
-23787|Powerful Anti-Venom|19440|3|300|300|360|v|100000|19442|Argent Quartermaster Hasana@1420@A;Argent Quartermaster Hasana@1420@H|19441:1|
+23787|Powerful Anti-Venom|19440|3|300|300|360|v|100000|19442|10856,10857,11536|19441:1|
 ]==]
 R[164] = [==[
 1214257|Black Grasp of the Destroyer|234086|1||320|340|o|0|0||22203:8,22202:24,12810:8,13512:1|Blacksmith Hammer, Anvil
@@ -92,69 +92,69 @@ R[164] = [==[
 2665|Coarse Sharpening Stone|2863|1|40|40|55|t|100|0||2836:1|
 3116|Coarse Weightstone|3240|1|40|40|55|t|100|0||2836:1|
 7408|Heavy Copper Maul|6214|1|40|80|120|t|300|0||2840:12,2880:2,2318:2|Blacksmith Hammer, Anvil
-1252265|Acolyte's Chain Belt|250516|1|45|85|125|v|1125|251368|Gor'mak@1413@H;Stondry Darkhammer@1433@A|2840:12,3470:4,249427:2,10940:2|Blacksmith Hammer, Anvil
-1252266|Crusader's Chain Belt|250517|1|45|85|125|v|1125|251369|Gor'mak@1413@H;Stondry Darkhammer@1433@A|2840:12,3470:4,249427:2,10938:2|Blacksmith Hammer, Anvil
-1252263|Guard's Chain Belt|250514|1|45|85|125|v|1125|251366|Gor'mak@1413@H;Stondry Darkhammer@1433@A|2840:12,3470:4,249427:2,1210:2|Blacksmith Hammer, Anvil
-1252264|Protector's Chain Belt|250515|1|45|85|125|v|1125|251367|Gor'mak@1413@H;Stondry Darkhammer@1433@A|2840:12,3470:4,249427:2,818:2|Blacksmith Hammer, Anvil
+1252265|Acolyte's Chain Belt|250516|1|45|85|125|v|1125|251368|248197,256730|2840:12,3470:4,249427:2,10940:2|Blacksmith Hammer, Anvil
+1252266|Crusader's Chain Belt|250517|1|45|85|125|v|1125|251369|248197,256730|2840:12,3470:4,249427:2,10938:2|Blacksmith Hammer, Anvil
+1252263|Guard's Chain Belt|250514|1|45|85|125|v|1125|251366|248197,256730|2840:12,3470:4,249427:2,1210:2|Blacksmith Hammer, Anvil
+1252264|Protector's Chain Belt|250515|1|45|85|125|v|1125|251367|248197,256730|2840:12,3470:4,249427:2,818:2|Blacksmith Hammer, Anvil
 2666|Runed Copper Belt|2857|1|45|85|125|t|200|0||2840:10|Blacksmith Hammer, Anvil
 3294|Thick War Axe|3489|1|45|85|125|t|500|0||2840:10,2880:2,2842:2,3470:2,2318:2|Blacksmith Hammer, Anvil
-1252262|Veteran's Chain Belt|250513|1|45|85|125|v|1125|251365|Gor'mak@1413@H;Stondry Darkhammer@1433@A|2840:12,3470:4,249427:2,5498:2|Blacksmith Hammer, Anvil
-1301448|Azure Skyforged Chain|277019|1|50|55|60|v|950|276955|Vayn Moongaze@2521@A;Vayn Moongaze@2521@H|2840:6|Blacksmith Hammer, Anvil
-1301446|Azure Skyforged Wristguards|277017|1|50|55|60|v|950|276953|Vayn Moongaze@2521@A;Vayn Moongaze@2521@H|2840:5|Blacksmith Hammer, Anvil
-1301424|Cloudy Skyforged Chain|276995|1|50|55|60|v|950|276931|Vayn Moongaze@2521@A;Vayn Moongaze@2521@H|2840:6|Blacksmith Hammer, Anvil
-1301422|Cloudy Skyforged Wristguards|276993|1|50|55|60|v|950|276929|Vayn Moongaze@2521@A;Vayn Moongaze@2521@H|2840:5|Blacksmith Hammer, Anvil
+1252262|Veteran's Chain Belt|250513|1|45|85|125|v|1125|251365|248197,256730|2840:12,3470:4,249427:2,5498:2|Blacksmith Hammer, Anvil
+1301448|Azure Skyforged Chain|277019|1|50|55|60|v|950|276955|254151|2840:6|Blacksmith Hammer, Anvil
+1301446|Azure Skyforged Wristguards|277017|1|50|55|60|v|950|276953|254151|2840:5|Blacksmith Hammer, Anvil
+1301424|Cloudy Skyforged Chain|276995|1|50|55|60|v|950|276931|254151|2840:6|Blacksmith Hammer, Anvil
+1301422|Cloudy Skyforged Wristguards|276993|1|50|55|60|v|950|276929|254151|2840:5|Blacksmith Hammer, Anvil
 3326|Coarse Grinding Stone|3478|1|50|50|90|t|250|0||2836:2|
 1302598|Rough Copper Chain Boots|277672|1|50|60|70|o|0|277673||2840:9|Blacksmith Hammer, Anvil
-1301447|Azure Skyforged Gauntlets|277018|1|55|60|65|v|1100|276954|Vayn Moongaze@2521@A;Vayn Moongaze@2521@H|2840:7|Blacksmith Hammer, Anvil
-1301450|Azure Skyforged Greaves|277021|1|55|60|65|v|1100|276957|Vayn Moongaze@2521@A;Vayn Moongaze@2521@H|2840:7|Blacksmith Hammer, Anvil
-1301423|Cloudy Skyforged Gauntlets|276994|1|55|60|65|v|1100|276930|Vayn Moongaze@2521@A;Vayn Moongaze@2521@H|2840:7|Blacksmith Hammer, Anvil
-1301426|Cloudy Skyforged Greaves|276997|1|55|60|65|v|1100|276933|Vayn Moongaze@2521@A;Vayn Moongaze@2521@H|2840:7|Blacksmith Hammer, Anvil
-1301445|Azure Skyforged Chainmail|277016|1|60|65|70|v|1250|276952|Vayn Moongaze@2521@A;Vayn Moongaze@2521@H|2840:8,2880:1|Blacksmith Hammer, Anvil
-1301449|Azure Skyforged Legguards|277020|1|60|65|70|v|1250|276956|Vayn Moongaze@2521@A;Vayn Moongaze@2521@H|2840:8,2880:1|Blacksmith Hammer, Anvil
-1301421|Cloudy Skyforged Chainmail|276992|1|60|65|70|v|1250|276928|Vayn Moongaze@2521@A;Vayn Moongaze@2521@H|2840:8,2880:1|Anvil
-1301425|Cloudy Skyforged Legguards|276996|1|60|65|70|v|1250|276932|Vayn Moongaze@2521@A;Vayn Moongaze@2521@H|2840:8,2880:1|Blacksmith Hammer, Anvil
+1301447|Azure Skyforged Gauntlets|277018|1|55|60|65|v|1100|276954|254151|2840:7|Blacksmith Hammer, Anvil
+1301450|Azure Skyforged Greaves|277021|1|55|60|65|v|1100|276957|254151|2840:7|Blacksmith Hammer, Anvil
+1301423|Cloudy Skyforged Gauntlets|276994|1|55|60|65|v|1100|276930|254151|2840:7|Blacksmith Hammer, Anvil
+1301426|Cloudy Skyforged Greaves|276997|1|55|60|65|v|1100|276933|254151|2840:7|Blacksmith Hammer, Anvil
+1301445|Azure Skyforged Chainmail|277016|1|60|65|70|v|1250|276952|254151|2840:8,2880:1|Blacksmith Hammer, Anvil
+1301449|Azure Skyforged Legguards|277020|1|60|65|70|v|1250|276956|254151|2840:8,2880:1|Blacksmith Hammer, Anvil
+1301421|Cloudy Skyforged Chainmail|276992|1|60|65|70|v|1250|276928|254151|2840:8,2880:1|Anvil
+1301425|Cloudy Skyforged Legguards|276996|1|60|65|70|v|1250|276932|254151|2840:8,2880:1|Blacksmith Hammer, Anvil
 2664|Runed Copper Bracers|2854|1|65|90|115|t|500|0||2840:10,3470:3|Blacksmith Hammer, Anvil
 3292|Heavy Copper Broadsword|3487|1|70|110|150|t|500|0||2840:14,2880:2,818:2,2319:2|Blacksmith Hammer, Anvil
 7817|Rough Bronze Boots|6350|1|70|100|130|t|200|0||2841:6,3470:6|Blacksmith Hammer, Anvil
 7818|Silver Rod|6338|1|75|80|85|t|100|0||2842:1,3470:2|Blacksmith Hammer, Anvil
 19666|Silver Skeleton Key|15869|2|75|75|95|t|100|0||2842:1,3470:1|Blacksmith Hammer, Anvil
 1252240|Acolyte's Chain Shirt|250491|1|80|85|85|o|0|251343||2841:4,3470:2,10940:2|Blacksmith Hammer, Anvil
-1252260|Acolyte's Gloves|250511|1|80|110|140|v|2000|251363|Gor'mak@1413@H;Stondry Darkhammer@1433@A|2841:10,3470:4,249410:2,10940:3|Blacksmith Hammer, Anvil
+1252260|Acolyte's Gloves|250511|1|80|110|140|v|2000|251363|248197,256730|2841:10,3470:4,249410:2,10940:3|Blacksmith Hammer, Anvil
 3491|Big Bronze Knife|3848|1|80|110|140|t|600|0||2841:6,2880:4,3470:2,818:1,2319:1|Blacksmith Hammer, Anvil
 1252351|Brass Knuckles|250602|1|80|110|140|o|0|251454||2841:6,2880:4,3470:2,1210:2,2319:1|Blacksmith Hammer, Anvil
 1252241|Crusader's Chain Shirt|250492|1|80|85|85|o|0|251344||2841:4,3470:2,10938:2|Blacksmith Hammer, Anvil
-1252261|Crusader's Gloves|250512|1|80|110|140|v|2000|251364|Gor'mak@1413@H;Stondry Darkhammer@1433@A|2841:10,3470:4,249410:2,10938:3|Blacksmith Hammer, Anvil
+1252261|Crusader's Gloves|250512|1|80|110|140|v|2000|251364|248197,256730|2841:10,3470:4,249410:2,10938:3|Blacksmith Hammer, Anvil
 1252238|Guard's Chain Shirt|250489|1|80|85|85|o|0|251341||2841:4,3470:2,1210:2|Blacksmith Hammer, Anvil
-1252258|Guard's Gloves|250509|1|80|110|140|v|2000|251361|Gor'mak@1413@H;Stondry Darkhammer@1433@A|2841:10,3470:4,249410:2,1210:3|Blacksmith Hammer, Anvil
+1252258|Guard's Gloves|250509|1|80|110|140|v|2000|251361|248197,256730|2841:10,3470:4,249410:2,1210:3|Blacksmith Hammer, Anvil
 1252239|Protector's Chain Shirt|250490|1|80|85|85|o|0|251342||2841:4,3470:2,818:2|Blacksmith Hammer, Anvil
-1252259|Protector's Gloves|250510|1|80|110|140|v|2000|251362|Gor'mak@1413@H;Stondry Darkhammer@1433@A|2841:10,3470:4,249410:2,818:3|Blacksmith Hammer, Anvil
+1252259|Protector's Gloves|250510|1|80|110|140|v|2000|251362|248197,256730|2841:10,3470:4,249410:2,818:3|Blacksmith Hammer, Anvil
 2670|Rough Bronze Cuirass|2866|1|80|120|150|t|500|0||2841:7|Blacksmith Hammer, Anvil
 2668|Rough Bronze Leggings|2865|1|80|120|150|t|300|0||2841:6|Blacksmith Hammer, Anvil
 2667|Runed Copper Breastplate|2864|1|80|95|135|o|0|2881||2840:12,1210:1,3470:2|Blacksmith Hammer, Anvil
 1252237|Veteran's Chain Shirt|250488|1|80|85|85|o|0|251340||2841:4,3470:2,5498:2|Blacksmith Hammer, Anvil
-1252257|Veteran's Gloves|250508|1|80|110|140|v|2000|251360|Gor'mak@1413@H;Stondry Darkhammer@1433@A|2841:10,3470:4,249410:2,5498:3|Blacksmith Hammer, Anvil
-1252255|Acolyte's Boots|250506|1|85|115|145|v|2125|251358|Gor'mak@1413@H;Stondry Darkhammer@1433@A|2841:12,3478:2,249427:4,10940:5|Blacksmith Hammer, Anvil
+1252257|Veteran's Gloves|250508|1|80|110|140|v|2000|251360|248197,256730|2841:10,3470:4,249410:2,5498:3|Blacksmith Hammer, Anvil
+1252255|Acolyte's Boots|250506|1|85|115|145|v|2125|251358|248197,256730|2841:12,3478:2,249427:4,10940:5|Blacksmith Hammer, Anvil
 2740|Bronze Mace|2848|1|85|115|145|t|200|0||2841:6,2880:4,2319:1|Blacksmith Hammer, Anvil
-1252256|Crusader's Boots|250507|1|85|115|145|v|2125|251359|Gor'mak@1413@H;Stondry Darkhammer@1433@A|2841:12,3478:2,249427:4,10938:5|Blacksmith Hammer, Anvil
-1252253|Guard's Boots|250504|1|85|115|145|v|2125|251356|Gor'mak@1413@H;Stondry Darkhammer@1433@A|2841:12,3478:2,249427:4,1210:5|Blacksmith Hammer, Anvil
+1252256|Crusader's Boots|250507|1|85|115|145|v|2125|251359|248197,256730|2841:12,3478:2,249427:4,10938:5|Blacksmith Hammer, Anvil
+1252253|Guard's Boots|250504|1|85|115|145|v|2125|251356|248197,256730|2841:12,3478:2,249427:4,1210:5|Blacksmith Hammer, Anvil
 6517|Pearl-handled Dagger|5540|1|85|115|145|t|800|0||2841:6,3466:1,5498:2,3478:2|Blacksmith Hammer, Anvil
-1252254|Protector's Boots|250505|1|85|115|145|v|2125|251357|Gor'mak@1413@H;Stondry Darkhammer@1433@A|2841:12,3478:2,249427:4,818:5|Blacksmith Hammer, Anvil
+1252254|Protector's Boots|250505|1|85|115|145|v|2125|251357|248197,256730|2841:12,3478:2,249427:4,818:5|Blacksmith Hammer, Anvil
 3328|Rough Bronze Shoulders|3480|1|85|115|145|t|500|0||2841:5,1210:1,3478:1|Blacksmith Hammer, Anvil
-1252252|Veteran's Boots|250503|1|85|115|145|v|2125|251355|Gor'mak@1413@H;Stondry Darkhammer@1433@A|2841:12,3478:2,249427:4,5498:5|Blacksmith Hammer, Anvil
+1252252|Veteran's Boots|250503|1|85|115|145|v|2125|251355|248197,256730|2841:12,3478:2,249427:4,5498:5|Blacksmith Hammer, Anvil
 2741|Bronze Axe|2849|1|90|120|150|t|200|0||2841:7,2880:4,2319:1|Blacksmith Hammer, Anvil
 1252245|Acolyte's Chain Leggings|250496|1|95|100|100|o|0|251348||2841:6,3478:2,10940:4|Blacksmith Hammer, Anvil
-1252280|Acolyte's Silvered Chain Helm|250531|1|95|125|155|v|2375|251383|Gor'mak@1413@H;Stondry Darkhammer@1433@A|2841:15,3478:6,2842:4,249427:4,10940:6|Blacksmith Hammer, Anvil
+1252280|Acolyte's Silvered Chain Helm|250531|1|95|125|155|v|2375|251383|248197,256730|2841:15,3478:6,2842:4,249427:4,10940:6|Blacksmith Hammer, Anvil
 1252352|Bronze Dory|250603|1|95|125|155|o|0|251455||2841:8,2880:4,2319:1|Blacksmith Hammer, Anvil
 2742|Bronze Shortsword|2850|1|95|125|155|t|200|0||2841:5,2880:4,2319:2|Blacksmith Hammer, Anvil
 1252246|Crusader's Chain Leggings|250497|1|95|100|100|o|0|251349||2841:6,3478:2,10938:4|Blacksmith Hammer, Anvil
-1252281|Crusader's Silvered Chain Helm|250532|1|95|125|155|v|2375|251384|Gor'mak@1413@H;Stondry Darkhammer@1433@A|2841:15,3478:6,2842:4,249427:4,10938:6|Blacksmith Hammer, Anvil
+1252281|Crusader's Silvered Chain Helm|250532|1|95|125|155|v|2375|251384|248197,256730|2841:15,3478:6,2842:4,249427:4,10938:6|Blacksmith Hammer, Anvil
 1252243|Guard's Chain Leggings|250494|1|95|100|100|o|0|251346||2841:6,3478:2,1210:4|Blacksmith Hammer, Anvil
-1252278|Guard's Silvered Chain Helm|250529|1|95|125|155|v|2375|251381|Gor'mak@1413@H;Stondry Darkhammer@1433@A|2841:15,3478:6,2842:4,249427:4,1210:6|Blacksmith Hammer, Anvil
+1252278|Guard's Silvered Chain Helm|250529|1|95|125|155|v|2375|251381|248197,256730|2841:15,3478:6,2842:4,249427:4,1210:6|Blacksmith Hammer, Anvil
 2672|Patterned Bronze Bracers|2868|1|95|125|155|t|500|0||2841:5,3478:2|Blacksmith Hammer, Anvil
 1252244|Protector's Chain Leggings|250495|1|95|100|100|o|0|251347||2841:6,3478:2,818:4|Blacksmith Hammer, Anvil
-1252279|Protector's Silvered Chain Helm|250530|1|95|125|155|v|2375|251382|Gor'mak@1413@H;Stondry Darkhammer@1433@A|2841:15,3478:6,2842:4,249427:4,818:6|Blacksmith Hammer, Anvil
+1252279|Protector's Silvered Chain Helm|250530|1|95|125|155|v|2375|251382|248197,256730|2841:15,3478:6,2842:4,249427:4,818:6|Blacksmith Hammer, Anvil
 1252242|Veteran's Chain Leggings|250493|1|95|100|100|o|0|251345||2841:6,3478:2,5498:4|Blacksmith Hammer, Anvil
-1252277|Veteran's Silvered Chain Helm|250528|1|95|125|155|v|2375|251380|Gor'mak@1413@H;Stondry Darkhammer@1433@A|2841:15,3478:6,2842:4,249427:4,5498:6|Blacksmith Hammer, Anvil
+1252277|Veteran's Silvered Chain Helm|250528|1|95|125|155|v|2375|251380|248197,256730|2841:15,3478:6,2842:4,249427:4,5498:6|Blacksmith Hammer, Anvil
 9985|Bronze Warhammer|7956|1|100|155|185|t|250|0||2841:8,3466:1,2319:1|Blacksmith Hammer, Anvil
 3337|Heavy Grinding Stone|3486|1|100|100|125|t|1000|0||2838:3|
 2674|Heavy Sharpening Stone|2871|1|100|100|115|t|1000|0||2838:1|
@@ -166,32 +166,32 @@ R[164] = [==[
 3331|Silvered Bronze Boots|3482|1|105|135|165|t|500|0||2841:6,2842:1,3478:2|Blacksmith Hammer, Anvil
 1252234|Sterling Silver Gauntlet|250485|1|105|135|165|o|0|251337||2842:6,2840:2,3478:2|Blacksmith Hammer, Anvil
 1252233|Sterling Silver Leggings|250484|1|105|135|165|o|0|251336||2842:10,2840:3,3478:3|Blacksmith Hammer, Anvil
-1252270|Acolyte's Silvered Chain Shirt|250521|1|110|140|170|v|2750|251373|Gor'mak@1413@H;Stondry Darkhammer@1433@A|2841:20,3478:6,2842:5,249427:6,10940:8|Blacksmith Hammer, Anvil
+1252270|Acolyte's Silvered Chain Shirt|250521|1|110|140|170|v|2750|251373|248197,256730|2841:20,3478:6,2842:5,249427:6,10940:8|Blacksmith Hammer, Anvil
 9987|Bronze Battle Axe|7958|1|110|140|170|t|500|0||2841:14,3466:1,2319:2|Blacksmith Hammer, Anvil
-1317962|Cracked Blacksmith Hammer|285279|1|110|115|120|v|5000|285289|Gor'mak@1413@H;Stondry Darkhammer@1433@A|2841:18,2842:2,818:1|Anvil
-1252271|Crusader's Silvered Chain Shirt|250522|1|110|140|170|v|2750|251374|Gor'mak@1413@H;Stondry Darkhammer@1433@A|2841:20,3478:6,2842:5,249427:6,10938:8|Blacksmith Hammer, Anvil
-1252268|Guard's Silvered Chain Shirt|250519|1|110|140|170|v|2750|251371|Gor'mak@1413@H;Stondry Darkhammer@1433@A|2841:20,3478:6,2842:5,249427:6,1210:8|Blacksmith Hammer, Anvil
-1252269|Protector's Silvered Chain Shirt|250520|1|110|140|170|v|2750|251372|Gor'mak@1413@H;Stondry Darkhammer@1433@A|2841:20,3478:6,2842:5,249427:6,818:8|Blacksmith Hammer, Anvil
+1317962|Cracked Blacksmith Hammer|285279|1|110|115|120|v|5000|285289|248197,256730|2841:18,2842:2,818:1|Anvil
+1252271|Crusader's Silvered Chain Shirt|250522|1|110|140|170|v|2750|251374|248197,256730|2841:20,3478:6,2842:5,249427:6,10938:8|Blacksmith Hammer, Anvil
+1252268|Guard's Silvered Chain Shirt|250519|1|110|140|170|v|2750|251371|248197,256730|2841:20,3478:6,2842:5,249427:6,1210:8|Blacksmith Hammer, Anvil
+1252269|Protector's Silvered Chain Shirt|250520|1|110|140|170|v|2750|251372|248197,256730|2841:20,3478:6,2842:5,249427:6,818:8|Blacksmith Hammer, Anvil
 3333|Silvered Bronze Gauntlets|3483|1|110|140|170|t|1000|0||2841:8,2842:1,3478:2|Blacksmith Hammer, Anvil
 1252235|Sterling Silver Shoulders|250486|1|110|140|170|o|0|251338||2842:6,2840:2,3478:2|Blacksmith Hammer, Anvil
-1252267|Veteran's Silvered Chain Shirt|250518|1|110|140|170|v|2750|251370|Gor'mak@1413@H;Stondry Darkhammer@1433@A|2841:20,3478:6,2842:5,249427:6,5498:8|Blacksmith Hammer, Anvil
+1252267|Veteran's Silvered Chain Shirt|250518|1|110|140|170|v|2750|251370|248197,256730|2841:20,3478:6,2842:5,249427:6,5498:8|Blacksmith Hammer, Anvil
 2675|Shining Silver Breastplate|2870|1|120|150|180|t|1000|0||2841:20,1206:2,1705:2,5500:2,2842:4|Blacksmith Hammer, Anvil
 1252250|Acolyte's Chain Helm|250501|1|125|130|130|o|0|251353||2841:8,3478:2,10940:6|Blacksmith Hammer, Anvil
-1252275|Acolyte's Silvered Chain Leggings|250526|1|125|155|185|v|3125|251378|Gor'mak@1413@H;Stondry Darkhammer@1433@A|2841:20,3478:8,2842:6,249427:6,10940:8|Blacksmith Hammer, Anvil
+1252275|Acolyte's Silvered Chain Leggings|250526|1|125|155|185|v|3125|251378|248197,256730|2841:20,3478:8,2842:6,249427:6,10940:8|Blacksmith Hammer, Anvil
 1252251|Crusader's Chain Helm|250502|1|125|130|130|o|0|251354||2841:8,3478:2,10938:6|Blacksmith Hammer, Anvil
-1252276|Crusader's Silvered Chain Leggings|250527|1|125|155|185|v|3125|251379|Gor'mak@1413@H;Stondry Darkhammer@1433@A|2841:20,3478:8,2842:6,249427:6,10938:8|Blacksmith Hammer, Anvil
+1252276|Crusader's Silvered Chain Leggings|250527|1|125|155|185|v|3125|251379|248197,256730|2841:20,3478:8,2842:6,249427:6,10938:8|Blacksmith Hammer, Anvil
 3295|Deadly Bronze Poniard|3490|1|125|130|160|o|0|2883||2841:4,3466:1,2459:1,1210:2,3478:2,2319:2|Blacksmith Hammer, Anvil
 14379|Golden Rod|11128|1|125|130|135|t|250|0||3577:1,3478:2|Blacksmith Hammer, Anvil
 19667|Golden Skeleton Key|15870|2|125|125|145|t|250|0||3577:1,3486:1|Blacksmith Hammer, Anvil
 1252248|Guard's Chain Helm|250499|1|125|130|130|o|0|251351||2841:8,3478:2,1210:6|Blacksmith Hammer, Anvil
-1252273|Guard's Silvered Chain Leggings|250524|1|125|155|185|v|3125|251376|Gor'mak@1413@H;Stondry Darkhammer@1433@A|2841:20,3478:8,2842:6,249427:6,1210:8|Blacksmith Hammer, Anvil
+1252273|Guard's Silvered Chain Leggings|250524|1|125|155|185|v|3125|251376|248197,256730|2841:20,3478:8,2842:6,249427:6,1210:8|Blacksmith Hammer, Anvil
 8768|Iron Buckle|7071|2|125|125|130|t|250|0||3575:1|Blacksmith Hammer, Anvil
 1252249|Protector's Chain Helm|250500|1|125|130|130|o|0|251352||2841:8,3478:2,818:6|Blacksmith Hammer, Anvil
-1252274|Protector's Silvered Chain Leggings|250525|1|125|155|185|v|3125|251377|Gor'mak@1413@H;Stondry Darkhammer@1433@A|2841:20,3478:8,2842:6,249427:6,818:8|Blacksmith Hammer, Anvil
+1252274|Protector's Silvered Chain Leggings|250525|1|125|155|185|v|3125|251377|248197,256730|2841:20,3478:8,2842:6,249427:6,818:8|Blacksmith Hammer, Anvil
 3330|Silvered Bronze Shoulders|3481|1|125|130|160|o|0|2882||2841:8,2842:2,3478:2|Blacksmith Hammer, Anvil
 1252236|Sterling Silver Breastplate|250487|1|125|155|185|o|0|251339||2842:12,2840:4,3478:3|Blacksmith Hammer, Anvil
 1252247|Veteran's Chain Helm|250498|1|125|130|130|o|0|251350||2841:8,3478:2,5498:6|Blacksmith Hammer, Anvil
-1252272|Veteran's Silvered Chain Leggings|250523|1|125|155|185|v|3125|251375|Gor'mak@1413@H;Stondry Darkhammer@1433@A|2841:20,3478:8,2842:6,249427:6,5498:8|Blacksmith Hammer, Anvil
+1252272|Veteran's Silvered Chain Leggings|250523|1|125|155|185|v|3125|251375|248197,256730|2841:20,3478:8,2842:6,249427:6,5498:8|Blacksmith Hammer, Anvil
 3506|Green Iron Leggings|3842|1|130|155|180|t|5000|0||3575:8,3486:1,2605:1|Blacksmith Hammer, Anvil
 1252353|Iron Fists|250604|1|130|155|180|o|0|251456||3575:6,3466:2,3486:1,2842:2,4234:2|Blacksmith Hammer, Anvil
 2673|Silvered Bronze Breastplate|2869|1|130|135|165|o|0|5578||2841:10,2842:2,3478:2,1705:1|Blacksmith Hammer, Anvil
@@ -214,67 +214,67 @@ R[164] = [==[
 15972|Glinting Steel Dagger|12259|1|155|180|205|t|7500|0||3859:10,3466:2,1206:1,7067:1,4234:1|Blacksmith Hammer, Anvil
 3508|Green Iron Hauberk|3844|1|155|180|205|t|7500|0||3575:20,3486:4,1529:2,1206:2,4255:1|Blacksmith Hammer, Anvil
 12259|Silvered Bronze Leggings|10423|1|155|155|180|o|0|10424||2841:12,2842:4,3478:2|Blacksmith Hammer, Anvil
-3494|Solid Iron Maul|3851|1|155|155|180|v|3000|10858|Jannos Ironwill@1417@A;Muuran@1443@H|3575:8,3466:2,3486:1,2842:4,4234:2|Blacksmith Hammer, Anvil
+3494|Solid Iron Maul|3851|1|155|155|180|v|3000|10858|1471,8878,9179|3575:8,3466:2,3486:1,2842:4,4234:2|Blacksmith Hammer, Anvil
 9813|Barbaric Iron Breastplate|7914|1|160|160|185|o|0|7979||3575:20,3486:4|Blacksmith Hammer, Anvil
 9811|Barbaric Iron Shoulders|7913|1|160|160|185|o|0|7978||3575:8,5635:4,1210:2,3486:2|Blacksmith Hammer, Anvil
 7223|Golden Scale Bracers|6040|1|160|185|210|t|1000|0||3859:5,3486:2|Blacksmith Hammer, Anvil
 3504|Green Iron Shoulders|3840|1|160|160|185|o|0|3870||3575:7,3486:1,2605:1|Blacksmith Hammer, Anvil
 1252284|Hard Gold Bracers|250535|1|160|185|210|o|0|251387||3577:6,3859:1,3486:2|Blacksmith Hammer, Anvil
-3492|Hardened Iron Shortsword|3849|1|160|160|185|v|3000|12162|Jutak@1434@A;Jutak@1434@H|3575:6,3466:2,3486:1,1705:2,4234:3|Blacksmith Hammer, Anvil
+3492|Hardened Iron Shortsword|3849|1|160|160|185|v|3000|12162|2843,3356,5512|3575:6,3466:2,3486:1,1705:2,4234:3|Blacksmith Hammer, Anvil
 1252354|Steel Spear|250605|1|160|185|210|o|0|251457||3859:10,3466:2,7069:1,3486:4,4234:1|Blacksmith Hammer, Anvil
 1252285|Hard Gold Leggings|250536|1|165|190|215|o|0|251388||3577:10,3859:2,3486:2|Blacksmith Hammer, Anvil
 7222|Iron Counterweight|6043|1|165|165|190|o|0|6045||3575:4,3478:2,1705:1|Blacksmith Hammer, Anvil
-1252355|Iron Morningstar|250606|1|165|190|215|v|6000|251458|Gorhak@1443@A;Gorhak@1443@H|3575:14,3466:2,3486:2,3864:4,4234:2|Blacksmith Hammer, Anvil
+1252355|Iron Morningstar|250606|1|165|190|215|v|6000|251458|253139,253140|3575:14,3466:2,3486:2,3864:4,4234:2|Blacksmith Hammer, Anvil
 3495|Golden Iron Destroyer|3852|1|170|170|195|o|0|3867||3575:10,3577:4,1705:2,3466:2,4234:2,3486:2|Blacksmith Hammer, Anvil
 3507|Golden Scale Leggings|3843|1|170|170|195|o|0|3872||3575:10,3577:2,3486:1|Blacksmith Hammer, Anvil
 439132|Golden Scale Leggings|217285|1|170|195|220|o|0|217286||3575:10,3577:2,3486:1|Blacksmith Hammer, Anvil
 1252286|Hard Gold Coif|250537|1|170|195|220|o|0|251389||3577:10,3859:2,3486:2|Blacksmith Hammer, Anvil
-1301534|Azure Skyforged Helm|277048|1|175|185|190|v|100000|276984|Archmage Alvareaux@1416@A|3575:18,3486:5,7909:1|Blacksmith Hammer, Anvil
-1301535|Azure Skyforged Pauldrons|277049|1|175|185|190|v|100000|276985|Archmage Alvareaux@1416@A|3575:14,3486:3,7909:1|Blacksmith Hammer, Anvil
+1301534|Azure Skyforged Helm|277048|1|175|185|190|v|100000|276984|32287|3575:18,3486:5,7909:1|Blacksmith Hammer, Anvil
+1301535|Azure Skyforged Pauldrons|277049|1|175|185|190|v|100000|276985|32287|3575:14,3486:3,7909:1|Blacksmith Hammer, Anvil
 9814|Barbaric Iron Helm|7915|1|175|175|200|o|0|7980||3575:10,5637:2,5635:2|Blacksmith Hammer, Anvil
-1301526|Cloudy Skyforged Helm|277040|1|175|185|190|v|100000|276976|Sutara Plainstalker@1412@H|3575:18,3486:5,5498:1|Blacksmith Hammer, Anvil
-1301527|Cloudy Skyforged Pauldrons|277041|1|175|185|190|v|100000|276977|Sutara Plainstalker@1412@H|3575:14,3486:3,5498:1|Blacksmith Hammer, Anvil
+1301526|Cloudy Skyforged Helm|277040|1|175|185|190|v|100000|276976|264078|3575:18,3486:5,5498:1|Blacksmith Hammer, Anvil
+1301527|Cloudy Skyforged Pauldrons|277041|1|175|185|190|v|100000|276977|264078|3575:14,3486:3,5498:1|Blacksmith Hammer, Anvil
 3505|Golden Scale Shoulders|3841|1|175|175|200|o|0|3871||3859:6,3577:2,3486:1|Blacksmith Hammer, Anvil
 439130|Golden Scale Shoulders|217283|1|175|200|225|o|0|217284||3859:6,3577:2,3486:1|Blacksmith Hammer, Anvil
-1252287|Hard Gold Gauntlet|250538|1|175|200|225|v|6250|251390|Gorhak@1443@A;Gorhak@1443@H|3577:8,3859:2,3486:2|Blacksmith Hammer, Anvil
+1252287|Hard Gold Gauntlet|250538|1|175|200|225|v|6250|251390|253139,253140|3577:8,3859:2,3486:2|Blacksmith Hammer, Anvil
 1252288|Hard Gold Pauldrons|250539|1|175|200|225|o|0|251391||3577:8,3859:2,3486:2|Blacksmith Hammer, Anvil
 3493|Jade Serpentblade|3850|1|175|175|200|o|0|3866||3575:8,3466:2,3486:2,1529:2,4234:3|Blacksmith Hammer, Anvil
-1252319|Justicar's Gauntlet|250570|1|175|200|225|v|4375|251422|Gor'mak@1413@H;Stondry Darkhammer@1433@A|3859:10,3486:4,249432:4,249410:2,7079:4|Blacksmith Hammer, Anvil
-1252315|Officer's Gauntlet|250566|1|175|200|225|v|4375|251418|Gor'mak@1413@H;Stondry Darkhammer@1433@A|3859:10,3486:4,249432:4,249410:2,1529:4|Blacksmith Hammer, Anvil
-1252318|Prefect's Gauntlet|250569|1|175|200|225|v|4375|251421|Gor'mak@1413@H;Stondry Darkhammer@1433@A|3859:10,3486:4,249432:4,249410:2,13926:4|Blacksmith Hammer, Anvil
-1252316|Sentinel's Gauntlet|250567|1|175|200|225|v|4375|251419|Gor'mak@1413@H;Stondry Darkhammer@1433@A|3859:10,3486:4,249432:4,249410:2,8831:4|Blacksmith Hammer, Anvil
+1252319|Justicar's Gauntlet|250570|1|175|200|225|v|4375|251422|248197,256730|3859:10,3486:4,249432:4,249410:2,7079:4|Blacksmith Hammer, Anvil
+1252315|Officer's Gauntlet|250566|1|175|200|225|v|4375|251418|248197,256730|3859:10,3486:4,249432:4,249410:2,1529:4|Blacksmith Hammer, Anvil
+1252318|Prefect's Gauntlet|250569|1|175|200|225|v|4375|251421|248197,256730|3859:10,3486:4,249432:4,249410:2,13926:4|Blacksmith Hammer, Anvil
+1252316|Sentinel's Gauntlet|250567|1|175|200|225|v|4375|251419|248197,256730|3859:10,3486:4,249432:4,249410:2,8831:4|Blacksmith Hammer, Anvil
 9920|Solid Grinding Stone|7966|1|175|175|185|t|2500|0||7912:4|
 9918|Solid Sharpening Stone|7964|1|175|175|185|t|2500|0||7912:1|
 9921|Solid Weightstone|7965|1|175|175|185|t|2500|0||7912:1|
 9916|Steel Breastplate|7963|1|175|200|225|t|2500|0||3859:16,3486:3|Blacksmith Hammer, Anvil
 14380|Truesilver Rod|11144|1|175|180|185|t|2500|0||6037:1,3486:1|Blacksmith Hammer, Anvil
 19668|Truesilver Skeleton Key|15871|2|175|175|195|t|2500|0||6037:1,7966:1|Blacksmith Hammer, Anvil
-1252317|Warder's Gauntlet|250568|1|175|200|225|v|4375|251420|Gor'mak@1413@H;Stondry Darkhammer@1433@A|3859:10,3486:4,249432:4,249410:2,7971:4|Blacksmith Hammer, Anvil
+1252317|Warder's Gauntlet|250568|1|175|200|225|v|4375|251420|248197,256730|3859:10,3486:4,249432:4,249410:2,7971:4|Blacksmith Hammer, Anvil
 9818|Barbaric Iron Boots|7916|1|180|180|205|o|0|7981||3575:12,5637:4,818:4,3486:2|Blacksmith Hammer, Anvil
 11643|Golden Scale Gauntlets|9366|1|180|200|220|o|0|9367||3859:10,3577:4,3486:4,3864:1|Blacksmith Hammer, Anvil
 9928|Heavy Mithril Gauntlet|7919|1|180|200|220|t|5000|0||3860:6,4338:4|Blacksmith Hammer, Anvil
 9926|Heavy Mithril Shoulder|7918|1|180|200|220|t|5000|0||3860:8,4234:6|Blacksmith Hammer, Anvil
 1252356|Mithril Shortsword|250607|1|180|200|220|o|0|251459||3860:8,3466:2,3486:2,1705:4,4234:2|Blacksmith Hammer, Anvil
-3496|Moonsteel Broadsword|3853|1|180|180|205|v|4400|12163|Zarena Cromwind@1434@A;Zarena Cromwind@1434@H|3859:8,3466:2,3486:2,1705:3,4234:3|Blacksmith Hammer, Anvil
+3496|Moonsteel Broadsword|3853|1|180|180|205|v|4400|12163|2482|3859:8,3466:2,3486:2,1705:3,4234:3|Blacksmith Hammer, Anvil
 439128|Moonsteel Broadsword|217281|1|180|205|230|o|0|217282||3859:8,3466:2,3486:2,1705:3,4234:3|Blacksmith Hammer, Anvil
 9820|Barbaric Iron Gloves|7917|1|185|185|210|o|0|7982||3575:14,3486:3,5637:2|Blacksmith Hammer, Anvil
 9993|Heavy Mithril Axe|7941|1|185|210|235|t|10000|0||3860:12,3864:2,7966:1,4234:4|Blacksmith Hammer, Anvil
 9933|Heavy Mithril Pants|7921|1|185|205|225|o|0|7975||3860:10,1705:2|Blacksmith Hammer, Anvil
-3498|Massive Iron Axe|3855|1|185|185|210|v|4400|12164|Vharr@1434@H;Jaquilina Dramet@1434@A|3575:14,3466:2,3486:2,3577:4,4234:2|Blacksmith Hammer, Anvil
+3498|Massive Iron Axe|3855|1|185|185|210|v|4400|12164|1146,2483|3575:14,3466:2,3486:2,3577:4,4234:2|Blacksmith Hammer, Anvil
 9931|Mithril Plate Pants|7920|1|185|205|225|t|5000|0||3860:12|Blacksmith Hammer, Anvil
 3513|Polished Steel Boots|3846|1|185|185|210|o|0|3874||3859:8,3864:1,1705:1,3486:2|Blacksmith Hammer, Anvil
 21913|Edge of Winter|17704|1|190|190|215|o|0|17706||3859:10,3829:1,7070:2,7069:2,4234:2|Blacksmith Hammer, Anvil
-3503|Golden Scale Coif|3837|1|190|190|215|v|4400|6047|Krinkle Goodsteel@1446@A;Krinkle Goodsteel@1446@H|3859:8,3577:2,3486:2|Blacksmith Hammer, Anvil
+3503|Golden Scale Coif|3837|1|190|190|215|v|4400|6047|5411|3859:8,3577:2,3486:2|Blacksmith Hammer, Anvil
 439126|Golden Scale Coif|217279|1|190|215|240|o|0|217280||3859:8,3577:2,3486:2|Blacksmith Hammer, Anvil
-9937|Mithril Plate Bracers|7924|1|190|210|230|v|6000|7995|Harggan@1424@A;Gharash@1435@H|3860:8,3864:2|Blacksmith Hammer, Anvil
+9937|Mithril Plate Bracers|7924|1|190|210|230|v|6000|7995|8161,8176|3860:8,3864:2|Blacksmith Hammer, Anvil
 9939|Mithril Shield Spike|7967|1|190|210|230|o|0|7976||3860:4,6037:2,7966:4|Blacksmith Hammer, Anvil
-1252357|Mithril Warhammer|250608|1|190|210|230|v|7500|251460|Martha Wellsworth@2548@A;Hamur@2548@H|3860:12,3864:2,7966:1,4234:4|Blacksmith Hammer, Anvil
+1252357|Mithril Warhammer|250608|1|190|210|230|v|7500|251460|259860,263440|3860:12,3864:2,7966:1,4234:4|Blacksmith Hammer, Anvil
 15973|Searing Golden Blade|12260|1|190|190|215|o|0|12261||3859:10,3577:4,7068:2,4234:2|Blacksmith Hammer, Anvil
 9935|Steel Plate Helm|7922|1|190|210|230|t|5000|0||3859:14,7966:1|Blacksmith Hammer, Anvil
 7224|Steel Weapon Chain|6041|1|190|190|215|o|0|6046||3859:8,3486:2,4234:4|Blacksmith Hammer, Anvil
 3511|Golden Scale Cuirass|3845|1|195|195|220|o|0|3873||3859:12,3577:2,3486:4,1529:2|Blacksmith Hammer, Anvil
 439124|Golden Scale Cuirass|217277|1|195|220|245|o|0|217278||3859:12,3577:2,3486:4,1529:2|Blacksmith Hammer, Anvil
-1317963|Mithril Blacksmith Hammer|285280|1|195|200|205|v|5000|285290|Gor'mak@1413@H;Stondry Darkhammer@1433@A|3860:10,3577:2,7910:1|Anvil
+1317963|Mithril Blacksmith Hammer|285280|1|195|200|205|v|5000|285290|248197,256730|3860:10,3577:2,7910:1|Anvil
 1252358|Mithril Claws|250609|1|195|215|235|o|0|251461||3860:8,1529:1,7966:1,4234:2|Blacksmith Hammer, Anvil
 1252359|Mithril Claymore|250610|1|195|215|235|o|0|251462||3860:16,3577:6,7966:2,4234:4|Blacksmith Hammer, Anvil
 9950|Ornate Mithril Gloves|7927|1|195|215|235|o|0|7984||3860:10,4338:6,6037:1,7966:1|Blacksmith Hammer, Anvil
@@ -301,18 +301,18 @@ R[164] = [==[
 9961|Mithril Coif|7931|1|205|225|245|t|15000|0||3860:10,4338:6|Blacksmith Hammer, Anvil
 9957|Orcish War Leggings|7929|1|205|225|245|o|0|7994||3860:12,7067:1|Blacksmith Hammer, Anvil
 9968|Heavy Mithril Boots|7933|1|210|230|250|t|20000|0||3860:14,4304:4|Blacksmith Hammer, Anvil
-1252329|Justicar's Pauldrons|250580|1|210|230|250|v|5250|251432|Gor'mak@1413@H;Stondry Darkhammer@1433@A|3860:20,7966:2,249432:6,249410:4,7079:8,11139:1|Blacksmith Hammer, Anvil
+1252329|Justicar's Pauldrons|250580|1|210|230|250|v|5250|251432|248197,256730|3860:20,7966:2,249432:6,249410:4,7079:8,11139:1|Blacksmith Hammer, Anvil
 9966|Mithril Plate Shoulders|7932|1|210|230|250|o|0|7991||3860:14,4304:4,3864:4|Blacksmith Hammer, Anvil
 9964|Mithril Spurs|7969|1|210|230|250|o|0|7989||3860:4,7966:3|Blacksmith Hammer, Anvil
 1252360|Mithril Stiletto|250611|1|210|230|250|o|0|251463||3860:16,1210:6,3577:2,7966:1|Blacksmith Hammer, Anvil
-1252325|Officer's Pauldrons|250576|1|210|230|250|v|5250|251428|Gor'mak@1413@H;Stondry Darkhammer@1433@A|3860:20,7966:2,249432:6,249410:4,1529:8,11139:1|Blacksmith Hammer, Anvil
+1252325|Officer's Pauldrons|250576|1|210|230|250|v|5250|251428|248197,256730|3860:20,7966:2,249432:6,249410:4,1529:8,11139:1|Blacksmith Hammer, Anvil
 9979|Ornate Mithril Boots|7936|1|210|240|260|o|0|0||3860:14,6037:2,4304:4,7966:1,7909:1|Blacksmith Hammer, Anvil
 9972|Ornate Mithril Breastplate|7935|1|210|235|255|o|0|0||3860:16,6037:6,7077:1,7966:1|Blacksmith Hammer, Anvil
 9980|Ornate Mithril Helm|7937|1|210|240|260|o|0|0||3860:16,6037:2,7971:1,7966:1|Blacksmith Hammer, Anvil
-1252328|Prefect's Pauldrons|250579|1|210|230|250|v|5250|251431|Gor'mak@1413@H;Stondry Darkhammer@1433@A|3860:20,7966:2,249432:6,249410:4,13926:8,11139:1|Blacksmith Hammer, Anvil
-1252326|Sentinel's Pauldrons|250577|1|210|230|250|v|5250|251429|Gor'mak@1413@H;Stondry Darkhammer@1433@A|3860:20,7966:2,249432:6,249410:4,8831:8,11139:1|Blacksmith Hammer, Anvil
+1252328|Prefect's Pauldrons|250579|1|210|230|250|v|5250|251431|248197,256730|3860:20,7966:2,249432:6,249410:4,13926:8,11139:1|Blacksmith Hammer, Anvil
+1252326|Sentinel's Pauldrons|250577|1|210|230|250|v|5250|251429|248197,256730|3860:20,7966:2,249432:6,249410:4,8831:8,11139:1|Blacksmith Hammer, Anvil
 10003|The Shatterer|7954|1|210|235|260|t|13500|0||3860:24,7075:4,6037:6,3864:5,1529:5,7966:4,4304:4|Blacksmith Hammer, Anvil
-1252327|Warder's Pauldrons|250578|1|210|230|250|v|5250|251430|Gor'mak@1413@H;Stondry Darkhammer@1433@A|3860:20,7966:2,249432:6,249410:4,7971:8,11139:1|Blacksmith Hammer, Anvil
+1252327|Warder's Pauldrons|250578|1|210|230|250|v|5250|251430|248197,256730|3860:20,7966:2,249432:6,249410:4,7971:8,11139:1|Blacksmith Hammer, Anvil
 1252361|Charged Mithril Battleaxe|250612|1|215|235|255|o|0|251464||3860:20,7082:6,7966:4,4234:4|Blacksmith Hammer, Anvil
 1252292|Shining Mithril Helm|250543|1|215|235|255|o|0|251395||3860:8,6037:9,3486:2,7075:1|Blacksmith Hammer, Anvil
 9995|Blue Glittering Axe|7942|1|220|220|245|o|0|7992||3860:16,7909:2,7966:1,4304:4|Blacksmith Hammer, Anvil
@@ -325,15 +325,15 @@ R[164] = [==[
 16639|Dense Grinding Stone|12644|1|225|230|235|t|10000|0||12365:4|
 16641|Dense Sharpening Stone|12404|1|225|230|235|t|10000|0||12365:1|
 16640|Dense Weightstone|12643|1|225|230|235|t|10000|0||12365:1|
-1252334|Justicar's Wristguards|250585|1|225|250|275|v|5625|251437|Gor'mak@1413@H;Stondry Darkhammer@1433@A|12359:16,7966:2,249432:6,249410:4,7079:6,11139:1|Blacksmith Hammer, Anvil
-1252330|Officer's Wristguards|250581|1|225|250|275|v|5625|251433|Gor'mak@1413@H;Stondry Darkhammer@1433@A|12359:16,7966:2,249432:6,249410:4,1529:6,11139:1|Blacksmith Hammer, Anvil
-1252333|Prefect's Wristguards|250584|1|225|250|275|v|5625|251436|Gor'mak@1413@H;Stondry Darkhammer@1433@A|12359:16,7966:2,249432:6,249410:4,13926:6,11139:1|Blacksmith Hammer, Anvil
+1252334|Justicar's Wristguards|250585|1|225|250|275|v|5625|251437|248197,256730|12359:16,7966:2,249432:6,249410:4,7079:6,11139:1|Blacksmith Hammer, Anvil
+1252330|Officer's Wristguards|250581|1|225|250|275|v|5625|251433|248197,256730|12359:16,7966:2,249432:6,249410:4,1529:6,11139:1|Blacksmith Hammer, Anvil
+1252333|Prefect's Wristguards|250584|1|225|250|275|v|5625|251436|248197,256730|12359:16,7966:2,249432:6,249410:4,13926:6,11139:1|Blacksmith Hammer, Anvil
 435906|Reflective Truesilver Braincage|215167|1|225|225|235|o|0|215383||3860:25,213376:4,213379:2,213383:1|Blacksmith Hammer, Anvil
-1252331|Sentinel's Wristguards|250582|1|225|250|275|v|5625|251434|Gor'mak@1413@H;Stondry Darkhammer@1433@A|12359:16,7966:2,249432:6,249410:4,8831:6,11139:1|Blacksmith Hammer, Anvil
+1252331|Sentinel's Wristguards|250582|1|225|250|275|v|5625|251434|248197,256730|12359:16,7966:2,249432:6,249410:4,8831:6,11139:1|Blacksmith Hammer, Anvil
 435908|Tempered Interference-Negating Helmet|215161|1|225|225|235|o|0|215155||3860:25,213376:4,213379:1,213369:2|Blacksmith Hammer, Anvil
 16642|Thorium Armor|12405|1|225|245|265|o|0|12682||12359:16,12361:1,11188:4|Blacksmith Hammer, Anvil
 16643|Thorium Belt|12406|1|225|245|265|o|0|12683||12359:12,11186:4|Blacksmith Hammer, Anvil
-1252332|Warder's Wristguards|250583|1|225|250|275|v|5625|251435|Gor'mak@1413@H;Stondry Darkhammer@1433@A|12359:16,7966:2,249432:6,249410:4,7971:6,11139:1|Blacksmith Hammer, Anvil
+1252332|Warder's Wristguards|250583|1|225|250|275|v|5625|251435|248197,256730|12359:16,7966:2,249432:6,249410:4,7971:6,11139:1|Blacksmith Hammer, Anvil
 9997|Wicked Mithril Blade|7943|1|225|225|250|o|0|8029||3860:14,6037:4,7966:1,4304:2|Blacksmith Hammer, Anvil
 16644|Thorium Bracers|12408|1|230|250|270|o|0|12684||12359:12,11184:4|Blacksmith Hammer, Anvil
 16645|Radiant Belt|12416|1|235|255|275|o|0|12685||12359:10,7077:2|Blacksmith Hammer, Anvil
@@ -344,11 +344,11 @@ R[164] = [==[
 10005|Dazzling Mithril Rapier|7944|1|240|240|265|o|0|7993||3860:14,7909:1,1705:2,1206:2,7966:1,4338:2|Blacksmith Hammer, Anvil
 16647|Imperial Plate Belt|12424|1|240|260|280|o|0|12688||12359:22,8170:6,7909:1|Blacksmith Hammer, Anvil
 16646|Imperial Plate Shoulders|12428|1|240|260|280|o|0|12687||12359:24,8170:6,3864:2|Blacksmith Hammer, Anvil
-1252314|Justicar's Sabatons|250565|1|240|260|280|v|6000|251417|Gor'mak@1413@H;Stondry Darkhammer@1433@A|12359:20,7966:3,249432:4,249410:4,7079:6,249427:4|Blacksmith Hammer, Anvil
-1252310|Officer's Sabatons|250561|1|240|260|280|v|6000|251413|Gor'mak@1413@H;Stondry Darkhammer@1433@A|12359:20,7966:3,249432:4,249410:4,1529:6,249427:4|Blacksmith Hammer, Anvil
-1252313|Prefect's Sabatons|250564|1|240|260|280|v|6000|251416|Gor'mak@1413@H;Stondry Darkhammer@1433@A|12359:20,7966:3,249432:4,249410:4,13926:6,249427:4|Blacksmith Hammer, Anvil
-1252311|Sentinel's Sabatons|250562|1|240|260|280|v|6000|251414|Gor'mak@1413@H;Stondry Darkhammer@1433@A|12359:20,7966:3,249432:4,249410:4,8831:6,249427:4|Blacksmith Hammer, Anvil
-1252312|Warder's Sabatons|250563|1|240|260|280|v|6000|251415|Gor'mak@1413@H;Stondry Darkhammer@1433@A|12359:20,7966:3,249432:4,249410:4,7971:6,249427:4|Blacksmith Hammer, Anvil
+1252314|Justicar's Sabatons|250565|1|240|260|280|v|6000|251417|248197,256730|12359:20,7966:3,249432:4,249410:4,7079:6,249427:4|Blacksmith Hammer, Anvil
+1252310|Officer's Sabatons|250561|1|240|260|280|v|6000|251413|248197,256730|12359:20,7966:3,249432:4,249410:4,1529:6,249427:4|Blacksmith Hammer, Anvil
+1252313|Prefect's Sabatons|250564|1|240|260|280|v|6000|251416|248197,256730|12359:20,7966:3,249432:4,249410:4,13926:6,249427:4|Blacksmith Hammer, Anvil
+1252311|Sentinel's Sabatons|250562|1|240|260|280|v|6000|251414|248197,256730|12359:20,7966:3,249432:4,249410:4,8831:6,249427:4|Blacksmith Hammer, Anvil
+1252312|Warder's Sabatons|250563|1|240|260|280|v|6000|251415|248197,256730|12359:20,7966:3,249432:4,249410:4,7971:6,249427:4|Blacksmith Hammer, Anvil
 1252337|Blessed Plate Gauntlet|250588|1|245|265|285|o|0|251440||12359:20,12361:2|Blacksmith Hammer, Anvil
 15293|Dark Iron Mail|11606|1|245|265|285|o|0|11614||11371:10,7077:2|Blacksmith Hammer, Black Anvil
 16649|Imperial Plate Bracers|12425|1|245|265|285|o|0|12690||12359:20,7910:1|Blacksmith Hammer, Anvil
@@ -358,23 +358,23 @@ R[164] = [==[
 19669|Arcanite Skeleton Key|15872|2|250|250|260|t|10000|0||12360:1,12644:1|Blacksmith Hammer, Anvil
 15294|Dark Iron Sunderer|11607|1|250|270|290|o|0|11611||11371:26,7077:4|Blacksmith Hammer, Black Anvil
 1252304|Justicar's Gloves|250555|1|250|255|255|o|0|251407||12359:8,7966:4,7079:4|Blacksmith Hammer, Anvil
-1252324|Justicar's Waistguard|250575|1|250|270|290|v|6250|251427|Gor'mak@1413@H;Stondry Darkhammer@1433@A|12359:24,7966:4,249432:6,249410:6,7079:10|Blacksmith Hammer, Anvil
+1252324|Justicar's Waistguard|250575|1|250|270|290|v|6250|251427|248197,256730|12359:24,7966:4,249432:6,249410:6,7079:10|Blacksmith Hammer, Anvil
 1252300|Officer's Gloves|250551|1|250|255|255|o|0|251403||12359:8,7966:4,1529:4|Blacksmith Hammer, Anvil
-1252320|Officer's Waistguard|250571|1|250|270|290|v|6250|251423|Gor'mak@1413@H;Stondry Darkhammer@1433@A|12359:24,7966:4,249432:6,249410:6,1529:10|Blacksmith Hammer, Anvil
+1252320|Officer's Waistguard|250571|1|250|270|290|v|6250|251423|248197,256730|12359:24,7966:4,249432:6,249410:6,1529:10|Blacksmith Hammer, Anvil
 1252303|Prefect's Gloves|250554|1|250|255|255|o|0|251406||12359:8,7966:4,13926:4|Blacksmith Hammer, Anvil
-1252323|Prefect's Waistguard|250574|1|250|270|290|v|6250|251426|Gor'mak@1413@H;Stondry Darkhammer@1433@A|12359:24,7966:4,249432:6,249410:6,13926:10|Blacksmith Hammer, Anvil
+1252323|Prefect's Waistguard|250574|1|250|270|290|v|6250|251426|248197,256730|12359:24,7966:4,249432:6,249410:6,13926:10|Blacksmith Hammer, Anvil
 1224635|Scarlet Soldier's Protectors|238291|1|250|260|305|o|0|238325||12359:16|Blacksmith Hammer, Radiant Forge
 1224637|Scarlet Soldier's Waistguard|238293|1|250|260|305|o|0|238327||12811:1,12359:20|Blacksmith Hammer, Radiant Forge
 1252301|Sentinel's Gloves|250552|1|250|255|255|o|0|251404||12359:8,7966:4,8831:4|Blacksmith Hammer, Anvil
-1252321|Sentinel's Waistguard|250572|1|250|270|290|v|6250|251424|Gor'mak@1413@H;Stondry Darkhammer@1433@A|12359:24,7966:4,249432:6,249410:6,8831:10|Blacksmith Hammer, Anvil
-1252363|Thorium Cestus|250614|1|250|270|290|v|6250|251466|Gor'mak@1413@H;Stondry Darkhammer@1433@A|12359:20,251291:8,7082:4,249726:10,12644:1|Blacksmith Hammer, Anvil
-1252362|Thorium Greatmace|250613|1|250|270|290|v|6250|251465|Gor'mak@1413@H;Stondry Darkhammer@1433@A|12359:30,251291:4,7076:4,249726:10,12644:2|Blacksmith Hammer, Anvil
+1252321|Sentinel's Waistguard|250572|1|250|270|290|v|6250|251424|248197,256730|12359:24,7966:4,249432:6,249410:6,8831:10|Blacksmith Hammer, Anvil
+1252363|Thorium Cestus|250614|1|250|270|290|v|6250|251466|248197,256730|12359:20,251291:8,7082:4,249726:10,12644:1|Blacksmith Hammer, Anvil
+1252362|Thorium Greatmace|250613|1|250|270|290|v|6250|251465|248197,256730|12359:30,251291:4,7076:4,249726:10,12644:2|Blacksmith Hammer, Anvil
 16651|Thorium Shield Spike|12645|1|250|270|290|o|0|12692||12359:4,12644:4,7076:2|Blacksmith Hammer, Anvil
 1252302|Warder's Gloves|250553|1|250|255|255|o|0|251405||12359:8,7966:4,7971:4|Blacksmith Hammer, Anvil
-1252322|Warder's Waistguard|250573|1|250|270|290|v|6250|251425|Gor'mak@1413@H;Stondry Darkhammer@1433@A|12359:24,7966:4,249432:6,249410:6,7971:10|Blacksmith Hammer, Anvil
+1252322|Warder's Waistguard|250573|1|250|270|290|v|6250|251425|248197,256730|12359:24,7966:4,249432:6,249410:6,7971:10|Blacksmith Hammer, Anvil
 1252339|Blessed Plate Bracers|250590|1|255|275|295|o|0|251442||12359:16,12361:1|Blacksmith Hammer, Anvil
 15295|Dark Iron Shoulders|11605|1|255|275|295|o|0|11615||11371:6,7077:1|Blacksmith Hammer, Black Anvil
-10013|Ebon Shiv|7947|1|255|255|280|v|10000|8030|Magnus Frostwake@1422@A;Magnus Frostwake@1422@H|3860:12,6037:6,7910:2,7966:1,4304:2|Blacksmith Hammer, Anvil
+10013|Ebon Shiv|7947|1|255|255|280|v|10000|8030|11278|3860:12,6037:6,7910:2,7966:1,4304:2|Blacksmith Hammer, Anvil
 1252338|Imperial Plate Gauntlets|250589|1|255|275|295|o|0|251441||12359:24,7910:1|Blacksmith Hammer, Anvil
 16652|Thorium Boots|12409|1|255|275|295|o|0|12693||12359:20,8170:8,11185:4|Blacksmith Hammer, Anvil
 16653|Thorium Helm|12410|1|255|275|295|o|0|12694||12359:24,7910:1,11188:4|Blacksmith Hammer, Anvil
@@ -384,14 +384,14 @@ R[164] = [==[
 1224636|Scarlet Soldier's Grips|238292|1|260|270|305|o|0|238326||12811:1,12359:20|Blacksmith Hammer, Radiant Forge
 1224639|Scarlet Soldier's Stompers|238295|1|260|270|305|o|0|238329||12811:1,12359:20|Blacksmith Hammer, Radiant Forge
 1252364|Thorium Poleaxe|250615|1|260|280|305|o|0|251467||12359:20,251291:6,249726:10,12803:4,8170:4|Blacksmith Hammer, Anvil
-16660|Dawnbringer Shoulders|12625|1|265|285|305|v|22000|12698|Argent Quartermaster Hasana@1420@A;Argent Quartermaster Hasana@1420@H|12359:20,12360:4,12364:2,7080:2|Blacksmith Hammer, Anvil
+16660|Dawnbringer Shoulders|12625|1|265|285|305|v|22000|12698|10856,10857,11536|12359:20,12360:4,12364:2,7080:2|Blacksmith Hammer, Anvil
 16655|Fiery Plate Gauntlets|12631|1|265|285|305|o|0|12699||12359:20,12655:6,7078:2,7910:4|Blacksmith Hammer, Anvil
-23632|Girdle of the Dawn|19051|1|265|285|305|v|22000|19203|Argent Quartermaster Hasana@1420@A;Argent Quartermaster Hasana@1420@H|12359:8,6037:6,12811:1|Blacksmith Hammer, Anvil
+23632|Girdle of the Dawn|19051|1|265|285|305|v|22000|19203|10856,10857,11536|12359:8,6037:6,12811:1|Blacksmith Hammer, Anvil
 16656|Radiant Boots|12419|1|265|285|305|o|0|12697||12359:14,7077:4|Blacksmith Hammer, Anvil
-1317964|Arcanite Blacksmith Hammer|285281|1|270|275|280|v|5000|285291|Gor'mak@1413@H;Stondry Darkhammer@1433@A|11371:4,12360:1,12361:1|Anvil
+1317964|Arcanite Blacksmith Hammer|285281|1|270|275|280|v|5000|285291|248197,256730|11371:4,12360:1,12361:1|Anvil
 1252341|Blessed Plate Belt|250592|1|270|290|310|o|0|251444||12359:18,12361:1,7071:1,8170:6|Blacksmith Hammer, Anvil
 1252340|Blessed Plate Leggings|250591|1|270|290|310|o|0|251443||12359:40,12361:2|Blacksmith Hammer, Anvil
-1252365|Bold Dirk|250616|1|270|290|310|v|100000|251468|Pexmit@2482@A;Pexmit@2482@H|12359:30,7082:4,249726:10,8170:4|Blacksmith Hammer, Anvil
+1252365|Bold Dirk|250616|1|270|290|310|v|100000|251468|266901|12359:30,7082:4,249726:10,8170:4|Blacksmith Hammer, Anvil
 20874|Dark Iron Bracers|17014|1|270|290|310|v|70000|17051||11371:4,17010:2,17011:2|Blacksmith Hammer, Black Anvil
 20872|Fiery Chain Girdle|16989|1|270|290|310|v|90000|17049||11371:6,17010:3,17011:3|Blacksmith Hammer, Black Anvil
 16657|Imperial Plate Boots|12426|1|270|290|310|o|0|12700||12359:34,7910:1,7909:1|Blacksmith Hammer, Anvil
@@ -401,7 +401,7 @@ R[164] = [==[
 1252342|Blessed Plate Helm|250593|1|275|295|315|o|0|251445||12359:30,12361:2|Blacksmith Hammer, Anvil
 16970|Dawn's Edge|12774|1|275|275|300|o|0|12821||12359:30,12655:4,7910:4,12361:4,12644:2,8170:4|Blacksmith Hammer, Anvil
 16663|Imperial Plate Chest|12422|1|275|295|315|o|0|12705||12359:40,7910:2|Blacksmith Hammer, Anvil
-16969|Ornate Thorium Handaxe|12773|1|275|275|300|v|16000|12819|Magnus Frostwake@1422@A;Magnus Frostwake@1422@H|12359:20,12799:2,12644:2,8170:4|Blacksmith Hammer, Anvil
+16969|Ornate Thorium Handaxe|12773|1|275|275|300|v|16000|12819|11278|12359:20,12799:2,12644:2,8170:4|Blacksmith Hammer, Anvil
 16665|Runic Plate Boots|12611|1|275|295|315|o|0|12707||12359:20,12360:2,2842:10|Blacksmith Hammer, Anvil
 16664|Runic Plate Shoulders|12610|1|275|295|315|o|0|12706||12359:20,12360:2,3577:6|Blacksmith Hammer, Anvil
 16662|Thorium Leggings|12414|1|275|295|315|o|0|12704||12359:26,11186:4|Blacksmith Hammer, Anvil
@@ -409,34 +409,34 @@ R[164] = [==[
 1252343|Blessed Plate Chest|250594|1|280|300|320|o|0|251446||12359:36,12361:2|Blacksmith Hammer, Anvil
 16973|Enchanted Battlehammer|12776|1|280|280|305|o|0|12824||12359:20,12655:6,12364:2,12804:4,8170:4|Blacksmith Hammer, Anvil
 461733|Finely-Enchanted Battlehammer|227880|1|280|305|330|o|0|228311||12359:20,12655:6,12364:2,12804:4,8170:4|Blacksmith Hammer, Anvil
-16971|Huge Thorium Battleaxe|12775|1|280|280|305|v|20000|12823|Magnus Frostwake@1422@A;Magnus Frostwake@1422@H|12359:40,12644:6,8170:6|Blacksmith Hammer, Anvil
+16971|Huge Thorium Battleaxe|12775|1|280|280|305|v|20000|12823|11278|12359:40,12644:6,8170:6|Blacksmith Hammer, Anvil
 1224633|Scarlet Soldier's Chestplate|238290|1|280|285|305|o|0|238324||12938:1,12811:1,12359:24|Blacksmith Hammer, Radiant Forge
 1224631|Scarlet Soldier's Helmet|238288|1|280|285|305|o|0|238322||12938:1,12811:2,12359:24|Blacksmith Hammer, Radiant Forge
 1224632|Scarlet Soldier's Spaulders|238289|1|280|285|305|o|0|238323||12811:1,12359:20|Blacksmith Hammer, Radiant Forge
-1297141|Clutchlord's Grips|275625|1|285|290|295|v|75000|275601|Vargus@1451@A;Vargus@1451@H|12359:7,12655:5,7076:3,18567:1|Blacksmith Hammer, Master Forge
-1297138|Goregasher Grips|275622|1|285|290|295|v|75000|275598|Vargus@1451@A;Vargus@1451@H|12359:7,12655:5,7078:3,18567:1|Blacksmith Hammer, Master Forge
+1297141|Clutchlord's Grips|275625|1|285|290|295|v|75000|275601|15176|12359:7,12655:5,7076:3,18567:1|Blacksmith Hammer, Master Forge
+1297138|Goregasher Grips|275622|1|285|290|295|v|75000|275598|15176|12359:7,12655:5,7078:3,18567:1|Blacksmith Hammer, Master Forge
 16983|Serenity|12781|1|285|285|310|o|0|12827||12655:6,12360:2,12804:4,12799:2,12361:2,12364:1|Blacksmith Hammer, Anvil
 461667|Tempered Dark Iron Plate|227871|1|285|305|325|o|0|227901||11371:20,7077:8|Blacksmith Hammer, Black Anvil
-1297142|Clutchlord's Support|275626|1|290|295|300|v|75000|275602|Vargus@1451@A;Vargus@1451@H|12359:11,12655:5,7076:3,18567:1|Blacksmith Hammer, Master Forge
+1297142|Clutchlord's Support|275626|1|290|295|300|v|75000|275602|15176|12359:11,12655:5,7076:3,18567:1|Blacksmith Hammer, Master Forge
 16985|Corruption|12782|1|290|290|315|o|0|12830||12359:40,12360:2,12662:16,12808:8,12361:2,12644:2,8170:4|Blacksmith Hammer, Anvil
 461651|Fiery Plate Gauntlets of the Hidden Technique|227865|1|290|310|330|o|0|227909||12359:20,12655:6,7078:2,7910:4|Blacksmith Hammer, Anvil
-1297139|Goregasher Support|275623|1|290|295|300|v|75000|275599|Vargus@1451@A;Vargus@1451@H|12359:11,12655:5,7078:3,18567:1|Blacksmith Hammer, Master Forge
+1297139|Goregasher Support|275623|1|290|295|300|v|75000|275599|15176|12359:11,12655:5,7078:3,18567:1|Blacksmith Hammer, Master Forge
 16984|Volcanic Hammer|12792|1|290|290|315|o|0|12828||12359:30,7077:4,7910:4,8170:4|Blacksmith Hammer, Anvil
-1297143|Clutchlord's Stompers|275627|1|295|295|300|v|75000|275603|Vargus@1451@A;Vargus@1451@H|12359:9,12655:5,7076:3,18567:1|Blacksmith Hammer, Master Forge
-1297140|Goregasher Stompers|275624|1|295|295|300|v|75000|275600|Vargus@1451@A;Vargus@1451@H|12359:9,12655:5,7078:3,18567:1|Blacksmith Hammer, Master Forge
+1297143|Clutchlord's Stompers|275627|1|295|295|300|v|75000|275603|15176|12359:9,12655:5,7076:3,18567:1|Blacksmith Hammer, Master Forge
+1297140|Goregasher Stompers|275624|1|295|295|300|v|75000|275600|15176|12359:9,12655:5,7078:3,18567:1|Blacksmith Hammer, Master Forge
 461737|Tempest Gauntlets|227870|1|295|315|335|o|0|228313||12359:20,12655:4,7080:4,12361:4|Blacksmith Hammer, Anvil
 16991|Annihilator|12798|1|300|295|315|o|0|12835||12359:40,12360:12,12808:10,12364:8,12644:2,12810:4|Blacksmith Hammer, Anvil
 16990|Arcanite Champion|12790|1|300|320|340|o|0|12834||12360:15,12800:8,12811:1,12799:4,12810:8,12644:2|Blacksmith Hammer, Master Forge
 16994|Arcanite Reaper|12784|1|300|320|340|o|0|12838||12360:20,12810:6,12644:2|Blacksmith Hammer, Master Forge
 1306539|Azerothium Legplates|279265|1|300|310|325|o|0|279314||274030:3,251290:1,251291:18|Blacksmith Hammer, Master Forge
-1252367|Bagh Nakh|250618|1|300|320|340|v|100000|251470|Meilosh@1448@A;Meilosh@1448@H|251290:10,251291:10,249726:10,7910:4,12361:4|Blacksmith Hammer, Master Forge
+1252367|Bagh Nakh|250618|1|300|320|340|v|100000|251470|11557|251290:10,251291:10,249726:10,7910:4,12361:4|Blacksmith Hammer, Master Forge
 23638|Black Amnesty|19166|1|300|320|340|v|70000|19208||17011:3,17010:6,12360:12,11382:1,11371:4|Blacksmith Hammer, Black Anvil
 27589|Black Grasp of the Destroyer|22194|1|300|320|340|o|0|22220||22203:8,22202:24,12810:8,13512:1|Blacksmith Hammer, Anvil
 23639|Blackfury|19167|1|300|320|340|v|70000|19209||17011:5,17010:2,12360:16,11371:6|Blacksmith Hammer, Black Anvil
 23652|Blackguard|19168|1|300|295|315|v|120000|19211||17011:6,17010:6,12360:10,11371:6,12809:12|Blacksmith Hammer, Black Anvil
-24136|Bloodsoul Breastplate|19690|1|300|320|340|v|50000|19776|Rin'wosho the Trader@1434@A;Rin'wosho the Trader@1434@H|12359:20,19774:10,19726:2,7910:2|Blacksmith Hammer, Anvil
-24138|Bloodsoul Gauntlets|19692|1|300|320|340|v|50000|19778|Rin'wosho the Trader@1434@A;Rin'wosho the Trader@1434@H|12359:12,19774:6,19726:2,12810:4|Blacksmith Hammer, Anvil
-24137|Bloodsoul Shoulders|19691|1|300|320|340|v|50000|19777|Rin'wosho the Trader@1434@A;Rin'wosho the Trader@1434@H|12359:16,19774:8,19726:2,7910:1|Blacksmith Hammer, Anvil
+24136|Bloodsoul Breastplate|19690|1|300|320|340|v|50000|19776|14921|12359:20,19774:10,19726:2,7910:2|Blacksmith Hammer, Anvil
+24138|Bloodsoul Gauntlets|19692|1|300|320|340|v|50000|19778|14921|12359:12,19774:6,19726:2,12810:4|Blacksmith Hammer, Anvil
+24137|Bloodsoul Shoulders|19691|1|300|320|340|v|50000|19777|14921|12359:16,19774:8,19726:2,7910:1|Blacksmith Hammer, Anvil
 1252350|Breastplate of Salvation|250601|1|300|320|340|o|0|251453||251290:12,12359:80,12361:10,12800:4,12662:20|Blacksmith Hammer, Master Forge
 1252347|Champion's Legplates|250598|1|300|320|340|o|0|251450||251290:12,251291:20,7082:10,13512:2|Blacksmith Hammer, Master Forge
 24399|Dark Iron Boots|20039|1|300|320|340|v|80000|20040||17011:3,17010:3,17012:4,11371:6|Blacksmith Hammer, Black Anvil
@@ -448,24 +448,24 @@ R[164] = [==[
 24914|Darkrune Breastplate|20550|1|300|320|340|o|0|20554||12359:20,20520:10,6037:10|Blacksmith Hammer, Anvil
 24912|Darkrune Gauntlets|20549|1|300|320|340|o|0|20553||12359:12,20520:6,6037:6,12810:2|Blacksmith Hammer, Anvil
 24913|Darkrune Helm|20551|1|300|320|340|o|0|20555||12359:16,20520:8,6037:8,11754:1|Blacksmith Hammer, Anvil
-24139|Darksoul Breastplate|19693|1|300|320|340|v|50000|19779|Rin'wosho the Trader@1434@A;Rin'wosho the Trader@1434@H|12359:20,19774:14,12799:2|Blacksmith Hammer, Anvil
-24140|Darksoul Leggings|19694|1|300|320|340|v|50000|19780|Rin'wosho the Trader@1434@A;Rin'wosho the Trader@1434@H|12359:18,19774:12,12799:2|Blacksmith Hammer, Anvil
-24141|Darksoul Shoulders|19695|1|300|320|340|v|50000|19781|Rin'wosho the Trader@1434@A;Rin'wosho the Trader@1434@H|12359:16,19774:10,12799:1|Blacksmith Hammer, Anvil
+24139|Darksoul Breastplate|19693|1|300|320|340|v|50000|19779|14921|12359:20,19774:14,12799:2|Blacksmith Hammer, Anvil
+24140|Darksoul Leggings|19694|1|300|320|340|v|50000|19780|14921|12359:18,19774:12,12799:2|Blacksmith Hammer, Anvil
+24141|Darksoul Shoulders|19695|1|300|320|340|v|50000|19781|14921|12359:16,19774:10,12799:1|Blacksmith Hammer, Anvil
 1306537|Depleted Thorium Sabatons|279263|1|300|310|325|o|0|279312||274030:2,251290:1,251291:12|Blacksmith Hammer, Master Forge
 23650|Ebon Hand|19170|1|300|295|315|v|120000|19210||17011:4,17010:7,12360:12,11371:8,12800:4|Blacksmith Hammer, Black Anvil
 22757|Elemental Sharpening Stone|18262|1|300|275|295|o|0|18264||7067:2,12365:3|
 16745|Enchanted Thorium Breastplate|12618|1|300|320|340|o|0|12727||12360:8,12655:24,7076:4,7080:4,12364:2,12800:2|Blacksmith Hammer, Master Forge
 16742|Enchanted Thorium Helm|12620|1|300|320|340|o|0|12725||12360:6,12655:16,7076:6,12799:2,12800:1|Blacksmith Hammer, Master Forge
 16744|Enchanted Thorium Leggings|12619|1|300|320|340|o|0|12726||12360:10,12655:20,7080:6,12361:2,12364:1|Blacksmith Hammer, Master Forge
-1252344|Enriched Thorium Breastplate|250595|1|300|320|340|v|7500|251447|Gor'mak@1413@H;Stondry Darkhammer@1433@A|251290:8,251291:24,7082:4,7078:4,249726:4|Blacksmith Hammer, Master Forge
-1252346|Enriched Thorium Helm|250597|1|300|320|340|v|7500|251449|Gor'mak@1413@H;Stondry Darkhammer@1433@A|251290:6,251291:16,7078:6,249726:3|Blacksmith Hammer, Master Forge
-1252345|Enriched Thorium Leggings|250596|1|300|320|340|v|7500|251448|Gor'mak@1413@H;Stondry Darkhammer@1433@A|251290:10,251291:20,7082:6,249726:3|Blacksmith Hammer, Master Forge
+1252344|Enriched Thorium Breastplate|250595|1|300|320|340|v|7500|251447|248197,256730|251290:8,251291:24,7082:4,7078:4,249726:4|Blacksmith Hammer, Master Forge
+1252346|Enriched Thorium Helm|250597|1|300|320|340|v|7500|251449|248197,256730|251290:6,251291:16,7078:6,249726:3|Blacksmith Hammer, Master Forge
+1252345|Enriched Thorium Leggings|250596|1|300|320|340|v|7500|251448|248197,256730|251290:10,251291:20,7082:6,249726:3|Blacksmith Hammer, Master Forge
 1306536|Evergreen Shield|279262|1|300|310|325|o|0|279311||274030:2,251290:1,251291:10|Blacksmith Hammer, Master Forge
 20873|Fiery Chain Shoulders|16988|1|300|320|340|v|200000|17053||11371:16,17010:4,17011:5|Blacksmith Hammer, Black Anvil
 1306534|Forest Defender's Axe|279260|1|300|310|325|o|0|279309||274030:4,251290:1,251291:20|Blacksmith Hammer, Master Forge
 16992|Frostguard|12797|1|300|320|340|o|0|12836||12360:18,12361:8,12800:8,7080:4,12644:2,12810:4|Blacksmith Hammer, Master Forge
 1292982|Gauntlets of Glory|273945|1|300|320|330|o|0|274013||274030:3,12360:2,251291:12,18567:1|Blacksmith Hammer, Master Forge
-23633|Gloves of the Dawn|19057|1|300|320|340|v|40000|19205|Argent Quartermaster Hasana@1420@A;Argent Quartermaster Hasana@1420@H|12360:2,6037:10,12811:1|Blacksmith Hammer, Master Forge
+23633|Gloves of the Dawn|19057|1|300|320|340|v|40000|19205|10856,10857,11536|12360:2,6037:10,12811:1|Blacksmith Hammer, Master Forge
 1292984|Greaves of Glory|273947|1|300|320|330|o|0|274015||274030:3,12360:2,251291:12,18567:1|Blacksmith Hammer, Master Forge
 1306535|Greenhammer|279261|1|300|310|325|o|0|279310||274030:2,251290:1,251291:16|Blacksmith Hammer, Master Forge
 16988|Hammer of the Titans|12796|1|300|320|340|o|0|12833||12359:50,12360:15,12809:4,12810:6,7076:10|Blacksmith Hammer, Master Forge
@@ -497,7 +497,7 @@ R[164] = [==[
 1292947|Justice Spaulders|273910|1|300|320|330|o|0|273978||274030:3,12360:2,251291:12,18567:1|Blacksmith Hammer, Master Forge
 1292952|Justice Treads|273915|1|300|320|330|o|0|273983||274030:3,12360:2,251291:12,18567:1|Blacksmith Hammer, Master Forge
 1292985|Legguards of Glory|273948|1|300|320|330|o|0|274016||274030:5,12360:4,251291:18,18567:1|Blacksmith Hammer, Master Forge
-1252368|Legionite Glaive|250619|1|300|320|340|v|7500|251471|Gor'mak@1413@H;Stondry Darkhammer@1433@A|251290:15,251291:8,249726:10,248820:4,248822:1|Blacksmith Hammer, Master Forge
+1252368|Legionite Glaive|250619|1|300|320|340|v|7500|251471|248197,256730|251290:15,251291:8,249726:10,248820:4,248822:1|Blacksmith Hammer, Master Forge
 1292981|Legplates of Glory|273944|1|300|320|330|o|0|274012||274030:5,12360:4,251291:18,18567:1|Blacksmith Hammer, Master Forge
 27588|Light Obsidian Belt|22195|1|300|320|340|o|0|22214||22202:14,12810:4|Blacksmith Hammer, Anvil
 16729|Lionheart Helm|12640|1|300|320|340|o|0|12717||12359:80,12360:12,8146:40,12361:10,12800:4|Blacksmith Hammer, Master Forge
@@ -520,7 +520,7 @@ R[164] = [==[
 1292983|Shoulders of Glory|273946|1|300|320|330|o|0|274014||274030:3,12360:2,251291:12,18567:1|Blacksmith Hammer, Master Forge
 461647|Skyrider's Masterwork Stormhammer|227886|1|300|320|340|o|0|227905||12794:1,18262:10,12360:15|Blacksmith Hammer, Anvil
 1252348|Stalwart Helm|250599|1|300|320|340|o|0|251451||251290:12,12359:80,7910:10,12800:4,7971:20|Blacksmith Hammer, Master Forge
-1252366|Stormcarver|250617|1|300|320|340|v|100000|251469|Meilosh@1448@A;Meilosh@1448@H|251290:20,249726:10,12644:2|Blacksmith Hammer, Master Forge
+1252366|Stormcarver|250617|1|300|320|340|v|100000|251469|11557|251290:20,249726:10,12644:2|Blacksmith Hammer, Master Forge
 461671|Stronger-hold Gauntlets|227885|1|300|320|340|o|0|228250||12360:15,12655:20,7076:10,12361:4,12799:4|Blacksmith Hammer, Anvil
 16741|Stronghold Gauntlets|12639|1|300|320|340|o|0|12720||12360:15,12655:20,7076:10,12361:4,12799:4|Blacksmith Hammer, Master Forge
 21161|Sulfuron Hammer|17193|1|300|325|350|o|0|18592||17203:8,11371:20,12360:50,7078:25,11382:10,17011:10,17010:10|Blacksmith Hammer, Black Anvil
@@ -559,7 +559,7 @@ R[165] = [==[
 9060|Light Leather Quiver|7278|1|25|55|85|t|100|0||2318:4,2320:2|
 9062|Small Leather Ammo Pouch|7279|1|25|55|85|t|100|0||2318:3,2320:4|
 3816|Cured Light Hide|4231|1|30|50|70|t|50|0||783:1,4289:1|
-1302604|Light Leather Reagent Bag|277715|1|30|40|50|v|150|277716|Saenorion@1457@A;Flakk@1411@H|2318:8,4231:1,2320:3|
+1302604|Light Leather Reagent Bag|277715|1|30|40|50|v|150|277716|4225,3168|2318:8,4231:1,2320:3|
 9064|Rugged Leather Pants|7280|1|30|60|90|o|0|7288||2318:5,2320:5|
 1255146|Black Whelp Slippers|252424|1|35|40|40|t|500|252761||2318:12,4231:2,7286:2|
 1255145|Dark Leather Boots|252425|1|35|40|40|t|500|252762||2318:24,4231:2,4340:1|
@@ -571,148 +571,148 @@ R[165] = [==[
 3756|Embossed Leather Gloves|4239|1|40|70|100|t|150|0||2318:3,2320:2|
 2163|White Leather Jerkin|2311|1|40|70|100|o|0|2407||2318:8,2320:2,2324:1|
 9065|Light Leather Bracers|7281|1|45|75|105|t|150|0||2318:6,2320:4|
-1301454|Azure Gustwoven Belt|277025|1|50|55|60|v|950|276961|Vayn Moongaze@2521@A;Vayn Moongaze@2521@H|2318:5,2320:3|
-1301452|Azure Gustwoven Bracers|277023|1|50|55|60|v|950|276959|Vayn Moongaze@2521@A;Vayn Moongaze@2521@H|2318:4,2320:3|
-1301458|Azure Windraveled Armguards|277029|1|50|55|60|v|950|276965|Vayn Moongaze@2521@A;Vayn Moongaze@2521@H|2318:4,2320:3|
-1301460|Azure Windraveled Strap|277031|1|50|55|60|v|950|276967|Vayn Moongaze@2521@A;Vayn Moongaze@2521@H|2318:5,2320:3|
-1301430|Cloudy Gustwoven Belt|277001|1|50|55|60|v|950|276937|Vayn Moongaze@2521@A;Vayn Moongaze@2521@H|2318:5,2320:3|
-1301428|Cloudy Gustwoven Bracers|276999|1|50|55|60|v|950|276935|Vayn Moongaze@2521@A;Vayn Moongaze@2521@H|2318:4,2320:3|
-1301434|Cloudy Windraveled Armguards|277005|1|50|55|60|v|950|276941|Vayn Moongaze@2521@A;Vayn Moongaze@2521@H|2318:4,2320:3|
-1301436|Cloudy Windraveled Strap|277007|1|50|55|60|v|950|276943|Vayn Moongaze@2521@A;Vayn Moongaze@2521@H|2318:5,2320:3|
+1301454|Azure Gustwoven Belt|277025|1|50|55|60|v|950|276961|254151|2318:5,2320:3|
+1301452|Azure Gustwoven Bracers|277023|1|50|55|60|v|950|276959|254151|2318:4,2320:3|
+1301458|Azure Windraveled Armguards|277029|1|50|55|60|v|950|276965|254151|2318:4,2320:3|
+1301460|Azure Windraveled Strap|277031|1|50|55|60|v|950|276967|254151|2318:5,2320:3|
+1301430|Cloudy Gustwoven Belt|277001|1|50|55|60|v|950|276937|254151|2318:5,2320:3|
+1301428|Cloudy Gustwoven Bracers|276999|1|50|55|60|v|950|276935|254151|2318:4,2320:3|
+1301434|Cloudy Windraveled Armguards|277005|1|50|55|60|v|950|276941|254151|2318:4,2320:3|
+1301436|Cloudy Windraveled Strap|277007|1|50|55|60|v|950|276943|254151|2318:5,2320:3|
 2161|Embossed Leather Boots|2309|1|50|80|110|t|100|0||2318:8,2320:5|
 3759|Embossed Leather Pants|4242|1|50|80|110|t|200|0||4231:1,2318:6,2320:2|
 2159|Fine Leather Cloak|2308|1|50|70|100|t|250|0||2318:10,2321:2|
 2164|Fine Leather Gloves|2312|1|50|80|110|o|0|2408||4231:1,2318:4,2320:2|
-1301456|Azure Gustwoven Boots|277027|1|55|60|65|v|1100|276963|Vayn Moongaze@2521@A;Vayn Moongaze@2521@H|2318:6,2320:3|
-1301453|Azure Gustwoven Gloves|277024|1|55|60|65|v|1100|276960|Vayn Moongaze@2521@A;Vayn Moongaze@2521@H|2318:6,2320:4|
-1301462|Azure Windraveled Footwraps|277033|1|55|60|65|v|1100|276969|Vayn Moongaze@2521@A;Vayn Moongaze@2521@H|2318:6,2320:3|
-1301459|Azure Windraveled Mitts|277030|1|55|60|65|v|1100|276966|Vayn Moongaze@2521@A;Vayn Moongaze@2521@H|2318:6,2320:4|
-1301432|Cloudy Gustwoven Boots|277003|1|55|60|65|v|1100|276939|Vayn Moongaze@2521@A;Vayn Moongaze@2521@H|2318:6,2320:3|
-1301429|Cloudy Gustwoven Gloves|277000|1|55|60|65|v|1100|276936|Vayn Moongaze@2521@A;Vayn Moongaze@2521@H|2318:6,2320:4|
-1301438|Cloudy Windraveled Footwraps|277009|1|55|60|65|v|1100|276945|Vayn Moongaze@2521@A;Vayn Moongaze@2521@H|2318:6,2320:3|
-1301435|Cloudy Windraveled Mitts|277006|1|55|60|65|v|1100|276942|Vayn Moongaze@2521@A;Vayn Moongaze@2521@H|2318:6,2320:4|
+1301456|Azure Gustwoven Boots|277027|1|55|60|65|v|1100|276963|254151|2318:6,2320:3|
+1301453|Azure Gustwoven Gloves|277024|1|55|60|65|v|1100|276960|254151|2318:6,2320:4|
+1301462|Azure Windraveled Footwraps|277033|1|55|60|65|v|1100|276969|254151|2318:6,2320:3|
+1301459|Azure Windraveled Mitts|277030|1|55|60|65|v|1100|276966|254151|2318:6,2320:4|
+1301432|Cloudy Gustwoven Boots|277003|1|55|60|65|v|1100|276939|254151|2318:6,2320:3|
+1301429|Cloudy Gustwoven Gloves|277000|1|55|60|65|v|1100|276936|254151|2318:6,2320:4|
+1301438|Cloudy Windraveled Footwraps|277009|1|55|60|65|v|1100|276945|254151|2318:6,2320:3|
+1301435|Cloudy Windraveled Mitts|277006|1|55|60|65|v|1100|276942|254151|2318:6,2320:4|
 3763|Fine Leather Belt|4246|1|55|85|115|t|300|0||2318:6,2320:2|
-1301451|Azure Gustwoven Harness|277022|1|60|65|70|v|1250|276958|Vayn Moongaze@2521@A;Vayn Moongaze@2521@H|2318:7,4231:1,2320:2|
-1301455|Azure Gustwoven Trousers|277026|1|60|65|70|v|1250|276962|Vayn Moongaze@2521@A;Vayn Moongaze@2521@H|2318:7,2320:2|
-1301457|Azure Windraveled Jerkin|277028|1|60|65|70|v|1250|276964|Vayn Moongaze@2521@A;Vayn Moongaze@2521@H|2318:7,4231:1,2320:2|
-1301461|Azure Windraveled Pants|277032|1|60|65|70|v|1250|276968|Vayn Moongaze@2521@A;Vayn Moongaze@2521@H|2318:7,2320:2|
-1255142|Brawler's Leather Belt|252428|1|60|90|120|v|1500|252765|Pawani@1413@H;Daniel Stitchsong@1433@A|2318:10,4231:2,249427:2,2320:1,1210:1|
-1301427|Cloudy Gustwoven Harness|276998|1|60|65|70|v|1250|276934|Vayn Moongaze@2521@A;Vayn Moongaze@2521@H|2318:7,4231:1,2320:2|
-1301431|Cloudy Gustwoven Trousers|277002|1|60|65|70|v|1250|276938|Vayn Moongaze@2521@A;Vayn Moongaze@2521@H|2318:7,2320:2|
-1301433|Cloudy Windraveled Jerkin|277004|1|60|65|70|v|1250|276940|Vayn Moongaze@2521@A;Vayn Moongaze@2521@H|2318:7,4231:1,2320:2|
-1301437|Cloudy Windraveled Pants|277008|1|60|65|70|v|1250|276944|Vayn Moongaze@2521@A;Vayn Moongaze@2521@H|2318:7,2320:2|
-1255140|Defender's Leather Belt|252430|1|60|90|120|v|1500|252767|Pawani@1413@H;Daniel Stitchsong@1433@A|2318:10,4231:2,249427:2,2320:1,2458:1|
+1301451|Azure Gustwoven Harness|277022|1|60|65|70|v|1250|276958|254151|2318:7,4231:1,2320:2|
+1301455|Azure Gustwoven Trousers|277026|1|60|65|70|v|1250|276962|254151|2318:7,2320:2|
+1301457|Azure Windraveled Jerkin|277028|1|60|65|70|v|1250|276964|254151|2318:7,4231:1,2320:2|
+1301461|Azure Windraveled Pants|277032|1|60|65|70|v|1250|276968|254151|2318:7,2320:2|
+1255142|Brawler's Leather Belt|252428|1|60|90|120|v|1500|252765|248201,256734|2318:10,4231:2,249427:2,2320:1,1210:1|
+1301427|Cloudy Gustwoven Harness|276998|1|60|65|70|v|1250|276934|254151|2318:7,4231:1,2320:2|
+1301431|Cloudy Gustwoven Trousers|277002|1|60|65|70|v|1250|276938|254151|2318:7,2320:2|
+1301433|Cloudy Windraveled Jerkin|277004|1|60|65|70|v|1250|276940|254151|2318:7,4231:1,2320:2|
+1301437|Cloudy Windraveled Pants|277008|1|60|65|70|v|1250|276944|254151|2318:7,2320:2|
+1255140|Defender's Leather Belt|252430|1|60|90|120|v|1500|252767|248201,256734|2318:10,4231:2,249427:2,2320:1,2458:1|
 3761|Fine Leather Tunic|4243|1|60|90|120|t|350|0||4231:3,2318:6,2320:4|
-1255138|Stormrider's Leather Belt|252432|1|60|90|120|v|1500|252769|Pawani@1413@H;Daniel Stitchsong@1433@A|2318:10,4231:2,249427:2,2320:1,249409:1|
-1255139|Totemic Leather Belt|252431|1|60|90|120|v|1500|252768|Pawani@1413@H;Daniel Stitchsong@1433@A|2318:10,4231:2,249427:2,2320:1,249410:1|
-1255141|Trapper's Leather Belt|252429|1|60|90|120|v|1500|252766|Pawani@1413@H;Daniel Stitchsong@1433@A|2318:10,4231:2,249427:2,2320:1,6470:1|
-1255137|Wisdom's Leather Belt|252433|1|60|90|120|v|1500|252770|Pawani@1413@H;Daniel Stitchsong@1433@A|2318:10,4231:2,249427:2,2320:1,5498:1|
-7953|Deviate Scale Cloak|6466|1|65|95|125|v|550|6474|Kalldan Felmoon@1413@A;Kalldan Felmoon@1413@H|6470:8,4231:1,2321:1|
+1255138|Stormrider's Leather Belt|252432|1|60|90|120|v|1500|252769|248201,256734|2318:10,4231:2,249427:2,2320:1,249409:1|
+1255139|Totemic Leather Belt|252431|1|60|90|120|v|1500|252768|248201,256734|2318:10,4231:2,249427:2,2320:1,249410:1|
+1255141|Trapper's Leather Belt|252429|1|60|90|120|v|1500|252766|248201,256734|2318:10,4231:2,249427:2,2320:1,6470:1|
+1255137|Wisdom's Leather Belt|252433|1|60|90|120|v|1500|252770|248201,256734|2318:10,4231:2,249427:2,2320:1,5498:1|
+7953|Deviate Scale Cloak|6466|1|65|95|125|v|550|6474|5783|6470:8,4231:1,2321:1|
 2158|Fine Leather Boots|2307|1|65|95|125|o|0|2406||2318:7,2320:2|
 8322|Moonglow Vest|6709|1|65|90|120|o|0|6710||2318:6,4231:1,2320:4,5498:1|
-6702|Murloc Scale Belt|5780|1|65|95|125|v|550|5786|Gina MacGregor@1436@A;Andrew Hilbert@1421@H|5784:8,2318:6,2321:1|
+6702|Murloc Scale Belt|5780|1|65|95|125|v|550|5786|843,3556,4186|5784:8,2318:6,2321:1|
 9068|Light Leather Pants|7282|1|70|100|130|t|400|0||2318:10,4231:1,2321:1|
-6703|Murloc Scale Breastplate|5781|1|70|100|130|v|600|5787|Gina MacGregor@1436@A;Andrew Hilbert@1421@H|5784:12,4231:1,2318:8,2321:1|
-9070|Black Whelp Cloak|7283|1|75|100|125|v|650|7289|Clyde Ranthal@1433@A|7286:12,2319:4,2321:1|
-24940|Black Whelp Tunic|20575|1|75|100|125|v|1400|20576|Amy Davenport@1433@A|2319:8,7286:8,4231:1,2321:2|
+6703|Murloc Scale Breastplate|5781|1|70|100|130|v|600|5787|843,3556,4186|5784:12,4231:1,2318:8,2321:1|
+9070|Black Whelp Cloak|7283|1|75|100|125|v|650|7289|2697|7286:12,2319:4,2321:1|
+24940|Black Whelp Tunic|20575|1|75|100|125|v|1400|20576|777|2319:8,7286:8,4231:1,2321:2|
 1255136|Brawler's Leather Armor|252490|1|75|80|80|o|0|252771||2318:16,4231:2,1210:1|
-1255130|Brawler's Leather Gloves|252494|1|75|100|125|v|1875|252777|Pawani@1413@H;Daniel Stitchsong@1433@A|2318:12,4231:3,249427:2,2321:1,1210:2|
+1255130|Brawler's Leather Gloves|252494|1|75|100|125|v|1875|252777|248201,256734|2318:12,4231:3,249427:2,2321:1,1210:2|
 3817|Cured Medium Hide|4233|1|75|90|105|t|200|0||4232:1,4289:1|
 2169|Dark Leather Tunic|2317|1|75|100|125|o|0|2409||2319:6,2321:1,4340:1|
 1255134|Defender's Leather Armor|252434|1|75|80|80|o|0|252773||2318:16,4231:2,2458:1|
-1255128|Defender's Leather Gloves|252496|1|75|100|125|v|1875|252779|Pawani@1413@H;Daniel Stitchsong@1433@A|2318:12,4231:3,249427:2,2321:1,2458:2|
+1255128|Defender's Leather Gloves|252496|1|75|100|125|v|1875|252779|248201,256734|2318:12,4231:3,249427:2,2321:1,2458:2|
 2167|Gray Leather Boots|2315|1|75|100|125|t|350|0||2319:4,2321:2,4340:1|
 3762|Hillman's Leather Vest|4244|1|75|100|125|o|0|4293||4243:1,4231:2,2320:2|
 2165|Medium Armor Kit|2313|1|75|90|105|t|250|0||2319:4,2320:1|
 20648|Medium Leather|2319|1|75|75|85|t|500|0||2318:4|
 1255132|Stormrider's Leather Armor|252492|1|75|80|80|o|0|252775||2318:16,4231:2,249409:1|
-1255126|Stormrider's Leather Gloves|252498|1|75|100|125|v|1875|252781|Pawani@1413@H;Daniel Stitchsong@1433@A|2318:12,4231:3,249427:2,2321:1,249409:2|
+1255126|Stormrider's Leather Gloves|252498|1|75|100|125|v|1875|252781|248201,256734|2318:12,4231:3,249427:2,2321:1,249409:2|
 1255133|Totemic Leather Armor|252435|1|75|80|80|o|0|252774||2318:16,4231:2,249410:1|
-1255127|Totemic Leather Gloves|252497|1|75|100|125|v|1875|252780|Pawani@1413@H;Daniel Stitchsong@1433@A|2318:12,4231:3,249427:2,2321:1,249410:2|
+1255127|Totemic Leather Gloves|252497|1|75|100|125|v|1875|252780|248201,256734|2318:12,4231:3,249427:2,2321:1,249410:2|
 1255135|Trapper's Leather Armor|252491|1|75|80|80|o|0|252772||2318:16,4231:2,6470:1|
-1255129|Trapper's Leather Gloves|252495|1|75|100|125|v|1875|252778|Pawani@1413@H;Daniel Stitchsong@1433@A|2318:12,4231:3,249427:2,2321:1,6470:2|
+1255129|Trapper's Leather Gloves|252495|1|75|100|125|v|1875|252778|248201,256734|2318:12,4231:3,249427:2,2321:1,6470:2|
 1255131|Wisdom's Leather Armor|252493|1|75|80|80|o|0|252776||2318:16,4231:2,5498:1|
-1255125|Wisdom's Leather Gloves|252499|1|75|100|125|v|1875|252782|Pawani@1413@H;Daniel Stitchsong@1433@A|2318:12,4231:3,249427:2,2321:1,5498:2|
-7954|Deviate Scale Gloves|6467|1|80|105|130|v|1500|6475|Kalldan Felmoon@1413@A;Kalldan Felmoon@1413@H|6471:2,6470:6,2321:2|
+1255125|Wisdom's Leather Gloves|252499|1|75|100|125|v|1875|252782|248201,256734|2318:12,4231:3,249427:2,2321:1,5498:2|
+7954|Deviate Scale Gloves|6467|1|80|105|130|v|1500|6475|5783|6471:2,6470:6,2321:2|
 7133|Fine Leather Pants|5958|1|80|105|130|o|0|5972||2319:8,2997:1,2321:1|
-1255123|Forceful Medium Armor Kit|252437|1|80|95|110|v|500|252784|Mahu@1456@H;Saenorion@1457@A|2313:1,10940:2,2454:2|
-1255124|Mystic Medium Armor Kit|252436|1|80|95|110|v|500|252783|Mahu@1456@H;Saenorion@1457@A|2313:1,10940:2,2455:2|
-1255121|Brawler's Leather Boots|252439|1|85|110|135|v|2125|252786|Pawani@1413@H;Daniel Stitchsong@1433@A|2318:14,4231:4,249427:3,2321:1,1210:3|
+1255123|Forceful Medium Armor Kit|252437|1|80|95|110|v|500|252784|3005,3366,4225,4589,5128,5565,7854,8160|2313:1,10940:2,2454:2|
+1255124|Mystic Medium Armor Kit|252436|1|80|95|110|v|500|252783|3005,3366,4225,4589,5128,5565,7854,8160|2313:1,10940:2,2455:2|
+1255121|Brawler's Leather Boots|252439|1|85|110|135|v|2125|252786|248201,256734|2318:14,4231:4,249427:3,2321:1,1210:3|
 2168|Dark Leather Cloak|2316|1|85|110|135|t|350|0||2319:8,2321:1,4340:1|
-1255119|Defender's Leather Boots|252441|1|85|110|135|v|2125|252788|Pawani@1413@H;Daniel Stitchsong@1433@A|2318:14,4231:4,249427:3,2321:1,2458:3|
-1255117|Stormrider's Leather Boots|252443|1|85|110|135|v|2125|252790|Pawani@1413@H;Daniel Stitchsong@1433@A|2318:14,4231:4,249427:3,2321:1,249409:3|
-1255118|Totemic Leather Boots|252442|1|85|110|135|v|2125|252789|Pawani@1413@H;Daniel Stitchsong@1433@A|2318:14,4231:4,249427:3,2321:1,249410:3|
-1255120|Trapper's Leather Boots|252440|1|85|110|135|v|2125|252787|Pawani@1413@H;Daniel Stitchsong@1433@A|2318:14,4231:4,249427:3,2321:1,6470:3|
-1255116|Wisdom's Leather Boots|252444|1|85|110|135|v|2125|252791|Pawani@1413@H;Daniel Stitchsong@1433@A|2318:14,4231:4,249427:3,2321:1,5498:3|
+1255119|Defender's Leather Boots|252441|1|85|110|135|v|2125|252788|248201,256734|2318:14,4231:4,249427:3,2321:1,2458:3|
+1255117|Stormrider's Leather Boots|252443|1|85|110|135|v|2125|252790|248201,256734|2318:14,4231:4,249427:3,2321:1,249409:3|
+1255118|Totemic Leather Boots|252442|1|85|110|135|v|2125|252789|248201,256734|2318:14,4231:4,249427:3,2321:1,249410:3|
+1255120|Trapper's Leather Boots|252440|1|85|110|135|v|2125|252787|248201,256734|2318:14,4231:4,249427:3,2321:1,6470:3|
+1255116|Wisdom's Leather Boots|252444|1|85|110|135|v|2125|252791|248201,256734|2318:14,4231:4,249427:3,2321:1,5498:3|
 7135|Dark Leather Pants|5961|1|90|115|140|t|400|0||2319:12,4340:1,2321:1|
 7955|Deviate Scale Belt|6468|1|90|115|140|o|0|6476||6471:10,6470:10,2321:2|
 3765|Dark Leather Gloves|4248|1|95|140|165|o|0|7360||2312:1,4233:1,2321:1,4340:1|
 3767|Hillman's Belt|4250|1|95|125|150|o|0|4294||2319:8,3383:1,2321:2|
 9074|Nimble Leather Gloves|7285|1|95|120|145|t|500|0||2457:1,2319:6,2321:1|
-9072|Red Whelp Gloves|7284|1|95|120|145|v|1600|7290|Wenna Silkbeard@1437@A|7287:6,2319:4,2321:1|
+9072|Red Whelp Gloves|7284|1|95|120|145|v|1600|7290|2679|7287:6,2319:4,2321:1|
 2166|Toughened Leather Armor|2314|1|95|120|145|t|450|0||2319:10,4231:2,2321:2|
-1255109|Brawler's Leather Hood|252504|1|100|125|150|v|2500|252798|Pawani@1413@H;Daniel Stitchsong@1433@A|2319:8,4233:2,249427:4,2321:2,1210:4|
+1255109|Brawler's Leather Hood|252504|1|100|125|150|v|2500|252798|248201,256734|2319:8,4233:2,249427:4,2321:2,1210:4|
 1255115|Brawler's Leather Pants|252500|1|100|105|105|o|0|252792||2319:8,4231:4,1210:2|
 3766|Dark Leather Belt|4249|1|100|125|150|t|400|0||4246:1,4233:1,2321:2,4340:1|
-1255107|Defender's Leather Hood|252447|1|100|125|150|v|2500|252800|Pawani@1413@H;Daniel Stitchsong@1433@A|2319:8,4233:2,249427:4,2321:2,2458:4|
+1255107|Defender's Leather Hood|252447|1|100|125|150|v|2500|252800|248201,256734|2319:8,4233:2,249427:4,2321:2,2458:4|
 1255113|Defender's Leather Pants|252445|1|100|105|105|o|0|252794||2319:8,4231:4,2458:2|
 9145|Fletcher's Gloves|7348|1|100|125|150|t|500|0||2319:8,5116:4,2321:2|
-1255105|Stormrider's Leather Hood|252506|1|100|125|150|v|2500|252802|Pawani@1413@H;Daniel Stitchsong@1433@A|2319:8,4233:2,249427:4,2321:2,249409:4|
+1255105|Stormrider's Leather Hood|252506|1|100|125|150|v|2500|252802|248201,256734|2319:8,4233:2,249427:4,2321:2,249409:4|
 1255111|Stormrider's Leather Pants|252502|1|100|105|105|o|0|252796||2319:8,4231:4,249409:2|
-1255106|Totemic Leather Hood|252448|1|100|125|150|v|2500|252801|Pawani@1413@H;Daniel Stitchsong@1433@A|2319:8,4233:2,249427:4,2321:2,249410:4|
+1255106|Totemic Leather Hood|252448|1|100|125|150|v|2500|252801|248201,256734|2319:8,4233:2,249427:4,2321:2,249410:4|
 1255112|Totemic Leather Pants|252446|1|100|105|105|o|0|252795||2319:8,4231:4,249410:2|
-1255108|Trapper's Leather Hood|252505|1|100|125|150|v|2500|252799|Pawani@1413@H;Daniel Stitchsong@1433@A|2319:8,4233:2,249427:4,2321:2,6470:4|
+1255108|Trapper's Leather Hood|252505|1|100|125|150|v|2500|252799|248201,256734|2319:8,4233:2,249427:4,2321:2,6470:4|
 1255114|Trapper's Leather Pants|252501|1|100|105|105|o|0|252793||2319:8,4231:4,6470:2|
-1255104|Wisdom's Leather Hood|252507|1|100|125|150|v|2500|252803|Pawani@1413@H;Daniel Stitchsong@1433@A|2319:8,4233:2,249427:4,2321:2,5498:4|
+1255104|Wisdom's Leather Hood|252507|1|100|125|150|v|2500|252803|248201,256734|2319:8,4233:2,249427:4,2321:2,5498:4|
 1255110|Wisdom's Leather Pants|252503|1|100|105|105|o|0|252797||2319:8,4231:4,5498:2|
 3768|Hillman's Shoulders|4251|1|105|130|155|t|500|0||4233:1,2319:4,2321:1|
-1255102|Brawler's Leather Tunic|252508|1|110|135|160|v|2750|252805|Pawani@1413@H;Daniel Stitchsong@1433@A|2319:10,4233:3,249427:6,2321:3,1210:6|
-1255100|Defender's Leather Tunic|252450|1|110|135|160|v|2750|252807|Pawani@1413@H;Daniel Stitchsong@1433@A|2319:10,4233:3,249427:6,2321:3,2458:6|
-9147|Earthen Leather Shoulders|7352|1|110|135|160|v|2000|7362|Zixil@1424@A;Zixil@1424@H|2319:6,7067:1,2321:2|
-9146|Herbalist's Gloves|7349|1|110|135|160|v|1800|7361|Harlown Darkweave@1440@A|2319:8,3356:4,2321:2|
+1255102|Brawler's Leather Tunic|252508|1|110|135|160|v|2750|252805|248201,256734|2319:10,4233:3,249427:6,2321:3,1210:6|
+1255100|Defender's Leather Tunic|252450|1|110|135|160|v|2750|252807|248201,256734|2319:10,4233:3,249427:6,2321:3,2458:6|
+9147|Earthen Leather Shoulders|7352|1|110|135|160|v|2000|7362|3537|2319:6,7067:1,2321:2|
+9146|Herbalist's Gloves|7349|1|110|135|160|v|1800|7361|6731|2319:8,3356:4,2321:2|
 1255103|Hillman's Leather Boots|252449|1|110|135|160|o|0|252804||4233:1,2319:6,2321:1|
-1255098|Stormrider's Leather Tunic|252510|1|110|135|160|v|2750|252809|Pawani@1413@H;Daniel Stitchsong@1433@A|2319:10,4233:3,249427:6,2321:3,249409:6|
-1255099|Totemic Leather Tunic|252451|1|110|135|160|v|2750|252808|Pawani@1413@H;Daniel Stitchsong@1433@A|2319:10,4233:3,249427:6,2321:3,249410:6|
+1255098|Stormrider's Leather Tunic|252510|1|110|135|160|v|2750|252809|248201,256734|2319:10,4233:3,249427:6,2321:3,249409:6|
+1255099|Totemic Leather Tunic|252451|1|110|135|160|v|2750|252808|248201,256734|2319:10,4233:3,249427:6,2321:3,249410:6|
 3770|Toughened Leather Gloves|4253|1|110|135|160|t|500|0||2319:4,4233:2,3389:2,3182:2,2321:2|
-1255101|Trapper's Leather Tunic|252509|1|110|135|160|v|2750|252806|Pawani@1413@H;Daniel Stitchsong@1433@A|2319:10,4233:3,249427:6,2321:3,6470:6|
-1255097|Wisdom's Leather Tunic|252511|1|110|135|160|v|2750|252810|Pawani@1413@H;Daniel Stitchsong@1433@A|2319:10,4233:3,249427:6,2321:3,5498:6|
+1255101|Trapper's Leather Tunic|252509|1|110|135|160|v|2750|252806|248201,256734|2319:10,4233:3,249427:6,2321:3,6470:6|
+1255097|Wisdom's Leather Tunic|252511|1|110|135|160|v|2750|252810|248201,256734|2319:10,4233:3,249427:6,2321:3,5498:6|
 3769|Dark Leather Shoulders|4252|1|115|140|165|o|0|4296||2319:12,3390:1,4340:1,2321:2|
 9148|Pilferer's Gloves|7358|1|115|140|165|o|0|7363||2319:10,5373:2,2321:2|
 9149|Heavy Earthen Gloves|7359|1|120|145|170|o|0|7364||2319:12,7067:2,2997:2,2321:2|
 3764|Hillman's Leather Gloves|4247|1|120|145|170|t|500|0||2319:14,2321:4|
 3771|Barbaric Gloves|4254|1|125|150|170|o|0|4297||4234:6,5637:2,2321:1|
 1255093|Brawler's Leather Helm|252512|1|125|130|130|o|0|252814||2319:12,4233:2,1210:3|
-1255087|Brawler's Leather Legguards|252516|1|125|150|170|v|3125|252820|Pawani@1413@H;Daniel Stitchsong@1433@A|2319:12,4233:4,249427:8,2321:3,1210:8|Tanning Rack
+1255087|Brawler's Leather Legguards|252516|1|125|150|170|v|3125|252820|248201,256734|2319:12,4233:4,249427:8,2321:3,1210:8|Tanning Rack
 3818|Cured Heavy Hide|4236|1|125|135|145|t|500|0||4235:1,4289:3|
 1255091|Defender's Leather Helm|252455|1|125|130|130|o|0|252816||2319:12,4233:2,2458:3|
-1255085|Defender's Leather Kilt|252457|1|125|150|170|v|3125|252822|Pawani@1413@H;Daniel Stitchsong@1433@A|2319:12,4233:4,249427:8,2321:3,2458:8|Tanning Rack
+1255085|Defender's Leather Kilt|252457|1|125|150|170|v|3125|252822|248201,256734|2319:12,4233:4,249427:8,2321:3,2458:8|Tanning Rack
 3780|Heavy Armor Kit|4265|1|125|145|165|t|750|0||4234:5,2321:1|
 20649|Heavy Leather|4234|1|125|125|135|t|1000|0||2319:5|
 9194|Heavy Leather Ammo Pouch|7372|1|125|145|165|t|500|0||4234:8,2321:2|
-23190|Heavy Leather Ball|18662|1|125|125|135|v|2000|18731|Tamar@1454@H;Bombus Finespindle@1455@A|4234:2,2321:1|
+23190|Heavy Leather Ball|18662|1|125|125|135|v|2000|18731|3366,5128|4234:2,2321:1|
 9193|Heavy Quiver|7371|1|125|145|165|t|500|0||4234:8,2321:2|
 3760|Hillman's Cloak|3719|1|125|145|165|t|600|0||4234:5,2321:2|
 1255089|Stormrider's Leather Helm|252514|1|125|130|130|o|0|252818||2319:12,4233:2,249409:3|
-1255083|Stormrider's Leather Kilt|252518|1|125|150|170|v|3125|252824|Pawani@1413@H;Daniel Stitchsong@1433@A|2319:12,4233:4,249427:8,2321:3,249409:8|Tanning Rack
+1255083|Stormrider's Leather Kilt|252518|1|125|150|170|v|3125|252824|248201,256734|2319:12,4233:4,249427:8,2321:3,249409:8|Tanning Rack
 1263031|Tanning Rack|279941|1|125|125|130|o|0|273096||2319:5,2321:3,4470:2|
 1255090|Totemic Leather Helm|252456|1|125|130|130|o|0|252817||2319:12,4233:2,249410:3|
-1255084|Totemic Leather Leggings|252458|1|125|150|170|v|3125|252823|Pawani@1413@H;Daniel Stitchsong@1433@A|2319:12,4233:4,249427:8,2321:3,249410:8|Tanning Rack
+1255084|Totemic Leather Leggings|252458|1|125|150|170|v|3125|252823|248201,256734|2319:12,4233:4,249427:8,2321:3,249410:8|Tanning Rack
 1255092|Trapper's Leather Helm|252513|1|125|130|130|o|0|252815||2319:12,4233:2,6470:3|
-1255086|Trapper's Leather Legguards|252517|1|125|150|170|v|3125|252821|Pawani@1413@H;Daniel Stitchsong@1433@A|2319:12,4233:4,249427:8,2321:3,6470:8|Tanning Rack
+1255086|Trapper's Leather Legguards|252517|1|125|150|170|v|3125|252821|248201,256734|2319:12,4233:4,249427:8,2321:3,6470:8|Tanning Rack
 1255088|Wisdom's Leather Helm|252515|1|125|130|130|o|0|252819||2319:12,4233:2,5498:3|
-1255082|Wisdom's Leather Leggings|252519|1|125|150|170|v|3125|252825|Pawani@1413@H;Daniel Stitchsong@1433@A|2319:12,4233:4,249427:8,2321:3,5498:8|Tanning Rack
-23399|Barbaric Bracers|18948|1|130|155|175|v|2000|18949|Saenorion@1457@A;Joseph Moore@1458@H|4234:8,4236:2,5498:4,4461:1,5637:4|Tanning Rack
-3772|Green Leather Armor|4255|1|130|150|170|v|2000|7613|Wenna Silkbeard@1437@A;George Candarte@1417@H|4234:9,2605:2,2321:4|
-1255095|Forceful Heavy Armor Kit|252453|1|135|155|175|v|2000|252812|Mahu@1456@H;Saenorion@1457@A|4265:1,11083:2,6662:2|
+1255082|Wisdom's Leather Leggings|252519|1|125|150|170|v|3125|252825|248201,256734|2319:12,4233:4,249427:8,2321:3,5498:8|Tanning Rack
+23399|Barbaric Bracers|18948|1|130|155|175|v|2000|18949|4225,4589|4234:8,4236:2,5498:4,4461:1,5637:4|Tanning Rack
+3772|Green Leather Armor|4255|1|130|150|170|v|2000|7613|2679,2698,12245|4234:9,2605:2,2321:4|
+1255095|Forceful Heavy Armor Kit|252453|1|135|155|175|v|2000|252812|3005,4225,7854,8160|4265:1,11083:2,6662:2|
 3774|Green Leather Belt|4257|1|135|155|175|t|1000|0||4236:1,4234:5,2321:1,2605:1,7071:1|
 7147|Guardian Pants|5962|1|135|155|175|t|1000|0||4234:12,4305:2,2321:2|
-1255096|Mystic Heavy Armor Kit|252452|1|135|155|175|v|2000|252811|Mahu@1456@H;Saenorion@1457@A|4265:1,11083:2,3385:2|
+1255096|Mystic Heavy Armor Kit|252452|1|135|155|175|v|2000|252811|3005,4225,7854,8160|4265:1,11083:2,3385:2|
 9195|Dusky Leather Leggings|7373|1|140|160|180|o|0|7449||4234:10,2325:1,2321:2|
-4097|Raptor Hide Belt|4456|1|140|160|180|v|2500|13288|Androd Fadran@1417@A|4461:4,4234:4,2321:2|
-4096|Raptor Hide Harness|4455|1|140|160|180|v|2500|13287|Tunkk@1417@H|4461:6,4234:4,2321:2|
-7149|Barbaric Leggings|5963|1|145|165|185|v|650|5973|Hammon Karwn@1417@A;Keena@1417@H|4234:10,2321:2,1206:1|
+4097|Raptor Hide Belt|4456|1|140|160|180|v|2500|13288|2816|4461:4,4234:4,2321:2|
+4096|Raptor Hide Harness|4455|1|140|160|180|v|2500|13287|2819|4461:6,4234:4,2321:2|
+7149|Barbaric Leggings|5963|1|145|165|185|v|650|5973|2810,2821,3958,4877,12245|4234:10,2321:2,1206:1|
 3775|Guardian Belt|4258|1|145|165|185|o|0|4298||4236:2,4234:4,2321:1,7071:1|
-6704|Thick Murloc Armor|5782|1|145|165|185|v|650|5788|Micha Yance@1424@A;Christoph Jeffcoat@1416@H|5785:12,4236:1,4234:10,2321:3|
+6704|Thick Murloc Armor|5782|1|145|165|185|v|650|5788|2381,2393,2846|5785:12,4236:1,4234:10,2321:3|
 7151|Barbaric Shoulders|5964|1|150|170|190|t|1200|0||4234:8,4236:1,2321:2|
 9196|Dusky Leather Armor|7374|1|150|170|190|t|1500|0||4234:10,3824:1,2321:2|
 9197|Green Whelp Armor|7375|1|150|170|190|o|0|7450||7392:4,4234:10,2321:2|
@@ -727,46 +727,46 @@ R[165] = [==[
 9198|Frost Leather Cloak|7377|1|155|175|195|t|2000|0||4234:6,7067:2,7070:2,2321:2|
 3776|Green Leather Bracers|4259|1|155|175|195|t|1200|0||4236:2,4234:6,2605:1,2321:1|
 9201|Dusky Bracers|7378|1|160|180|200|t|2000|0||4234:16,2325:1,4291:2|
-3778|Gem-studded Leather Belt|4262|1|160|180|200|v|3000|14635|Rikqiz@1434@A;Rikqiz@1434@H|4236:4,5500:2,1529:2,3864:1,2321:1|Tanning Rack
+3778|Gem-studded Leather Belt|4262|1|160|180|200|v|3000|14635|2699,12245|4236:4,5500:2,1529:2,3864:1,2321:1|Tanning Rack
 7153|Guardian Cloak|5965|1|160|180|200|o|0|4295||4234:14,4305:2,4291:2|
 6661|Barbaric Harness|5739|1|165|185|205|t|2000|0||4234:14,2321:2,7071:1|
 1294289|Centaur Hoofwarmers|274490|1|165|170|180|o|0|274491||4304:12,8343:2|
 21943|Gloves of the Greatfather|17721|1|165|185|205|o|0|17722||4234:8,7067:4,4291:1|
-9202|Green Whelp Bracers|7386|1|165|185|205|v|2800|7451|Saenorion@1457@A;Joseph Moore@1458@H|7392:6,4234:8,4291:2|
+9202|Green Whelp Bracers|7386|1|165|185|205|v|2800|7451|4225,4589,7852,7854,12245|7392:6,4234:8,4291:2|
 7156|Guardian Gloves|5966|1|165|185|205|t|2400|0||4234:4,4236:1,4291:1|
-6705|Murloc Scale Bracers|5783|1|165|185|205|v|2800|5789|Blixrez Goodstitch@1434@A;Blixrez Goodstitch@1434@H|5785:16,4236:1,4234:14,4291:1|
+6705|Murloc Scale Bracers|5783|1|165|185|205|v|2800|5789|2846,4897|5785:16,4236:1,4234:14,4291:1|
 9206|Dusky Belt|7387|1|170|190|210|t|2500|0||4234:10,4305:2,2325:2,7071:1|
 439112|Guardian Belt|217265|1|170|190|210|o|0|217266||4236:2,4234:4,2321:1,7071:1|
 3777|Guardian Leather Bracers|4260|1|170|190|210|o|0|4300||4234:6,4236:2,4291:1|
-1301536|Azure Gustwoven Hood|277050|1|175|185|190|v|100000|276986|Archmage Alvareaux@1416@A|4234:15,4236:3,8343:1,6260:4|
-1301537|Azure Gustwoven Spaulders|277051|1|175|185|190|v|100000|276987|Archmage Alvareaux@1416@A|4234:12,4236:2,8343:1,6260:3|
-1301538|Azure Windraveled Cover|277052|1|175|185|190|v|100000|276988|Archmage Alvareaux@1416@A|4234:15,4236:3,8343:1,6260:4|
-1301539|Azure Windraveled Drapes|277053|1|175|185|190|v|100000|276989|Archmage Alvareaux@1416@A|4234:12,4236:2,8343:1,6260:3|
+1301536|Azure Gustwoven Hood|277050|1|175|185|190|v|100000|276986|32287|4234:15,4236:3,8343:1,6260:4|
+1301537|Azure Gustwoven Spaulders|277051|1|175|185|190|v|100000|276987|32287|4234:12,4236:2,8343:1,6260:3|
+1301538|Azure Windraveled Cover|277052|1|175|185|190|v|100000|276988|32287|4234:15,4236:3,8343:1,6260:4|
+1301539|Azure Windraveled Drapes|277053|1|175|185|190|v|100000|276989|32287|4234:12,4236:2,8343:1,6260:3|
 3779|Barbaric Belt|4264|1|175|195|215|o|0|4301||4234:6,4236:2,4096:2,5633:1,4291:1,7071:1|
-1301528|Cloudy Gustwoven Hood|277042|1|175|185|190|v|100000|276978|Sutara Plainstalker@1412@H|4234:15,4236:3,8343:1,2324:8|
-1301529|Cloudy Gustwoven Spaulders|277043|1|175|185|190|v|100000|276979|Sutara Plainstalker@1412@H|4234:12,4236:2,8343:1,2324:6|
-1301530|Cloudy Windraveled Cover|277044|1|175|185|190|v|100000|276980|Sutara Plainstalker@1412@H|4234:15,4236:3,8343:1,2324:8|
-1301531|Cloudy Windraveled Drapes|277045|1|175|185|190|v|100000|276981|Sutara Plainstalker@1412@H|4234:12,4236:2,8343:1,2324:6|
+1301528|Cloudy Gustwoven Hood|277042|1|175|185|190|v|100000|276978|264078|4234:15,4236:3,8343:1,2324:8|
+1301529|Cloudy Gustwoven Spaulders|277043|1|175|185|190|v|100000|276979|264078|4234:12,4236:2,8343:1,2324:6|
+1301530|Cloudy Windraveled Cover|277044|1|175|185|190|v|100000|276980|264078|4234:15,4236:3,8343:1,2324:8|
+1301531|Cloudy Windraveled Drapes|277045|1|175|185|190|v|100000|276981|264078|4234:12,4236:2,8343:1,2324:6|
 10490|Comfortable Leather Hat|8174|1|175|195|215|o|0|8384||4234:12,4236:2,4291:2|
 10482|Cured Thick Hide|8172|1|175|175|175|t|2000|0||8169:1,8150:1|
 9207|Dusky Boots|7390|1|175|195|215|o|0|7452||4234:8,7428:2,3824:1,4291:2|
-1255065|Mender's Leather Gloves|252530|1|175|195|215|v|4375|252842|Pawani@1413@H;Daniel Stitchsong@1433@A|4234:16,4236:2,249428:2,4291:2,5500:2,249427:1|Tanning Rack
-1255071|Prowler's Leather Gloves|252524|1|175|195|215|v|4375|252836|Pawani@1413@H;Daniel Stitchsong@1433@A|4234:16,4236:2,249428:2,4291:2,1529:2,249427:1|Tanning Rack
-22711|Shadowskin Gloves|18238|1|175|185|205|v|3500|18239|Rikqiz@1434@A;Rikqiz@1434@H|4304:6,7428:8,7971:2,4236:2,1210:4,8343:1|Tanning Rack
-1255067|Skirmisher's Leather Gloves|252528|1|175|195|215|v|4375|252840|Pawani@1413@H;Daniel Stitchsong@1433@A|4234:16,4236:2,249428:2,4291:2,3864:2,249427:1|Tanning Rack
-1255070|Skulker's Leather Gloves|252525|1|175|195|215|v|4375|252837|Pawani@1413@H;Daniel Stitchsong@1433@A|4234:16,4236:2,249428:2,4291:2,3182:2,249427:1|Tanning Rack
-1255066|Skycaller's Leather Gloves|252529|1|175|195|215|v|4375|252841|Pawani@1413@H;Daniel Stitchsong@1433@A|4234:16,4236:2,249428:2,4291:2,7070:2,249427:1|Tanning Rack
-1255069|Stalker's Leather Gloves|252526|1|175|195|215|v|4375|252838|Pawani@1413@H;Daniel Stitchsong@1433@A|4234:16,4236:2,249428:2,4291:2,7069:2,249427:1|Tanning Rack
+1255065|Mender's Leather Gloves|252530|1|175|195|215|v|4375|252842|248201,256734|4234:16,4236:2,249428:2,4291:2,5500:2,249427:1|Tanning Rack
+1255071|Prowler's Leather Gloves|252524|1|175|195|215|v|4375|252836|248201,256734|4234:16,4236:2,249428:2,4291:2,1529:2,249427:1|Tanning Rack
+22711|Shadowskin Gloves|18238|1|175|185|205|v|3500|18239|2699|4304:6,7428:8,7971:2,4236:2,1210:4,8343:1|Tanning Rack
+1255067|Skirmisher's Leather Gloves|252528|1|175|195|215|v|4375|252840|248201,256734|4234:16,4236:2,249428:2,4291:2,3864:2,249427:1|Tanning Rack
+1255070|Skulker's Leather Gloves|252525|1|175|195|215|v|4375|252837|248201,256734|4234:16,4236:2,249428:2,4291:2,3182:2,249427:1|Tanning Rack
+1255066|Skycaller's Leather Gloves|252529|1|175|195|215|v|4375|252841|248201,256734|4234:16,4236:2,249428:2,4291:2,7070:2,249427:1|Tanning Rack
+1255069|Stalker's Leather Gloves|252526|1|175|195|215|v|4375|252838|248201,256734|4234:16,4236:2,249428:2,4291:2,7069:2,249427:1|Tanning Rack
 9208|Swift Boots|7391|1|175|195|215|o|0|7453||4234:10,2459:2,4337:2,4291:1|
 10487|Thick Armor Kit|8173|1|175|195|215|t|2000|0||4304:5,4291:1|
 20650|Thick Leather|4304|1|175|175|180|t|4000|0||4234:6|
-1255068|Warden's Leather Gloves|252527|1|175|195|215|v|4375|252839|Pawani@1413@H;Daniel Stitchsong@1433@A|4234:16,4236:2,249428:2,4291:2,7067:2,249427:1|Tanning Rack
+1255068|Warden's Leather Gloves|252527|1|175|195|215|v|4375|252839|248201,256734|4234:16,4236:2,249428:2,4291:2,7067:2,249427:1|Tanning Rack
 10507|Nightscape Headband|8176|1|180|200|220|t|3000|0||4304:5,4291:2|
 10499|Nightscape Tunic|8175|1|180|200|220|t|3000|0||4304:7,4291:2|
-10509|Turtle Scale Gloves|8187|1|180|200|220|v|3500|8385|Pratt McGrubben@1444@A;Jangdor Swiftstrider@1444@H|4304:6,8167:8,8343:1|
-1255073|Forceful Thick Armor Kit|252463|1|185|205|225|v|4625|252834|Pawani@1413@H;Daniel Stitchsong@1433@A|8173:1,11137:2,3391:2|
-1255074|Mystic Thick Armor Kit|252462|1|185|205|225|v|3500|252833|Molkar@1443@A;Molkar@1443@H|8173:1,11137:2,3827:2|
-10516|Nightscape Shoulders|8192|1|185|205|225|v|4000|8409|Jangdor Swiftstrider@1444@H;Nioma@1424@A|4304:8,4338:6,4291:3|
+10509|Turtle Scale Gloves|8187|1|180|200|220|v|3500|8385|7852,7854|4304:6,8167:8,8343:1|
+1255073|Forceful Thick Armor Kit|252463|1|185|205|225|v|4625|252834|248201,256734|8173:1,11137:2,3391:2|
+1255074|Mystic Thick Armor Kit|252462|1|185|205|225|v|3500|252833|253140,253139|8173:1,11137:2,3827:2|
+10516|Nightscape Shoulders|8192|1|185|205|225|v|4000|8409|7854,8160|4304:8,4338:6,4291:3|
 10518|Turtle Scale Bracers|8198|1|185|205|225|t|3500|0||4304:8,8167:12,8343:1|
 10511|Turtle Scale Breastplate|8189|1|185|205|225|t|3000|0||4304:6,8167:12,8343:1|
 10520|Big Voodoo Robe|8200|1|190|210|230|o|0|8386||4304:10,8151:4,8343:1|
@@ -796,18 +796,18 @@ R[165] = [==[
 10548|Nightscape Pants|8193|1|205|225|245|t|4000|0||4304:14,4291:4|
 439118|Turtle Scale Gloves|217270|1|205|225|245|o|0|217271||4304:6,8167:8,8343:1|
 10552|Turtle Scale Helm|8191|1|205|225|245|t|4000|0||4304:14,8167:24,8343:1|
-1255055|Mender's Leather Shoulders|252538|1|210|230|250|v|5250|252852|Pawani@1413@H;Daniel Stitchsong@1433@A|4304:10,4236:3,249428:4,4291:2,5500:3,249427:2|
-1255004|Mender's Mail Shoulders|252569|1|210|220|240|v|5250|252903|Pawani@1413@H;Daniel Stitchsong@1433@A|4304:10,4236:3,249428:4,4291:2,5500:3,249427:2|Tanning Rack
+1255055|Mender's Leather Shoulders|252538|1|210|230|250|v|5250|252852|248201,256734|4304:10,4236:3,249428:4,4291:2,5500:3,249427:2|
+1255004|Mender's Mail Shoulders|252569|1|210|220|240|v|5250|252903|248201,256734|4304:10,4236:3,249428:4,4291:2,5500:3,249427:2|Tanning Rack
 10558|Nightscape Boots|8197|1|210|230|250|t|4500|0||4304:16,8343:2|
-1255059|Prowler's Leather Shoulders|252534|1|210|230|250|v|5250|252848|Pawani@1413@H;Daniel Stitchsong@1433@A|4304:10,4236:3,249428:4,4291:2,1529:3,249427:2|
-1255005|Skirmisher's Mail Shoulders|252568|1|210|220|240|v|5250|252902|Pawani@1413@H;Daniel Stitchsong@1433@A|4304:10,4236:3,249428:4,4291:2,3864:3,249427:2|Tanning Rack
-1255058|Skulker's Leather Shoulders|252535|1|210|230|250|v|5250|252849|Pawani@1413@H;Daniel Stitchsong@1433@A|4304:10,4236:3,249428:4,4291:2,3182:3,249427:2|
-1255056|Skycaller's Leather Shoulders|252537|1|210|230|250|v|5250|252851|Pawani@1413@H;Daniel Stitchsong@1433@A|4304:10,4236:3,249428:4,4291:2,7070:3,249427:2|
-1255006|Skycaller's Mail Shoulders|252567|1|210|220|240|v|5250|252901|Pawani@1413@H;Daniel Stitchsong@1433@A|4304:10,4236:3,249428:4,4291:2,7070:3,249427:2|Tanning Rack
-1255007|Stalker's Mail Shoulders|252566|1|210|220|240|v|5250|252900|Pawani@1413@H;Daniel Stitchsong@1433@A|4304:10,4236:3,249428:4,4291:2,7069:3,249427:2|Tanning Rack
+1255059|Prowler's Leather Shoulders|252534|1|210|230|250|v|5250|252848|248201,256734|4304:10,4236:3,249428:4,4291:2,1529:3,249427:2|
+1255005|Skirmisher's Mail Shoulders|252568|1|210|220|240|v|5250|252902|248201,256734|4304:10,4236:3,249428:4,4291:2,3864:3,249427:2|Tanning Rack
+1255058|Skulker's Leather Shoulders|252535|1|210|230|250|v|5250|252849|248201,256734|4304:10,4236:3,249428:4,4291:2,3182:3,249427:2|
+1255056|Skycaller's Leather Shoulders|252537|1|210|230|250|v|5250|252851|248201,256734|4304:10,4236:3,249428:4,4291:2,7070:3,249427:2|
+1255006|Skycaller's Mail Shoulders|252567|1|210|220|240|v|5250|252901|248201,256734|4304:10,4236:3,249428:4,4291:2,7070:3,249427:2|Tanning Rack
+1255007|Stalker's Mail Shoulders|252566|1|210|220|240|v|5250|252900|248201,256734|4304:10,4236:3,249428:4,4291:2,7069:3,249427:2|Tanning Rack
 10554|Tough Scorpid Boots|8209|1|210|230|250|o|0|8399||4304:12,8154:12,4291:6|
 10556|Turtle Scale Leggings|8185|1|210|230|250|t|4500|0||4304:14,8167:28,8343:1|
-1255057|Warden's Leather Shoulders|252536|1|210|230|250|v|5250|252850|Pawani@1413@H;Daniel Stitchsong@1433@A|4304:10,4236:3,249428:4,4291:2,7067:3,249427:2|
+1255057|Warden's Leather Shoulders|252536|1|210|230|250|v|5250|252850|248201,256734|4304:10,4236:3,249428:4,4291:2,7067:3,249427:2|
 10562|Big Voodoo Cloak|8216|1|215|235|255|o|0|8390||4304:14,8152:4,8343:2|
 10560|Big Voodoo Pants|8202|1|215|230|250|o|0|8389||4304:10,8152:6,8343:2|
 439108|Big Voodoo Robe|217261|1|215|235|255|o|0|217262||4304:10,8151:4,8343:1|
@@ -821,93 +821,93 @@ R[165] = [==[
 10647|Feathered Breastplate|8349|1|225|245|265|t|9000|0||4304:40,8168:40,7971:2,8172:4,8343:4|Tanning Rack
 435904|Glowing Gneuro-Linked Cowl|215166|1|225|225|235|o|0|215152||213379:1,8172:5,4291:2,213369:5|
 10632|Helm of Fire|8348|1|225|245|265|t|9000|0||4304:40,7077:8,7075:4,8172:2,8343:4|Tanning Rack
-1255050|Mender's Leather Bracers|252543|1|225|245|265|v|5625|252857|Pawani@1413@H;Daniel Stitchsong@1433@A|4304:12,4236:4,249428:6,8343:2,5500:4,249427:3|
-1255000|Mender's Mail Bracers|252573|1|225|220|240|v|5625|252907|Pawani@1413@H;Daniel Stitchsong@1433@A|4304:12,4236:4,249428:6,8343:2,5500:4,249427:3|Tanning Rack
-1255054|Prowler's Leather Bracers|252539|1|225|245|265|v|5625|252853|Pawani@1413@H;Daniel Stitchsong@1433@A|4304:12,4236:4,249428:6,8343:2,1529:4,249427:3|
+1255050|Mender's Leather Bracers|252543|1|225|245|265|v|5625|252857|248201,256734|4304:12,4236:4,249428:6,8343:2,5500:4,249427:3|
+1255000|Mender's Mail Bracers|252573|1|225|220|240|v|5625|252907|248201,256734|4304:12,4236:4,249428:6,8343:2,5500:4,249427:3|Tanning Rack
+1255054|Prowler's Leather Bracers|252539|1|225|245|265|v|5625|252853|248201,256734|4304:12,4236:4,249428:6,8343:2,1529:4,249427:3|
 19058|Rugged Armor Kit|15564|1|225|225|245|t|5000|0||8170:5|
 22331|Rugged Leather|8170|1|225|225|225|t|5000|0||4304:6|
-1255001|Skirmisher's Mail Bracers|252572|1|225|220|240|v|5625|252906|Pawani@1413@H;Daniel Stitchsong@1433@A|4304:12,4236:4,249428:6,8343:2,3864:4,249427:3|Tanning Rack
-1255053|Skulker's Leather Bracers|252540|1|225|245|265|v|5625|252854|Pawani@1413@H;Daniel Stitchsong@1433@A|4304:12,4236:4,249428:6,8343:2,3182:4,249427:3|
-1255051|Skycaller's Leather Bracers|252542|1|225|245|265|v|5625|252856|Pawani@1413@H;Daniel Stitchsong@1433@A|4304:12,4236:4,249428:6,8343:2,7070:4,249427:3|
-1255002|Skycaller's Mail Bracers|252571|1|225|220|240|v|5625|252905|Pawani@1413@H;Daniel Stitchsong@1433@A|4304:12,4236:4,249428:6,8343:2,7070:4,249427:3|Tanning Rack
-1255003|Stalker's Mail Bracers|252570|1|225|220|240|v|5625|252904|Pawani@1413@H;Daniel Stitchsong@1433@A|4304:12,4236:4,249428:6,8343:2,7069:4,249427:3|Tanning Rack
+1255001|Skirmisher's Mail Bracers|252572|1|225|220|240|v|5625|252906|248201,256734|4304:12,4236:4,249428:6,8343:2,3864:4,249427:3|Tanning Rack
+1255053|Skulker's Leather Bracers|252540|1|225|245|265|v|5625|252854|248201,256734|4304:12,4236:4,249428:6,8343:2,3182:4,249427:3|
+1255051|Skycaller's Leather Bracers|252542|1|225|245|265|v|5625|252856|248201,256734|4304:12,4236:4,249428:6,8343:2,7070:4,249427:3|
+1255002|Skycaller's Mail Bracers|252571|1|225|220|240|v|5625|252905|248201,256734|4304:12,4236:4,249428:6,8343:2,7070:4,249427:3|Tanning Rack
+1255003|Stalker's Mail Bracers|252570|1|225|220|240|v|5625|252904|248201,256734|4304:12,4236:4,249428:6,8343:2,7069:4,249427:3|Tanning Rack
 10570|Tough Scorpid Helm|8208|1|225|245|265|o|0|8402||4304:10,8154:20,8343:2|
-1255052|Warden's Leather Bracers|252541|1|225|245|265|v|5625|252855|Pawani@1413@H;Daniel Stitchsong@1433@A|4304:12,4236:4,249428:6,8343:2,7067:4,249427:3|
+1255052|Warden's Leather Bracers|252541|1|225|245|265|v|5625|252855|248201,256734|4304:12,4236:4,249428:6,8343:2,7067:4,249427:3|
 10574|Wild Leather Cloak|8215|1|225|245|265|o|0|8408||4304:16,8153:2,8172:2|
 10572|Wild Leather Leggings|8212|1|225|245|265|o|0|8407||4304:16,8153:2,8172:2|
 1254998|Charged Scorpid Belt|252575|1|230|250|270|o|0|252909||8170:6,15408:6,14341:1|
 1254999|Supple Scorpid Boots|252574|1|230|250|270|o|0|252908||8170:12,15408:4,14341:1|
 1255048|Blue Suede Shoes|252467|1|235|255|275|o|0|252859||8170:8,14341:1,6260:1|
-1254965|Forceful Rugged Armor Kit|252488|1|235|235|255|v|5500|252942|Jangdor Swiftstrider@1444@H;Nioma@1424@A|15564:1,11176:2,9206:2,249429:1,248824:1|
-19050|Green Dragonscale Breastplate|15045|1|235|255|275|v|12000|15726|Masat T'andr@1435@A;Masat T'andr@1435@H|8170:20,15412:25,14341:2|Tanning Rack
-1255043|Mender's Leather Boots|252472|1|235|255|275|v|5875|252864|Pawani@1413@H;Daniel Stitchsong@1433@A|4304:16,8172:2,249428:8,8343:2,5500:6,249427:4|
-1254994|Mender's Mail Sabatons|252579|1|235|255|275|v|5875|252913|Pawani@1413@H;Daniel Stitchsong@1433@A|4304:16,8172:2,249428:8,8343:2,5500:6,249427:4|
-1254966|Mystic Rugged Armor Kit|252487|1|235|235|255|v|5875|252941|Pawani@1413@H;Daniel Stitchsong@1433@A|15564:1,11176:2,13444:2,249429:1,248824:1|
-1255047|Prowler's Leather Boots|252468|1|235|255|275|v|5875|252860|Pawani@1413@H;Daniel Stitchsong@1433@A|4304:16,8172:2,249428:8,8343:2,1529:6,249427:4|
-1254995|Skirmisher's Mail Sabatons|252578|1|235|255|275|v|5875|252912|Pawani@1413@H;Daniel Stitchsong@1433@A|4304:16,8172:2,249428:8,8343:2,3864:6,249427:4|
-1255046|Skulker's Leather Boots|252469|1|235|255|275|v|5875|252861|Pawani@1413@H;Daniel Stitchsong@1433@A|4304:16,8172:2,249428:8,8343:2,3182:6,249427:4|
-1255044|Skycaller's Leather Boots|252471|1|235|255|275|v|5875|252863|Pawani@1413@H;Daniel Stitchsong@1433@A|4304:16,8172:2,249428:8,8343:2,7070:6,249427:4|
-1254996|Skycaller's Mail Sabatons|252577|1|235|255|275|v|5875|252911|Pawani@1413@H;Daniel Stitchsong@1433@A|4304:16,8172:2,249428:8,8343:2,7070:6,249427:4|
-1254997|Stalker's Mail Sabatons|252576|1|235|255|275|v|5875|252910|Pawani@1413@H;Daniel Stitchsong@1433@A|4304:16,8172:2,249428:8,8343:2,7069:6,249427:4|
+1254965|Forceful Rugged Armor Kit|252488|1|235|235|255|v|5500|252942|7854,8160|15564:1,11176:2,9206:2,249429:1,248824:1|
+19050|Green Dragonscale Breastplate|15045|1|235|255|275|v|12000|15726|11874|8170:20,15412:25,14341:2|Tanning Rack
+1255043|Mender's Leather Boots|252472|1|235|255|275|v|5875|252864|248201,256734|4304:16,8172:2,249428:8,8343:2,5500:6,249427:4|
+1254994|Mender's Mail Sabatons|252579|1|235|255|275|v|5875|252913|248201,256734|4304:16,8172:2,249428:8,8343:2,5500:6,249427:4|
+1254966|Mystic Rugged Armor Kit|252487|1|235|235|255|v|5875|252941|248201,256734|15564:1,11176:2,13444:2,249429:1,248824:1|
+1255047|Prowler's Leather Boots|252468|1|235|255|275|v|5875|252860|248201,256734|4304:16,8172:2,249428:8,8343:2,1529:6,249427:4|
+1254995|Skirmisher's Mail Sabatons|252578|1|235|255|275|v|5875|252912|248201,256734|4304:16,8172:2,249428:8,8343:2,3864:6,249427:4|
+1255046|Skulker's Leather Boots|252469|1|235|255|275|v|5875|252861|248201,256734|4304:16,8172:2,249428:8,8343:2,3182:6,249427:4|
+1255044|Skycaller's Leather Boots|252471|1|235|255|275|v|5875|252863|248201,256734|4304:16,8172:2,249428:8,8343:2,7070:6,249427:4|
+1254996|Skycaller's Mail Sabatons|252577|1|235|255|275|v|5875|252911|248201,256734|4304:16,8172:2,249428:8,8343:2,7070:6,249427:4|
+1254997|Stalker's Mail Sabatons|252576|1|235|255|275|v|5875|252910|248201,256734|4304:16,8172:2,249428:8,8343:2,7069:6,249427:4|
 1255049|Tooled Leather Belt|252544|1|235|255|275|o|0|252858||8170:8,14341:1,6261:1|
-1255045|Warden's Leather Boots|252470|1|235|255|275|v|5875|252862|Pawani@1413@H;Daniel Stitchsong@1433@A|4304:16,8172:2,249428:8,8343:2,7067:6,249427:4|
-19049|Wicked Leather Gauntlets|15083|1|235|255|275|v|12000|15725|Leonard Porter@1422@A;Werg Thickblade@1420@H|8170:8,2325:1,14341:1|
+1255045|Warden's Leather Boots|252470|1|235|255|275|v|5875|252862|248201,256734|4304:16,8172:2,249428:8,8343:2,7067:6,249427:4|
+19049|Wicked Leather Gauntlets|15083|1|235|255|275|v|12000|15725|12942,12943|8170:8,2325:1,14341:1|
 1255041|Blue Suede Gloves|252546|1|240|260|280|o|0|252866||8170:8,14341:1,6260:1|
 1254992|Charged Scorpid Helm|252581|1|240|260|280|o|0|252915||8170:4,15408:6,14341:1,7069:2|
-19053|Chimeric Gloves|15074|1|240|260|280|v|12000|15729|Blimo Gadgetspring@1447@A;Blimo Gadgetspring@1447@H|8170:6,15423:6,14341:1|
+19053|Chimeric Gloves|15074|1|240|260|280|v|12000|15729|12957|8170:6,15423:6,14341:1|
 19051|Heavy Scorpid Vest|15076|1|240|260|280|o|0|15727||8170:6,15408:6,14341:1|
 1254993|Supple Scorpid Leggings|252580|1|240|260|280|o|0|252914||8170:9,15408:4,14341:1|
 1255042|Tooled Leather Boots|252545|1|240|260|280|o|0|252865||8170:8,14341:1,6261:1|
 19052|Wicked Leather Bracers|15084|1|240|260|280|o|0|15728||8170:8,2325:1,14341:1|
 19060|Green Dragonscale Leggings|15046|1|245|265|285|o|0|15733||8170:20,15412:25,14341:1|
-19062|Ironfeather Shoulders|15067|1|245|265|285|v|14000|15735|Gigget Zipcoil@1425@A;Gigget Zipcoil@1425@H|8170:24,15420:80,1529:2,14341:1|
-19061|Living Shoulders|15061|1|245|265|285|v|14000|15734|Pratt McGrubben@1444@A;Jangdor Swiftstrider@1444@H|8170:12,12803:4,14341:1|
+19062|Ironfeather Shoulders|15067|1|245|265|285|v|14000|15735|12958|8170:24,15420:80,1529:2,14341:1|
+19061|Living Shoulders|15061|1|245|265|285|v|14000|15734|7852,7854|8170:12,12803:4,14341:1|
 19055|Runic Leather Gauntlets|15091|1|245|265|285|o|0|15731||8170:10,14047:6,14341:1|
 19059|Volcanic Leggings|15054|1|245|265|285|o|0|15732||8170:6,7078:1,7075:1,14341:1|
 16650|Wildthorn Mail|12624|1|245|265|285|o|0|12691||8170:40,12810:2,12803:4,8153:4,12364:1,14341:1|
 1254990|Charged Scorpid Shoulders|252583|1|250|270|290|o|0|252917||8170:4,15408:8,14341:1,7069:2|
 19063|Chimeric Boots|15073|1|250|270|290|o|0|15737||8170:4,15423:8,14341:1|
-19066|Frostsaber Boots|15071|1|250|270|290|v|16000|15740|Qia@1452@A;Qia@1452@H|8170:4,15422:6,14341:1|
+19066|Frostsaber Boots|15071|1|250|270|290|v|16000|15740|11189|8170:4,15422:6,14341:1|
 19064|Heavy Scorpid Gauntlets|15078|1|250|270|290|o|0|15738||8170:6,15408:8,14341:1|
 1255036|Mender's Leather Gauntlets|252551|1|250|255|255|o|0|252871||4304:16,8172:2,5500:4|
-1255031|Mender's Leather Waistguard|252477|1|250|270|290|v|6250|252876|Pawani@1413@H;Daniel Stitchsong@1433@A|8170:12,8172:4,249428:10,8343:2,5500:8,249427:5|
-1254982|Mender's Mail Belt|252591|1|250|270|290|v|6250|252925|Pawani@1413@H;Daniel Stitchsong@1433@A|8170:12,8172:4,249428:10,8343:2,5500:8,249427:5|
+1255031|Mender's Leather Waistguard|252477|1|250|270|290|v|6250|252876|248201,256734|8170:12,8172:4,249428:10,8343:2,5500:8,249427:5|
+1254982|Mender's Mail Belt|252591|1|250|270|290|v|6250|252925|248201,256734|8170:12,8172:4,249428:10,8343:2,5500:8,249427:5|
 1254986|Mender's Mail Gauntlets|252587|1|250|255|255|o|0|252921||4304:16,8172:2,5500:4|
 1255040|Prowler's Leather Gauntlets|252547|1|250|255|255|o|0|252867||4304:16,8172:2,1529:4|
-1255035|Prowler's Leather Waistguard|252473|1|250|270|290|v|6250|252872|Pawani@1413@H;Daniel Stitchsong@1433@A|8170:12,8172:4,249428:10,8343:2,1529:8,249427:5|
+1255035|Prowler's Leather Waistguard|252473|1|250|270|290|v|6250|252872|248201,256734|8170:12,8172:4,249428:10,8343:2,1529:8,249427:5|
 19065|Runic Leather Bracers|15092|1|250|270|290|o|0|15739||8170:6,7971:1,14047:6,14341:1|
 1224628|Scarlet Huntsman's Clasp|238285|1|250|260|305|o|0|238319||12811:1,15408:10|Crusader's Tanning Rack
 1224626|Scarlet Huntsman's Wristguards|238283|1|250|260|305|o|0|238317||15408:8|Crusader's Tanning Rack
 1224620|Scarlet Infiltrator's Belt|238277|1|250|260|305|o|0|238311||12811:1,8170:10|Crusader's Tanning Rack
 1224618|Scarlet Infiltrator's Bracers|238275|1|250|260|305|o|0|238309||8170:8|Crusader's Tanning Rack
-1254983|Skirmisher's Mail Belt|252590|1|250|270|290|v|6250|252924|Pawani@1413@H;Daniel Stitchsong@1433@A|8170:12,8172:4,249428:10,8343:2,3864:8,249427:5|
+1254983|Skirmisher's Mail Belt|252590|1|250|270|290|v|6250|252924|248201,256734|8170:12,8172:4,249428:10,8343:2,3864:8,249427:5|
 1254987|Skirmisher's Mail Gauntlets|252586|1|250|255|255|o|0|252920||4304:16,8172:2,3864:4|
 1255039|Skulker's Leather Gauntlets|252548|1|250|255|255|o|0|252868||4304:16,8172:2,3182:4|
-1255034|Skulker's Leather Waistguard|252474|1|250|270|290|v|6250|252873|Pawani@1413@H;Daniel Stitchsong@1433@A|8170:12,8172:4,249428:10,8343:2,3182:8,249427:5|
+1255034|Skulker's Leather Waistguard|252474|1|250|270|290|v|6250|252873|248201,256734|8170:12,8172:4,249428:10,8343:2,3182:8,249427:5|
 1255037|Skycaller's Leather Gauntlets|252550|1|250|255|255|o|0|252870||4304:16,8172:2,7070:4|
-1255032|Skycaller's Leather Waistguard|252476|1|250|270|290|v|6250|252875|Pawani@1413@H;Daniel Stitchsong@1433@A|8170:12,8172:4,249428:10,8343:2,7070:8,249427:5|
-1254984|Skycaller's Mail Belt|252589|1|250|270|290|v|6250|252923|Pawani@1413@H;Daniel Stitchsong@1433@A|8170:12,8172:4,249428:10,8343:2,7070:8,249427:5|
+1255032|Skycaller's Leather Waistguard|252476|1|250|270|290|v|6250|252875|248201,256734|8170:12,8172:4,249428:10,8343:2,7070:8,249427:5|
+1254984|Skycaller's Mail Belt|252589|1|250|270|290|v|6250|252923|248201,256734|8170:12,8172:4,249428:10,8343:2,7070:8,249427:5|
 1254988|Skycaller's Mail Gauntlets|252585|1|250|255|255|o|0|252919||4304:16,8172:2,7070:4|
-1254985|Stalker's Mail Belt|252588|1|250|270|290|v|6250|252922|Pawani@1413@H;Daniel Stitchsong@1433@A|8170:12,8172:4,249428:10,8343:2,7069:8,249427:5|
+1254985|Stalker's Mail Belt|252588|1|250|270|290|v|6250|252922|248201,256734|8170:12,8172:4,249428:10,8343:2,7069:8,249427:5|
 1254989|Stalker's Mail Gauntlets|252584|1|250|255|255|o|0|252918||4304:16,8172:2,7069:4|
-19067|Stormshroud Pants|15057|1|250|270|290|v|16000|15741|Leonard Porter@1422@A;Werg Thickblade@1420@H|8170:16,7080:2,7082:2,14341:1|
+19067|Stormshroud Pants|15057|1|250|270|290|v|16000|15741|12942,12943|8170:16,7080:2,7082:2,14341:1|
 1254991|Supple Scorpid Bracers|252582|1|250|270|290|o|0|252916||8170:7,15408:2,14341:1|
-19068|Warbear Harness|15064|1|250|270|290|v|16000|15742|Meilosh@1448@A;Meilosh@1448@H|8170:28,15419:12,14341:1|
+19068|Warbear Harness|15064|1|250|270|290|v|16000|15742|11557|8170:28,15419:12,14341:1|
 1255038|Warden's Leather Gauntlets|252549|1|250|255|255|o|0|252869||4304:16,8172:2,7067:4|
-1255033|Warden's Leather Waistguard|252475|1|250|270|290|v|6250|252874|Pawani@1413@H;Daniel Stitchsong@1433@A|8170:12,8172:4,249428:10,8343:2,7067:8,249427:5|
+1255033|Warden's Leather Waistguard|252475|1|250|270|290|v|6250|252874|248201,256734|8170:12,8172:4,249428:10,8343:2,7067:8,249427:5|
 1255029|Blue Suede Pants|252478|1|255|275|295|o|0|252878||8170:14,14341:1,6260:3,15407:1|
 1254980|Charged Scorpid Bracers|252593|1|255|275|295|o|0|252927||8170:2,15408:4,14341:1,7069:2|
 1254977|Charged Scorpid Gauntlets|252596|1|255|275|295|o|0|252930||8170:4,15408:8,14341:1,7069:2|
 19073|Chimeric Leggings|15072|1|255|275|295|o|0|15746||8170:8,15423:8,14341:1|
 19070|Heavy Scorpid Belt|15082|1|255|275|295|o|0|15743||8170:6,15408:8,14341:1|
 1254979|Heavy Scorpid Boots|252594|1|255|275|295|o|0|252928||8170:6,15408:8,14341:1|
-19048|Heavy Scorpid Bracers|15077|1|255|250|270|v|12000|15724|Zannok Hidepiercer@1449@A;Zannok Hidepiercer@1449@H|8170:4,15408:4,14341:1|
+19048|Heavy Scorpid Bracers|15077|1|255|250|270|v|12000|15724|12956|8170:4,15408:4,14341:1|
 19072|Runic Leather Belt|15093|1|255|275|295|o|0|15745||8170:12,14047:10,14341:1|
 1254978|Supple Scorpid Belt|252595|1|255|275|295|o|0|252929||8170:9,15408:6,14341:1|
 1254981|Supple Scorpid Shoulders|252592|1|255|275|295|o|0|252926||8170:9,15408:6,14341:1|
-1255030|Tooled Leather Armor|252552|1|255|275|295|v|100000|252877|Pexmit@2482@A;Pexmit@2482@H|8170:16,14341:1,6261:3,15407:2,13423:6|
+1255030|Tooled Leather Armor|252552|1|255|275|295|v|100000|252877|266901|8170:16,14341:1,6261:3,15407:2,13423:6|
 19071|Wicked Leather Headband|15086|1|255|275|295|o|0|15744||8170:12,2325:1,14341:1|
-19077|Blue Dragonscale Breastplate|15048|1|260|280|300|v|20000|15751|Blimo Gadgetspring@1447@A;Blimo Gadgetspring@1447@H|8170:28,15415:30,15407:1,14341:1|
+19077|Blue Dragonscale Breastplate|15048|1|260|280|300|v|20000|15751|12957|8170:28,15415:30,15407:1,14341:1|
 1255026|Blue Suede Shoulders|252554|1|260|280|300|o|0|252881||8170:10,14341:1,6260:2|
 1254975|Charged Scorpid Vest|252598|1|260|280|300|o|0|252932||8170:6,15408:12,14341:1,7069:2|
 19074|Frostsaber Leggings|15069|1|260|280|300|o|0|15747||8170:6,15422:8,14341:1|
@@ -922,17 +922,17 @@ R[165] = [==[
 1254976|Supple Scorpid Helm|252597|1|260|280|300|o|0|252931||8170:11,15408:10,14341:1|
 1255027|Tooled Leather Gauntlets|252553|1|260|280|300|o|0|252880||8170:10,14341:1,6261:1|
 19076|Volcanic Breastplate|15053|1|260|280|300|o|0|15749||8170:8,7078:1,7076:1,14341:1|
-19080|Warbear Woolies|15065|1|260|280|300|v|20000|20254|Meilosh@1448@A;Meilosh@1448@H|8170:24,15419:14,14341:1|
+19080|Warbear Woolies|15065|1|260|280|300|v|20000|20254|11557|8170:24,15419:14,14341:1|
 1255028|Wicked Leather Boots|252479|1|260|280|300|o|0|252879||8170:10,14341:1,2325:1|
 19085|Black Dragonscale Breastplate|15050|1|265|285|305|v|22000|15759||8170:40,15416:60,15407:1,14341:2|
 1255024|Blue Suede Armor|252480|1|265|285|305|o|0|252883||8170:14,15407:2,14341:2,6260:4,15415:6|
 19081|Chimeric Vest|15075|1|265|285|305|o|0|15755||8170:10,15423:10,14341:1|
-23705|Dawn Treaders|19052|1|265|285|305|v|22000|19328|Argent Quartermaster Hasana@1420@A;Argent Quartermaster Hasana@1420@H|8170:30,12809:2,7080:4,15407:2,14341:2|
-19084|Devilsaur Gauntlets|15063|1|265|285|305|v|22000|15758|Nergal@1449@A;Nergal@1449@H|8170:30,15417:8,14341:1|
-23628|Heavy Timbermaw Belt|19043|1|265|285|305|v|22000|19202|Meilosh@1448@A;Meilosh@1448@H|8170:12,7076:3,12803:3,14341:1|
+23705|Dawn Treaders|19052|1|265|285|305|v|22000|19328|10856,10857,11536|8170:30,12809:2,7080:4,15407:2,14341:2|
+19084|Devilsaur Gauntlets|15063|1|265|285|305|v|22000|15758|12959|8170:30,15417:8,14341:1|
+23628|Heavy Timbermaw Belt|19043|1|265|285|305|v|22000|19202|11557|8170:12,7076:3,12803:3,14341:1|
 19086|Ironfeather Breastplate|15066|1|265|285|305|o|0|15760||8170:40,15420:120,1529:1,15407:1,14341:1|
-23703|Might of the Timbermaw|19044|1|265|285|305|v|22000|19326|Meilosh@1448@A;Meilosh@1448@H|8170:30,12804:2,12803:4,15407:2,14341:2|
-19082|Runic Leather Headband|15094|1|265|285|305|v|22000|15756|Jase Farlane@1423@A;Jase Farlane@1423@H|8170:14,14047:10,14341:1|
+23703|Might of the Timbermaw|19044|1|265|285|305|v|22000|19326|11557|8170:30,12804:2,12803:4,15407:2,14341:2|
+19082|Runic Leather Headband|15094|1|265|285|305|v|22000|15756|12941|8170:14,14047:10,14341:1|
 1255025|Tooled Leather Crown|252555|1|265|285|305|o|0|252882||8170:14,14341:1,6261:1|
 19083|Wicked Leather Pants|15087|1|265|285|305|o|0|15757||8170:16,15407:1,2325:3,14341:1|
 19094|Black Dragonscale Shoulders|15051|1|270|310|330|o|0|15770||8170:44,15416:45,12810:2,15407:1,14341:1|Sewing Machine
@@ -940,15 +940,15 @@ R[165] = [==[
 1255021|Blue Suede Belt|252481|1|270|290|310|o|0|252886||8170:14,14341:1,6260:2|
 1254973|Charged Scorpid Leggings|252600|1|270|290|310|o|0|252934||8170:12,15408:14,14341:1,7069:2|
 19087|Frostsaber Gloves|15070|1|270|290|310|o|0|15761||8170:6,15422:10,14341:1|
-19088|Heavy Scorpid Helm|15080|1|270|290|310|v|25000|15762|Zannok Hidepiercer@1449@A;Zannok Hidepiercer@1449@H|8170:8,15408:12,15407:1,14341:1|
+19088|Heavy Scorpid Helm|15080|1|270|290|310|v|25000|15762|12956|8170:8,15408:12,15407:1,14341:1|
 461677|Living Green Dragonscale Gauntlets|227878|1|270|300|320|o|0|228251||8170:20,15412:25,14341:1|
 461649|Living Green Dragonscale Leggings|227877|1|270|290|310|o|0|227900||8170:20,15412:25,14341:1|
 461665|Masterwork Volcanic Leggings|227867|1|270|290|310|o|0|227908||8170:6,7078:1,7075:1,14341:1|
 1224629|Scarlet Huntsman's Legguards|238286|1|270|280|305|o|0|238320||12938:1,12811:1,15408:12|Crusader's Tanning Rack
 1224621|Scarlet Infiltrator's Trousers|238278|1|270|280|305|o|0|238312||12938:1,12811:1,8170:12|Crusader's Tanning Rack
-16661|Storm Gauntlets|12632|1|270|290|310|v|40000|12703|Magnus Frostwake@1422@A;Magnus Frostwake@1422@H|8170:20,12810:4,7080:4,12361:4,14341:1|
+16661|Storm Gauntlets|12632|1|270|290|310|v|40000|12703|11278|8170:20,12810:4,7080:4,12361:4,14341:1|
 19090|Stormshroud Shoulders|15058|1|270|290|310|o|0|15764||8170:12,7080:3,7082:3,12810:2,14341:1|
-1254974|Supple Scorpid Vest|252599|1|270|290|310|v|100000|252933|Pexmit@2482@A;Pexmit@2482@H|8170:20,15408:10,14341:1|
+1254974|Supple Scorpid Vest|252599|1|270|290|310|v|100000|252933|266901|8170:20,15408:10,14341:1|
 1255022|Tooled Leather Bracers|252557|1|270|290|310|o|0|252885||8170:10,14341:1,6261:1|
 1255023|Wicked Leather Shoulders|252556|1|270|290|310|o|0|252884||8170:12,14341:1,2325:1,15407:1|
 1255019|Blue Suede Bracers|252559|1|275|295|315|o|0|252888||8170:10,14341:1,6260:1|
@@ -1003,11 +1003,11 @@ R[165] = [==[
 461645|Honed Blue Dragonscale Shoulders|227873|1|295|315|335|o|0|227899||8170:28,15415:30,12810:2,15407:1,14341:1|
 16746|Invulnerable Mail|12641|1|295|295|310|o|0|12728||249427:20,12810:30,12364:6,12800:6,249429:10,14341:2|
 1297134|Scalegut Treaders|275618|1|295|295|300|v|75000|275594||15408:6,12810:3,7078:3,14341:6|Sewing Machine
-23704|Timbermaw Brawlers|19049|1|295|315|335|v|40000|19327|Meilosh@1448@A;Meilosh@1448@H|12810:8,12804:6,12803:6,15407:2,14227:2|Sewing Machine
+23704|Timbermaw Brawlers|19049|1|295|315|335|v|40000|19327|11557|12810:8,12804:6,12803:6,15407:2,14227:2|Sewing Machine
 20855|Black Dragonscale Boots|16984|1|300|320|340|v|160000|17025||12810:6,15416:30,17010:4,17011:3,14341:2|
 1254968|Black Dragonscale Helm|252605|1|300|320|340|o|0|252939||8170:20,15416:40,12810:12,15407:4,249429:10,14341:2,248825:20|Sewing Machine
-24124|Blood Tiger Breastplate|19688|1|300|320|340|v|50000|19772|Rin'wosho the Trader@1434@A;Rin'wosho the Trader@1434@H|19768:35,19726:2,15407:3,14341:3|
-24125|Blood Tiger Shoulders|19689|1|300|320|340|v|50000|19773|Rin'wosho the Trader@1434@A;Rin'wosho the Trader@1434@H|19768:25,19726:2,15407:3,14341:3|
+24124|Blood Tiger Breastplate|19688|1|300|320|340|v|50000|19772|14921|19768:35,19726:2,15407:3,14341:3|
+24125|Blood Tiger Shoulders|19689|1|300|320|340|v|50000|19773|14921|19768:25,19726:2,15407:3,14341:3|
 1254969|Blue Dragonscale Helm|252604|1|300|320|340|o|0|252938||8170:20,15415:40,12810:12,15407:6,249429:10,14341:2,248825:20|Sewing Machine
 24654|Blue Dragonscale Leggings|20295|1|300|310|330|t|45000|0||8170:28,15415:36,15407:2,14341:2|Sewing Machine
 28474|Bramblewood Belt|22761|1|300|320|340|o|0|22769||12810:4,12803:2,15407:1|
@@ -1025,7 +1025,7 @@ R[165] = [==[
 1306526|Elderwild Waistcord|279252|1|300|310|325|o|0|279301||274030:2,248824:1,248825:12|Sewing Machine
 1306529|Eternity Pauldrons|279255|1|300|310|325|o|0|279304||274030:2,248824:1,248825:12|Sewing Machine
 461754|Girdle of Arcane Insight|227882|1|300|320|340|o|0|228319||8170:12,12804:12,15407:2,14341:4|
-23706|Golden Mantle of the Dawn|19058|1|300|315|335|v|40000|19329|Argent Quartermaster Hasana@1420@A;Argent Quartermaster Hasana@1420@H|12810:8,12803:4,12809:4,15407:2,14341:2|Sewing Machine
+23706|Golden Mantle of the Dawn|19058|1|300|315|335|v|40000|19329|10856,10857,11536|12810:8,12803:4,12809:4,15407:2,14341:2|Sewing Machine
 1292968|Grimstitch Boots|273931|1|300|320|330|o|0|273999||274030:3,15407:2,248825:18,14341:8|Sewing Machine
 1292966|Grimstitch Gloves|273929|1|300|320|330|o|0|273997||274030:3,15407:2,248825:18,14341:8|Sewing Machine
 1292965|Grimstitch Pants|273928|1|300|320|330|o|0|273996||274030:5,15407:4,248825:24,14341:8|Sewing Machine
@@ -1048,7 +1048,7 @@ R[165] = [==[
 1292920|Grovekeeper Trousers|273884|1|300|320|330|o|0|273952||274030:5,15407:4,248825:24,14341:8|Sewing Machine
 461657|Hardened Black Dragonscale Leggings|227852|1|300|320|340|o|0|227903||8170:40,15416:60,12810:4,15407:1,14341:2|
 461659|Hardened Black Dragonscale Shoulders|227853|1|300|320|340|o|0|227904||8170:44,15416:45,12810:2,15407:1,14341:1|
-23629|Heavy Timbermaw Boots|19048|1|300|300|320|v|40000|19204|Meilosh@1448@A;Meilosh@1448@H|8170:20,7076:6,12803:6,14341:1|Sewing Machine
+23629|Heavy Timbermaw Boots|19048|1|300|300|320|v|40000|19204|11557|8170:20,7076:6,12803:6,14341:1|Sewing Machine
 22927|Hide of the Wild|18510|1|300|320|340|o|0|18518||8170:30,12803:12,7080:10,18512:8,15407:3,14341:8|Sewing Machine
 28224|Icy Scale Bracers|22665|1|300|320|340|t|0|22698||22682:4,15408:16,7080:2,15407:2,14227:4|
 28222|Icy Scale Breastplate|22664|1|300|320|340|t|0|22696||22682:7,15408:24,7080:2,15407:4,14227:4|
@@ -1066,9 +1066,9 @@ R[165] = [==[
 28221|Polar Bracers|22663|1|300|320|340|t|0|22695||22682:4,12810:12,7080:2,15407:2,14227:4|
 28220|Polar Gloves|22662|1|300|320|340|t|0|22694||22682:5,12810:12,7080:2,15407:3,14227:4|
 28219|Polar Tunic|22661|1|300|320|340|t|0|22692||22682:7,12810:16,7080:2,15407:4,14227:4|
-24123|Primal Batskin Bracers|19687|1|300|320|340|v|50000|19771|Rin'wosho the Trader@1434@A;Rin'wosho the Trader@1434@H|19767:8,15407:3,12803:4,14341:3|
-24122|Primal Batskin Gloves|19686|1|300|320|340|v|50000|19770|Rin'wosho the Trader@1434@A;Rin'wosho the Trader@1434@H|19767:10,15407:4,12803:4,14341:3|
-24121|Primal Batskin Jerkin|19685|1|300|320|340|v|50000|19769|Rin'wosho the Trader@1434@A;Rin'wosho the Trader@1434@H|19767:14,15407:5,12803:4,14341:4|
+24123|Primal Batskin Bracers|19687|1|300|320|340|v|50000|19771|14921|19767:8,15407:3,12803:4,14341:3|
+24122|Primal Batskin Gloves|19686|1|300|320|340|v|50000|19770|14921|19767:10,15407:4,12803:4,14341:3|
+24121|Primal Batskin Jerkin|19685|1|300|320|340|v|50000|19769|14921|19767:14,15407:5,12803:4,14341:4|
 1254967|Pristine Scorpid Leggings|252606|1|300|320|340|o|0|252940||8170:20,15408:40,12810:12,15407:4,249429:10,14341:2,248825:20|Sewing Machine
 1254970|Red Dragonscale Leggings|252603|1|300|320|340|o|0|252937||8170:20,15414:40,12810:12,15407:4,249429:10,14341:2,248825:20|Sewing Machine
 24849|Sandstalker Bracers|20476|1|300|310|330|t|0|20509||20501:1,20498:20,18512:2|Sewing Machine
@@ -1124,10 +1124,10 @@ R[171] = [==[
 3230|Elixir of Minor Agility|2457|1|50|80|120|o|0|2553||2452:1,765:1,3371:1|
 2334|Elixir of Minor Fortitude|2458|1|50|80|120|t|250|2554||2449:2,2447:1,3371:1|
 4508|Minor Discolored Healing Potion|4596|1|50|55|95|t|10|4597||3371:1,2447:1,730:1|
-6617|Rage Potion|5631|1|60|90|130|v|100|5640|Defias Profiteer@1436@A;Defias Profiteer@1436@H|5635:1,2450:1,3371:1|
+6617|Rage Potion|5631|1|60|90|130|v|100|5640|1669,1685,3335,3499|5635:1,2450:1,3371:1|
 2335|Swiftness Potion|2459|1|60|90|130|o|0|2555||2452:1,2450:1,3371:1|
-1250794|Elixir of Lesser Spirit|250345|1|65|70|75|v|1625|250381|Apothecary Durelle@1413@H;Nina Surefire@1433@A|3355:2,785:1,3371:1|
-1250789|Lesser Mageblood Elixir|250340|1|75|80|85|v|1875|250376|Apothecary Durelle@1413@H;Nina Surefire@1433@A|3356:3,3371:1|
+1250794|Elixir of Lesser Spirit|250345|1|65|70|75|v|1625|250381|248196,256729|3355:2,785:1,3371:1|
+1250789|Lesser Mageblood Elixir|250340|1|75|80|85|v|1875|250376|248196,256729|3356:3,3371:1|
 7836|Blackmouth Oil|6370|1|80|80|100|t|250|0||6358:2,3371:1|
 1251742|Lesser Mender's Potion|250945|1|80|85|90|o|0|250989||3356:2,3357:2,3372:1|
 1244645|Lesser Discolored Healing Potion|247239|1|85|85|125|t|100|0||3371:1,2450:1,730:1|
@@ -1137,59 +1137,59 @@ R[171] = [==[
 8240|Elixir of Giant Growth|6662|1|90|120|160|o|0|6663||6522:1,2449:1,3371:1|
 3171|Elixir of Wisdom|3383|1|90|120|160|t|500|0||785:1,2450:2,3371:1|
 1251736|Lesser Frenzy Potion|250939|1|90|95|100|o|0|250983||2450:1,2449:2,3371:1|
-1250801|Elixir of Lesser Intellect|250353|1|95|100|105|v|2375|250388|Apothecary Durelle@1413@H;Nina Surefire@1433@A|3356:3,3372:1|
-1250780|Lesser Cleric's Elixir|250331|1|95|100|105|v|2375|250367|Apothecary Durelle@1413@H;Nina Surefire@1433@A|3356:2,3357:2,3372:1|
+1250801|Elixir of Lesser Intellect|250353|1|95|100|105|v|2375|250388|248196,256729|3356:3,3372:1|
+1250780|Lesser Cleric's Elixir|250331|1|95|100|105|v|2375|250367|248196,256729|3356:2,3357:2,3372:1|
 2365|Draught of Tongues|2460|1|100|100|140|o|0|2556||2449:2,785:2,3371:1|
-7255|Holy Protection Potion|6051|1|100|130|170|v|800|6053|Xandar Goodbeard@1432@A;Kzixx@1431@H|2453:1,2452:1,3371:1|
+7255|Holy Protection Potion|6051|1|100|130|170|v|800|6053|1685,3134,3490|2453:1,2452:1,3371:1|
 7841|Swim Speed Potion|6372|1|100|130|170|t|1000|0||2452:1,6370:1,3371:1|
 3172|Minor Magic Resistance Potion|3384|1|110|135|175|o|0|3393||785:3,3355:1,3371:1|
 1250795|Elixir of Spirit|250346|1|115|120|125|o|0|250382||3358:3,3356:1,3372:1|
-1250791|Lesser Arcane Elixir|250342|1|120|125|130|v|3000|250378|Apothecary Durelle@1413@H;Nina Surefire@1433@A|3356:4,3372:1|
+1250791|Lesser Arcane Elixir|250342|1|120|125|130|v|3000|250378|248196,256729|3356:4,3372:1|
 3173|Lesser Mana Potion|3385|1|120|145|185|t|1500|0||785:1,3820:1,3371:1|
 1249631|Magenta Dye|249430|1|120|130|155|t|1500|0||249424:2,3372:1|
 3174|Potion of Poison Cleansing|3386|1|120|145|185|o|0|3394||1288:1,2453:1,3372:1|
 3176|Lesser Troll's Blood Elixir|3388|1|125|150|190|t|1500|0||2453:2,2450:2,3372:1|
 3177|Elixir of Lesser Defense|3389|1|130|155|195|t|2000|0||3355:1,3820:1,3372:1|
 7837|Fire Oil|6371|2|130|150|170|t|1000|0||6359:2,3371:1|
-1251743|Mender's Potion|250946|1|130|135|140|v|3250|250990|Apothecary Durelle@1413@H;Nina Surefire@1433@A|3819:2,4625:2,3372:1|
+1251743|Mender's Potion|250946|1|130|135|140|v|3250|250990|248196,256729|3819:2,4625:2,3372:1|
 1244646|Discolored Healing Potion|247240|1|135|135|175|t|500|0||3372:1,2453:1,730:1|
 1250802|Elixir of Intellect|250354|1|135|140|145|o|0|250389||3358:3,3372:1|
-7256|Shadow Protection Potion|6048|1|135|160|200|v|900|6054|Christoph Jeffcoat@1416@H;Harklan Moongrove@1440@A|3369:1,3356:1,3372:1|
-1251731|Spellblasting Potion|250934|1|135|140|145|v|3375|250978|Apothecary Durelle@1413@H;Nina Surefire@1433@A|3355:1,3369:1,3371:1|
+7256|Shadow Protection Potion|6048|1|135|160|200|v|900|6054|2393,3956|3369:1,3356:1,3372:1|
+1251731|Spellblasting Potion|250934|1|135|140|145|v|3375|250978|248196,256729|3355:1,3369:1,3371:1|
 7845|Elixir of Fire Power|6373|1|140|165|205|t|3000|0||6371:2,3356:1,3372:1|
 2333|Elixir of Lesser Agility|3390|1|140|165|205|o|0|3396||3355:1,2452:1,3372:1|
 1263005|Fermenter|279970|1|140|140|140|o|0|273085||3372:1,3356:1,2452:1|
-1251737|Frenzy Potion|250940|1|140|145|150|v|3500|250984|Apothecary Durelle@1413@H;Nina Surefire@1433@A|3818:2,2450:2,3372:1|
+1251737|Frenzy Potion|250940|1|140|145|150|v|3500|250984|248196,256729|3818:2,2450:2,3372:1|
 1250781|Cleric's Elixir|250332|1|145|150|155|o|0|250368||3819:2,4625:2,3372:1|
 1250783|Elixir of Fortitude|250334|1|150|155|160|o|0|250370||3821:4,3372:1|
 3188|Elixir of Ogre Strength|3391|1|150|175|215|o|0|6211||2449:1,3356:1,3372:1|
 1250798|Elixir of Strength|250349|1|150|155|160|o|0|250385||3355:3,3821:1,3372:1|
-6624|Free Action Potion|5634|1|150|175|215|v|1800|5642|Kor'geld@1454@H;Ulthir@1457@A|6370:2,3820:1,3372:1|
+6624|Free Action Potion|5634|1|150|175|215|v|1800|5642|3348,4226,5178,12245|6370:2,3820:1,3372:1|
 3452|Mana Potion|3827|1|160|180|220|t|5000|0||3820:1,3356:1,3372:1|
-1250796|Elixir of Greater Spirit|250347|1|165|170|175|v|4125|250383|Apothecary Durelle@1413@H;Nina Surefire@1433@A|8836:3,8831:2,8925:1|
-7257|Fire Protection Potion|6049|1|165|210|250|v|1500|6055|Nandar Branson@1424@A;Jeeda@1442@H|4402:1,6371:1,3372:1|
+1250796|Elixir of Greater Spirit|250347|1|165|170|175|v|4125|250383|248196,256729|8836:3,8831:2,8925:1|
+7257|Fire Protection Potion|6049|1|165|210|250|v|1500|6055|2380,4083|4402:1,6371:1,3372:1|
 3448|Lesser Invisibility Potion|3823|1|165|185|225|t|5000|0||3818:1,3355:1,3372:1|
-3449|Shadow Oil|3824|2|165|190|230|v|1500|6068|Bliztik@1431@A;Bliztik@1431@H|3818:4,3369:4,3372:1|Fermenter
+3449|Shadow Oil|3824|2|165|190|230|v|1500|6068|2481,4878,12245|3818:4,3369:4,3372:1|Fermenter
 3450|Elixir of Lesser Fortitude|3825|1|175|195|235|t|6000|3830||3355:1,3821:1,3372:1|
-6618|Great Rage Potion|5633|1|175|195|235|v|2000|5643|Hagrus@1454@H;Ulthir@1457@A|5637:1,3356:1,3372:1|
+6618|Great Rage Potion|5633|1|175|195|235|v|2000|5643|3335,4226,12245|5637:1,3356:1,3372:1|
 1244647|Greater Discolored Healing Potion|247241|1|175|175|215|t|1500|0||3372:1,3356:1,730:1|
-1250790|Greater Mageblood Elixir|250341|1|175|180|185|v|4375|250377|Apothecary Durelle@1413@H;Nina Surefire@1433@A|8839:3,8836:2,8925:1|
+1250790|Greater Mageblood Elixir|250341|1|175|180|185|v|4375|250377|248196,256729|8839:3,8836:2,8925:1|
 1251744|Greater Mender's Potion|250947|1|180|185|190|o|0|250991||8836:2,8831:1,8925:1|
 3451|Troll's Blood Elixir|3826|1|180|200|240|o|0|3831||3357:1,2453:1,3372:1|
 11449|Elixir of Agility|8949|1|185|205|245|t|6500|0||3820:1,3821:1,3372:1|
 1251732|Greater Spellblasting Potion|250935|1|185|190|195|o|0|250979||3356:2,3818:1,3372:1|
 21923|Elixir of Frost Power|17708|1|190|210|250|o|0|17709||3819:2,3358:1,3372:1|
-7258|Frost Protection Potion|6050|1|190|205|245|v|2000|6056|Drovnar Strongbrew@1417@A;Glyx Brewright@1434@H|3819:1,3821:1,3372:1|
+7258|Frost Protection Potion|6050|1|190|205|245|v|2000|6056|2812,2848|3819:1,3821:1,3372:1|
 1251738|Greater Frenzy Potion|250941|1|190|195|200|o|0|250985||4625:3,3818:2,3372:1|
 439960|Lesser Arcane Elixir|217398|1|190|210|215|o|0|217399||3356:1,3821:1,8925:1|
-7259|Nature Protection Potion|6052|1|190|210|250|v|2000|6057|Glyx Brewright@1434@A;Glyx Brewright@1434@H|3357:1,3820:1,3372:1|
+7259|Nature Protection Potion|6052|1|190|210|250|v|2000|6057|2848,5594,8157,8158|3357:1,3820:1,3372:1|
 3453|Draught of Detect Lesser Invisibility|3828|1|195|215|255|o|0|3832||3358:1,3818:1,3372:1|
 11450|Elixir of Defense|8951|1|195|215|255|t|7500|0||3355:1,3821:1,3372:1|
-1250782|Greater Cleric's Elixir|250333|1|195|200|205|v|4875|250369|Apothecary Durelle@1413@H;Nina Surefire@1433@A|8836:3,8831:1,8925:1|
+1250782|Greater Cleric's Elixir|250333|1|195|200|205|v|4875|250369|248196,256729|8836:3,8831:1,8925:1|
 1250776|Potion of Predatory Senses|250327|1|195|200|205|o|0|250363||3818:2,3821:2,3372:1|
 12609|Catseye Draught|10592|1|200|220|260|t|8000|0||3821:1,3818:1,3372:1|
-1250784|Elixir of Greater Fortitude|250335|1|200|205|210|v|5000|250371|Apothecary Durelle@1413@H;Nina Surefire@1433@A|8838:4,8925:1|
-3454|Frost Oil|3829|2|200|220|260|v|2500|14634|Bro'kin@1416@A;Bro'kin@1416@H|3358:4,3819:2,3372:1|Fermenter
+1250784|Elixir of Greater Fortitude|250335|1|200|205|210|v|5000|250371|248196,256729|8838:4,8925:1|
+3454|Frost Oil|3829|2|200|220|260|v|2500|14634|2480|3358:4,3819:2,3372:1|Fermenter
 435969|Insulating Gniodine|213372|1|200|200|220|o|0|215433||3372:1,213371:5|
 11448|Greater Mana Potion|6149|1|205|220|260|t|9000|0||3358:1,3821:1,3372:1|
 11451|Oil of Immolation|8956|1|205|220|260|t|8000|0||4625:1,3821:1,8925:1|
@@ -1201,7 +1201,7 @@ R[171] = [==[
 11452|Restorative Potion|9030|1|215|225|265|t|0|0||7067:1,3821:1,8925:1|
 1249632|Viridian Dye|249431|1|215|230|270|t|10000|0||249274:2,8925:1|Fermenter
 435971|Mildly Irradiated Rejuvenation Potion|215162|5|225|225|235|o|0|215163||213371:1,2456:1,215430:3,8925:5|
-11459|Philosopher's Stone|9149|1|225|240|280|v|8000|9303|Alchemist Pestlezugg@1446@A;Alchemist Pestlezugg@1446@H|3575:4,9262:1,8831:4,4625:4|
+11459|Philosopher's Stone|9149|1|225|240|280|v|8000|9303|5594|3575:4,9262:1,8831:4,4625:4|
 11479|Transmute: Iron to Gold|3577|1|225|240|280|t|2500|9304||3575:1|Philosopher's Stone
 11480|Transmute: Mithril to Truesilver|6037|1|225|240|280|t|10000|9305||3860:1|Philosopher's Stone
 11458|Wildvine Potion|9144|1|225|225|250|o|0|9294||8153:1,8831:1,8925:1|
@@ -1217,52 +1217,52 @@ R[171] = [==[
 11467|Elixir of Greater Agility|9187|1|240|255|295|t|12000|0||8838:1,3821:1,8925:1|
 11466|Gift of Arthas|9088|1|240|255|295|o|0|9296||8836:1,8839:1,8925:1|
 1251739|Superior Frenzy Potion|250942|1|240|245|250|o|0|250986||8839:3,4625:2,8925:1|
-1251751|Dragonfire Potion|250953|1|245|250|255|v|6125|250997|Apothecary Durelle@1413@H;Nina Surefire@1433@A|13465:2,4625:2,8925:1|
+1251751|Dragonfire Potion|250953|1|245|250|255|v|6125|250997|248196,256729|13465:2,4625:2,8925:1|
 11472|Elixir of Greater Strength|9206|1|245|260|300|o|0|9298||8838:1,8846:1,8925:1|
-11473|Ghost Dye|9210|2|245|260|300|v|9000|9302|Logannas@1444@A;Bronk@1444@H|8845:2,4342:1,8925:1|Fermenter
+11473|Ghost Dye|9210|2|245|260|300|v|9000|9302|8157,8158|8845:2,4342:1,8925:1|Fermenter
 1244421|Distilled Firewater|246948|1|250|260|270|o|0|236754||3819:4,8846:2,3372:1|
 11478|Draught of Detect Demon|9233|1|250|265|305|t|14000|0||8846:2,8925:1|
 26277|Elixir of Holy Power|21546|1|250|265|305|o|0|21547||6371:3,4625:3,8925:1|
-11476|Elixir of Shadow Power|9264|1|250|265|305|v|10000|9301|Maria Lumere@1453@A;Algernon@1458@H|8845:3,8925:1|
-1250778|Elixir of the Phalanx|250329|1|250|255|260|v|6250|250365|Apothecary Durelle@1413@H;Nina Surefire@1433@A|13464:2,8838:4,8925:1|
+11476|Elixir of Shadow Power|9264|1|250|265|305|v|10000|9301|1313,4610|8845:3,8925:1|
+1250778|Elixir of the Phalanx|250329|1|250|255|260|v|6250|250365|248196,256729|13464:2,8838:4,8925:1|
 3175|Limited Invulnerability Potion|3387|1|250|275|315|o|0|3395||8839:2,8845:1,8925:1|
 1231583|Major Discolored Healing Potion|241650|1|250|290|330|t|10000|241651||8925:1,13466:1,730:1|
-11477|Potion of Demon Slaying|9224|1|250|265|305|v|10000|9300|Rartar@1435@H;Nina Lightbrew@1419@A|8846:1,8845:1,8925:1|
+11477|Potion of Demon Slaying|9224|1|250|265|305|v|10000|9300|8177,8178|8846:1,8845:1,8925:1|
 17551|Stonescale Oil|13423|2|250|250|260|t|15000|0||13422:1,3372:1|
 17552|Mighty Rage Potion|13442|1|255|270|310|o|0|13476||8846:3,8925:1|
-17553|Superior Mana Potion|13443|1|260|275|315|v|12000|13477|Ulthir@1457@A;Algernon@1458@H|8838:2,8839:2,8925:1|
-1251749|Caustic Smog Potion|250951|1|265|270|275|v|6625|250995|Apothecary Durelle@1413@H;Nina Surefire@1433@A|8845:2,3369:2,8925:1|
-17554|Elixir of Greater Defense|13445|1|265|280|320|v|13000|13478|Kor'geld@1454@H;Soolie Berryfizz@1455@A|13423:2,8838:1,8925:1|
+17553|Superior Mana Potion|13443|1|260|275|315|v|12000|13477|4226,4610|8838:2,8839:2,8925:1|
+1251749|Caustic Smog Potion|250951|1|265|270|275|v|6625|250995|248196,256729|8845:2,3369:2,8925:1|
+17554|Elixir of Greater Defense|13445|1|265|280|320|v|13000|13478|3348,5178|13423:2,8838:1,8925:1|
 17555|Elixir of the Sages|13447|1|270|285|325|o|0|13479||13463:1,13466:2,8925:1|
 17557|Elixir of Brute Force|13453|1|275|290|330|o|0|13481||8846:2,13466:2,8925:1|
-1250777|Elixir of Cunning|250328|1|275|280|285|v|6875|250364|Apothecary Durelle@1413@H;Nina Surefire@1433@A|13463:3,8846:2,8925:1|
-1250799|Elixir of Ferocity|250350|1|275|280|285|v|6875|250386|Apothecary Durelle@1413@H;Nina Surefire@1433@A|8846:3,8845:1,8925:1|
-1250787|Elixir of Sages|250338|1|275|280|285|v|6875|250374|Apothecary Durelle@1413@H;Nina Surefire@1433@A|13463:4,13464:2,18256:1|
-1250797|Elixir of the Whale|250348|1|275|280|285|v|6875|250384|Apothecary Durelle@1413@H;Nina Surefire@1433@A|13463:3,8846:1,8925:1|
-24366|Greater Dreamless Sleep Potion|20002|1|275|290|330|v|50000|20012|Rin'wosho the Trader@1434@A;Rin'wosho the Trader@1434@H|13463:2,13464:1,8925:1|
-24365|Mageblood Elixir|20007|1|275|290|330|v|50000|20011|Rin'wosho the Trader@1434@A;Rin'wosho the Trader@1434@H|13463:1,13466:2,8925:1|
-1251748|Potion of Venomous Blood|250950|1|275|280|285|v|6875|250994|Apothecary Durelle@1413@H;Nina Surefire@1433@A|8846:3,13466:2,8925:1|
-17559|Transmute: Air to Fire|7078|1|275|275|290|v|15000|13482|Argent Quartermaster Hasana@1420@A;Argent Quartermaster Hasana@1420@H|7082:1|Philosopher's Stone
-17187|Transmute: Arcanite|12360|1|275|275|290|v|50000|12958|Alchemist Pestlezugg@1446@A;Alchemist Pestlezugg@1446@H|12359:1,12363:1|Philosopher's Stone
+1250777|Elixir of Cunning|250328|1|275|280|285|v|6875|250364|248196,256729|13463:3,8846:2,8925:1|
+1250799|Elixir of Ferocity|250350|1|275|280|285|v|6875|250386|248196,256729|8846:3,8845:1,8925:1|
+1250787|Elixir of Sages|250338|1|275|280|285|v|6875|250374|248196,256729|13463:4,13464:2,18256:1|
+1250797|Elixir of the Whale|250348|1|275|280|285|v|6875|250384|248196,256729|13463:3,8846:1,8925:1|
+24366|Greater Dreamless Sleep Potion|20002|1|275|290|330|v|50000|20012|14921|13463:2,13464:1,8925:1|
+24365|Mageblood Elixir|20007|1|275|290|330|v|50000|20011|14921|13463:1,13466:2,8925:1|
+1251748|Potion of Venomous Blood|250950|1|275|280|285|v|6875|250994|248196,256729|8846:3,13466:2,8925:1|
+17559|Transmute: Air to Fire|7078|1|275|275|290|v|15000|13482|10856,10857,11536|7082:1|Philosopher's Stone
+17187|Transmute: Arcanite|12360|1|275|275|290|v|50000|12958|5594|12359:1,12363:1|Philosopher's Stone
 17566|Transmute: Earth to Life|12803|1|275|275|290|o|0|13489||7076:1|Philosopher's Stone
-17561|Transmute: Earth to Water|7080|1|275|275|290|v|15000|13484|Meilosh@1448@A;Meilosh@1448@H|7076:1|Philosopher's Stone
+17561|Transmute: Earth to Water|7080|1|275|275|290|v|15000|13484|11557|7076:1|Philosopher's Stone
 17560|Transmute: Fire to Earth|7076|1|275|275|290|v|15000|13483||7078:1|Philosopher's Stone
 1317279|Transmute: Legionite|251290|1|275|275|290|o|0|284871||251291:1,248819:1|Philosopher's Stone
 17565|Transmute: Life to Earth|7076|1|275|275|290|o|0|13488||12803:1|Philosopher's Stone
 17563|Transmute: Undeath to Water|7080|1|275|275|290|o|0|13486||12808:1|Philosopher's Stone
-17562|Transmute: Water to Air|7082|1|275|275|290|v|15000|13485|Magnus Frostwake@1422@A;Magnus Frostwake@1422@H|7080:1|Philosopher's Stone
+17562|Transmute: Water to Air|7082|1|275|275|290|v|15000|13485|11278|7080:1|Philosopher's Stone
 17564|Transmute: Water to Undeath|12808|1|275|275|290|o|0|13487||7080:1|Philosopher's Stone
 17571|Elixir of the Mongoose|13452|1|280|295|335|o|0|13491||13465:2,13466:2,8925:1|
-1250786|Elixir of the Owl|250337|1|280|285|290|v|7000|250373|Apothecary Durelle@1413@H;Nina Surefire@1433@A|13463:4,13465:2,18256:1|
+1250786|Elixir of the Owl|250337|1|280|285|290|v|7000|250373|248196,256729|13463:4,13465:2,18256:1|
 17570|Greater Stoneshield Potion|13455|1|280|295|335|o|0|13490||13423:3,10620:1,8925:1|
-1251747|Major Mender's Potion|250949|1|280|285|290|v|7000|250993|Apothecary Durelle@1413@H;Nina Surefire@1433@A|13463:3,8838:1,18256:1|
-1251753|Potion of Beast Slaying|250955|1|280|285|290|v|10000|250999|Algernon@1458@H|8846:2,13466:2,18256:1|
-1251752|Potion of Elemental Purging|250954|1|280|285|290|v|7000|250998|Apothecary Durelle@1413@H;Nina Surefire@1433@A|4625:2,3819:2,8925:1|
-1250792|Elixir of Nature Power|250343|1|285|290|295|v|7125|250379|Apothecary Durelle@1413@H;Nina Surefire@1433@A|13464:4,8838:2,8925:1|
-1250785|Elixir of Wicked Regeneration|250336|1|285|290|295|v|7125|250372|Apothecary Durelle@1413@H;Nina Surefire@1433@A|13464:3,13463:2,8925:1|
+1251747|Major Mender's Potion|250949|1|280|285|290|v|7000|250993|248196,256729|13463:3,8838:1,18256:1|
+1251753|Potion of Beast Slaying|250955|1|280|285|290|v|10000|250999|4610|8846:2,13466:2,18256:1|
+1251752|Potion of Elemental Purging|250954|1|280|285|290|v|7000|250998|248196,256729|4625:2,3819:2,8925:1|
+1250792|Elixir of Nature Power|250343|1|285|290|295|v|7125|250379|248196,256729|13464:4,8838:2,8925:1|
+1250785|Elixir of Wicked Regeneration|250336|1|285|290|295|v|7125|250372|248196,256729|13464:3,13463:2,8925:1|
 17573|Greater Arcane Elixir|13454|1|285|300|340|o|0|13493||13463:3,13465:1,8925:1|
-24367|Living Action Potion|20008|1|285|300|340|v|50000|20013|Rin'wosho the Trader@1434@A;Rin'wosho the Trader@1434@H|13467:2,13465:2,10286:2,8925:1|
-1251734|Major Spellblasting Potion|250937|1|285|290|295|v|7125|250981|Apothecary Durelle@1413@H;Nina Surefire@1433@A|13463:2,13465:1,18256:1|
+24367|Living Action Potion|20008|1|285|300|340|v|50000|20013|14921|13467:2,13465:2,10286:2,8925:1|
+1251734|Major Spellblasting Potion|250937|1|285|290|295|v|7125|250981|248196,256729|13463:2,13465:1,18256:1|
 17572|Purification Potion|13462|1|285|300|340|o|0|13492||13467:2,13466:2,8925:1|
 17577|Greater Arcane Protection Potion|13461|1|290|305|345|o|0|13497||11176:1,13463:1,8925:1|
 17574|Greater Fire Protection Potion|13457|1|290|305|345|o|0|13494||7068:1,13463:1,8925:1|
@@ -1270,150 +1270,150 @@ R[171] = [==[
 17579|Greater Holy Protection Potion|13460|1|290|305|345|o|0|13500||7069:1,13463:1,8925:1|
 17576|Greater Nature Protection Potion|13458|1|290|305|345|o|0|13496||7067:1,13463:1,8925:1|
 17578|Greater Shadow Protection Potion|13459|1|290|305|345|o|0|13499||3824:1,13463:1,8925:1|
-1251740|Major Frenzy Potion|250943|1|290|295|300|v|7250|250987|Apothecary Durelle@1413@H;Nina Surefire@1433@A|13466:3,8839:2,18256:1|
-24368|Major Troll's Blood Elixir|20004|1|290|305|345|v|50000|20014|Rin'wosho the Trader@1434@A;Rin'wosho the Trader@1434@H|8846:1,13466:2,8925:1|
-17580|Major Mana Potion|13444|1|295|310|350|v|30000|13501|Magnus Frostwake@1422@A;Magnus Frostwake@1422@H|13463:3,13467:2,8925:1|
-17632|Alchemist's Stone|13503|1|300|315|330|v|40000|13517|Dala Fairmaw@2482@A;Dala Fairmaw@2482@H|7078:8,7076:8,7082:8,7080:8,12803:8,9262:2,13468:4|Alchemy Lab
+1251740|Major Frenzy Potion|250943|1|290|295|300|v|7250|250987|248196,256729|13466:3,8839:2,18256:1|
+24368|Major Troll's Blood Elixir|20004|1|290|305|345|v|50000|20014|14921|8846:1,13466:2,8925:1|
+17580|Major Mana Potion|13444|1|295|310|350|v|30000|13501|11278|13463:3,13467:2,8925:1|
+17632|Alchemist's Stone|13503|1|300|315|330|v|40000|13517|256629|7078:8,7076:8,7082:8,7080:8,12803:8,9262:2,13468:4|Alchemy Lab
 1263078|Alchemy Laboratory|279990|1|300|300|300|o|0|273112||273125:1,8925:1,13463:2|
-1250800|Elixir of the Grizzly|250351|1|300|305|310|v|7500|250387|Apothecary Durelle@1413@H;Nina Surefire@1433@A|8846:3,8839:1,8925:1|
-17638|Flask of Chromatic Resistance|13513|1|300|315|330|v|40000|13522|Pix Xizzix@1434@A;Pix Xizzix@1434@H|13467:30,13465:10,13468:1,8925:1|Alchemy Lab
-17636|Flask of Distilled Wisdom|13511|1|300|315|330|v|40000|13520|Pix Xizzix@1434@A;Pix Xizzix@1434@H|13463:30,13467:10,13468:1,8925:1|Alchemy Lab
+1250800|Elixir of the Grizzly|250351|1|300|305|310|v|7500|250387|248196,256729|8846:3,8839:1,8925:1|
+17638|Flask of Chromatic Resistance|13513|1|300|315|330|v|40000|13522|227853|13467:30,13465:10,13468:1,8925:1|Alchemy Lab
+17636|Flask of Distilled Wisdom|13511|1|300|315|330|v|40000|13520|227853|13463:30,13467:10,13468:1,8925:1|Alchemy Lab
 1293559|Flask of Natural Accuracy|274273|1|300|320|330|o|0|274277||248822:1,248821:12,13464:9,18256:1|Alchemy Lab
 1293560|Flask of Natural Aggression|274274|1|300|320|330|o|0|274278||248822:1,248821:18,13465:6,18256:1|Alchemy Lab
 1293561|Flask of Natural Precision|274275|1|300|320|330|o|0|274279||248822:1,248823:12,13463:9,18256:1|Alchemy Lab
 1293562|Flask of Natural Swiftness|274276|1|300|320|330|o|0|274280||248822:1,248823:18,13467:6,18256:1|Alchemy Lab
-17634|Flask of Petrification|13506|1|300|315|330|v|40000|13518|Pix Xizzix@1434@A;Pix Xizzix@1434@H|13423:30,13465:10,13468:1,8925:1|Philosopher's Stone, Alchemy Lab
-17637|Flask of Supreme Power|13512|1|300|315|330|v|40000|13521|Pix Xizzix@1434@A;Pix Xizzix@1434@H|13463:30,13465:10,13468:1,8925:1|Alchemy Lab
-17635|Flask of the Titans|13510|1|300|315|330|v|40000|13519|Pix Xizzix@1434@A;Pix Xizzix@1434@H|8846:30,13423:10,13468:1,8925:1|Alchemy Lab
+17634|Flask of Petrification|13506|1|300|315|330|v|40000|13518|227853|13423:30,13465:10,13468:1,8925:1|Philosopher's Stone, Alchemy Lab
+17637|Flask of Supreme Power|13512|1|300|315|330|v|40000|13521|227853|13463:30,13465:10,13468:1,8925:1|Alchemy Lab
+17635|Flask of the Titans|13510|1|300|315|330|v|40000|13519|227853|8846:30,13423:10,13468:1,8925:1|Alchemy Lab
 22732|Major Rejuvenation Potion|18253|1|300|310|330|o|0|18257||10286:1,13464:4,13463:4,18256:1|
 25146|Transmute: Elemental Fire|7068|3|300|301|310|v|120000|20761||7077:1|Philosopher's Stone
 24266|Gurubashi Mojo Madness|19931|3|315|315|330|t|0|0||12938:1,19943:1,12804:6,13468:1|
 ]==]
 R[185] = [==[
-7751|Brilliant Smallfish|6290|1|1|45|85|v|40|6325|Tharynn Bouden@1429@A;Sewa Mistrunner@1456@H|6291:1|Cooking Fire
+7751|Brilliant Smallfish|6290|1|1|45|85|v|40|6325|66,1684,3029,3550,4265,4574,5494,5940,8508,257006|6291:1|Cooking Fire
 2538|Charred Wolf Meat|2679|1|1|45|85|a|0|0||2672:1|Cooking Fire
-15935|Crispy Bat Wing|12224|1|1|45|85|v|25|12226|Abigail Shiel@1420@H|12223:1,2678:1|Cooking Fire
-21143|Gingerbread Cookie|17197|1|1|45|85|v|25|17200|Penney Copperpinch@1454@A;Penney Copperpinch@1454@H|6889:1,17194:1|Cooking Fire
+15935|Crispy Bat Wing|12224|1|1|45|85|v|25|12226|2118|12223:1,2678:1|Cooking Fire
+21143|Gingerbread Cookie|17197|1|1|45|85|v|25|17200|13420,13429,13432,13433,13435,216902|6889:1,17194:1|Cooking Fire
 8604|Herb Baked Egg|6888|1|1|45|85|a|0|6891||6889:1,2678:1|Cooking Fire
 2540|Roasted Boar Meat|2681|1|1|45|85|a|0|0||769:1|Cooking Fire
-7752|Slitherskin Mackerel|787|1|1|45|85|v|40|6326|Martine Tramblay@1420@H;Kriggon Talsone@1436@A|6303:1|Cooking Fire
+7752|Slitherskin Mackerel|787|1|1|45|85|v|40|6326|3550,4305,5162,5942,10118,257006|6303:1|Cooking Fire
 6412|Kaldorei Spider Kabob|5472|1|10|50|90|o|0|5482||5465:1|Cooking Fire
 2539|Spiced Wolf Meat|2680|1|10|50|90|t|50|0||2672:1,2678:1|Cooking Fire
 1229737|Basic Campfire|279981|1|20|1|5|a|100|0||4470:1|Flint and Tinder
 818|Basic Campfire|0|1|20|25|75|t|0|0||4470:1|Flint and Tinder
-6413|Scorpid Surprise|5473|1|20|60|100|v|140|5483|Grimtak@1411@H|5466:1|Cooking Fire
-2795|Beer Basted Boar Ribs|2888|1|25|60|100|v|240|2889|Kendor Kabonka@1453@A|2886:1,2894:1|Cooking Fire
+6413|Scorpid Surprise|5473|1|20|60|100|v|140|5483|3881,261313|5466:1|Cooking Fire
+2795|Beer Basted Boar Ribs|2888|1|25|60|100|v|240|2889|340|2886:1,2894:1|Cooking Fire
 1249957|Peace Tea|249865|1|25|30|45|o|0|249879||159:1,2447:2|Cooking Fire
 1270633|Skywall Souffle|263509|1|25|30|45|o|0|263511||6889:1,2678:1|Cooking Fire
 1250156|Tasty Raptor Bites|250079|1|25|35|75|o|0|250187||3685:1,2678:4|Cooking Fire
-1249963|Venomous Smoothie|249871|1|25|30|45|v|625|249885|Aza'bek@1413@H;Kalsey Sanden@1433@A|159:1,2678:1,1475:1|Cooking Fire
-21144|Egg Nog|17198|1|35|75|115|v|240|17201|Penney Copperpinch@1454@A;Penney Copperpinch@1454@H|6889:1,1179:1,17196:1,17194:1|Cooking Fire
+1249963|Venomous Smoothie|249871|1|25|30|45|v|625|249885|248198,256731|159:1,2678:1,1475:1|Cooking Fire
+21144|Egg Nog|17198|1|35|75|115|v|240|17201|13420,13429,13432,13433,13435,216902|6889:1,1179:1,17196:1,17194:1|Cooking Fire
 1270635|Pincer Bites|263512|1|35|40|55|o|0|263513||2675:1,2678:1|Cooking Fire
-6414|Roasted Kodo Meat|5474|2|35|75|115|v|240|5484|Wunna Darkmane@1412@H|5467:1,2678:1|Cooking Fire
-8607|Smoked Bear Meat|6890|1|40|80|120|v|250|6892|Drac Roughcut@1432@A;Andrew Hilbert@1421@H|3173:1|Cooking Fire
+6414|Roasted Kodo Meat|5474|2|35|75|115|v|240|5484|3081|5467:1,2678:1|Cooking Fire
+8607|Smoked Bear Meat|6890|1|40|80|120|v|250|6892|1465,3556|3173:1|Cooking Fire
 6499|Boiled Clams|5525|1|50|90|130|t|100|0||5503:1,159:1|Cooking Fire
 2541|Coyote Steak|2684|1|50|90|130|t|100|0||2673:1|Cooking Fire
-6415|Fillet of Frenzy|5476|2|50|90|130|v|400|5485|Laird@1439@A|5468:1,2678:1|Cooking Fire
-2542|Goretusk Liver Pie|724|1|50|90|130|v|400|2697|Kendor Kabonka@1453@A|723:1,2678:1|Cooking Fire
-7754|Loch Frenzy Delight|6316|1|50|90|130|v|400|6329|Khara Deepwater@1432@A|6317:1,2678:1|Cooking Fire
-7753|Longjaw Mud Snapper|4592|1|50|90|130|v|400|6328|Tharynn Bouden@1429@A;Naal Mistrunner@1456@H|6289:1|Cooking Fire
-7827|Rainbow Fin Albacore|5095|1|50|90|130|v|400|6368|Stuart Fleming@1437@A;Shankys@1454@H|6361:1|Cooking Fire
-6416|Strider Stew|5477|2|50|90|130|v|440|5486|Tari'qa@1413@H|5469:1,4536:1|Cooking Fire
-3371|Blood Sausage|3220|2|60|100|140|v|400|3679|Kendor Kabonka@1453@A|3173:1,3172:1,3174:1|Cooking Fire
-9513|Thistle Tea|7676|1|60|100|140|v|200|7678|Smudge Thunderwood@1416@A;Smudge Thunderwood@1416@H|2452:1,159:1|Cooking Fire
+6415|Fillet of Frenzy|5476|2|50|90|130|v|400|5485|4200|5468:1,2678:1|Cooking Fire
+2542|Goretusk Liver Pie|724|1|50|90|130|v|400|2697|340|723:1,2678:1|Cooking Fire
+7754|Loch Frenzy Delight|6316|1|50|90|130|v|400|6329|1684|6317:1,2678:1|Cooking Fire
+7753|Longjaw Mud Snapper|4592|1|50|90|130|v|400|6328|66,1684,3027,4265,4574,5162,5748,5940,257006|6289:1|Cooking Fire
+7827|Rainbow Fin Albacore|5095|1|50|90|130|v|400|6368|3178,3333,3497,4305,4307,4553,5494,5748,5942,10118,260487|6361:1|Cooking Fire
+6416|Strider Stew|5477|2|50|90|130|v|440|5486|3482|5469:1,4536:1|Cooking Fire
+3371|Blood Sausage|3220|2|60|100|140|v|400|3679|340|3173:1,3172:1,3174:1|Cooking Fire
+9513|Thistle Tea|7676|1|60|100|140|v|200|7678|6779|2452:1,159:1|Cooking Fire
 1250157|Breakfast Omelette|250080|1|75|80|95|o|0|250188||6889:1,2678:4|Cooking Fire
 2544|Crab Cake|2683|1|75|115|155|t|200|0||2674:1,2678:1|Cooking Fire
 1250154|Twice-Spiced Raptor Slice|250077|1|75|115|150|o|0|250185||12184:1,2678:2|Cooking Fire
-2543|Westfall Stew|733|1|75|115|155|v|200|728|Kendor Kabonka@1453@A|729:1,730:1,731:1|Cooking Fire
+2543|Westfall Stew|733|1|75|115|155|v|200|728|340|729:1,730:1,731:1|Cooking Fire
 1270632|Critter Cookie|263507|1|80|80|85|o|0|263505||10284:5|Cooking Fire
-3370|Crocolisk Steak|3662|1|80|120|160|v|400|3678|Kendor Kabonka@1453@A|2924:1,2678:1|Cooking Fire
+3370|Crocolisk Steak|3662|1|80|120|160|v|400|3678|340|2924:1,2678:1|Cooking Fire
 2546|Dry Pork Ribs|2687|1|80|120|160|t|150|0||2677:1,2678:1|Cooking Fire
-25704|Smoked Sagefish|21072|1|80|120|160|v|500|21099|Micha Yance@1424@A;Derak Nightfall@1416@H|21071:1,2678:1|Cooking Fire
-2545|Cooked Crab Claw|2682|1|85|125|165|v|400|2698|Kendor Kabonka@1453@A|2675:1,2678:1|Cooking Fire
+25704|Smoked Sagefish|21072|1|80|120|160|v|500|21099|2381,2397,2664,3027,3085,3400,4223,4265,4553,5160,5483,8307,12033,14738,248198,251905,252083,256731,259962,267000,270780,272646|21071:1,2678:1|Cooking Fire
+2545|Cooked Crab Claw|2682|1|85|125|165|v|400|2698|340|2675:1,2678:1|Cooking Fire
 8238|Savory Deviate Delight|6657|1|85|125|165|o|0|6661||6522:1,2678:1|Cooking Fire
 1252566|Savory Whimsyfin Delight|251525|1|85|125|165|o|0|251526||251524:1,2678:1|Cooking Fire
-6501|Clam Chowder|5526|1|90|130|170|v|800|5528|Kriggon Talsone@1436@A|5503:1,1179:1,2678:1|Cooking Fire
+6501|Clam Chowder|5526|1|90|130|170|v|800|5528|4305,4307|5503:1,1179:1,2678:1|Cooking Fire
 6417|Dig Rat Stew|5478|2|90|130|170|o|0|5487||5051:1|Cooking Fire
 1283400|Journeyman Campfire|279961|1|90|95|95|o|0|273087||11291:1|Flint and Tinder
-3372|Murloc Fin Soup|3663|1|90|130|170|v|1600|3680|Kendor Kabonka@1453@A|1468:2,2692:1|Cooking Fire
-7755|Bristle Whisker Catfish|4593|1|100|140|180|v|1200|6330|Lindea Rabonne@1424@A;Derak Nightfall@1416@H|6308:1|Cooking Fire
-6418|Crispy Lizard Tail|5479|2|100|140|180|v|400|5488|Tari'qa@1413@H|5470:1,2692:1|Cooking Fire
-2547|Redridge Goulash|1082|1|100|135|175|v|800|2699|Kendor Kabonka@1453@A|1081:1,1080:1|Cooking Fire
+3372|Murloc Fin Soup|3663|1|90|130|170|v|1600|3680|340|1468:2,2692:1|Cooking Fire
+7755|Bristle Whisker Catfish|4593|1|100|140|180|v|1200|6330|2383,2397,3027,3029,3497,4553,5494,260487|6308:1|Cooking Fire
+6418|Crispy Lizard Tail|5479|2|100|140|180|v|400|5488|3482|5470:1,2692:1|Cooking Fire
+2547|Redridge Goulash|1082|1|100|135|175|v|800|2699|340|1081:1,1080:1|Cooking Fire
 1249958|Royal Tea|249866|1|100|105|125|o|0|249880||1179:1,785:2|Cooking Fire
-2549|Seasoned Wolf Kabob|1017|3|100|140|180|v|1600|2701|Kendor Kabonka@1453@A|1015:2,2678:1|Cooking Fire
-1249964|Slimy Smoothie|249872|1|100|105|120|v|2500|249886|Aza'bek@1413@H;Kalsey Sanden@1433@A|1179:1,2678:2,3174:1|Cooking Fire
-3397|Big Bear Steak|3726|1|110|150|190|v|1600|3734|Ulthaan@1440@A;Super-Seller 680@1443@H|3730:1,2692:1|Cooking Fire
-3377|Gooey Spider Cake|3666|1|110|150|190|v|1600|3683|Kendor Kabonka@1453@A|2251:2,2692:1|Cooking Fire
-6419|Lean Venison|5480|2|110|150|190|v|1200|5489|Ulthaan@1440@A;Vendor-Tron 1000@1443@H|5471:1,2678:4|Cooking Fire
-2548|Succulent Pork Ribs|2685|1|110|130|170|v|400|2700|Kendor Kabonka@1453@A|2677:2,2692:1|Cooking Fire
-3373|Crocolisk Gumbo|3664|1|120|160|200|v|1600|3681|Kendor Kabonka@1453@A|3667:1,2692:1|Cooking Fire
+2549|Seasoned Wolf Kabob|1017|3|100|140|180|v|1600|2701|340|1015:2,2678:1|Cooking Fire
+1249964|Slimy Smoothie|249872|1|100|105|120|v|2500|249886|248198,256731|1179:1,2678:2,3174:1|Cooking Fire
+3397|Big Bear Steak|3726|1|110|150|190|v|1600|3734|3960,12246|3730:1,2692:1|Cooking Fire
+3377|Gooey Spider Cake|3666|1|110|150|190|v|1600|3683|340|2251:2,2692:1|Cooking Fire
+6419|Lean Venison|5480|2|110|150|190|v|1200|5489|3960,12245|5471:1,2678:4|Cooking Fire
+2548|Succulent Pork Ribs|2685|1|110|130|170|v|400|2700|340|2677:2,2692:1|Cooking Fire
+3373|Crocolisk Gumbo|3664|1|120|160|200|v|1600|3681|340|3667:1,2692:1|Cooking Fire
 6500|Goblin Deviled Clams|5527|1|125|165|205|t|300|0||5504:1,2692:1|Cooking Fire
-3398|Hot Lion Chops|3727|1|125|175|215|v|1800|3735|Zargh@1413@H;Vendor-Tron 1000@1443@A|3731:1,2692:1|Cooking Fire
-15853|Lean Wolf Steak|12209|1|125|165|205|v|1600|12227|Super-Seller 680@1443@A;Super-Seller 680@1443@H|1015:1,2678:1|Cooking Fire
-1249965|Mrrggl Smrrthle|249873|1|125|135|145|v|3125|249887|Aza'bek@1413@H;Kalsey Sanden@1433@A|1205:1,2692:2,1468:1|Cooking Fire
+3398|Hot Lion Chops|3727|1|125|175|215|v|1800|3735|3489,12245|3731:1,2692:1|Cooking Fire
+15853|Lean Wolf Steak|12209|1|125|165|205|v|1600|12227|12246|1015:1,2678:1|Cooking Fire
+1249965|Mrrggl Smrrthle|249873|1|125|135|145|v|3125|249887|248198,256731|1205:1,2692:2,1468:1|Cooking Fire
 1249959|Root Tea|249867|1|125|155|185|o|0|249881||1205:1,3357:2|Cooking Fire
-3376|Curiously Tasty Omelet|3665|1|130|170|210|v|1600|3682|Kendor Kabonka@1453@A;Nerrist@1434@H|3685:1,2692:1|Cooking Fire
+3376|Curiously Tasty Omelet|3665|1|130|170|210|v|1600|3682|340,1148,2821|3685:1,2692:1|Cooking Fire
 1262978|Cookie's Feast|279957|1|140|145|145|o|0|273102||12037:2,12204:1,3713:1|
-24418|Heavy Crocolisk Stew|20074|1|150|160|200|v|2000|20075|Ogg'marr@1413@H|3667:2,3713:1|Cooking Fire
+24418|Heavy Crocolisk Stew|20074|1|150|160|200|v|2000|20075|4879|3667:2,3713:1|Cooking Fire
 3399|Tasty Lion Steak|3728|1|150|190|230|o|0|3736||3731:2,3713:1|Cooking Fire
 4094|Barbecued Buzzard Wing|4457|1|175|215|255|t|500|4609||3404:1,2692:1|Cooking Fire
 1250151|Bear Brisket|250074|1|175|200|220|o|0|250182||3730:2,2692:3|Cooking Fire
-15863|Carrion Surprise|12213|1|175|215|255|v|5000|12232|Banalash@1435@H;Vendor-Tron 1000@1443@A|12037:1,2692:1|Cooking Fire
-7213|Giant Clam Scorcho|6038|1|175|215|255|v|5000|6039|Kelsey Yance@1434@A;Kelsey Yance@1434@H|4655:1,2692:1|Cooking Fire
+15863|Carrion Surprise|12213|1|175|215|255|v|5000|12232|989,4879,9636,12245|12037:1,2692:1|Cooking Fire
+7213|Giant Clam Scorcho|6038|1|175|215|255|v|5000|6039|2664|4655:1,2692:1|Cooking Fire
 1250155|Giant Scrambled Eggs|250078|1|175|195|220|o|0|250186||12207:2,2692:4|Cooking Fire
 13028|Goldthorn Tea|10841|4|175|215|255|t|0|0||3821:1,159:1|Cooking Fire
-15856|Hot Wolf Ribs|13851|1|175|215|255|v|5000|12229|Vivianna@1444@A;Sheendra Tallgrass@1444@H|12203:1,2692:1|Cooking Fire
-15861|Jungle Stew|12212|2|175|215|255|v|3000|12231|Corporal Bluth@1434@A;Nerrist@1434@H|12202:1,159:1,4536:2|Cooking Fire
-20916|Mithril Headed Trout|8364|1|175|215|255|v|2200|17062|Lindea Rabonne@1424@A;Kelsey Yance@1434@H|8365:1|Cooking Fire
-15865|Mystery Stew|12214|1|175|215|255|v|3000|12233|Helenia Olden@1445@A;Super-Seller 680@1443@H|12037:1,2596:1|Cooking Fire
-15855|Roast Raptor|12210|1|175|215|255|v|5000|12228|Corporal Bluth@1434@A;Nerrist@1434@H|12184:1,2692:1|Cooking Fire
-7828|Rockscale Cod|4594|1|175|190|230|v|2200|6369|Lindea Rabonne@1424@A;Kelsey Yance@1434@H|6362:1|Cooking Fire
-25954|Sagefish Delight|21217|1|175|215|255|v|5000|21219|Micha Yance@1424@A;Derak Nightfall@1416@H|21153:1,2692:1|Cooking Fire
+15856|Hot Wolf Ribs|13851|1|175|215|255|v|5000|12229|7947,8145,12246|12203:1,2692:1|Cooking Fire
+15861|Jungle Stew|12212|2|175|215|255|v|3000|12231|734,1148,12245|12202:1,159:1,4536:2|Cooking Fire
+20916|Mithril Headed Trout|8364|1|175|215|255|v|2200|17062|2383,2664,3178,3333,4307,4574,5162,12033,12962|8365:1|Cooking Fire
+15865|Mystery Stew|12214|1|175|215|255|v|3000|12233|4897,8150,12246|12037:1,2596:1|Cooking Fire
+15855|Roast Raptor|12210|1|175|215|255|v|5000|12228|734,1148,2810,2821,4879,4897,12245|12184:1,2692:1|Cooking Fire
+7828|Rockscale Cod|4594|1|175|190|230|v|2200|6369|2383,2664,3178,3333,4307,4574,5162,12033,12962|6362:1|Cooking Fire
+25954|Sagefish Delight|21217|1|175|215|255|v|5000|21219|2381,2397,2664,3027,3085,3400,4223,4265,4553,5160,5483,8307,12033,14738,248198,251905,252083,256731,259962,267000,270780,272646|21153:1,2692:1|Cooking Fire
 3400|Soothing Turtle Bisque|3729|1|175|215|255|o|0|3737||3712:1,3713:1|Cooking Fire
-1249966|Calcified Smoothie|249874|1|180|185|195|v|4500|249888|Aza'bek@1413@H;Kalsey Sanden@1433@A|1708:1,2692:3,5637:1|Cooking Fire
+1249966|Calcified Smoothie|249874|1|180|185|195|v|4500|249888|248198,256731|1708:1,2692:3,5637:1|Cooking Fire
 1250150|Raging Raptor Ribs|250073|1|180|280|310|o|0|250181||12184:2,2692:3|Cooking Fire
 1249960|Triage Tea|249868|1|180|195|235|o|0|249882||1708:1,3818:2|Cooking Fire
-1295834|Plain Ol' Paletusk|274976|1|185|200|230|v|2000|274977|Na'zok@2548@H;Martha Wellsworth@2548@A|769:2,2678:1|Cooking Fire
-1295805|Briny Seafood Stew|274971|1|200|220|240|v|2000|274972|Fimbo Greasemitz@2548@A;Fimbo Greasemitz@2548@H|730:2,12206:1,2692:1|Cooking Fire
-15906|Dragonbreath Chili|12217|1|200|240|280|v|7000|12239|Ogg'marr@1413@H;Helenia Olden@1445@A|12037:1,4402:1,2692:1|Cooking Fire
+1295834|Plain Ol' Paletusk|274976|1|185|200|230|v|2000|274977|256728,259860|769:2,2678:1|Cooking Fire
+1295805|Briny Seafood Stew|274971|1|200|220|240|v|2000|274972|259962|730:2,12206:1,2692:1|Cooking Fire
+15906|Dragonbreath Chili|12217|1|200|240|280|v|7000|12239|4879,4897,12246|12037:1,4402:1,2692:1|Cooking Fire
 1291341|Expert Campfire|279974|1|200|205|205|o|0|273101||272941:1|Flint and Tinder
-15910|Heavy Kodo Stew|12215|2|200|240|280|v|7000|12240|Janet Hommers@1442@A;Kireena@1443@H|12204:2,3713:1,159:1|Cooking Fire
-1249967|Spicy Smoothie|249875|1|200|215|225|v|5000|249889|Aza'bek@1413@H;Kalsey Sanden@1433@A|1645:1,3713:3,4402:1|Cooking Fire
+15910|Heavy Kodo Stew|12215|2|200|240|280|v|7000|12240|8150,9636,12245|12204:2,3713:1,159:1|Cooking Fire
+1249967|Spicy Smoothie|249875|1|200|215|225|v|5000|249889|248198,256731|1645:1,3713:3,4402:1|Cooking Fire
 21175|Spider Sausage|17222|1|200|240|280|t|4000|0||12205:2|Cooking Fire
 1249961|Sunny Tea|249869|1|200|220|250|o|0|249883||1645:1,8838:2|Cooking Fire
 1247741|Spinefin Halibut|8957|1|210|210|220|o|0|0||8959:1|Cooking Fire
-18239|Cooked Glossy Mightfish|13927|1|225|265|305|v|16000|13940|Kelsey Yance@1434@A;Kelsey Yance@1434@H|13754:1,3713:1|Cooking Fire
-18241|Filet of Redgill|13930|1|225|265|305|v|16000|13941|Kelsey Yance@1434@A;Kelsey Yance@1434@H|13758:1|Cooking Fire
-15933|Monster Omelet|12218|1|225|265|305|v|12000|16110|Malygen@1448@A;Bale@1439@H|12207:1,3713:2|Cooking Fire
+18239|Cooked Glossy Mightfish|13927|1|225|265|305|v|16000|13940|2664|13754:1,3713:1|Cooking Fire
+18241|Filet of Redgill|13930|1|225|265|305|v|16000|13941|2664|13758:1|Cooking Fire
+15933|Monster Omelet|12218|1|225|265|305|v|12000|16110|2803,2806,11187|12207:1,3713:2|Cooking Fire
 1319313|Plated Armorfish|286152|1|225|245|255|o|0|286153||13890:1,3713:1|Cooking Fire
 1250153|Raptor Rouladen|250076|1|225|230|245|o|0|250184||12184:2,2692:4|Cooking Fire
-1250142|Savory Stag Sliders|250065|1|225|230|245|v|20000|250173|Qia@1452@A;Qia@1452@H|5471:2,2692:3|Cooking Fire
-15915|Spiced Chili Crab|12216|1|225|265|305|v|12000|16111|Banalash@1435@H;Kriggon Talsone@1436@A|12206:1,2692:2|Cooking Fire
-18238|Spotted Yellowtail|6887|1|225|265|305|v|16000|13939|Gikkix@1446@A;Gikkix@1446@H|4603:1|Cooking Fire
-22480|Tender Wolf Steak|18045|1|225|265|305|v|12000|18046|Truk Wildbeard@1424@A;Innkeeper Fizzgrimble@1446@H|12208:1,3713:1|Cooking Fire
-20626|Undermine Clam Chowder|16766|2|225|265|305|v|3000|16767|Jabbey@1446@A;Jabbey@1446@H|7974:2,2692:1,1179:1|Cooking Fire
-18240|Grilled Squid|13928|1|240|280|320|v|16000|13942|Gikkix@1446@A;Gikkix@1446@H|13755:1,3713:1|Iron Oven
-18242|Hot Smoked Bass|13929|1|240|280|320|v|16000|13943|Kelsey Yance@1434@A;Kelsey Yance@1434@H|13756:1,2692:2|Iron Oven
+1250142|Savory Stag Sliders|250065|1|225|230|245|v|20000|250173|11189|5471:2,2692:3|Cooking Fire
+15915|Spiced Chili Crab|12216|1|225|265|305|v|12000|16111|989,1149,4305|12206:1,2692:2|Cooking Fire
+18238|Spotted Yellowtail|6887|1|225|265|305|v|16000|13939|8137|4603:1|Cooking Fire
+22480|Tender Wolf Steak|18045|1|225|265|305|v|12000|18046|4782,7733,8125,255894|12208:1,3713:1|Cooking Fire
+20626|Undermine Clam Chowder|16766|2|225|265|305|v|3000|16767|8139,255895|7974:2,2692:1,1179:1|Cooking Fire
+18240|Grilled Squid|13928|1|240|280|320|v|16000|13942|8137|13755:1,3713:1|Iron Oven
+18242|Hot Smoked Bass|13929|1|240|280|320|v|16000|13943|2664|13756:1,2692:2|Iron Oven
 1225759|Filet o' Flank|238638|2|250|260|280|o|0|238646||12203:2,239016:1|Cooking Fire
-18243|Nightfin Soup|13931|1|250|290|330|v|20000|13945|Gikkix@1446@A;Gikkix@1446@H|13759:1,159:1|Cooking Fire
-18244|Poached Sunscale Salmon|13932|1|250|290|330|v|20000|13946|Gikkix@1446@A;Gikkix@1446@H|13760:1|Iron Oven
+18243|Nightfin Soup|13931|1|250|290|330|v|20000|13945|8137|13759:1,159:1|Cooking Fire
+18244|Poached Sunscale Salmon|13932|1|250|290|330|v|20000|13946|8137|13760:1|Iron Oven
 1225758|Prowler Steak|238637|2|250|260|280|o|0|238645||12202:2,239016:1|Cooking Fire
 1249962|Sage's Tea|249870|1|250|260|290|o|0|249884||8766:1,13465:2|Cooking Fire
 1225760|Sunrise Omelette|238639|2|250|260|280|o|0|238647||12207:2,239016:1|Cooking Fire
-1249968|Wicked Smoothie|249876|1|250|255|270|v|6250|249890|Aza'bek@1413@H;Kalsey Sanden@1433@A|8766:1,3713:4,8146:1|Cooking Fire
-18247|Baked Salmon|13935|1|275|315|355|v|20000|13949|Vivianna@1444@A;Sheendra Tallgrass@1444@H|13889:1,3713:1|Iron Oven
+1249968|Wicked Smoothie|249876|1|250|255|270|v|6250|249890|248198,256731|8766:1,3713:4,8146:1|Cooking Fire
+18247|Baked Salmon|13935|1|275|315|355|v|20000|13949|7947,8145|13889:1,3713:1|Iron Oven
 1250144|Bat Hachee|250067|1|275|280|310|o|0|250175||12223:3,3713:2|Iron Oven
 1250147|Bear Bruscitti|250070|1|275|280|310|o|0|250178||3730:3,3713:3|Iron Oven
 1250158|Clam Linguine|250081|1|275|280|310|o|0|250189||7974:3,3713:4|Iron Oven
 1250146|Flank au Poivre|250069|1|275|285|315|o|0|250177||12203:3,3713:3|Iron Oven
-18245|Lobster Stew|13933|1|275|315|355|v|20000|13947|Vivianna@1444@A;Sheendra Tallgrass@1444@H|13888:1,159:1|Iron Oven
-18246|Mightfish Steak|13934|1|275|315|355|v|20000|13948|Vivianna@1444@A;Sheendra Tallgrass@1444@H|13893:1,2692:1,3713:1|Iron Oven
+18245|Lobster Stew|13933|1|275|315|355|v|20000|13947|7947,8145|13888:1,159:1|Iron Oven
+18246|Mightfish Steak|13934|1|275|315|355|v|20000|13948|7947,8145|13893:1,2692:1,3713:1|Iron Oven
 1250152|Prehistoric Pulled Raptor|250075|1|275|280|310|o|0|250183||12184:3,3713:4|Iron Oven
 22761|Runn Tum Tuber Surprise|18254|1|275|315|355|o|0|18267||18255:1,3713:1|Cooking Fire
 1250145|Savory Turtle Stew|250068|1|275|280|310|o|0|250176||3712:3,3713:3|Iron Oven
 1250143|Soaring Pamplona|250066|1|275|280|310|o|0|250174||3404:3,3713:3|Iron Oven
 1250148|Steaming Stag Steak|250071|1|275|280|310|o|0|250179||5471:3,3713:4|Iron Oven
-1294014|Sweetpaw Jam|267341|1|275|280|285|v|5000|274415|Dala Fairmaw@2482@A;Dala Fairmaw@2482@H|249796:3,3713:1|Iron Oven
+1294014|Sweetpaw Jam|267341|1|275|280|285|v|5000|274415|256629|249796:3,3713:1|Iron Oven
 1250149|Swiftstrike Steak|250072|1|275|280|310|o|0|250180||12202:3,3713:2|Iron Oven
 1225763|Grand Lobster Banquet|238642|1|280|290|310|o|0|238650||13888:12,3712:4,3404:3,239017:1|Cooking Fire
 1225762|Specklefin Feast|238641|1|280|290|310|o|0|238649||4603:12,12184:4,6362:3,239017:1|Cooking Fire
@@ -1462,7 +1462,7 @@ R[197] = [==[
 12044|Simple Linen Pants|10045|1|1|40|60|a|0|0||2996:1,2320:1|
 2393|White Linen Shirt|2576|1|1|35|60|t|25|0||2996:1,2320:1,2324:1|
 3755|Linen Bag|4238|1|5|30|65|a|100|0||2996:3,2320:3|
-1257013|Linen Reagent Bag|253664|1|5|30|65|v|150|253665|Alexandra Bolero@1453@A;Mallen Swain@1416@H|2996:6,2320:6|
+1257013|Linen Reagent Bag|253664|1|5|30|65|v|150|253665|1347,1454,1474,1672,2394,2668,2669,2670,3005,3091,3096,3364,3485,4168,4189,4577,5154,5944,6567,6568,6574,6576,7940,8681,251973,251991,252380,258415,258463,258466,258548,258568,258572,260570|2996:6,2320:6|
 2385|Brown Linen Vest|2568|1|10|45|70|t|50|0||2996:1,2320:1|
 8776|Linen Belt|7026|1|15|50|85|t|50|0||2996:1,2320:1|
 1229504|Faction Banner|279972|1|20|20|20|t|100|0||2996:1,2320:1|
@@ -1476,7 +1476,7 @@ R[197] = [==[
 2392|Red Linen Shirt|2575|1|25|50|85|t|50|0||2996:2,2320:1,2604:1|
 8465|Simple Dress|6786|1|25|50|85|t|50|0||2996:2,2320:1,6260:1,2324:1|
 7624|White Linen Robe|6241|1|25|50|85|t|50|0||2996:3,2320:1,2324:1|
-7630|Blue Linen Vest|6240|1|35|60|95|v|200|6270|Tharynn Bouden@1429@A;Borya@1454@H|2996:3,2320:1,6260:1|
+7630|Blue Linen Vest|6240|1|35|60|95|v|200|6270|66,3364,3485,3522,4189|2996:3,2320:1,6260:1|
 3841|Green Linen Bracers|4308|1|35|60|95|t|200|0||2996:3,2320:2,2605:1|
 1257368|Novice Arcanist's Sash|253885|1|35|55|55|t|500|253886||2996:8,2321:2,2455:2|
 1257369|Novice Ardent's Sash|253887|1|35|55|55|t|500|253888||2996:12,2321:2,118:2|
@@ -1485,68 +1485,68 @@ R[197] = [==[
 2395|Barbaric Linen Vest|2578|1|40|65|100|t|300|0||2996:4,2318:1,2321:1|
 2396|Green Linen Shirt|2579|1|40|65|100|t|200|0||2996:3,2321:1,2605:1|
 2386|Linen Boots|2569|1|40|65|100|t|200|0||2996:3,2320:1,2318:1|
-7633|Blue Linen Robe|6242|1|45|70|105|v|300|6272|Drake Lindgren@1429@A;Wrahk@1413@H|2996:4,2320:2,6260:2|
+7633|Blue Linen Robe|6242|1|45|70|105|v|300|6272|1250,3485,3499,3556,4168|2996:4,2320:2,6260:2|
 3842|Handstitched Linen Britches|4309|1|45|70|105|t|300|0||2996:4,2321:2|
-1301466|Azure Stormsewn Cord|277037|1|50|55|60|v|950|276973|Vayn Moongaze@2521@A;Vayn Moongaze@2521@H|2996:3,2320:3|
-1301464|Azure Stormsewn Cuffs|277035|1|50|55|60|v|950|276971|Vayn Moongaze@2521@A;Vayn Moongaze@2521@H|2996:3,2320:3|
-1301442|Cloudy Stormsewn Cord|277013|1|50|55|60|v|950|276949|Vayn Moongaze@2521@A;Vayn Moongaze@2521@H|2996:3,2320:3|
-1301440|Cloudy Stormsewn Cuffs|277011|1|50|55|60|v|950|276947|Vayn Moongaze@2521@A;Vayn Moongaze@2521@H|2996:3,2320:3|
-6686|Red Linen Bag|5762|1|50|75|110|v|200|5771|Gina MacGregor@1436@A;Mahu@1456@H|2996:4,2321:1,2604:1|
+1301466|Azure Stormsewn Cord|277037|1|50|55|60|v|950|276973|254151|2996:3,2320:3|
+1301464|Azure Stormsewn Cuffs|277035|1|50|55|60|v|950|276971|254151|2996:3,2320:3|
+1301442|Cloudy Stormsewn Cord|277013|1|50|55|60|v|950|276949|254151|2996:3,2320:3|
+1301440|Cloudy Stormsewn Cuffs|277011|1|50|55|60|v|950|276947|254151|2996:3,2320:3|
+6686|Red Linen Bag|5762|1|50|75|110|v|200|5771|843,3005,3556,4189|2996:4,2321:1,2604:1|
 12046|Simple Kilt|10047|1|50|75|110|t|300|0||2996:4,2321:1|
 3757|Woolen Bag|4240|1|50|75|110|t|200|0||2997:3,2321:1|
-1301465|Azure Stormsewn Handwraps|277036|1|55|60|65|v|1100|276972|Vayn Moongaze@2521@A;Vayn Moongaze@2521@H|2996:4,2320:4|
-1301469|Azure Stormsewn Shoes|277039|1|55|60|65|v|1100|276975|Vayn Moongaze@2521@A;Vayn Moongaze@2521@H|2996:4,2320:3|
+1301465|Azure Stormsewn Handwraps|277036|1|55|60|65|v|1100|276972|254151|2996:4,2320:4|
+1301469|Azure Stormsewn Shoes|277039|1|55|60|65|v|1100|276975|254151|2996:4,2320:3|
 2964|Bolt of Woolen Cloth|2997|1|55|70|85|t|100|0||2592:3|
-1301441|Cloudy Stormsewn Handwraps|277012|1|55|60|65|v|1100|276948|Vayn Moongaze@2521@A;Vayn Moongaze@2521@H|2996:4,2320:4|
-1301444|Cloudy Stormsewn Shoes|277015|1|55|60|65|v|1100|276951|Vayn Moongaze@2521@A;Vayn Moongaze@2521@H|2996:4,2320:3|
+1301441|Cloudy Stormsewn Handwraps|277012|1|55|60|65|v|1100|276948|254151|2996:4,2320:4|
+1301444|Cloudy Stormsewn Shoes|277015|1|55|60|65|v|1100|276951|254151|2996:4,2320:3|
 3845|Soft-soled Linen Boots|4312|1|55|80|115|t|300|0||2996:5,2318:2,2321:1|
 2402|Woolen Cape|2584|1|55|80|115|t|250|0||2997:1,2321:1|
-1301468|Azure Stormsewn Leggings|277038|1|60|65|70|v|1250|276974|Vayn Moongaze@2521@A;Vayn Moongaze@2521@H|2996:5,2320:2|
-1301463|Azure Stormsewn Vest|277034|1|60|65|70|v|1250|276970|Vayn Moongaze@2521@A;Vayn Moongaze@2521@H|2996:5,2320:2|
-1301443|Cloudy Stormsewn Leggings|277014|1|60|65|70|v|1250|276950|Vayn Moongaze@2521@A;Vayn Moongaze@2521@H|2996:5,2320:2|
-1301439|Cloudy Stormsewn Vest|277010|1|60|65|70|v|1250|276946|Vayn Moongaze@2521@A;Vayn Moongaze@2521@H|2996:5,2320:2|
-1257372|Flame Boots|253893|1|60|85|120|v|1500|253894|Jim'bek@1413@H;Mivin Shadowweave@1433@A|2997:8,2321:2,249409:2,6371:1|
+1301468|Azure Stormsewn Leggings|277038|1|60|65|70|v|1250|276974|254151|2996:5,2320:2|
+1301463|Azure Stormsewn Vest|277034|1|60|65|70|v|1250|276970|254151|2996:5,2320:2|
+1301443|Cloudy Stormsewn Leggings|277014|1|60|65|70|v|1250|276950|254151|2996:5,2320:2|
+1301439|Cloudy Stormsewn Vest|277010|1|60|65|70|v|1250|276946|254151|2996:5,2320:2|
+1257372|Flame Boots|253893|1|60|85|120|v|1500|253894|248202,256735|2997:8,2321:2,249409:2,6371:1|
 2399|Green Woolen Vest|2582|1|60|85|120|t|300|0||2997:2,2321:2,2605:1|
 3843|Heavy Woolen Gloves|4310|1|60|85|120|t|400|0||2997:3,2321:1|
-1257374|Pearly Boots|253897|1|60|85|120|v|1500|253898|Jim'bek@1413@H;Mivin Shadowweave@1433@A|2997:8,2321:2,249409:2,5498:1|
-1257370|Pristine Boots|253889|1|60|85|120|v|1500|253890|Jim'bek@1413@H;Mivin Shadowweave@1433@A|2997:8,2321:2,249409:2,249427:1|
-1257373|Shadow Boots|253895|1|60|85|120|v|1500|253896|Jim'bek@1413@H;Mivin Shadowweave@1433@A|2997:8,2321:2,249409:2,1210:1|
-1257375|Shining Boots|253899|1|60|85|120|v|1500|253900|Jim'bek@1413@H;Mivin Shadowweave@1433@A|2997:8,2321:2,249409:2,249391:1|
-1257371|Silky Boots|253891|1|60|85|120|v|1500|253892|Jim'bek@1413@H;Mivin Shadowweave@1433@A|2997:8,2321:2,249409:2,3182:1|
+1257374|Pearly Boots|253897|1|60|85|120|v|1500|253898|248202,256735|2997:8,2321:2,249409:2,5498:1|
+1257370|Pristine Boots|253889|1|60|85|120|v|1500|253890|248202,256735|2997:8,2321:2,249409:2,249427:1|
+1257373|Shadow Boots|253895|1|60|85|120|v|1500|253896|248202,256735|2997:8,2321:2,249409:2,1210:1|
+1257375|Shining Boots|253899|1|60|85|120|v|1500|253900|248202,256735|2997:8,2321:2,249409:2,249391:1|
+1257371|Silky Boots|253891|1|60|85|120|v|1500|253892|248202,256735|2997:8,2321:2,249409:2,3182:1|
 12047|Colorful Kilt|10048|1|70|95|130|o|0|10316||2997:5,2604:3,2321:1|
 6521|Pearl-clasped Cloak|5542|1|70|95|130|t|400|0||2997:3,2321:2,5498:1|
 2401|Woolen Boots|2583|1|70|95|130|t|300|0||2997:4,2321:2,2318:2|
-1257017|Woolen Reagent Bag|253667|1|70|75|110|v|250|253668|Alexandra Bolero@1453@A;Mallen Swain@1416@H|2997:3,2321:1,249409:1|
-7639|Blue Overalls|6263|1|75|100|135|v|400|6274|Gina MacGregor@1436@A;Mallen Swain@1416@H|2997:4,2321:2,6260:2|
+1257017|Woolen Reagent Bag|253667|1|70|75|110|v|250|253668|1347,1454,1474,1672,2394,2668,2669,2670,3005,3091,3096,3364,3485,4168,4189,4577,5154,5944,6567,6568,6574,6576,7940,8681,251973,251991,252380,258415,258463,258466,258548,258568,258572,260570|2997:3,2321:1,249409:1|
+7639|Blue Overalls|6263|1|75|100|135|v|400|6274|843,1347,2394,3364,5944|2997:4,2321:2,6260:2|
 1257378|Filigreed Flame Gown|253905|1|75|80|80|o|0|253906||2997:8,2321:4,249409:2,6371:2|
 1257380|Filigreed Pearly Gown|253909|1|75|80|80|o|0|253910||2997:8,2321:4,249409:2,5498:2|
 1257376|Filigreed Pristine Gown|253901|1|75|80|80|o|0|253902||2997:8,2321:4,249409:2,249427:2|
 1257379|Filigreed Shadow Gown|253907|1|75|80|80|o|0|253908||2997:8,2321:4,249409:2,1210:2|
 1257381|Filigreed Shining Gown|253911|1|75|80|80|o|0|253912||2997:8,2321:4,249409:2,249391:2|
 1257377|Filigreed Silky Gown|253903|1|75|80|80|o|0|253904||2997:8,2321:4,249409:2,3182:2|
-1257384|Flame Gloves|253917|1|75|100|135|v|1875|253918|Jim'bek@1413@H;Mivin Shadowweave@1433@A|2997:6,2321:4,249409:3,6371:2|
+1257384|Flame Gloves|253917|1|75|100|135|v|1875|253918|248202,256735|2997:6,2321:4,249409:3,6371:2|
 3758|Green Woolen Bag|4241|1|75|100|135|o|0|4292||2997:5,2605:1,2321:1|
-1257386|Pearly Gloves|253921|1|75|100|135|v|1875|253922|Jim'bek@1413@H;Mivin Shadowweave@1433@A|2997:6,2321:4,249409:3,5498:2|
-1257382|Pristine Gloves|253913|1|75|100|135|v|1875|253914|Jim'bek@1413@H;Mivin Shadowweave@1433@A|2997:6,2321:4,249409:3,249427:2|
+1257386|Pearly Gloves|253921|1|75|100|135|v|1875|253922|248202,256735|2997:6,2321:4,249409:3,5498:2|
+1257382|Pristine Gloves|253913|1|75|100|135|v|1875|253914|248202,256735|2997:6,2321:4,249409:3,249427:2|
 3847|Red Woolen Boots|4313|1|75|80|115|o|0|4345||2997:4,2318:2,2321:1,2604:2|
-1257385|Shadow Gloves|253919|1|75|100|135|v|1875|253920|Jim'bek@1413@H;Mivin Shadowweave@1433@A|2997:6,2321:4,249409:3,1210:2|
-1257387|Shining Gloves|253923|1|75|100|135|v|1875|253924|Jim'bek@1413@H;Mivin Shadowweave@1433@A|2997:6,2321:4,249409:3,249391:2|
-1257383|Silky Gloves|253915|1|75|100|135|v|1875|253916|Jim'bek@1413@H;Mivin Shadowweave@1433@A|2997:6,2321:4,249409:3,3182:2|
+1257385|Shadow Gloves|253919|1|75|100|135|v|1875|253920|248202,256735|2997:6,2321:4,249409:3,1210:2|
+1257387|Shining Gloves|253923|1|75|100|135|v|1875|253924|248202,256735|2997:6,2321:4,249409:3,249391:2|
+1257383|Silky Gloves|253915|1|75|100|135|v|1875|253916|248202,256735|2997:6,2321:4,249409:3,3182:2|
 2403|Gray Woolen Robe|2585|1|80|105|140|o|0|2601||2997:4,2321:3,4340:1|
 2406|Gray Woolen Shirt|2587|1|80|90|110|t|200|0||2997:2,2321:1,4340:1|
 3844|Heavy Woolen Cloak|4311|1|80|105|140|o|0|4346||2997:3,2321:2,5498:2|
 3848|Double-stitched Woolen Shoulders|4314|1|85|110|145|t|500|0||2997:3,2321:2|
-1257390|Flame Sash|253929|1|85|110|145|v|2125|253930|Jim'bek@1413@H;Mivin Shadowweave@1433@A|4305:8,2321:4,249409:3,6371:3|
+1257390|Flame Sash|253929|1|85|110|145|v|2125|253930|248202,256735|4305:8,2321:4,249409:3,6371:3|
 3850|Heavy Woolen Pants|4316|1|85|110|145|t|500|0||2997:5,2321:4|
-1257392|Pearly Sash|253933|1|85|110|145|v|2125|253934|Jim'bek@1413@H;Mivin Shadowweave@1433@A|4305:8,2321:4,249409:3,5498:3|
-1257388|Pristine Sash|253925|1|85|110|145|v|2125|253926|Jim'bek@1413@H;Mivin Shadowweave@1433@A|4305:8,2321:4,249409:3,249427:3|
-1257391|Shadow Sash|253931|1|85|110|145|v|2125|253932|Jim'bek@1413@H;Mivin Shadowweave@1433@A|4305:8,2321:4,249409:3,1210:3|
-1257393|Shining Sash|253935|1|85|110|145|v|2125|253936|Jim'bek@1413@H;Mivin Shadowweave@1433@A|4305:8,2321:4,249409:3,249391:3|
-1257389|Silky Sash|253927|1|85|110|145|v|2125|253928|Jim'bek@1413@H;Mivin Shadowweave@1433@A|4305:8,2321:4,249409:3,3182:3|
+1257392|Pearly Sash|253933|1|85|110|145|v|2125|253934|248202,256735|4305:8,2321:4,249409:3,5498:3|
+1257388|Pristine Sash|253925|1|85|110|145|v|2125|253926|248202,256735|4305:8,2321:4,249409:3,249427:3|
+1257391|Shadow Sash|253931|1|85|110|145|v|2125|253932|248202,256735|4305:8,2321:4,249409:3,1210:3|
+1257393|Shining Sash|253935|1|85|110|145|v|2125|253936|248202,256735|4305:8,2321:4,249409:3,249391:3|
+1257389|Silky Sash|253927|1|85|110|145|v|2125|253928|248202,256735|4305:8,2321:4,249409:3,3182:3|
 3866|Stylish Red Shirt|4330|1|85|110|145|t|250|0||2997:3,2604:2,2321:1|
 8467|White Woolen Dress|6787|1|85|110|145|t|250|0||2997:3,2324:4,2321:1|
-7643|Greater Adept's Robe|6264|1|90|115|150|v|800|6275|Jennabink Powerseam@1437@A;Ranik@1413@H|2997:5,2321:3,2604:3|
-6688|Red Woolen Bag|5763|1|90|115|150|v|500|5772|Amy Davenport@1433@A;Mahu@1456@H|2997:5,2604:1,2321:1|
+7643|Greater Adept's Robe|6264|1|90|115|150|v|800|6275|1454,1474,2669,3499,4168,4577|2997:5,2321:3,2604:3|
+6688|Red Woolen Bag|5763|1|90|115|150|v|500|5772|777,1454,1474,3005,3364,3485,3537,3683,4189,4577,5944|2997:5,2604:1,2321:1|
 3849|Reinforced Woolen Shoulders|4315|1|95|120|155|o|0|4347||2997:6,2319:2,2321:2|
 7892|Stylish Blue Shirt|6384|1|95|120|155|o|0|6390||2997:4,6260:2,4340:1,2321:1|
 7893|Stylish Green Shirt|6385|1|95|120|155|o|0|6391||2997:4,2605:2,4340:1,2321:1|
@@ -1557,29 +1557,29 @@ R[197] = [==[
 1257397|Filigreed Shadow Leggings|253943|1|100|105|105|o|0|253944||4305:8,2321:4,249409:2,1210:4|
 1257399|Filigreed Shining Leggings|253947|1|100|105|105|o|0|253948||4305:8,2321:4,249409:2,249391:4|
 1257395|Filigreed Silky Leggings|253939|1|100|105|105|o|0|253940||4305:8,2321:4,249409:2,3182:4|
-1257402|Flame Circlet|253953|1|100|125|160|v|2500|253954|Jim'bek@1413@H;Mivin Shadowweave@1433@A|4305:10,4291:2,249409:4,6371:4,2842:1,11082:2|
-1257404|Pearly Circlet|253957|1|100|125|160|v|2500|253958|Jim'bek@1413@H;Mivin Shadowweave@1433@A|4305:10,4291:2,249409:4,5498:4,2842:1,11082:2|
+1257402|Flame Circlet|253953|1|100|125|160|v|2500|253954|248202,256735|4305:10,4291:2,249409:4,6371:4,2842:1,11082:2|
+1257404|Pearly Circlet|253957|1|100|125|160|v|2500|253958|248202,256735|4305:10,4291:2,249409:4,5498:4,2842:1,11082:2|
 3868|Phoenix Gloves|4331|1|100|125|160|o|0|4348||2997:4,5500:1,2321:4,2324:2|
 3851|Phoenix Pants|4317|1|100|125|160|o|0|4349||2997:6,5500:1,2321:3|
-1257400|Pristine Circlet|253949|1|100|125|160|v|2500|253950|Jim'bek@1413@H;Mivin Shadowweave@1433@A|4305:10,4291:2,249409:4,249427:4,2842:1,11082:2|
-1257403|Shadow Circlet|253955|1|100|125|160|v|2500|253956|Jim'bek@1413@H;Mivin Shadowweave@1433@A|4305:10,4291:2,249409:4,1210:4,2842:1,11082:2|
-1257405|Shining Circlet|253959|1|100|125|160|v|2500|253960|Jim'bek@1413@H;Mivin Shadowweave@1433@A|4305:10,4291:2,249409:4,249391:4,2842:1,11082:2|
-1257401|Silky Circlet|253951|1|100|125|160|v|2500|253952|Jim'bek@1413@H;Mivin Shadowweave@1433@A|4305:10,4291:2,249409:4,3182:4,2842:1,11082:2|
+1257400|Pristine Circlet|253949|1|100|125|160|v|2500|253950|248202,256735|4305:10,4291:2,249409:4,249427:4,2842:1,11082:2|
+1257403|Shadow Circlet|253955|1|100|125|160|v|2500|253956|248202,256735|4305:10,4291:2,249409:4,1210:4,2842:1,11082:2|
+1257405|Shining Circlet|253959|1|100|125|160|v|2500|253960|248202,256735|4305:10,4291:2,249409:4,249391:4,2842:1,11082:2|
+1257401|Silky Circlet|253951|1|100|125|160|v|2500|253952|248202,256735|4305:10,4291:2,249409:4,3182:4,2842:1,11082:2|
 3855|Spidersilk Boots|4320|1|100|125|160|t|750|0||4305:2,2319:4,3182:4,5500:1|
 3852|Gloves of Meditation|4318|1|105|125|155|t|750|0||2997:4,2321:3,3383:1|
-3869|Bright Yellow Shirt|4332|1|110|120|130|v|800|14627|Danielle Zipstitch@1431@A|4305:1,4341:1,2321:1|
-1257408|Flame Gown|253965|1|110|130|160|v|2750|253966|Jim'bek@1413@H;Mivin Shadowweave@1433@A|4305:12,4291:2,249409:6,6371:6,2842:2,11082:2|
+3869|Bright Yellow Shirt|4332|1|110|120|130|v|800|14627|2668|4305:1,4341:1,2321:1|
+1257408|Flame Gown|253965|1|110|130|160|v|2750|253966|248202,256735|4305:12,4291:2,249409:6,6371:6,2842:2,11082:2|
 6690|Lesser Wizard's Robe|5766|1|110|130|160|t|1000|0||4305:2,2321:2,3182:2|
-1257410|Pearly Gown|253969|1|110|130|160|v|2750|253970|Jim'bek@1413@H;Mivin Shadowweave@1433@A|4305:12,4291:2,249409:6,5498:6,2842:2,11082:2|
-1257406|Pristine Gown|253961|1|110|130|160|v|2750|253962|Jim'bek@1413@H;Mivin Shadowweave@1433@A|4305:12,4291:2,249409:6,249427:6,2842:2,11082:2|
-1257409|Shadow Gown|253967|1|110|130|160|v|2750|253968|Jim'bek@1413@H;Mivin Shadowweave@1433@A|4305:12,4291:2,249409:6,1210:6,2842:2,11082:2|
-1257411|Shining Gown|253971|1|110|130|160|v|2750|253972|Jim'bek@1413@H;Mivin Shadowweave@1433@A|4305:12,4291:2,249409:6,249391:6,2842:2,11082:2|
-1257407|Silky Gown|253963|1|110|130|160|v|2750|253964|Jim'bek@1413@H;Mivin Shadowweave@1433@A|4305:12,4291:2,249409:6,3182:6,2842:2,11082:2|
+1257410|Pearly Gown|253969|1|110|130|160|v|2750|253970|248202,256735|4305:12,4291:2,249409:6,5498:6,2842:2,11082:2|
+1257406|Pristine Gown|253961|1|110|130|160|v|2750|253962|248202,256735|4305:12,4291:2,249409:6,249427:6,2842:2,11082:2|
+1257409|Shadow Gown|253967|1|110|130|160|v|2750|253968|248202,256735|4305:12,4291:2,249409:6,1210:6,2842:2,11082:2|
+1257411|Shining Gown|253971|1|110|130|160|v|2750|253972|248202,256735|4305:12,4291:2,249409:6,249391:6,2842:2,11082:2|
+1257407|Silky Gown|253963|1|110|130|160|v|2750|253964|248202,256735|4305:12,4291:2,249409:6,3182:6,2842:2,11082:2|
 8758|Azure Silk Pants|7046|1|115|135|165|t|600|0||4305:4,6260:2,2321:3|
 3856|Spider Silk Slippers|4321|1|115|135|160|o|0|4350||4305:3,3182:1,2321:2|
-3854|Azure Silk Gloves|4319|1|120|140|170|v|1000|7114|Wenna Silkbeard@1437@A;Kireena@1443@H|4305:3,4234:2,6260:2,2321:2|
+3854|Azure Silk Gloves|4319|1|120|140|170|v|1000|7114|2679,9636|4305:3,4234:2,6260:2,2321:2|
 8760|Azure Silk Hood|7048|1|120|130|140|t|600|0||4305:2,6260:2,2321:1|
-3870|Dark Silk Shirt|4333|1|120|130|140|v|1100|6401|Mallen Swain@1416@H;Sheri Zipstitch@1431@A|4305:2,4340:2,2321:1|
+3870|Dark Silk Shirt|4333|1|120|130|140|v|1100|6401|2394,2669,12246|4305:2,4340:2,2321:1|
 8780|Hands of Darkness|7047|1|120|140|170|o|0|7092||4305:3,4234:2,6048:2,2321:2|
 3859|Azure Silk Vest|4324|1|125|145|175|t|750|0||4305:5,6260:4|
 1257415|Filigreed Flame Circlet|253979|1|125|130|130|o|0|253980||4305:8,2321:4,249409:2,6371:6|
@@ -1588,26 +1588,26 @@ R[197] = [==[
 1257416|Filigreed Shadow Circlet|253981|1|125|130|130|o|0|253982||4305:8,2321:4,249409:2,1210:6|
 1257418|Filigreed Shining Circlet|253985|1|125|130|130|o|0|253986||4305:8,2321:4,249409:2,249391:6|
 1257414|Filigreed Silky Circlet|253977|1|125|130|130|o|0|253978||4305:8,2321:4,249409:2,3182:6|
-1257421|Flame Leggings|253991|1|125|145|175|v|3125|253992|Jim'bek@1413@H;Mivin Shadowweave@1433@A|4305:14,2321:3,249409:8,6371:8,2842:2,11082:3|Spinning Wheel
-1257423|Pearly Leggings|253995|1|125|145|175|v|3125|253996|Jim'bek@1413@H;Mivin Shadowweave@1433@A|4305:14,2321:3,249409:8,5498:8,2842:2,11082:3|Spinning Wheel
+1257421|Flame Leggings|253991|1|125|145|175|v|3125|253992|248202,256735|4305:14,2321:3,249409:8,6371:8,2842:2,11082:3|Spinning Wheel
+1257423|Pearly Leggings|253995|1|125|145|175|v|3125|253996|248202,256735|4305:14,2321:3,249409:8,5498:8,2842:2,11082:3|Spinning Wheel
 428424|Phoenix Bindings|210781|1|125|125|150|o|0|211247||2997:6,814:2,2321:2|Cooking Fire
-1257419|Pristine Leggings|253987|1|125|145|175|v|3125|253988|Jim'bek@1413@H;Mivin Shadowweave@1433@A|4305:14,2321:3,249409:8,249427:8,2842:2,11082:3|Spinning Wheel
+1257419|Pristine Leggings|253987|1|125|145|175|v|3125|253988|248202,256735|4305:14,2321:3,249409:8,249427:8,2842:2,11082:3|Spinning Wheel
 6692|Robes of Arcana|5770|1|125|145|175|o|0|5773||4305:4,2321:2,3182:2|
-1257422|Shadow Leggings|253993|1|125|145|175|v|3125|253994|Jim'bek@1413@H;Mivin Shadowweave@1433@A|4305:14,2321:3,249409:8,1210:8,2842:2,11082:3|Spinning Wheel
-1257424|Shining Leggings|253997|1|125|145|175|v|3125|253998|Jim'bek@1413@H;Mivin Shadowweave@1433@A|4305:14,2321:3,249409:8,249391:8,2842:2,11082:3|Spinning Wheel
+1257422|Shadow Leggings|253993|1|125|145|175|v|3125|253994|248202,256735|4305:14,2321:3,249409:8,1210:8,2842:2,11082:3|Spinning Wheel
+1257424|Shining Leggings|253997|1|125|145|175|v|3125|253998|248202,256735|4305:14,2321:3,249409:8,249391:8,2842:2,11082:3|Spinning Wheel
 8762|Silk Headband|7050|1|125|135|145|t|750|0||4305:3,2321:2|
-1257412|Silk Reagent Bag|253973|1|125|135|140|v|1000|253974|Molkar@1443@A;Molkar@1443@H|4305:3,4234:2,2321:3,249409:3|
-1257420|Silky Leggings|253989|1|125|145|175|v|3125|253990|Jim'bek@1413@H;Mivin Shadowweave@1433@A|4305:14,2321:3,249409:8,3182:8,2842:2,11082:3|Spinning Wheel
+1257412|Silk Reagent Bag|253973|1|125|135|140|v|1000|253974|253140,253139|4305:3,4234:2,2321:3,249409:3|
+1257420|Silky Leggings|253989|1|125|145|175|v|3125|253990|248202,256735|4305:14,2321:3,249409:8,3182:8,2842:2,11082:3|Spinning Wheel
 3813|Small Silk Pack|4245|1|125|145|175|t|800|0||4305:3,4234:2,2321:3|
 8782|Truefaith Gloves|7049|1|125|145|175|o|0|7091||4305:3,4234:2,929:4,2321:1|
 8483|White Swashbuckler's Shirt|6795|1|125|135|145|t|500|0||4305:3,2324:2,4291:1|
-3857|Enchanter's Cowl|4322|1|130|150|180|v|1000|14630|Xizk Goodstitch@1434@A;Xizk Goodstitch@1434@H|4305:3,2321:2,4337:2|
+3857|Enchanter's Cowl|4322|1|130|150|180|v|1000|14630|2670,12246|4305:3,2321:2,4337:2|
 8784|Green Silk Armor|7065|1|130|150|180|o|0|7090||4305:5,2605:2,4291:1|
 8764|Earthen Vest|7051|1|135|155|185|t|900|0||4305:3,7067:1,2321:2|
 3871|Formal White Shirt|4334|1|135|145|155|t|500|0||4305:3,2324:2,2321:1|
 3858|Shadow Hood|4323|1|135|155|185|o|0|4351||4305:4,4291:1,3824:1|
 8766|Azure Silk Belt|7052|1|140|160|190|t|1000|0||4305:4,7070:1,6260:2,2321:2,7071:1|
-8786|Azure Silk Cloak|7053|1|140|160|190|v|1500|7089|Jun'ha@1417@H;Brienna Starglow@1441@A|4305:3,6260:2,2321:2|
+8786|Azure Silk Cloak|7053|1|140|160|190|v|1500|7089|6574,6576,251997|4305:3,6260:2,2321:2|
 3865|Bolt of Mageweave|4339|1|140|145|150|t|1000|0||4338:5|
 3860|Boots of the Enchanter|4325|1|140|160|190|o|0|4352||4305:4,4291:1,4337:2|
 8772|Crimson Silk Belt|7055|1|140|160|190|t|1000|0||4305:4,7071:1,2604:2,4291:1|
@@ -1615,10 +1615,10 @@ R[197] = [==[
 6693|Green Silk Pack|5764|1|140|160|190|o|0|5774||4305:5,4234:3,2321:3,2605:1|
 8489|Red Swashbuckler's Shirt|6796|1|140|150|160|t|750|0||4305:3,2604:2,4291:1|
 1263032|Spinning Wheel|279943|1|140|140|140|o|0|273099||4470:2,4305:5,2321:3|
-12093|Tuxedo Jacket|10036|1|140|155|185|v|5000|10326|Millie Gregorian@1458@H;Outfitter Eric@1455@A|4339:5,8343:3|
-12089|Tuxedo Pants|10035|1|140|205|215|v|4500|10323|Millie Gregorian@1458@H;Outfitter Eric@1455@A|4339:4,8343:3|
-12091|White Wedding Dress|10040|1|140|145|155|v|10000|10325|Alexandra Bolero@1453@A;Mahu@1456@H|4339:5,8343:3,2324:1|
-8789|Crimson Silk Cloak|7056|1|145|165|195|v|1200|7087|Xizk Goodstitch@1434@A;Xizk Goodstitch@1434@H|4305:5,2604:2,6371:2,4291:1|
+12093|Tuxedo Jacket|10036|1|140|155|185|v|5000|10326|4577,8681|4339:5,8343:3|
+12089|Tuxedo Pants|10035|1|140|205|215|v|4500|10323|4577,8681|4339:4,8343:3|
+12091|White Wedding Dress|10040|1|140|145|155|v|10000|10325|1347,3005|4339:5,8343:3,2324:1|
+8789|Crimson Silk Cloak|7056|1|145|165|195|v|1200|7087|2670,12246,251997|4305:5,2604:2,6371:2,4291:1|
 1257432|Earthen Silk Slippers|254013|1|145|165|195|o|0|254014||4305:4,7067:1,2321:2,4234:2|
 8774|Green Silken Shoulders|7057|1|145|165|195|t|1000|0||4305:5,4291:2|
 3863|Spider Belt|4328|1|145|165|195|o|0|4353||4305:4,4337:2,7071:1|
@@ -1642,27 +1642,27 @@ R[197] = [==[
 8799|Crimson Silk Pantaloons|7062|1|160|180|200|t|3000|0||4305:4,2604:2,4291:2|
 8797|Earthen Silk Belt|7061|1|160|180|210|o|0|7086||4305:5,7067:4,4234:4,7071:1,4291:2|
 1257434|Earthen Silk Gloves|254017|1|160|180|210|o|0|254018||4305:5,7067:2,4291:2|
-1257439|Black Handwraps|254027|1|165|185|215|v|4125|254028|Jim'bek@1413@H;Mivin Shadowweave@1433@A|4339:12,8343:4,249430:2,249409:1,7971:4|Spinning Wheel
-3873|Black Swashbuckler's Shirt|4336|1|165|175|185|v|1500|10728|Narkk@1434@A;Narkk@1434@H|4305:5,2325:1,4291:1|
+1257439|Black Handwraps|254027|1|165|185|215|v|4125|254028|248202,256735|4339:12,8343:4,249430:2,249409:1,7971:4|Spinning Wheel
+3873|Black Swashbuckler's Shirt|4336|1|165|175|185|v|1500|10728|2663|4305:5,2325:1,4291:1|
 1257435|Earthen Silk Cuffs|254019|1|165|185|215|o|0|254020||4305:4,7067:1,4291:1|
 439102|Enchanter's Cowl|217257|1|165|185|215|o|0|217258||4305:3,2321:2,4337:2|
-1257438|Fiery Handwraps|254025|1|165|185|215|v|4125|254026|Jim'bek@1413@H;Mivin Shadowweave@1433@A|4339:12,8343:4,249430:2,249409:1,7077:4|Spinning Wheel
-1257437|Frothing Handwraps|254023|1|165|185|215|v|4125|254024|Jim'bek@1413@H;Mivin Shadowweave@1433@A|4339:12,8343:4,249430:2,249409:1,7079:4|Spinning Wheel
+1257438|Fiery Handwraps|254025|1|165|185|215|v|4125|254026|248202,256735|4339:12,8343:4,249430:2,249409:1,7077:4|Spinning Wheel
+1257437|Frothing Handwraps|254023|1|165|185|215|v|4125|254024|248202,256735|4339:12,8343:4,249430:2,249409:1,7079:4|Spinning Wheel
 1257436|Gilded Handwraps|254021|1|165|185|215|o|0|254022||4339:12,8343:4,249430:2,249409:1,3577:4|Spinning Wheel
-1257440|Golden Handwraps|254029|1|165|185|215|v|4125|254030|Jim'bek@1413@H;Mivin Shadowweave@1433@A|4339:12,8343:4,249430:2,249409:1,13926:4|Spinning Wheel
-3862|Icy Cloak|4327|1|165|185|215|v|1500|4355|Micha Yance@1424@A;Ghok'kah@1413@H|4339:3,4291:2,3829:1,4337:2|Spinning Wheel
-1257441|Radiant Handwraps|254031|1|165|185|215|v|4125|254032|Jim'bek@1413@H;Mivin Shadowweave@1433@A|4339:12,8343:4,249430:2,249409:1,11178:4|Spinning Wheel
+1257440|Golden Handwraps|254029|1|165|185|215|v|4125|254030|248202,256735|4339:12,8343:4,249430:2,249409:1,13926:4|Spinning Wheel
+3862|Icy Cloak|4327|1|165|185|215|v|1500|4355|2381,6567|4339:3,4291:2,3829:1,4337:2|Spinning Wheel
+1257441|Radiant Handwraps|254031|1|165|185|215|v|4125|254032|248202,256735|4339:12,8343:4,249430:2,249409:1,11178:4|Spinning Wheel
 3864|Star Belt|4329|1|165|185|215|o|0|4356||4339:4,4234:4,3864:1,7071:1,4291:1|
 12049|Black Mageweave Leggings|9999|1|170|185|215|t|4000|0||4339:2,4291:3|
 12048|Black Mageweave Vest|9998|1|170|185|215|t|4000|0||4339:2,4291:3|
-8802|Crimson Silk Robe|7063|1|170|185|215|v|5000|7088|Vizzklick@1446@A;Vizzklick@1446@H|4305:8,7068:4,3827:2,2604:4,4291:1|
+8802|Crimson Silk Robe|7063|1|170|185|215|v|5000|7088|6568,260570|4305:8,7068:4,3827:2,2604:4,4291:1|
 1257442|Earthen Silk Shoulders|254033|1|170|185|215|o|0|254034||4305:6,7067:2,4291:3|
-1301540|Azure Stormsewn Cowl|277054|1|175|185|190|v|100000|276990|Archmage Alvareaux@1416@A|4305:7,11134:2,8343:1,6260:4|
-1301541|Azure Stormsewn Epaulets|277055|1|175|185|190|v|100000|276991|Archmage Alvareaux@1416@A|4305:5,11134:1,8343:1,6260:3|
+1301540|Azure Stormsewn Cowl|277054|1|175|185|190|v|100000|276990|32287|4305:7,11134:2,8343:1,6260:4|
+1301541|Azure Stormsewn Epaulets|277055|1|175|185|190|v|100000|276991|32287|4305:5,11134:1,8343:1,6260:3|
 12050|Black Mageweave Robe|10001|1|175|190|220|t|4000|0||4339:3,8343:1|
 439097|Boots of the Enchanter|217253|1|175|195|225|o|0|217254||4305:4,4291:1,4337:2|
-1301532|Cloudy Stormsewn Cowl|277046|1|175|185|190|v|100000|276982|Sutara Plainstalker@1412@H|4305:7,11134:2,8343:1,2324:8|
-1301533|Cloudy Stormsewn Epaulets|277047|1|175|185|190|v|100000|276983|Sutara Plainstalker@1412@H|4305:5,11134:1,8343:1,2324:6|
+1301532|Cloudy Stormsewn Cowl|277046|1|175|185|190|v|100000|276982|264078|4305:7,11134:2,8343:1,2324:8|
+1301533|Cloudy Stormsewn Epaulets|277047|1|175|185|190|v|100000|276983|264078|4305:5,11134:1,8343:1,2324:6|
 8804|Crimson Silk Gloves|7064|1|175|190|220|t|5000|0||4305:6,7068:2,6371:2,4304:2,2604:4,4291:2|
 12052|Shadoweave Pants|10002|1|175|190|220|t|4500|0||4339:3,10285:2,8343:1|
 12053|Black Mageweave Gloves|10003|1|180|195|225|t|5000|0||4339:2,8343:2|
@@ -1671,8 +1671,8 @@ R[197] = [==[
 12056|Red Mageweave Vest|10007|1|180|195|225|o|0|10300||4339:3,2604:2,8343:1|
 12055|Shadoweave Robe|10004|1|180|195|225|t|4950|0||4339:3,10285:2,8343:1|
 12059|White Bandit Mask|10008|1|180|185|195|o|0|10301||4339:1,2324:1,8343:1|
-12064|Orange Martial Shirt|10052|1|185|190|200|v|3000|10311|Mahu@1456@H;Elynna@1457@A|4339:2,6261:2,8343:1|
-12063|Stormcloth Gloves|10011|1|185|200|230|v|6875|254682|Molkar@1443@A;Molkar@1443@H|4339:3,7079:2,8343:2|
+12064|Orange Martial Shirt|10052|1|185|190|200|v|3000|10311|3005,4168|4339:2,6261:2,8343:1|
+12063|Stormcloth Gloves|10011|1|185|200|230|v|6875|254682|253140,253139|4339:3,7079:2,8343:2|
 12062|Stormcloth Pants|10010|1|185|200|230|o|0|254681||4339:4,7079:2,8343:2|
 1257447|Black Cord|254043|1|190|195|195|o|0|254044||4339:28,8343:4,249430:6,249409:4,7971:12|Spinning Wheel
 12073|Black Mageweave Boots|10026|1|190|205|235|t|6000|0||4339:3,8343:2,4304:2|
@@ -1682,31 +1682,31 @@ R[197] = [==[
 439093|Crimson Silk Shoulders|217250|1|190|210|240|o|0|217251||4305:5,6371:2,2604:2,4291:2|
 12067|Dreamweave Gloves|10019|1|190|205|235|t|5000|0||4339:4,8153:4,10286:2,8343:2|Spinning Wheel
 12070|Dreamweave Vest|10021|1|190|205|235|t|5000|0||4339:6,8153:6,10286:2,8343:2|Spinning Wheel
-27658|Enchanted Mageweave Pouch|22246|1|190|205|235|v|6000|22307|Jessara Cordell@1453@A;Nata Dawnstrider@1456@H|4339:4,11137:4,8343:2|
+27658|Enchanted Mageweave Pouch|22246|1|190|205|235|v|6000|22307|1318,3012,3346,4228,4617,5158,5757,5758,15419,257020|4339:4,11137:4,8343:2|
 1257446|Fiery Cord|254041|1|190|195|195|o|0|254042||4339:28,8343:4,249430:6,249409:4,7077:12|Spinning Wheel
 1257445|Frothing Cord|254039|1|190|195|195|o|0|254040||4339:28,8343:4,249430:6,249409:4,7079:12|Spinning Wheel
 1257444|Gilded Cord|254037|1|190|195|195|o|0|254038||4339:28,8343:4,249430:6,249409:4,3577:12|Spinning Wheel
 1257448|Golden Cord|254045|1|190|195|195|o|0|254046||4339:28,8343:4,249430:6,249409:4,13926:12|Spinning Wheel
-12075|Lavender Mageweave Shirt|10054|1|190|195|205|v|4000|10314|Borya@1454@H;Outfitter Eric@1455@A|4339:2,4342:2,8343:2|
+12075|Lavender Mageweave Shirt|10054|1|190|195|205|v|4000|10314|3364,8681|4339:2,4342:2,8343:2|
 12065|Mageweave Bag|10050|1|190|205|235|t|5000|0||4339:4,4291:2|
-1257443|Mageweave Reagent Bag|254035|1|190|205|215|v|4750|254036|Jim'bek@1413@H;Mivin Shadowweave@1433@A|4339:4,8343:2,249430:1,249409:1|
+1257443|Mageweave Reagent Bag|254035|1|190|205|215|v|4750|254036|248202,256735|4339:4,8343:2,249430:1,249409:1|
 1257449|Radiant Cord|254047|1|190|195|195|o|0|254048||4339:28,8343:4,249430:6,249409:4,11178:12|Spinning Wheel
 12066|Red Mageweave Gloves|10018|1|190|205|235|o|0|10312||4339:3,2604:2,8343:2|
 12071|Shadoweave Gloves|10023|1|190|205|235|t|5400|0||4339:5,10285:5,8343:2|
 12068|Stormcloth Vest|10020|1|190|205|235|o|0|254683||4339:5,7079:3,8343:2|
 439091|Earthen Silk Belt|217248|1|195|215|245|o|0|217249||4305:5,7067:4,4234:4,7071:1,4291:2|
-1257452|Netherflame Shoulders|254053|1|195|210|240|v|4875|254054|Jim'bek@1413@H;Mivin Shadowweave@1433@A|4339:16,8343:3,249430:4,249409:3,7077:8,11175:2|Spinning Wheel
-1257451|Netherfroth Shoulders|254051|1|195|210|240|v|4875|254052|Jim'bek@1413@H;Mivin Shadowweave@1433@A|4339:16,8343:3,249430:4,249409:3,7079:8,11175:2|Spinning Wheel
-1257450|Nethergeld Shoulders|254049|1|195|210|240|v|4875|254050|Jim'bek@1413@H;Mivin Shadowweave@1433@A|4339:16,8343:3,249430:4,249409:3,3577:8,11175:2|Spinning Wheel
-1257455|Netherlight Shoulders|254059|1|195|210|240|v|4875|254060|Jim'bek@1413@H;Mivin Shadowweave@1433@A|4339:16,8343:3,249430:4,249409:3,11178:8,11175:2|Spinning Wheel
-1257453|Netherpearl Shoulders|254055|1|195|210|240|v|4875|254056|Jim'bek@1413@H;Mivin Shadowweave@1433@A|4339:16,8343:3,249430:4,249409:3,7971:8,11175:2|Spinning Wheel
-1257454|Nethershine Shoulders|254057|1|195|210|240|v|4875|254058|Jim'bek@1413@H;Mivin Shadowweave@1433@A|4339:16,8343:3,249430:4,249409:3,13926:8,11175:2|Spinning Wheel
-12080|Pink Mageweave Shirt|10055|1|195|200|210|v|4000|10317|Borya@1454@H;Outfitter Eric@1455@A|4339:3,10290:1,8343:1|
+1257452|Netherflame Shoulders|254053|1|195|210|240|v|4875|254054|248202,256735|4339:16,8343:3,249430:4,249409:3,7077:8,11175:2|Spinning Wheel
+1257451|Netherfroth Shoulders|254051|1|195|210|240|v|4875|254052|248202,256735|4339:16,8343:3,249430:4,249409:3,7079:8,11175:2|Spinning Wheel
+1257450|Nethergeld Shoulders|254049|1|195|210|240|v|4875|254050|248202,256735|4339:16,8343:3,249430:4,249409:3,3577:8,11175:2|Spinning Wheel
+1257455|Netherlight Shoulders|254059|1|195|210|240|v|4875|254060|248202,256735|4339:16,8343:3,249430:4,249409:3,11178:8,11175:2|Spinning Wheel
+1257453|Netherpearl Shoulders|254055|1|195|210|240|v|4875|254056|248202,256735|4339:16,8343:3,249430:4,249409:3,7971:8,11175:2|Spinning Wheel
+1257454|Nethershine Shoulders|254057|1|195|210|240|v|4875|254058|248202,256735|4339:16,8343:3,249430:4,249409:3,13926:8,11175:2|Spinning Wheel
+12080|Pink Mageweave Shirt|10055|1|195|200|210|v|4000|10317|3364,8681|4339:3,10290:1,8343:1|
 12079|Red Mageweave Bag|10051|1|195|210|240|t|6500|0||4339:5,2604:2,8343:2|
 12078|Red Mageweave Shoulders|10029|1|195|210|240|o|0|10315||4339:4,2604:2,8343:3|
 12076|Shadoweave Shoulders|10028|1|195|210|240|t|5850|0||4339:5,10285:4,8343:2|
 12077|Simple Black Dress|10053|1|195|200|210|t|5000|0||4339:3,2325:1,8343:1,2324:1|
-12081|Admiral's Hat|10030|1|200|215|245|v|7000|10318|Cowardly Crosby@1434@A;Cowardly Crosby@1434@H|4339:3,4589:6,8343:2|
+12081|Admiral's Hat|10030|1|200|215|245|v|7000|10318|2672|4339:3,4589:6,8343:2|
 12088|Cindercloth Boots|10044|1|200|215|245|t|7500|0||4339:5,7077:1,8343:3,4304:2|
 435827|Hyperconductive Arcano-Filament|213379|1|200|200|220|o|0|215368||4339:2,213378:5,8343:5|
 12084|Red Mageweave Headband|10033|1|200|215|245|o|0|10320||4339:4,2604:2,8343:2|
@@ -1714,40 +1714,40 @@ R[197] = [==[
 12086|Shadoweave Mask|10025|1|200|215|245|o|0|10463||4339:2,10285:8,8343:2|
 12083|Stormcloth Headband|10032|1|200|215|245|o|0|254684||4339:4,7079:4,8343:2|
 12087|Stormcloth Shoulders|10038|1|200|215|245|o|0|254685||4339:5,7079:6,8343:3|
-12085|Tuxedo Shirt|10034|1|200|205|215|v|4500|10321|Millie Gregorian@1458@H;Outfitter Eric@1455@A|4339:4,8343:2|
+12085|Tuxedo Shirt|10034|1|200|205|215|v|4500|10321|4577,8681|4339:4,8343:2|
 18401|Bolt of Runecloth|14048|1|205|210|215|t|10000|0||14047:5|
 439085|Crimson Silk Robe|217245|1|205|220|250|o|0|217244||4305:8,7068:4,3827:2,2604:4,4291:1|
 12092|Dreamweave Circlet|10041|1|205|220|250|t|7500|0||4339:8,8153:4,10286:2,8343:3,6037:1,1529:1|Spinning Wheel
 26403|Festival Dress|21154|1|205|220|250|o|0|21722||14048:4,4625:2,2604:2,14341:1|
 26407|Festival Suit|21542|1|205|220|250|o|0|21723||14048:4,4625:2,2604:2,14341:1|
-1257458|Netherflame Cuffs|254065|1|205|220|250|v|5125|254066|Jim'bek@1413@H;Mivin Shadowweave@1433@A|4339:18,8343:3,249430:6,249409:4,7077:10,11175:4|Spinning Wheel
-1257457|Netherfroth Cuffs|254063|1|205|220|250|v|5125|254064|Jim'bek@1413@H;Mivin Shadowweave@1433@A|4339:18,8343:3,249430:6,249409:4,7079:10,11175:4|Spinning Wheel
-1257456|Nethergeld Cuffs|254061|1|205|220|250|v|5125|254062|Jim'bek@1413@H;Mivin Shadowweave@1433@A|4339:18,8343:3,249430:6,249409:4,3577:10,11175:4|Spinning Wheel
-1257461|Netherlight Cuffs|254071|1|205|220|250|v|5125|254072|Jim'bek@1413@H;Mivin Shadowweave@1433@A|4339:18,8343:3,249430:6,249409:4,11178:10,11175:4|Spinning Wheel
-1257459|Netherpearl Cuffs|254067|1|205|220|250|v|5125|254068|Jim'bek@1413@H;Mivin Shadowweave@1433@A|4339:18,8343:3,249430:6,249409:4,7971:10,11175:4|Spinning Wheel
-1257460|Nethershine Cuffs|254069|1|205|220|250|v|5125|254070|Jim'bek@1413@H;Mivin Shadowweave@1433@A|4339:18,8343:3,249430:6,249409:4,13926:10,11175:4|Spinning Wheel
+1257458|Netherflame Cuffs|254065|1|205|220|250|v|5125|254066|248202,256735|4339:18,8343:3,249430:6,249409:4,7077:10,11175:4|Spinning Wheel
+1257457|Netherfroth Cuffs|254063|1|205|220|250|v|5125|254064|248202,256735|4339:18,8343:3,249430:6,249409:4,7079:10,11175:4|Spinning Wheel
+1257456|Nethergeld Cuffs|254061|1|205|220|250|v|5125|254062|248202,256735|4339:18,8343:3,249430:6,249409:4,3577:10,11175:4|Spinning Wheel
+1257461|Netherlight Cuffs|254071|1|205|220|250|v|5125|254072|248202,256735|4339:18,8343:3,249430:6,249409:4,11178:10,11175:4|Spinning Wheel
+1257459|Netherpearl Cuffs|254067|1|205|220|250|v|5125|254068|248202,256735|4339:18,8343:3,249430:6,249409:4,7971:10,11175:4|Spinning Wheel
+1257460|Nethershine Cuffs|254069|1|205|220|250|v|5125|254070|248202,256735|4339:18,8343:3,249430:6,249409:4,13926:10,11175:4|Spinning Wheel
 12090|Stormcloth Boots|10039|1|205|220|250|o|0|254686||4339:6,7079:6,8343:3,4304:2|
 18404|Frostweave Robe|13868|1|210|225|255|o|0|14467||14048:5,7079:2,14341:1|
 18403|Frostweave Tunic|13869|1|210|225|255|o|0|14466||14048:5,7079:2,14341:1|
 18402|Runecloth Belt|13856|1|210|225|255|t|10000|0||14048:3,14341:1|
-1257469|Black Waistcord|254087|1|215|230|260|v|5375|254088|Jim'bek@1413@H;Mivin Shadowweave@1433@A|14048:8,8343:4,249430:8,249409:5,7971:12|Spinning Wheel
+1257469|Black Waistcord|254087|1|215|230|260|v|5375|254088|248202,256735|14048:8,8343:4,249430:8,249409:5,7971:12|Spinning Wheel
 18408|Cindercloth Vest|14042|1|215|230|260|o|0|14471||14048:5,7077:3,14341:1|
 1257464|Earthenweave Cord|254077|1|215|230|260|o|0|254078||14048:4,7076:2,14341:1|
 1257463|Earthenweave Gloves|254075|1|215|230|260|o|0|254076||14048:6,7076:1,14341:1|
-1257468|Fiery Waistcord|254085|1|215|230|260|v|5375|254086|Jim'bek@1413@H;Mivin Shadowweave@1433@A|14048:8,8343:4,249430:8,249409:5,7077:12|Spinning Wheel
+1257468|Fiery Waistcord|254085|1|215|230|260|v|5375|254086|248202,256735|14048:8,8343:4,249430:8,249409:5,7077:12|Spinning Wheel
 18411|Frostweave Gloves|13870|1|215|230|260|o|0|14474||14048:3,7080:1,14341:1|
-1257467|Frothing Waistcord|254083|1|215|230|260|v|5375|254084|Jim'bek@1413@H;Mivin Shadowweave@1433@A|14048:8,8343:4,249430:8,249409:5,7079:12|Spinning Wheel
+1257467|Frothing Waistcord|254083|1|215|230|260|v|5375|254084|248202,256735|14048:8,8343:4,249430:8,249409:5,7079:12|Spinning Wheel
 1257462|Ghostweave Cord|254073|1|215|230|260|o|0|254074||14048:4,9210:1,14227:1,14341:1|
-1257466|Gilded Waistcord|254081|1|215|230|260|v|5375|254082|Jim'bek@1413@H;Mivin Shadowweave@1433@A|14048:8,8343:4,249430:8,249409:5,3577:12|Spinning Wheel
-1257470|Golden Waistcord|254089|1|215|230|260|v|5375|254090|Jim'bek@1413@H;Mivin Shadowweave@1433@A|14048:8,8343:4,249430:8,249409:5,13926:12|Spinning Wheel
-1257471|Radiant Waistcord|254091|1|215|230|260|v|5375|254092|Jim'bek@1413@H;Mivin Shadowweave@1433@A|14048:8,8343:4,249430:8,249409:5,11178:12|Spinning Wheel
-18405|Runecloth Bag|14046|1|215|230|260|v|12000|14468|Qia@1452@A;Qia@1452@H|14048:5,8170:2,14341:1,249430:4,249409:2|
-1257465|Runecloth Reagent Bag|254079|1|215|230|260|v|5375|254080|Jim'bek@1413@H;Mivin Shadowweave@1433@A|14048:5,8170:2,14341:1,249431:1|
-18406|Runecloth Robe|13858|1|215|230|260|v|12000|14469|Darnall@1450@A;Darnall@1450@H|14048:5,14227:1,14341:1|
+1257466|Gilded Waistcord|254081|1|215|230|260|v|5375|254082|248202,256735|14048:8,8343:4,249430:8,249409:5,3577:12|Spinning Wheel
+1257470|Golden Waistcord|254089|1|215|230|260|v|5375|254090|248202,256735|14048:8,8343:4,249430:8,249409:5,13926:12|Spinning Wheel
+1257471|Radiant Waistcord|254091|1|215|230|260|v|5375|254092|248202,256735|14048:8,8343:4,249430:8,249409:5,11178:12|Spinning Wheel
+18405|Runecloth Bag|14046|1|215|230|260|v|12000|14468|11189|14048:5,8170:2,14341:1,249430:4,249409:2|
+1257465|Runecloth Reagent Bag|254079|1|215|230|260|v|5375|254080|248202,256735|14048:5,8170:2,14341:1,249431:1|
+18406|Runecloth Robe|13858|1|215|230|260|v|12000|14469|7940|14048:5,14227:1,14341:1|
 18407|Runecloth Tunic|13857|1|215|230|260|o|0|14470||14048:5,14227:1,14341:1|
-26085|Soul Pouch|21340|1|215|230|260|v|12000|21358|Vizzklick@1446@A;Vizzklick@1446@H|14048:6,8170:4,7972:2,14341:1|
+26085|Soul Pouch|21340|1|215|230|260|v|12000|21358|6568,260570|14048:6,8170:4,7972:2,14341:1|
 18410|Ghostweave Belt|14143|1|220|235|265|o|0|14473||14048:3,9210:2,14227:1,14341:1|
-18409|Runecloth Cloak|13860|1|220|240|270|v|12000|14472|Darnall@1450@A;Darnall@1450@H|14048:4,14227:1,14341:1|
+18409|Runecloth Cloak|13860|1|220|240|270|v|12000|14472|7940|14048:4,14227:1,14341:1|
 18415|Brightcloth Gloves|14101|1|225|240|270|o|0|14479||14048:4,3577:2,14341:1|
 18414|Brightcloth Robe|14100|1|225|240|270|o|0|14478||14048:5,3577:2,14341:1|
 18412|Cindercloth Gloves|14043|1|225|240|270|o|0|14476||14048:4,7077:3,14341:1|
@@ -1755,29 +1755,29 @@ R[197] = [==[
 18413|Ghostweave Gloves|14142|1|225|240|270|o|0|14477||14048:4,9210:2,14227:1,14341:1|
 18416|Ghostweave Vest|14141|1|225|240|270|o|0|14480||14048:6,9210:4,14227:1,14341:1|
 18420|Brightcloth Cloak|14103|1|230|245|275|o|0|14484||14048:4,3577:2,14341:1|
-27724|Cenarion Herb Bag|22251|1|230|245|275|v|20000|22310|Mishta@1451@A;Mishta@1451@H|14048:5,8831:10,11040:8,14341:2|
+27724|Cenarion Herb Bag|22251|1|230|245|275|v|20000|22310|15179|14048:5,8831:10,11040:8,14341:2|
 18418|Cindercloth Cloak|14044|1|230|245|275|o|0|14482||14048:5,7078:1,14341:1|
-27659|Enchanted Runecloth Bag|22248|1|230|245|275|v|20000|22308|Kania@1451@A;Kania@1451@H|14048:5,16203:2,14341:2|
-18419|Felcloth Pants|14107|1|230|245|275|v|16000|14483|Lorelae Wintersong@1450@A;Lorelae Wintersong@1450@H|14048:5,14256:4,14341:1|
-18560|Mooncloth|14342|1|230|270|300|v|20000|14526|Qia@1452@A;Qia@1452@H|14256:2|Moonwell
-18417|Runecloth Gloves|13863|1|230|245|275|v|16000|14481|Qia@1452@A;Qia@1452@H|14048:4,8170:4,14341:1|
+27659|Enchanted Runecloth Bag|22248|1|230|245|275|v|20000|22308|15419|14048:5,16203:2,14341:2|
+18419|Felcloth Pants|14107|1|230|245|275|v|16000|14483|12022|14048:5,14256:4,14341:1|
+18560|Mooncloth|14342|1|230|270|300|v|20000|14526|11189,11188|14256:2|Moonwell
+18417|Runecloth Gloves|13863|1|230|245|275|v|16000|14481|11189|14048:4,8170:4,14341:1|
 18421|Wizardweave Leggings|14132|1|230|245|275|o|0|14485||14048:6,11176:1,14341:1|
 1257476|Black Gloves|254101|1|235|240|240|o|0|254102||14048:8,8343:4,249430:4,249409:4,7971:4|Spinning Wheel
-1257482|Black Sandals|254113|1|235|250|280|v|5875|254114|Jim'bek@1413@H;Mivin Shadowweave@1433@A|14048:10,8343:4,249430:10,249409:6,7971:14,249427:4|Spinning Wheel
+1257482|Black Sandals|254113|1|235|250|280|v|5875|254114|248202,256735|14048:10,8343:4,249430:10,249409:6,7971:14,249427:4|Spinning Wheel
 18434|Cindercloth Pants|14045|1|235|250|280|o|0|14490||14048:6,7078:1,14341:1|
 18422|Cloak of Fire|14134|1|235|250|280|o|0|14486||14048:6,7078:4,7077:4,7068:4,14341:1|Spinning Wheel
 1257475|Fiery Gloves|254099|1|235|240|240|o|0|254100||14048:8,8343:4,249430:4,249409:4,7077:4|Spinning Wheel
-1257481|Fiery Sandals|254111|1|235|250|280|v|5875|254112|Jim'bek@1413@H;Mivin Shadowweave@1433@A|14048:10,8343:4,249430:10,249409:6,7077:14,249427:4|Spinning Wheel
+1257481|Fiery Sandals|254111|1|235|250|280|v|5875|254112|248202,256735|14048:10,8343:4,249430:10,249409:6,7077:14,249427:4|Spinning Wheel
 18424|Frostweave Pants|13871|1|235|250|280|o|0|14489||14048:6,7080:1,14341:1|
 1257474|Frothing Gloves|254097|1|235|240|240|o|0|254098||14048:8,8343:4,249430:4,249409:4,7079:4|Spinning Wheel
-1257480|Frothing Sandals|254109|1|235|250|280|v|5875|254110|Jim'bek@1413@H;Mivin Shadowweave@1433@A|14048:10,8343:4,249430:10,249409:6,7079:14,249427:4|Spinning Wheel
+1257480|Frothing Sandals|254109|1|235|250|280|v|5875|254110|248202,256735|14048:10,8343:4,249430:10,249409:6,7079:14,249427:4|Spinning Wheel
 1257473|Gilded Gloves|254095|1|235|240|240|o|0|254096||14048:8,8343:4,249430:4,249409:4,3577:4|Spinning Wheel
-1257479|Gilded Sandals|254107|1|235|250|280|v|5875|254108|Jim'bek@1413@H;Mivin Shadowweave@1433@A|14048:10,8343:4,249430:10,249409:6,3577:14,249427:4|Spinning Wheel
+1257479|Gilded Sandals|254107|1|235|250|280|v|5875|254108|248202,256735|14048:10,8343:4,249430:10,249409:6,3577:14,249427:4|Spinning Wheel
 1257477|Golden Gloves|254103|1|235|240|240|o|0|254104||14048:8,8343:4,249430:4,249409:4,13926:4|Spinning Wheel
-1257483|Golden Sandals|254115|1|235|250|280|v|5875|254116|Jim'bek@1413@H;Mivin Shadowweave@1433@A|14048:10,8343:4,249430:10,249409:6,13926:14,249427:4|Spinning Wheel
+1257483|Golden Sandals|254115|1|235|250|280|v|5875|254116|248202,256735|14048:10,8343:4,249430:10,249409:6,13926:14,249427:4|Spinning Wheel
 1257478|Radiant Gloves|254105|1|235|240|240|o|0|254106||14048:8,8343:4,249430:4,249409:4,11178:4|Spinning Wheel
-1257484|Radiant Sandals|254117|1|235|250|280|v|5875|254118|Jim'bek@1413@H;Mivin Shadowweave@1433@A|14048:10,8343:4,249430:10,249409:6,11178:14,249427:4|Spinning Wheel
-18423|Runecloth Boots|13864|1|235|250|280|v|20000|14488|Darnall@1450@A;Darnall@1450@H|14048:4,14227:2,8170:4,14341:1|
+1257484|Radiant Sandals|254117|1|235|250|280|v|5875|254118|248202,256735|14048:10,8343:4,249430:10,249409:6,11178:14,249427:4|Spinning Wheel
+18423|Runecloth Boots|13864|1|235|250|280|v|20000|14488|7940|14048:4,14227:2,8170:4,14341:1|
 1257485|Earthenweave Mantle|254119|1|240|255|285|o|0|254120||14048:6,7076:1,14341:1|
 18437|Felcloth Boots|14108|1|240|255|285|o|0|14492||14048:6,14256:4,8170:4,14341:1|
 18438|Runecloth Pants|13865|1|240|255|285|o|0|14491||14048:6,14227:2,14341:1|
@@ -1792,18 +1792,18 @@ R[197] = [==[
 1257489|Ghostweave Mantle|254127|1|250|265|295|o|0|254128||14048:5,9210:3,14227:1,14341:1|
 44950|Green Winter Clothes|34087|1|250|250|255|v|5000|34261||14048:4,2997:1,2605:2,14341:1|
 44958|Red Winter Clothes|34085|1|250|250|255|v|5000|34319||14048:4,2997:1,2604:2,14341:1|
-1257487|Runecloth Cuffs|254123|1|250|265|295|v|100000|254124|Pexmit@2482@A;Pexmit@2482@H|14048:5,14227:1,14341:1|
+1257487|Runecloth Cuffs|254123|1|250|265|295|v|100000|254124|266901|14048:5,14227:1,14341:1|
 18444|Runecloth Headband|13866|1|250|265|295|o|0|14498||14048:4,14227:2,14341:1|
 1224610|Scarlet Augur's Cuffs|238267|1|250|260|305|o|0|238301||14048:8|Crusader's Loom
 1224612|Scarlet Augur's Strap|238269|1|250|260|305|o|0|238303||12811:1,14048:10|Crusader's Loom
-23664|Argent Boots|19056|1|255|270|300|v|22000|19216|Argent Quartermaster Hasana@1420@A;Argent Quartermaster Hasana@1420@H|14048:6,12810:4,13926:2,12809:2,14227:2|Spinning Wheel
+23664|Argent Boots|19056|1|255|270|300|v|22000|19216|10856,10857,11536|14048:6,12810:4,13926:2,12809:2,14227:2|Spinning Wheel
 27660|Big Bag of Enchantment|22249|1|255|270|300|o|0|22309||14048:6,14344:4,12810:4,14227:4|
 1257491|Earthenweave Cuffs|254131|1|255|270|300|o|0|254132||14048:5,7076:1,14341:1|
 1257490|Ghostweave Boots|254129|1|255|265|295|o|0|254130||14048:4,9210:2,14227:1,8170:2,14341:1|
 18445|Mooncloth Bag|14155|1|255|270|300|o|0|14499||14048:4,14342:1,14341:1,249431:10,249430:2,249409:4|
 1257492|Mooncloth Reagent Bag|254133|1|255|270|300|o|0|254134||14048:4,14342:1,14341:1,249431:10,249430:1,249409:1|
-27725|Satchel of Cenarius|22252|1|255|270|300|v|50000|22312|Mishta@1451@A;Mishta@1451@H|14048:6,14342:2,13468:1,14227:4|
-23662|Wisdom of the Timbermaw|19047|1|255|270|300|v|22000|19215|Meilosh@1448@A;Meilosh@1448@H|14048:8,7076:3,12803:3,14227:2|Spinning Wheel
+27725|Satchel of Cenarius|22252|1|255|270|300|v|50000|22312|15179|14048:6,14342:2,13468:1,14227:4|
+23662|Wisdom of the Timbermaw|19047|1|255|270|300|v|22000|19215|11557|14048:8,7076:3,12803:3,14227:2|Spinning Wheel
 18446|Wizardweave Robe|14128|1|255|270|300|o|0|14500||14048:8,11176:2,14341:1|
 1257494|Earthenweave Crown|254137|1|260|275|305|o|0|254138||14048:6,7076:3,14341:1|
 18451|Felcloth Robe|14106|1|260|275|305|o|0|14506||14048:8,14256:8,12662:4,14341:2|
@@ -1831,24 +1831,24 @@ R[197] = [==[
 24902|Runed Stygian Belt|20539|1|285|300|330|o|0|20548||14048:2,20520:6,14256:2,12810:2,14227:2|Loom
 24903|Runed Stygian Boots|20537|1|285|300|330|o|0|20547||14048:4,20520:6,14256:4,12810:2,14227:2|Loom
 24901|Runed Stygian Leggings|20538|1|285|300|330|o|0|20546||14048:6,20520:8,14256:6,14227:2|Loom
-1297123|Swarmtender's Gloves|275607|1|285|290|295|v|75000|275583|Mishta@1451@A;Mishta@1451@H|14048:4,14343:1,7080:3,14341:6|Loom
-1297120|Venomspew Gloves|275604|1|285|290|295|v|75000|275580|Mishta@1451@A;Mishta@1451@H|14048:4,14343:1,7082:3,14341:6|Loom
+1297123|Swarmtender's Gloves|275607|1|285|290|295|v|75000|275583|15179|14048:4,14343:1,7080:3,14341:6|Loom
+1297120|Venomspew Gloves|275604|1|285|290|295|v|75000|275580|15179|14048:4,14343:1,7082:3,14341:6|Loom
 1227724|Crimson Dawnwoven Bag|239148|1|290|300|305|o|0|239150||12938:1,14048:24,2604:4,12808:2,12811:2|
 461752|Incandescent Mooncloth Leggings|227864|1|290|305|335|o|0|228318||14048:6,14342:4,14341:1|
-23663|Mantle of the Timbermaw|19050|1|290|305|334|v|40000|19218|Meilosh@1448@A;Meilosh@1448@H|14342:5,7076:5,12803:5,14227:2|Loom
-1297124|Swarmtender's Cord|275608|1|290|295|300|v|75000|275584|Mishta@1451@A;Mishta@1451@H|14048:6,14343:1,7080:3,14341:6|Loom
-1297121|Venomspew Cord|275605|1|290|295|300|v|75000|275581|Mishta@1451@A;Mishta@1451@H|14048:6,14343:1,7082:3,14341:6|Loom
+23663|Mantle of the Timbermaw|19050|1|290|305|334|v|40000|19218|11557|14342:5,7076:5,12803:5,14227:2|Loom
+1297124|Swarmtender's Cord|275608|1|290|295|300|v|75000|275584|15179|14048:6,14343:1,7080:3,14341:6|Loom
+1297121|Venomspew Cord|275605|1|290|295|300|v|75000|275581|15179|14048:6,14343:1,7082:3,14341:6|Loom
 22866|Belt of the Archmage|18405|1|295|310|340|o|0|18414||14048:16,9210:8,14342:8,7080:10,7078:10,14344:4,14341:6,249431:10|Loom
 18454|Gloves of Spell Mastery|14146|1|295|310|340|o|0|14511||14048:10,14342:8,9210:8,13926:4,12364:4,12810:6,14341:2,249431:10|Loom
 18457|Robe of the Archmage|14152|1|295|310|340|o|0|14513||14048:12,7078:8,7082:8,7076:8,7080:8,14341:2,249431:10|Loom
 18458|Robe of the Void|14153|1|295|310|340|o|0|14514||14048:12,12662:20,14256:40,7078:8,12808:8,14341:2,249431:10|Loom
-1297125|Swarmtender's Footpads|275609|1|295|295|300|v|75000|275585|Mishta@1451@A;Mishta@1451@H|14048:5,14343:1,7080:3,14341:6|Loom
+1297125|Swarmtender's Footpads|275609|1|295|295|300|v|75000|275585|15179|14048:5,14343:1,7080:3,14341:6|Loom
 18456|Truefaith Vestments|14154|1|295|310|340|o|0|14512||14048:12,14342:8,12811:2,13926:2,9210:8,14341:2,249431:10|Loom
-1297122|Venomspew Footpads|275606|1|295|295|300|v|75000|275582|Mishta@1451@A;Mishta@1451@H|14048:5,14343:1,7082:3,14341:6|Loom
-23665|Argent Shoulders|19059|1|300|305|335|v|40000|19217|Argent Quartermaster Hasana@1420@A;Argent Quartermaster Hasana@1420@H|14342:5,12809:2,14227:2|Loom
-24093|Bloodvine Boots|19684|1|300|315|345|v|50000|19766|Rin'wosho the Trader@1434@A;Rin'wosho the Trader@1434@H|14342:3,19726:3,12810:4,14048:4,14227:4|
-24092|Bloodvine Leggings|19683|1|300|315|345|v|50000|19765|Rin'wosho the Trader@1434@A;Rin'wosho the Trader@1434@H|14342:4,19726:4,12804:4,14048:4,14227:2|
-24091|Bloodvine Vest|19682|1|300|315|345|v|50000|19764|Rin'wosho the Trader@1434@A;Rin'wosho the Trader@1434@H|14342:3,19726:5,12804:4,14048:4,14227:2|
+1297122|Venomspew Footpads|275606|1|295|295|300|v|75000|275582|15179|14048:5,14343:1,7082:3,14341:6|Loom
+23665|Argent Shoulders|19059|1|300|305|335|v|40000|19217|10856,10857,11536|14342:5,12809:2,14227:2|Loom
+24093|Bloodvine Boots|19684|1|300|315|345|v|50000|19766|14921|14342:3,19726:3,12810:4,14048:4,14227:4|
+24092|Bloodvine Leggings|19683|1|300|315|345|v|50000|19765|14921|14342:4,19726:4,12804:4,14048:4,14227:2|
+24091|Bloodvine Vest|19682|1|300|315|345|v|50000|19764|14921|14342:3,19726:5,12804:4,14048:4,14227:2|
 1292964|Boots of Conviction|273927|1|300|320|330|o|0|273995||274030:3,14342:2,14048:16,14341:8|Loom
 18455|Bottomless Bag|14156|1|300|315|345|o|0|14510||14048:8,14342:12,14344:2,249429:5,249428:5,249431:8,14341:2|Loom
 463972|Bottomless Bag|228994|1|300|315|345|o|0|228993||14048:8,14342:12,14344:2,17012:2,14341:2|
@@ -1867,7 +1867,7 @@ R[197] = [==[
 20848|Flarecore Mantle|16980|1|300|315|345|v|180000|17017||14048:12,17010:4,17011:4,12810:6,14341:2|
 23666|Flarecore Robe|19156|1|300|315|345|v|60000|19219||14342:10,17010:2,17011:3,7078:6,14227:4|Loom
 22759|Flarecore Wraps|18263|1|300|320|350|o|0|18265||14342:6,17010:8,7078:2,12810:6,14341:4|
-28210|Gaea's Embrace|22660|1|300|315|345|v|90000|22683|Mishta@1451@A;Mishta@1451@H|19726:1,14342:2,12803:4,14227:4|
+28210|Gaea's Embrace|22660|1|300|315|345|v|90000|22683|15179|19726:1,14342:2,12803:4,14227:4|
 28208|Glacial Cloak|22658|1|300|315|345|t|0|0||22682:5,14048:4,7080:2,14227:4|
 28205|Glacial Gloves|22654|1|300|315|345|t|0|22684||22682:5,14048:4,7080:4,14227:4|
 28207|Glacial Vest|22652|1|300|315|345|t|0|22686||22682:7,14048:8,7080:6,14227:8|
@@ -1890,9 +1890,9 @@ R[197] = [==[
 1292963|Pauldrons of Conviction|273926|1|300|320|330|o|0|273994||274030:3,14342:2,14048:16,14341:8|Loom
 1306542|Rime-encrusted Boots|279268|1|300|310|325|o|0|279317||274030:2,14342:2,14048:7|Loom
 1306540|Robes of Fiery Devastation|279266|1|300|310|325|o|0|279315||274030:3,14342:3,14048:9|Loom
-28481|Sylvan Crown|22757|1|300|315|345|v|50000|22773|Mishta@1451@A;Mishta@1451@H|14048:4,14342:2,12803:2,14227:2|
-28482|Sylvan Shoulders|22758|1|300|315|345|v|50000|22772|Mishta@1451@A;Mishta@1451@H|14048:2,12803:4,14227:2|
-28480|Sylvan Vest|22756|1|300|315|345|v|50000|22774|Mishta@1451@A;Mishta@1451@H|14048:4,19726:2,12803:2,14227:2|
+28481|Sylvan Crown|22757|1|300|315|345|v|50000|22773|15179|14048:4,14342:2,12803:2,14227:2|
+28482|Sylvan Shoulders|22758|1|300|315|345|v|50000|22772|15179|14048:2,12803:4,14227:2|
+28480|Sylvan Vest|22756|1|300|315|345|v|50000|22774|15179|14048:4,19726:2,12803:2,14227:2|
 1292960|Treads of Conviction|273923|1|300|320|330|o|0|273991||274030:3,14342:2,14048:16,14341:8|Loom
 ]==]
 R[202] = [==[
@@ -1908,14 +1908,14 @@ R[202] = [==[
 3918|Rough Blasting Powder|4357|1|1|20|40|a|0|0||2835:1|
 3919|Rough Dynamite|4358|2|1|30|60|a|0|0||4357:1,2589:1|
 1230656|Reagent Bot|279950|1|20|20|20|t|100|0||4359:1,4361:1|
-1266905|SAF-T Dynamite|260792|1|25|25|35|v|625|264202|Fizzlefuse@1413@H;Fritz Fizzle@1433@A|4357:2,2589:1|
-1266893|SAF-T Tabs|260784|1|25|25|30|v|625|264201|Fizzlefuse@1413@H;Fritz Fizzle@1433@A|2589:1,249409:1|
+1266905|SAF-T Dynamite|260792|1|25|25|35|v|625|264202|248200,256733|4357:2,2589:1|
+1266893|SAF-T Tabs|260784|1|25|25|30|v|625|264201|248200,256733|2589:1,249409:1|
 3922|Handful of Copper Bolts|4359|1|30|45|60|t|115|0||2840:1|Blacksmith Hammer, Anvil
 3923|Rough Copper Bomb|4360|2|30|60|90|t|130|0||2840:1,4359:1,4357:2,2589:1|Blacksmith Hammer, Anvil
 7430|Arclight Spanner|6219|1|50|70|90|t|150|0||2840:6|Blacksmith Hammer, Anvil
 3924|Copper Tube|4361|1|50|80|110|t|150|0||2840:2,2880:1|Blacksmith Hammer, Anvil
 3925|Rough Boomstick|4362|1|50|80|110|t|150|0||4361:1,4359:1,4399:1|Blacksmith Hammer, Anvil
-1266906|SAF-T Copper Bomb|260793|1|55|55|65|v|1375|264203|Fizzlefuse@1413@H;Fritz Fizzle@1433@A|2840:1,4359:1,4357:2,2589:1,260784:2|Blacksmith Hammer, Anvil
+1266906|SAF-T Copper Bomb|260793|1|55|55|65|v|1375|264203|248200,256733|2840:1,4359:1,4357:2,2589:1,260784:2|Blacksmith Hammer, Anvil
 3977|Crude Scope|4405|1|60|90|120|t|200|0||4361:1,774:1,4359:1|Arclight Spanner
 3926|Copper Modulator|4363|1|65|95|125|t|225|0||4359:2,2840:1,2589:2|Blacksmith Hammer, Arclight Spanner, Anvil
 1302161|Harvester Override Signalcaster|277132|1|65|65|80|o|0|277470||255007:4,4363:2,4405:1|Blacksmith Hammer, Arclight Spanner
@@ -1923,11 +1923,11 @@ R[202] = [==[
 3931|Coarse Dynamite|4365|2|75|90|105|t|250|0||4364:3,2589:1|
 3930|Crafted Heavy Shot|8068|200|75|85|95|t|250|0||4364:1,2840:1|
 3928|Mechanical Squirrel|4401|1|75|105|135|o|0|4408||4363:1,4359:1,2840:1,774:2|Blacksmith Hammer, Arclight Spanner, Anvil
-1317958|Satchel of Copper Bombs|285275|1|85|90|95|v|5000|285285|Fizzlefuse@1413@H;Fritz Fizzle@1433@A|4360:20,2318:6,4359:4|Anvil
+1317958|Satchel of Copper Bombs|285275|1|85|90|95|v|5000|285285|248200,256733|4360:20,2318:6,4359:4|Anvil
 3932|Target Dummy|4366|1|85|115|145|t|300|0||4363:1,4359:2,2841:1,2592:1|Blacksmith Hammer, Arclight Spanner, Anvil
 3973|Silver Contact|4404|5|90|110|140|t|300|0||2842:1|
 8339|EZ-Thro Dynamite|6714|2|100|115|130|o|0|6716||4364:3,2589:1,260794:1|
-1266907|EZ-Thro Wrap|260794|1|100|100|105|v|2500|264204|Fizzlefuse@1413@H;Fritz Fizzle@1433@A|2592:1,249410:1|
+1266907|EZ-Thro Wrap|260794|1|100|100|105|v|2500|264204|248200,256733|2592:1,249410:1|
 3934|Flying Tiger Goggles|4368|1|100|130|160|t|400|0||2318:6,818:2|Arclight Spanner
 8334|Practice Lock|6712|1|100|115|130|t|300|0||2841:1,4359:2,2880:1|Blacksmith Hammer, Anvil
 3933|Small Seaforium Charge|4367|1|100|130|160|o|0|4409||4364:2,4363:1,2318:1,159:1|
@@ -1935,14 +1935,14 @@ R[202] = [==[
 3936|Deadly Blunderbuss|4369|1|105|130|155|t|420|0||4361:2,4359:4,4399:1,2319:2|Blacksmith Hammer, Arclight Spanner, Anvil
 3937|Large Copper Bomb|4370|3|105|105|155|t|450|0||2840:3,4364:4,4404:1|Blacksmith Hammer, Anvil
 3978|Standard Scope|4406|1|110|135|160|t|475|0||4371:1,1206:1|Arclight Spanner
-3939|Lovingly Crafted Boomstick|4372|1|120|145|170|v|1000|13309|Fradd Swiftgear@1437@A;Jinky Twizzlefixxit@1441@H|4371:2,4359:2,4400:1,1206:3|Blacksmith Hammer, Arclight Spanner, Anvil
+3939|Lovingly Crafted Boomstick|4372|1|120|145|170|v|1000|13309|2682,6730|4371:2,4359:2,4400:1,1206:3|Blacksmith Hammer, Arclight Spanner, Anvil
 1249634|Sandpaper|249432|1|120|130|155|t|500|0||249425:2,2996:1|
 3940|Shadow Goggles|4373|1|120|145|170|o|0|4410||2319:4,1210:2|
 3941|Small Bronze Bomb|4374|2|120|120|170|t|500|0||4364:4,2841:2,4404:1,2592:1|Blacksmith Hammer, Anvil
 1293088|9-60 Battery Pack|274048|1|125|125|145|o|0|274049||249409:1,249391:1,3575:1|Arclight Spanner, Gyromatic Micro-Adjustor, Anvil
 3947|Crafted Solid Shot|8069|200|125|125|145|t|300|0||4377:1,2841:1|
 3944|Flame Deflector|4376|1|125|125|175|o|0|4411||4375:1,4402:1|Blacksmith Hammer, Arclight Spanner, Anvil
-9269|Gnomish Universal Remote|7506|1|125|150|175|v|1200|7560|Gearcutter Cogspinner@1455@A;Jinky Twizzlefixxit@1441@H|2841:6,4375:1,814:2,818:1,774:1|Blacksmith Hammer, Arclight Spanner, Anvil
+9269|Gnomish Universal Remote|7506|1|125|150|175|v|1200|7560|5175,6730|2841:6,4375:1,814:2,818:1,774:1|Blacksmith Hammer, Arclight Spanner, Anvil
 3945|Heavy Blasting Powder|4377|1|125|125|145|t|500|0||2838:1|
 3946|Heavy Dynamite|4378|3|125|125|145|t|500|0||4377:2,2592:1|
 26416|Small Blue Rocket|21558|5|125|125|150|o|0|21724||4364:1,2319:1|
@@ -1952,37 +1952,37 @@ R[202] = [==[
 1319155|Small White Rocket|21561|5|125|125|150|o|0|286077||4364:1,2319:1|
 1319156|Small Yellow Rocket|21562|5|125|125|150|o|0|286078||4364:1,2319:1|
 3942|Whirring Bronze Gizmo|4375|1|125|125|175|t|500|0||2841:2,2592:1|Blacksmith Hammer, Arclight Spanner, Anvil
-1266908|EZ-Thro Copper Bomb XL|260795|1|130|130|180|v|3250|264205|Fizzlefuse@1413@H;Fritz Fizzle@1433@A|2840:3,4364:4,4404:1,260794:1|Blacksmith Hammer, Anvil
+1266908|EZ-Thro Copper Bomb XL|260795|1|130|130|180|v|3250|264205|248200,256733|2840:3,4364:4,4404:1,260794:1|Blacksmith Hammer, Anvil
 3949|Silver-plated Shotgun|4379|1|130|155|180|t|550|0||4371:2,4375:2,4400:1,2842:3|Anvil
 6458|Ornate Spyglass|5507|1|135|160|185|t|400|0||4371:2,4375:2,4363:1,1206:1|
 424641|Shredder Autosalvage Unit|210147|1|135|135|145|o|0|210178||4382:1,4375:2,4234:1|Blacksmith Hammer, Arclight Spanner, Anvil
 3950|Big Bronze Bomb|4380|3|140|140|190|t|600|0||4377:2,2841:3,4404:1|Blacksmith Hammer, Arclight Spanner, Anvil
-1286796|Hoof-Shaped Foot Pedal|269902|1|140|150|160|v|3000|269903|Gorhak@1443@A;Gorhak@1443@H|4387:3,4382:2,4389:1,10558:1,4234:4|Arclight Spanner, Gyromatic Micro-Adjustor
-3952|Minor Recombobulator|4381|1|140|165|190|v|1500|14639|Fradd Swiftgear@1437@A;Gagsprocket@1413@H|4371:1,4375:2,2319:2,1206:1|
+1286796|Hoof-Shaped Foot Pedal|269902|1|140|150|160|v|3000|269903|253139,253140|4387:3,4382:2,4389:1,10558:1,4234:4|Arclight Spanner, Gyromatic Micro-Adjustor
+3952|Minor Recombobulator|4381|1|140|165|190|v|1500|14639|2682,2683,3495|4371:1,4375:2,2319:2,1206:1|
 1263034|Repair Bot|279949|1|140|140|140|o|0|273092||4375:2,4371:1,4234:1|Arclight Spanner
 3953|Bronze Framework|4382|1|145|145|195|t|600|0||2841:2,2319:1,2592:1|
 3954|Moonsight Rifle|4383|1|145|170|195|o|0|4412||4371:3,4375:3,4400:1,1705:2|Blacksmith Hammer, Arclight Spanner, Anvil
-1266909|No Slip SAF-T Padding|260796|1|145|145|150|v|3625|264206|Fizzlefuse@1413@H;Fritz Fizzle@1433@A|4234:1,249430:1|
+1266909|No Slip SAF-T Padding|260796|1|145|145|150|v|3625|264206|248200,256733|4234:1,249430:1|
 1266910|SAF-T Bronze Bomb|260797|1|145|145|195|o|0|264207||4364:4,2841:2,4404:1,2592:1,260796:1|Blacksmith Hammer, Anvil
 9271|Aquadynamic Fish Attractor|6533|3|150|150|170|t|500|0||2841:2,6530:1,4364:1|
-23067|Blue Firework|9312|3|150|150|175|v|1800|18649|Darian Singh@1453@A|4377:1,4234:1|
+23067|Blue Firework|9312|3|150|150|175|v|1800|18649|1304,5175|4377:1,4234:1|
 3955|Explosive Sheep|4384|1|150|175|200|t|750|0||4382:1,4375:1,4377:2,2592:2|Blacksmith Hammer, Arclight Spanner, Anvil
 12584|Gold Power Core|10558|3|150|150|190|t|1000|0||3577:1|Blacksmith Hammer, Arclight Spanner, Anvil
-23068|Green Firework|9313|3|150|150|175|v|1800|18648|Crazk Sparks@1434@A;Crazk Sparks@1434@H|4377:1,4234:1|
+23068|Green Firework|9313|3|150|150|175|v|1800|18648|2838,3495|4377:1,4234:1|
 3956|Green Tinted Goggles|4385|1|150|175|200|t|750|0||2319:4,1206:2,4368:1|Arclight Spanner
-23066|Red Firework|9318|3|150|150|175|v|1800|18647|Sovik@1454@H|4377:1,4234:1|
+23066|Red Firework|9318|3|150|150|175|v|1800|18647|3413|4377:1,4234:1|
 1266911|SAF-T Jumbo Dynamite|260798|1|150|150|170|o|0|264208||4377:2,2592:1,260796:1|
-3957|Ice Deflector|4386|1|155|175|195|v|1800|13308|Rizz Loosebolt@1416@A;Rizz Loosebolt@1416@H|4375:1,3829:1|Blacksmith Hammer, Arclight Spanner, Anvil
+3957|Ice Deflector|4386|1|155|175|195|v|1800|13308|2684,12246|4375:1,3829:1|Blacksmith Hammer, Arclight Spanner, Anvil
 3959|Discombobulator Ray|4388|1|160|180|200|o|0|4413||4375:3,4306:2,1529:1,4371:1|Blacksmith Hammer, Arclight Spanner, Anvil
 3958|Iron Strut|4387|1|160|160|180|t|800|0||3575:2|Blacksmith Hammer, Anvil
-9273|Goblin Jumper Cables|7148|1|165|160|200|v|2000|7561|Kzixx@1431@A;Kzixx@1431@H|3575:6,4375:2,814:2,4306:2,1210:2,7191:1|
+9273|Goblin Jumper Cables|7148|1|165|160|200|v|2000|7561|3134,3537,4086,12246|3575:6,4375:2,814:2,4306:2,1210:2,7191:1|
 3960|Portable Bronze Mortar|4403|1|165|185|205|o|0|4414||4371:4,4387:1,4377:4,2319:4|Blacksmith Hammer, Arclight Spanner, Anvil
-1317959|Satchel of Bronze Bombs|285276|1|165|170|175|v|5000|285286|Fizzlefuse@1413@H;Fritz Fizzle@1433@A|4380:20,2319:6,4375:1|Anvil
+1317959|Satchel of Bronze Bombs|285276|1|165|170|175|v|5000|285286|248200,256733|4380:20,2319:6,4375:1|Anvil
 3961|Gyrochronatom|4389|1|170|170|210|t|900|0||3575:1,10558:1|Blacksmith Hammer, Arclight Spanner, Anvil
 12587|Bright-Eye Goggles|10499|1|175|195|215|o|0|10601||4234:6,3864:2|Arclight Spanner, Gyromatic Micro-Adjustor
-1308180|Clanking Cord|280308|1|175|180|185|v|4375|280323|Fizzlefuse@1413@H;Fritz Fizzle@1433@A|4371:2,4363:1,2319:4|Arclight Spanner, Gyromatic Micro-Adjustor, Anarchist's Workbench
+1308180|Clanking Cord|280308|1|175|180|185|v|4375|280323|248200,256733|4371:2,4363:1,2319:4|Arclight Spanner, Gyromatic Micro-Adjustor, Anarchist's Workbench
 3963|Compact Harvest Reaper Kit|4391|1|175|175|215|t|1000|0||4387:2,4382:1,4389:2,4234:4|Blacksmith Hammer, Arclight Spanner, Anvil
-1308179|Gizmo Girdle|280307|1|175|180|185|v|4375|280322|Fizzlefuse@1413@H;Fritz Fizzle@1433@A|4375:2,4382:1,2319:4|Arclight Spanner, Gyromatic Micro-Adjustor, Anarchist's Workbench
+1308179|Gizmo Girdle|280307|1|175|180|185|v|4375|280322|248200,256733|4375:2,4382:1,2319:4|Arclight Spanner, Gyromatic Micro-Adjustor, Anarchist's Workbench
 12590|Gyromatic Micro-Adjustor|10498|1|175|175|215|t|1000|0||3859:4|Blacksmith Hammer, Anvil
 3962|Iron Grenade|4390|3|175|175|215|t|1000|0||3575:1,4377:1,4306:1|Blacksmith Hammer, Anvil
 26420|Large Blue Rocket|21589|5|175|175|200|o|0|21727||4377:1,4234:1|
@@ -1991,34 +1991,34 @@ R[202] = [==[
 26422|Large Red Rocket|21592|5|175|175|200|o|0|21729||4377:1,4234:1|
 1319158|Large White Rocket|21593|5|175|175|200|o|0|286080||4377:1,4234:1|
 1319159|Large Yellow Rocket|21595|5|175|175|200|o|0|286081||4377:1,4234:1|
-1266912|SAF-T Bell|260799|1|175|175|180|v|4375|264209|Fizzlefuse@1413@H;Fritz Fizzle@1433@A|2841:2,249432:1|Blacksmith Hammer, Anvil
+1266912|SAF-T Bell|260799|1|175|175|180|v|4375|264209|248200,256733|2841:2,249432:1|Blacksmith Hammer, Anvil
 1308182|Serrated Strap|280309|1|175|180|185|o|0|280324||4363:2,4371:1,3575:1|Arclight Spanner, Gyromatic Micro-Adjustor, Anarchist's Workbench
 1266913|Shafety Sheep|260800|1|175|200|225|o|0|264210||4382:1,4375:1,4377:2,2592:2,260799:1|Blacksmith Hammer, Arclight Spanner, Anvil
 12585|Solid Blasting Powder|10505|1|175|175|195|t|1000|0||7912:2|
 12586|Solid Dynamite|10507|2|175|175|195|t|1000|0||10505:1,4306:1|
-1308178|Whimsical Waistwrap|280306|1|175|180|185|v|4375|280321|Fizzlefuse@1413@H;Fritz Fizzle@1433@A|4382:2,4375:1,4305:2|Arclight Spanner, Gyromatic Micro-Adjustor, Anarchist's Workbench
-3979|Accurate Scope|4407|1|180|200|220|v|2000|13310|Mazk Snipeshot@1434@A;Mazk Snipeshot@1434@H|4371:1,1529:1,3864:1|Arclight Spanner, Gyromatic Micro-Adjustor
+1308178|Whimsical Waistwrap|280306|1|175|180|185|v|4375|280321|248200,256733|4382:2,4375:1,4305:2|Arclight Spanner, Gyromatic Micro-Adjustor, Anarchist's Workbench
+3979|Accurate Scope|4407|1|180|200|220|v|2000|13310|2685,12246|4371:1,1529:1,3864:1|Arclight Spanner, Gyromatic Micro-Adjustor
 3965|Advanced Target Dummy|4392|1|185|185|225|t|1200|0||4387:1,4382:1,4389:1,4234:4|Blacksmith Hammer, Arclight Spanner, Anvil
 3966|Craftsman's Monocle|4393|1|185|205|225|o|0|4415||4234:6,3864:2|Arclight Spanner, Gyromatic Micro-Adjustor
 8243|Flash Bomb|4852|1|185|185|225|o|0|6672||4611:1,4377:1,4306:1|
 3967|Big Iron Bomb|4394|2|190|190|230|t|1400|0||3575:3,4377:3,4404:1|Blacksmith Hammer, Arclight Spanner, Anvil
-1286792|Centaur Banner Deployment Device|269900|1|190|190|205|v|3000|269901|Gorhak@1443@A;Gorhak@1443@H|4387:6,4389:2,10558:4,4234:30|Arclight Spanner, Gyromatic Micro-Adjustor, Anvil
+1286792|Centaur Banner Deployment Device|269900|1|190|190|205|v|3000|269901|253139,253140|4387:6,4389:2,10558:4,4234:30|Arclight Spanner, Gyromatic Micro-Adjustor, Anvil
 1266915|EZ-Thro Bronze Mortar|260802|1|190|210|230|o|0|264212||4371:4,4387:1,4377:4,2319:4,260801:1|Blacksmith Hammer, Arclight Spanner, Anvil
-1266914|EZ-Thro Fireproof Fuse|260801|1|190|190|195|v|4750|264211|Fizzlefuse@1413@H;Fritz Fizzle@1433@A|4404:1,249428:1|Blacksmith Hammer, Arclight Spanner, Anvil
+1266914|EZ-Thro Fireproof Fuse|260801|1|190|190|195|v|4750|264211|248200,256733|4404:1,249428:1|Blacksmith Hammer, Arclight Spanner, Anvil
 21940|Snowmaster 9000|17716|1|190|190|230|o|0|17720||3860:8,4389:4,17202:4,3829:1|Blacksmith Hammer, Arclight Spanner, Anvil
 3968|Goblin Land Mine|4395|1|195|215|235|o|0|4416||4377:3,3575:2,4389:1|Blacksmith Hammer, Arclight Spanner, Anvil
 12589|Mithril Tube|10559|1|195|195|235|t|1300|0||3860:3|Blacksmith Hammer, Anvil
-1308184|Bent Goggles|280311|1|200|205|210|v|5000|280326|Fizzlefuse@1413@H;Fritz Fizzle@1433@A|5507:1,4389:1,4234:8|Arclight Spanner, Gyromatic Micro-Adjustor, Anarchist's Workbench
-1308186|Dented Goggles|280313|1|200|205|210|v|5000|280328|Fizzlefuse@1413@H;Fritz Fizzle@1433@A|5507:1,4389:1,3860:2|Arclight Spanner, Gyromatic Micro-Adjustor, Anarchist's Workbench
-23069|EZ-Thro Dynamite II|18588|1|200|200|220|v|5000|18650|Blizrik Buckshot@1446@A;Blizrik Buckshot@1446@H|10505:1,4306:1,260801:1|
+1308184|Bent Goggles|280311|1|200|205|210|v|5000|280326|248200,256733|5507:1,4389:1,4234:8|Arclight Spanner, Gyromatic Micro-Adjustor, Anarchist's Workbench
+1308186|Dented Goggles|280313|1|200|205|210|v|5000|280328|248200,256733|5507:1,4389:1,3860:2|Arclight Spanner, Gyromatic Micro-Adjustor, Anarchist's Workbench
+23069|EZ-Thro Dynamite II|18588|1|200|200|220|v|5000|18650|8131,260566|10505:1,4306:1,260801:1|
 1266916|EZ-Thro Grenade|260803|1|200|200|240|o|0|264213||3575:1,4377:1,4306:1,260801:1|Blacksmith Hammer, Arclight Spanner, Anvil
-1308183|Floppy Goggles|280310|1|200|205|210|v|5000|280325|Fizzlefuse@1413@H;Fritz Fizzle@1433@A|5507:1,4389:1,4339:4|Arclight Spanner, Gyromatic Micro-Adjustor, Anarchist's Workbench
-3971|Gnomish Cloaking Device|4397|1|200|220|240|v|2400|7742|Zan Shivsproket@1416@A;Zan Shivsproket@1416@H|4389:4,1529:2,1705:2,3864:2,7191:1|Blacksmith Hammer, Arclight Spanner, Anvil
+1308183|Floppy Goggles|280310|1|200|205|210|v|5000|280325|248200,256733|5507:1,4389:1,4339:4|Arclight Spanner, Gyromatic Micro-Adjustor, Anarchist's Workbench
+3971|Gnomish Cloaking Device|4397|1|200|220|240|v|2400|7742|6777|4389:4,1529:2,1705:2,3864:2,7191:1|Blacksmith Hammer, Arclight Spanner, Anvil
 3972|Large Seaforium Charge|4398|1|200|200|240|o|0|4417||10505:2,4234:2,159:1|
-3969|Mechanical Dragonling|4396|1|200|220|240|v|10000|13311|Gnaz Blunderflame@1434@A;Gnaz Blunderflame@1434@H|4382:1,4387:4,4389:4,3864:2,7191:1|Blacksmith Hammer, Arclight Spanner, Anvil
+3969|Mechanical Dragonling|4396|1|200|220|240|v|10000|13311|2687|4382:1,4387:4,4389:4,3864:2,7191:1|Blacksmith Hammer, Arclight Spanner, Anvil
 15255|Mechanical Repair Kit|11590|1|200|200|240|t|1500|0||3860:1,4338:1,10505:1|Blacksmith Hammer, Arclight Spanner, Anvil
 435956|Polished Truesilver Gears|213383|1|200|200|220|o|0|215429||6037:1,213381:5|Blacksmith Hammer, Anvil
-1308185|Stuckbutton Goggles|280312|1|200|205|210|v|5000|280327|Fizzlefuse@1413@H;Fritz Fizzle@1433@A|5507:1,4389:1,4234:8|Arclight Spanner, Gyromatic Micro-Adjustor, Anarchist's Workbench
+1308185|Stuckbutton Goggles|280312|1|200|205|210|v|5000|280327|248200,256733|5507:1,4389:1,4234:8|Arclight Spanner, Gyromatic Micro-Adjustor, Anarchist's Workbench
 12591|Unstable Trigger|10560|1|200|200|240|t|1500|0||3860:1,4338:1,10505:1|Blacksmith Hammer, Arclight Spanner, Anvil
 12594|Fire Goggles|10500|1|205|225|245|t|1600|0||4385:1,3864:2,7068:2,4234:4|Arclight Spanner, Gyromatic Micro-Adjustor
 12899|Gnomish Shrink Ray|10716|1|205|225|245|t|1500|221327||10559:1,10560:1,3860:4,8151:4,1529:2|Blacksmith Hammer, Arclight Spanner, Anvil
@@ -2032,7 +2032,7 @@ R[202] = [==[
 12595|Mithril Blunderbuss|10508|1|205|225|245|t|1600|0||10559:1,10560:1,4400:1,3860:4,7068:2|Blacksmith Hammer, Arclight Spanner, Anvil
 15628|Pet Bombling|11825|1|205|205|210|o|0|11828||4394:1,7077:1,7191:1,3860:6|Blacksmith Hammer, Arclight Spanner, Anvil
 431362|Soul Vessel|211427|1|205|205|215|o|0|212230||1210:4,9262:1,16583:1|Arclight Spanner, Forge
-12597|Deadly Scope|10546|1|210|230|250|v|3000|10602|Knaz Blunderflame@1434@A;Knaz Blunderflame@1434@H|10559:1,7909:2,4304:2|Blacksmith Hammer, Arclight Spanner, Anvil
+12597|Deadly Scope|10546|1|210|230|250|v|3000|10602|8679,9544|10559:1,7909:2,4304:2|Blacksmith Hammer, Arclight Spanner, Anvil
 12897|Gnomish Goggles|10545|1|210|230|250|t|1500|221328||10500:1,10559:1,10558:2,8151:2,4234:2|Arclight Spanner, Gyromatic Micro-Adjustor
 12902|Gnomish Net-o-Matic Projector|10720|1|210|230|250|t|1800|221329||10559:1,10285:2,4337:4,10505:2,3860:4|Blacksmith Hammer, Arclight Spanner, Anvil
 12596|Hi-Impact Mithril Slugs|10512|200|210|210|250|t|1700|0||3860:1,10505:1|Blacksmith Hammer, Anvil
@@ -2044,8 +2044,8 @@ R[202] = [==[
 12607|Catseye Ultra Goggles|10501|1|220|240|260|o|0|10603||4304:4,7909:2,10592:1|Arclight Spanner, Gyromatic Micro-Adjustor
 12614|Mithril Heavy-bore Rifle|10510|1|220|240|260|o|0|10604||10559:2,10560:1,4400:1,3860:6,3864:2|Blacksmith Hammer, Arclight Spanner, Anvil
 26423|Blue Rocket Cluster|21571|5|225|225|250|o|0|21730||10505:1,4304:1|
-1266920|Compact Critter Carrier|260807|1|225|230|235|v|5625|264217|Fizzlefuse@1413@H;Fritz Fizzle@1433@A|4234:10,10559:10,11175:2,10558:1|Blacksmith Hammer, Arclight Spanner, Anvil
-1266919|Emergency Field Cloak|260806|1|225|245|265|v|5625|264216|Fizzlefuse@1413@H;Fritz Fizzle@1433@A|4397:1,260804:1|Blacksmith Hammer, Arclight Spanner, Anvil
+1266920|Compact Critter Carrier|260807|1|225|230|235|v|5625|264217|248200,256733|4234:10,10559:10,11175:2,10558:1|Blacksmith Hammer, Arclight Spanner, Anvil
+1266919|Emergency Field Cloak|260806|1|225|245|265|v|5625|264216|248200,256733|4397:1,260804:1|Blacksmith Hammer, Arclight Spanner, Anvil
 435966|Ez-Thro Radiation Bomb|215168|3|225|225|235|o|0|215432||10505:2,215430:1,3860:2|Blacksmith Hammer, Anvil
 26442|Firework Launcher|21569|1|225|245|265|o|0|21738||9060:2,9061:2,10560:2,10561:1|
 12905|Gnomish Rocket Boots|10724|1|225|245|265|t|2200|221331||10026:1,10559:2,4234:4,10505:8,4389:4|Blacksmith Hammer, Arclight Spanner, Anvil
@@ -2060,11 +2060,11 @@ R[202] = [==[
 435958|Whirling Truesilver Gearwall|213390|1|225|225|240|o|0|215153||213376:3,213383:5,213369:2,10561:2,4389:2,3860:15|Blacksmith Hammer, Anvil
 1319161|White Rocket Cluster|21577|5|225|225|250|o|0|286083||10505:1,4304:1|
 1319162|Yellow Rocket Cluster|21578|5|225|225|250|o|0|286084||10505:1,4304:1|
-12617|Deepdive Helmet|10506|1|230|250|270|v|3600|10607|Jubie Gadgetspring@1447@A;Jubie Gadgetspring@1447@H|3860:8,10561:1,6037:1,818:4,774:4|Blacksmith Hammer, Arclight Spanner, Anvil
+12617|Deepdive Helmet|10506|1|230|250|270|v|3600|10607|8678|3860:8,10561:1,6037:1,818:4,774:4|Blacksmith Hammer, Arclight Spanner, Anvil
 12906|Gnomish Battle Chicken|10725|1|230|250|270|t|2400|221332||10561:1,6037:6,3860:6,9060:2,10558:1,1529:2|Blacksmith Hammer, Arclight Spanner, Anvil
 12755|Goblin Bomb Dispenser|10587|1|230|230|270|t|2400|221340||10561:2,10505:4,6037:6,10560:1,4407:2|Blacksmith Hammer, Arclight Spanner, Anvil
 12618|Rose Colored Goggles|10503|1|230|250|270|t|2200|0||4304:6,7910:2|Arclight Spanner, Gyromatic Micro-Adjustor
-1317960|Satchel of Iron Bombs|285277|1|230|235|240|v|5000|285287|Fizzlefuse@1413@H;Fritz Fizzle@1433@A|4394:20,4304:6,4389:1|Anvil
+1317960|Satchel of Iron Bombs|285277|1|230|235|240|v|5000|285287|248200,256733|4394:20,4304:6,4389:1|Anvil
 12907|Gnomish Mind Control Cap|10726|1|235|255|275|t|2600|221333||3860:10,6037:4,10558:1,7910:2,4338:4|Blacksmith Hammer, Arclight Spanner, Anvil
 12619|Hi-Explosive Bomb|10562|4|235|235|275|t|2400|0||10561:2,10560:1,10505:2|Blacksmith Hammer, Arclight Spanner, Anvil
 12754|The Big One|10586|2|235|235|275|t|2600|221341||10561:1,9061:1,10507:6,10560:1|Blacksmith Hammer, Arclight Spanner, Anvil
@@ -2079,19 +2079,19 @@ R[202] = [==[
 1221012|Creepy Censor Sensors|236871|1|250|275|280|o|0|236872||8170:8,12800:2|Arclight Spanner
 19788|Dense Blasting Powder|15992|1|250|250|260|t|4000|0||12365:2|
 23070|Dense Dynamite|18641|2|250|250|270|t|5000|0||15992:2,14047:3|
-1266924|Gnomish Army Knife|260811|1|250|250|255|v|6250|264221|Fizzlefuse@1413@H;Fritz Fizzle@1433@A|10561:1,10558:1,15994:2|Blacksmith Hammer, Arclight Spanner, Anvil
-12624|Mithril Mechanical Dragonling|10576|1|250|270|290|v|4000|10609|Ruppo Zipcoil@1425@A;Ruppo Zipcoil@1425@H|3860:14,7077:4,6037:4,9060:2,9061:2,7910:2|Blacksmith Hammer, Arclight Spanner, Anvil
+1266924|Gnomish Army Knife|260811|1|250|250|255|v|6250|264221|248200,256733|10561:1,10558:1,15994:2|Blacksmith Hammer, Arclight Spanner, Anvil
+12624|Mithril Mechanical Dragonling|10576|1|250|270|290|v|4000|10609|2688|3860:14,7077:4,6037:4,9060:2,9061:2,7910:2|Blacksmith Hammer, Arclight Spanner, Anvil
 1228088|Pop-Up Shrub|237023|1|250|255|260|o|0|239222||15994:1,10560:1,4382:1|Arclight Spanner, Gyromatic Micro-Adjustor
-1266923|SAF-T Disposable Parachute|260810|1|250|270|290|v|6250|264220|Fizzlefuse@1413@H;Fritz Fizzle@1433@A|10518:1,260804:1|Arclight Spanner, Gyromatic Micro-Adjustor
+1266923|SAF-T Disposable Parachute|260810|1|250|270|290|v|6250|264220|248200,256733|10518:1,260804:1|Arclight Spanner, Gyromatic Micro-Adjustor
 19567|Salt Shaker|15846|1|250|270|290|t|4000|0||10561:1,12359:6,10558:1,10560:4|Blacksmith Hammer, Anvil
-23507|Snake Burst Firework|19026|4|250|250|270|v|5000|19027|Zorbin Fandazzle@1444@A;Zorbin Fandazzle@1444@H|15992:2,14047:2,8150:1|
+23507|Snake Burst Firework|19026|4|250|250|270|v|5000|19027|14637|15992:2,14047:2,8150:1|
 1226206|Tinkerbox|238737|1|250|260|280|o|0|0||10561:1,10558:2|Arclight Spanner, Gyromatic Micro-Adjustor
 26011|Tranquil Mechanical Yeti|21277|1|250|320|340|t|0|0||15407:1,15994:4,7079:2,18631:2,10558:1|Blacksmith Hammer, Arclight Spanner, Anvil
-23077|Gyrofreeze Ice Reflector|18634|1|260|280|300|v|12000|18652|Xizzer Fizzbolt@1452@A;Xizzer Fizzbolt@1452@H|15994:6,18631:2,12361:2,7078:4,3829:2,13467:4|Blacksmith Hammer, Arclight Spanner, Anvil
-19790|Thorium Grenade|15993|3|260|280|300|v|12000|16041|Sovik@1454@H;Gearcutter Cogspinner@1455@A|15994:1,12359:3,15992:3,14047:3|Blacksmith Hammer, Anvil
+23077|Gyrofreeze Ice Reflector|18634|1|260|280|300|v|12000|18652|11185|15994:6,18631:2,12361:2,7078:4,3829:2,13467:4|Blacksmith Hammer, Arclight Spanner, Anvil
+19790|Thorium Grenade|15993|3|260|280|300|v|12000|16041|3413,5175|15994:1,12359:3,15992:3,14047:3|Blacksmith Hammer, Anvil
 19792|Thorium Rifle|15995|1|260|280|300|o|0|16043||10559:2,10561:2,15994:2,12359:4,10546:1|Blacksmith Hammer, Arclight Spanner, Anvil
-19791|Thorium Widget|15994|1|260|280|300|v|12000|16042|Sovik@1454@H;Gearcutter Cogspinner@1455@A|12359:3,14047:1|Blacksmith Hammer, Arclight Spanner, Anvil
-23071|Truesilver Transformer|18631|1|260|270|280|v|12000|18651|Mazk Snipeshot@1434@A;Mazk Snipeshot@1434@H|6037:2,7067:2,7069:1|Blacksmith Hammer, Arclight Spanner, Anvil
+19791|Thorium Widget|15994|1|260|280|300|v|12000|16042|3413,5175|12359:3,14047:1|Blacksmith Hammer, Arclight Spanner, Anvil
+23071|Truesilver Transformer|18631|1|260|270|280|v|12000|18651|2685|6037:2,7067:2,7069:1|Blacksmith Hammer, Arclight Spanner, Anvil
 1317270|Unsanctified Grenade|284869|3|260|280|300|o|0|284870||18631:1,12655:2,15992:3,14047:2|Blacksmith Hammer, Anvil
 23129|World Enlarger|18660|1|260|260|270|o|0|18661||10561:1,15994:2,10558:1,10560:1,3864:1|Blacksmith Hammer, Anvil
 23096|Alarm-O-Bot|18645|1|265|275|285|o|0|18654||12359:4,15994:2,8170:4,7910:1,7191:1|Blacksmith Hammer, Arclight Spanner, Anvil
@@ -2106,20 +2106,20 @@ R[202] = [==[
 26428|Large Red Rocket Cluster|21718|5|275|275|285|o|0|21735||15992:1,8170:1|
 1319164|Large White Rocket Cluster|21719|5|275|275|285|o|0|286086||15992:1,8170:1|
 1319165|Large Yellow Rocket Cluster|21720|5|275|275|285|o|0|286087||15992:1,8170:1|
-1266925|Loot-A-Rang|260812|1|275|275|280|v|6875|264222|Fizzlefuse@1413@H;Fritz Fizzle@1433@A|12359:5,16203:5|Arclight Spanner, Gyromatic Micro-Adjustor, Anvil
+1266925|Loot-A-Rang|260812|1|275|275|280|v|6875|264222|248200,256733|12359:5,16203:5|Arclight Spanner, Gyromatic Micro-Adjustor, Anvil
 23079|Major Recombobulator|18637|1|275|285|295|o|0|18655||16000:2,18631:1,14047:2|
-19814|Masterwork Target Dummy|16023|1|275|295|315|v|16000|16046|Xizzer Fizzbolt@1452@A;Xizzer Fizzbolt@1452@H|10561:1,16000:1,15994:2,6037:1,8170:2,14047:4|Blacksmith Hammer, Arclight Spanner, Anvil
-23080|Powerful Seaforium Charge|18594|1|275|275|295|v|16000|18656|Xizzer Fizzbolt@1452@A;Xizzer Fizzbolt@1452@H|15994:2,15992:3,8170:2,159:1|
+19814|Masterwork Target Dummy|16023|1|275|295|315|v|16000|16046|11185,260565|10561:1,16000:1,15994:2,6037:1,8170:2,14047:4|Blacksmith Hammer, Arclight Spanner, Anvil
+23080|Powerful Seaforium Charge|18594|1|275|275|295|v|16000|18656|11185|15994:2,15992:3,8170:2,159:1|
 1266927|SAF-T Clever Dynamite|260814|1|275|275|295|o|0|264224||15992:2,14047:3,260813:1|Blacksmith Hammer
 1266926|SAF-T Tube|260813|1|275|275|280|o|0|264223||12359:1,249726:1|Blacksmith Hammer, Arclight Spanner, Anvil
-28327|Steam Tonk Controller|22728|1|275|295|315|v|8000|22729|Gelvas Grimegate@1412@A;Gelvas Grimegate@1412@H|15994:2,10561:1,10558:1|Blacksmith Hammer, Arclight Spanner, Anvil
-19795|Thorium Tube|16000|1|275|295|315|v|16000|16047|Xizzer Fizzbolt@1452@A;Xizzer Fizzbolt@1452@H|12359:6|Blacksmith Hammer, Arclight Spanner, Anvil
+28327|Steam Tonk Controller|22728|1|275|295|315|v|8000|22729|14828|15994:2,10561:1,10558:1|Blacksmith Hammer, Arclight Spanner, Anvil
+19795|Thorium Tube|16000|1|275|295|315|v|16000|16047|11185,260565|12359:6|Blacksmith Hammer, Arclight Spanner, Anvil
 19799|Dark Iron Bomb|16005|3|285|305|325|o|0|16049||15994:2,11371:1,15992:3,14047:3|Blacksmith Hammer, Anvil
-19815|Delicate Arcanite Converter|16006|1|285|305|325|v|20000|16050|Xizzer Fizzbolt@1452@A;Xizzer Fizzbolt@1452@H|12360:1,14227:1|Blacksmith Hammer, Arclight Spanner, Anvil
+19815|Delicate Arcanite Converter|16006|1|285|305|325|v|20000|16050|11185|12360:1,14227:1|Blacksmith Hammer, Arclight Spanner, Anvil
 23486|Dimensional Ripper - Everlook|18984|1|285|285|305|t|0|0||3860:10,18631:1,7077:4,7910:2,10586:1|Blacksmith Hammer, Arclight Spanner, Anvil
 1266928|EZ-Thro Shell|260815|1|285|285|290|o|0|264225||12359:2,249429:1|Blacksmith Hammer, Anvil
 1266929|EZ-Thro Thorium Grenade|260816|1|285|285|305|o|0|264226||15994:1,12359:3,15992:3,14047:3,260815:1|Blacksmith Hammer, Anvil
-1317961|Satchel of Dark Iron Bombs|285278|1|285|290|295|v|5000|285288|Fizzlefuse@1413@H;Fritz Fizzle@1433@A|16005:20,8170:6,10560:1|Anvil
+1317961|Satchel of Dark Iron Bombs|285278|1|285|290|295|v|5000|285288|248200,256733|16005:20,8170:6,10560:1|Anvil
 19800|Thorium Shells|15997|200|285|305|325|o|0|16051||12359:2,15992:1|Blacksmith Hammer, Anvil
 23489|Ultrasafe Transporter - Gadgetzan|18986|1|285|285|305|t|0|0||3860:12,18631:2,7075:4,7079:2,7909:4,9060:1|Blacksmith Hammer, Arclight Spanner, Anvil
 23081|Hyper-Radiant Flame Reflector|18638|1|290|310|330|o|0|18657||11371:4,18631:3,7080:6,7910:4,12800:2|Blacksmith Hammer, Arclight Spanner, Anvil
@@ -2129,10 +2129,10 @@ R[202] = [==[
 19831|Arcane Bomb|16040|3|300|320|340|o|0|16055||16006:1,12359:3,14047:1|Blacksmith Hammer, Anvil
 19830|Arcanite Dragonling|16022|1|300|320|340|o|0|16054||10576:1,16006:8,12655:10,15994:6,10558:4,12810:6|Blacksmith Hammer, Arclight Spanner, Anvil
 22793|Biznicks 247x128 Accurascope|18283|1|300|320|340|o|0|18290||17011:2,7076:2,16006:4,11371:6,16000:1|Blacksmith Hammer, Arclight Spanner, Anvil
-24356|Bloodvine Goggles|19999|1|300|320|340|v|120000|20000|Rin'wosho the Trader@1434@A;Rin'wosho the Trader@1434@H|19726:4,19774:5,16006:2,12804:8,12810:4|Gyromatic Micro-Adjustor, Arclight Spanner
-24357|Bloodvine Lens|19998|1|300|320|340|v|50000|20001|Rin'wosho the Trader@1434@A;Rin'wosho the Trader@1434@H|19726:5,19774:5,16006:1,12804:8,12810:4|Gyromatic Micro-Adjustor, Arclight Spanner
+24356|Bloodvine Goggles|19999|1|300|320|340|v|120000|20000|14921|19726:4,19774:5,16006:2,12804:8,12810:4|Gyromatic Micro-Adjustor, Arclight Spanner
+24357|Bloodvine Lens|19998|1|300|320|340|v|50000|20001|14921|19726:5,19774:5,16006:1,12804:8,12810:4|Gyromatic Micro-Adjustor, Arclight Spanner
 22795|Core Marksman Rifle|18282|1|300|320|340|o|0|18292||17010:4,17011:2,12360:6,16006:2,16000:2|Blacksmith Hammer, Arclight Spanner, Anvil
-1266936|Dimensional Transporter - Mt. Hyjal|260823|1|300|320|340|v|100000|264233|Pexmit@2482@A;Pexmit@2482@H|3860:10,18631:1,7075:4,7082:4,251290:2|Blacksmith Hammer, Arclight Spanner, Anvil
+1266936|Dimensional Transporter - Mt. Hyjal|260823|1|300|320|340|v|100000|264233|266901|3860:10,18631:1,7075:4,7082:4,251290:2|Blacksmith Hammer, Arclight Spanner, Anvil
 1266934|EZ and SAF Field Transporter: Mt. Hyjal|260821|1|300|320|340|o|0|264231||260823:1,260815:1,260813:1|Blacksmith Hammer, Arclight Spanner, Anvil
 1266930|EZ-Thro Dark Bomb|260817|1|300|320|340|o|0|264227||15994:2,11371:1,15992:3,14047:3,260815:1|Blacksmith Hammer, Anarchist's Workbench
 1266932|EZ-Thro Field Transporter: Gadgetzan|260819|1|300|320|340|o|0|264229||18986:1,260815:1|Blacksmith Hammer, Arclight Spanner, Anarchist's Workbench
@@ -2140,18 +2140,18 @@ R[202] = [==[
 22704|Field Repair Bot 74A|18232|1|300|320|340|o|0|18235||12359:12,8170:4,7191:1,7067:2,7068:1|Blacksmith Hammer, Arclight Spanner, Anvil
 19833|Flawless Arcanite Rifle|16007|1|300|320|340|o|0|16056||12360:10,16000:2,7078:2,7076:2,12800:2,12810:2|Blacksmith Hammer, Arclight Spanner, Anvil
 22797|Force Reactive Disk|18168|1|300|320|340|o|0|18291||12360:6,16006:2,7082:8,12803:12,7076:8|Blacksmith Hammer, Arclight Spanner, Anvil
-1266937|Gnomish Poultryizer|260824|1|300|320|340|v|7500|264234|Fizzlefuse@1413@H;Fritz Fizzle@1433@A|16204:10,14344:2,249726:2,251290:2|Arclight Spanner, Gyromatic Micro-Adjustor, Anvil
+1266937|Gnomish Poultryizer|260824|1|300|320|340|v|7500|264234|248200,256733|16204:10,14344:2,249726:2,251290:2|Arclight Spanner, Gyromatic Micro-Adjustor, Anvil
 1266939|Gnomish Weather Machine|260826|1|300|320|340|o|0|264236||7076:2,7078:2,7082:2,7080:2,248822:2|Arclight Spanner, Gyromatic Micro-Adjustor, Anvil
 1306547|Hyper Deluxe Sniper Rifle Mk XVII|279273|1|300|310|325|o|0|279322||274030:4,251290:2,251291:10,12800:1|Arclight Spanner, Gyromatic Micro-Adjustor, Anarchist's Workbench
 1266933|SAF-T Emergency Ripper: Everlook|260820|1|300|320|340|o|0|264230||18984:1,260813:2|Blacksmith Hammer, Arclight Spanner, Anarchist's Workbench
 1306546|SAF-T Ultra Precision Scope|279272|1|300|310|325|o|0|279321||251290:1,251291:12|Arclight Spanner, Gyromatic Micro-Adjustor, Anarchist's Workbench
 1226213|Semisafe Transporter: New Avalon|238781|1|300|305|305|o|0|238789||16006:1,18631:2,10560:1,10561:2,10588:2,12811:1|Arclight Spanner, Gyromatic Micro-Adjustor
-1266940|Stealthman 52|260827|1|300|320|340|v|7500|264237|Fizzlefuse@1413@H;Fritz Fizzle@1433@A|7082:6,16204:6,248820:2,251290:2,248823:4|Arclight Spanner, Gyromatic Micro-Adjustor, Anvil
+1266940|Stealthman 52|260827|1|300|320|340|v|7500|264237|248200,256733|7082:6,16204:6,248820:2,251290:2,248823:4|Arclight Spanner, Gyromatic Micro-Adjustor, Anvil
 1293849|Swiftfeather Arrow|274387|200|300|310|320|o|0|274389||251291:8,17056:5,7069:1|Anarchist's Workbench
 1293850|Swiftstrike Shot|274388|200|300|310|320|o|0|274390||251291:8,12365:8,7067:1|Anarchist's Workbench
 23082|Ultra-Flash Shadow Reflector|18639|1|300|320|340|o|0|18658||11371:8,18631:4,12803:6,12808:4,12800:2,12799:2|Blacksmith Hammer, Arclight Spanner, Anvil
-1266938|Ultralight Goblin Glider|260825|1|300|320|340|v|7500|264235|Fizzlefuse@1413@H;Fritz Fizzle@1433@A|249431:2,249726:2,249429:8,12359:8|Arclight Spanner, Gyromatic Micro-Adjustor, Anvil
-1266935|Ultrasafe Rechargeable Battery|260822|1|300|320|340|v|7500|264232|Fizzlefuse@1413@H;Fritz Fizzle@1433@A|249410:2,249426:1,249431:1,12359:3,3860:1,248822:1|Arclight Spanner, Gyromatic Micro-Adjustor, Anvil
+1266938|Ultralight Goblin Glider|260825|1|300|320|340|v|7500|264235|248200,256733|249431:2,249726:2,249429:8,12359:8|Arclight Spanner, Gyromatic Micro-Adjustor, Anvil
+1266935|Ultrasafe Rechargeable Battery|260822|1|300|320|340|v|7500|264232|248200,256733|249410:2,249426:1,249431:1,12359:3,3860:1,248822:1|Arclight Spanner, Gyromatic Micro-Adjustor, Anvil
 ]==]
 R[333] = [==[
 430409|Blackfathom Mana Oil|211848|1||100|120|o|0|0||3372:1,10939:1,10940:5|Runed Silver Rod
@@ -2164,10 +2164,10 @@ R[333] = [==[
 7428|Enchant Bracer - Minor Deflect|0|1|1|80|120|a|0|0||10938:1|Runed Copper Rod
 1245321|Novice's Practice Wand|247789|1|1|10|15|a|0|0||4470:1,247786:1|Runed Copper Rod
 7421|Runed Copper Rod|6218|1|1|5|10|a|0|0||6217:1,247786:1|
-25124|Minor Wizard Oil|20744|1|5|30|65|v|500|20758|Jessara Cordell@1453@A;Nata Dawnstrider@1456@H|10940:1,17034:1,3371:1|Runed Copper Rod
+25124|Minor Wizard Oil|20744|1|5|30|65|v|500|20758|1318,3012,3346,4228,4617,5158,5757,5758,15419,257020|10940:1,17034:1,3371:1|Runed Copper Rod
 14293|Lesser Magic Wand|11287|1|10|75|115|t|50|0||4470:1,10938:1|Runed Copper Rod
 7420|Enchant Chest - Inferior Stamina|0|1|15|70|110|t|50|0||10940:1|Runed Copper Rod
-7443|Enchant Chest - Minor Intellect|0|1|20|80|120|v|300|6342|Jessara Cordell@1453@A;Nata Dawnstrider@1456@H|10938:1|Runed Copper Rod
+7443|Enchant Chest - Minor Intellect|0|1|20|80|120|v|300|6342|1318,3012,3346,4228,4617,5158,5695,5757,5758,15419,257004,257020|10938:1|Runed Copper Rod
 1230643|Enchanted Lute|279976|1|20|20|20|t|100|0||4470:1,10940:1|
 7426|Enchant Chest - Minor Absorption|0|1|40|90|130|t|100|0||10938:1|Runed Copper Rod
 7454|Enchant Cloak - Minor Resistance|0|1|45|95|135|t|100|0||10940:1,10938:1|Runed Copper Rod
@@ -2179,42 +2179,42 @@ R[333] = [==[
 14807|Greater Magic Wand|11288|1|70|110|150|t|200|0||4470:1,10938:2|Runed Copper Rod
 7779|Enchant Bracer - Minor Agility|0|1|80|115|155|t|400|0||10940:1,10938:2|Runed Copper Rod
 7782|Enchant Bracer - Minor Strength|0|1|80|115|155|o|0|6347||10940:3|Runed Copper Rod
-7776|Enchant Chest - Lesser Intellect|0|1|80|115|155|v|400|6346|Kithas@1454@H|10938:2|Runed Copper Rod
+7776|Enchant Chest - Lesser Intellect|0|1|80|115|155|v|400|6346|3346,5757|10938:2|Runed Copper Rod
 1248459|Enchant Bracer - Minor Healing Power|0|1|90|120|160|o|0|249475||10938:2|Runed Copper Rod
 7786|Enchant Weapon - Minor Beastslayer|0|1|90|120|160|o|0|6348||10940:2,10939:1|Runed Copper Rod
 7788|Enchant Weapon - Minor Striking|0|1|90|120|160|t|500|0||10940:1,10938:1,10978:1|Runed Copper Rod
-7793|Enchant 2H Weapon - Lesser Intellect|0|1|100|130|170|v|500|6349|Nata Dawnstrider@1456@H;Tilli Thistlefuzz@1455@A|10938:4|Runed Copper Rod
+7793|Enchant 2H Weapon - Lesser Intellect|0|1|100|130|170|v|500|6349|3012,3346,5158,5758|10938:4|Runed Copper Rod
 7745|Enchant 2H Weapon - Minor Impact|0|1|100|130|170|t|500|0||10940:1,10978:1|Runed Copper Rod
 7795|Runed Silver Rod|6339|1|100|130|170|t|1000|0||6338:1,10940:3,10938:4,1210:1|
 13378|Enchant Shield - Minor Stamina|0|1|105|130|170|t|600|0||10998:1,10940:1|Runed Copper Rod
 13380|Enchant 2H Weapon - Lesser Spirit|0|1|110|135|175|o|0|11038||10998:1,10940:3|Runed Copper Rod
-13419|Enchant Cloak - Minor Agility|0|1|110|135|175|v|800|11039|Dalria@1440@A;Kulwia@1442@H|10998:1|Runed Silver Rod
+13419|Enchant Cloak - Minor Agility|0|1|110|135|175|v|800|11039|3954,12043|10998:1|Runed Silver Rod
 13421|Enchant Cloak - Lesser Protection|0|1|115|140|180|t|800|0||10940:3,10978:1|Runed Copper Rod
 13464|Enchant Shield - Lesser Protection|0|1|115|140|180|o|0|11081||10940:1,10978:1|Runed Silver Rod
 7859|Enchant Bracer - Lesser Spirit|0|1|120|145|185|o|0|6375||10998:1|Runed Silver Rod
 7857|Enchant Chest - Stamina|0|1|120|145|185|t|1000|0||10940:2,10998:1|Runed Silver Rod
 448624|Scroll of Spatial Mending|220792|1|120|120|160|o|0|223163||4470:1,10940:4|Runed Silver Rod
-7867|Enchant Boots - Minor Agility|0|1|125|150|190|v|1000|6377|Nata Dawnstrider@1456@H;Zixil@1424@A|10940:3,10998:1|Runed Silver Rod
+7867|Enchant Boots - Minor Agility|0|1|125|150|190|v|1000|6377|3012,3537|10940:3,10998:1|Runed Silver Rod
 7863|Enchant Boots - Minor Stamina|0|1|125|150|190|t|1400|6376||10940:4|Runed Silver Rod
 7861|Enchant Cloak - Lesser Fire Resistance|0|1|125|150|190|t|1250|0||6371:1,10998:1|Runed Silver Rod
 13501|Enchant Bracer - Lesser Stamina|0|1|130|155|195|t|1500|0||11083:1|Runed Silver Rod
 13485|Enchant Shield - Lesser Spirit|0|1|130|155|195|t|1500|0||10998:1,10940:2|Runed Silver Rod
-1248752|Mystic Mushroom|249396|1|130|140|180|v|3250|249476|Beneris@1413@H;Alynsia@1433@A|10978:1,10939:2,10940:5,4605:1|Runed Silver Rod
-1248755|Polished Driftwood Icon|249398|1|130|140|180|v|3250|249478|Beneris@1413@H;Alynsia@1433@A|11084:1,10939:2,10940:3,4470:1|Runed Silver Rod
-1248754|Tenets of the Silver Hand|249397|1|130|140|180|v|3250|249477|Beneris@1413@H;Alynsia@1433@A|11084:1,10939:1,10940:2,3013:5|Runed Silver Rod
+1248752|Mystic Mushroom|249396|1|130|140|180|v|3250|249476|248199,256732|10978:1,10939:2,10940:5,4605:1|Runed Silver Rod
+1248755|Polished Driftwood Icon|249398|1|130|140|180|v|3250|249478|248199,256732|11084:1,10939:2,10940:3,4470:1|Runed Silver Rod
+1248754|Tenets of the Silver Hand|249397|1|130|140|180|v|3250|249477|248199,256732|11084:1,10939:1,10940:2,3013:5|Runed Silver Rod
 13522|Enchant Cloak - Lesser Shadow Resistance|0|1|135|160|200|o|0|11098||10998:1,6048:1|Runed Silver Rod
 1263056|Arcane Salvager|279985|1|140|140|140|o|0|273103||11137:2,11174:1|Runed Golden Rod
-1248460|Enchant Bracer - Lesser Agility|0|1|140|165|205|v|10000|249486|Molkar@1443@A;Molkar@1443@H|11134:1|Runed Silver Rod
-13536|Enchant Bracer - Lesser Strength|0|1|140|165|205|v|2500|11101|Dalria@1440@A;Kulwia@1442@H|11083:1|Runed Silver Rod
+1248460|Enchant Bracer - Lesser Agility|0|1|140|165|205|v|10000|249486|253140,253139|11134:1|Runed Silver Rod
+13536|Enchant Bracer - Lesser Strength|0|1|140|165|205|v|2500|11101|3954,12043|11083:1|Runed Silver Rod
 13538|Enchant Chest - Lesser Absorption|0|1|140|165|205|t|2500|0||10940:1,10998:1,11084:1|Runed Silver Rod
-1248757|Enchant Weapon - Insight|0|1|140|140|180|v|3500|249479|Beneris@1413@H;Alynsia@1433@A|10940:10,11084:4,11082:4,249391:4,249399:4|Runed Silver Rod
+1248757|Enchant Weapon - Insight|0|1|140|140|180|v|3500|249479|248199,256732|10940:10,11084:4,11082:4,249391:4,249399:4|Runed Silver Rod
 13503|Enchant Weapon - Lesser Striking|0|1|140|165|205|t|2000|0||11083:1,11084:1|Runed Silver Rod
-1248760|Enchant Weapon - Recovery|0|1|140|140|180|v|3500|249480|Beneris@1413@H;Alynsia@1433@A|11083:6,11084:4,11082:6,249391:4,2775:4|Runed Silver Rod
-1248805|Enchant Weapon - Revelation|0|1|140|140|180|v|3500|249481|Beneris@1413@H;Alynsia@1433@A|11083:8,11084:6,11082:2,249409:4,249410:4|Runed Silver Rod
-1248703|Glimmering Staff|249392|1|140|140|180|v|3500|249482|Beneris@1413@H;Alynsia@1433@A|11084:4,10978:2,11291:4,11082:1,10940:5,249391:3|Runed Silver Rod
-1248745|Orb of Mystic Insight|249394|1|140|140|180|v|3500|249484|Beneris@1413@H;Alynsia@1433@A|10978:2,11082:2,10940:5|Runed Silver Rod
-1248748|Orb of Souls|249395|1|140|140|180|v|3500|249485|Beneris@1413@H;Alynsia@1433@A|10978:2,11082:2,11083:2|Runed Silver Rod
-1248739|Soulstaff|249393|1|140|140|180|v|3500|249483|Beneris@1413@H;Alynsia@1433@A|11084:2,10978:1,11291:4,11082:1,11083:6,1210:2|Runed Silver Rod
+1248760|Enchant Weapon - Recovery|0|1|140|140|180|v|3500|249480|248199,256732|11083:6,11084:4,11082:6,249391:4,2775:4|Runed Silver Rod
+1248805|Enchant Weapon - Revelation|0|1|140|140|180|v|3500|249481|248199,256732|11083:8,11084:6,11082:2,249409:4,249410:4|Runed Silver Rod
+1248703|Glimmering Staff|249392|1|140|140|180|v|3500|249482|248199,256732|11084:4,10978:2,11291:4,11082:1,10940:5,249391:3|Runed Silver Rod
+1248745|Orb of Mystic Insight|249394|1|140|140|180|v|3500|249484|248199,256732|10978:2,11082:2,10940:5|Runed Silver Rod
+1248748|Orb of Souls|249395|1|140|140|180|v|3500|249485|248199,256732|10978:2,11082:2,11083:2|Runed Silver Rod
+1248739|Soulstaff|249393|1|140|140|180|v|3500|249483|248199,256732|11084:2,10978:1,11291:4,11082:1,11083:6,1210:2|Runed Silver Rod
 13529|Enchant 2H Weapon - Lesser Impact|0|1|145|170|210|t|2400|0||11083:1,11084:1|Runed Silver Rod
 13607|Enchant Chest - Intellect|0|1|145|170|210|t|2400|0||11082:1|Runed Silver Rod
 13620|Enchant Gloves - Fishing|0|1|145|170|210|o|0|11152||11083:1,6370:1|Runed Silver Rod
@@ -2222,7 +2222,7 @@ R[333] = [==[
 13612|Enchant Gloves - Mining|0|1|145|170|210|o|0|11150||11083:1,2772:1|Runed Silver Rod
 13622|Enchant Bracer - Lesser Intellect|0|1|150|175|215|t|2500|0||11082:1|Runed Silver Rod
 13626|Enchant Chest - Minor Stats|0|1|150|175|215|t|2500|0||10998:1,11083:1,11084:1|Runed Silver Rod
-25125|Minor Mana Oil|20745|1|150|160|180|v|3000|20752|Jessara Cordell@1453@A;Nata Dawnstrider@1456@H|11083:1,17034:2,3372:1|Runed Silver Rod
+25125|Minor Mana Oil|20745|1|150|160|180|v|3000|20752|1318,3012,3346,4228,4617,5158,5757,5758,15419,257020|11083:1,17034:2,3372:1|Runed Silver Rod
 13628|Runed Golden Rod|11130|1|150|175|215|t|2500|0||11128:1,5500:1,11082:1,11083:1|
 13635|Enchant Cloak - Defense|0|1|155|175|215|t|2600|0||11138:1,11083:1|Runed Golden Rod
 13631|Enchant Shield - Lesser Stamina|0|1|155|175|215|t|2600|0||11134:1|Runed Golden Rod
@@ -2231,7 +2231,7 @@ R[333] = [==[
 13640|Enchant Chest - Greater Stamina|0|1|160|180|220|t|2700|0||11083:2|Runed Golden Rod
 13642|Enchant Bracer - Spirit|0|1|165|185|225|t|2800|0||11134:1|Runed Golden Rod
 13644|Enchant Boots - Lesser Stamina|0|1|170|190|230|t|2800|0||11083:2|Runed Golden Rod
-13646|Enchant Bracer - Lesser Deflection|0|1|170|190|230|v|3000|11163|Micha Yance@1424@A;Keena@1417@H|11134:1,11083:1|Runed Golden Rod
+13646|Enchant Bracer - Lesser Deflection|0|1|170|190|230|v|3000|11163|2381,2821|11134:1,11083:1|Runed Golden Rod
 13648|Enchant Bracer - Stamina|0|1|170|190|230|t|2800|0||11083:3|Runed Golden Rod
 13657|Enchant Cloak - Fire Resistance|0|1|175|195|235|t|3000|0||11134:1,7068:1|Runed Golden Rod
 13653|Enchant Weapon - Lesser Beastslayer|0|1|175|195|235|o|0|11164||5637:1,11138:1|Runed Golden Rod
@@ -2249,34 +2249,34 @@ R[333] = [==[
 13695|Enchant 2H Weapon - Impact|0|1|200|220|260|t|4000|0||11137:2,11139:1|Runed Golden Rod
 13700|Enchant Chest - Lesser Stats|0|1|200|220|260|t|4000|0||11135:1,11137:1,11139:1|Runed Golden Rod
 13698|Enchant Gloves - Skinning|0|1|200|220|260|o|0|11166||11137:1,7392:1|Runed Golden Rod
-25126|Lesser Wizard Oil|20746|1|200|210|230|v|4000|20753|Jessara Cordell@1453@A;Nata Dawnstrider@1456@H|11137:1,17035:2,3372:1|Runed Golden Rod
+25126|Lesser Wizard Oil|20746|1|200|210|230|v|4000|20753|1318,3012,3346,4228,4617,5158,5757,5758,15419,257020|11137:1,17035:2,3372:1|Runed Golden Rod
 13702|Runed Truesilver Rod|11145|1|200|220|260|t|4000|0||11144:1,7971:1,11135:1,11137:1|
-1248498|Enchant Bracer - Lesser Healing Power|0|1|205|225|265|v|10000|249489|Molkar@1443@A;Molkar@1443@H|11134:2|Runed Truesilver Rod
+1248498|Enchant Bracer - Lesser Healing Power|0|1|205|225|265|v|10000|249489|253140,253139|11134:2|Runed Truesilver Rod
 13746|Enchant Cloak - Greater Defense|0|1|205|225|265|t|4200|0||11137:1|Runed Truesilver Rod
 13794|Enchant Cloak - Resistance|0|1|205|225|265|t|4200|0||11174:1|Runed Truesilver Rod
 1248510|Enchant 2H Weapon - Lesser Agility|0|1|210|230|270|o|0|249511||11137:2,11139:1,11174:1|Runed Truesilver Rod
 13822|Enchant Bracer - Intellect|0|1|210|230|270|t|4400|0||11174:1|Runed Truesilver Rod
 13815|Enchant Gloves - Agility|0|1|210|230|270|t|4400|0||11137:1|Runed Truesilver Rod
-1249059|Enchant Necklace - Agility|0|1|210|225|265|v|5250|249504|Beneris@1413@H;Alynsia@1433@A|11175:2,11178:8,11176:6,249410:4,249430:4|Runed Truesilver Rod
-1249060|Enchant Necklace - Deflection|0|1|210|225|265|v|5250|249505|Beneris@1413@H;Alynsia@1433@A|11175:8,11178:2,11176:2,249409:4,249430:4|Runed Truesilver Rod
-1249058|Enchant Necklace - Healing Power|0|1|210|225|265|v|5250|249503|Beneris@1413@H;Alynsia@1433@A|11175:3,11178:5,11176:4,249391:4,249424:4|Runed Truesilver Rod
-1249057|Enchant Necklace - Spell Power|0|1|210|225|265|v|5250|249502|Beneris@1413@H;Alynsia@1433@A|11175:5,11178:3,11176:8,249409:4,249430:4|Runed Truesilver Rod
-1249019|Enchant Necklace - Strength|0|1|210|225|265|v|5250|249496|Beneris@1413@H;Alynsia@1433@A|11175:4,11178:4,11176:10,249410:4,249425:4|Runed Truesilver Rod
+1249059|Enchant Necklace - Agility|0|1|210|225|265|v|5250|249504|248199,256732|11175:2,11178:8,11176:6,249410:4,249430:4|Runed Truesilver Rod
+1249060|Enchant Necklace - Deflection|0|1|210|225|265|v|5250|249505|248199,256732|11175:8,11178:2,11176:2,249409:4,249430:4|Runed Truesilver Rod
+1249058|Enchant Necklace - Healing Power|0|1|210|225|265|v|5250|249503|248199,256732|11175:3,11178:5,11176:4,249391:4,249424:4|Runed Truesilver Rod
+1249057|Enchant Necklace - Spell Power|0|1|210|225|265|v|5250|249502|248199,256732|11175:5,11178:3,11176:8,249409:4,249430:4|Runed Truesilver Rod
+1249019|Enchant Necklace - Strength|0|1|210|225|265|v|5250|249496|248199,256732|11175:4,11178:4,11176:10,249410:4,249425:4|Runed Truesilver Rod
 13817|Enchant Shield - Stamina|0|1|210|230|270|o|0|11202||11137:2|Runed Truesilver Rod
-1249006|Libram of Invocation|249442|1|210|225|265|v|5250|249494|Beneris@1413@H;Alynsia@1433@A|11178:3,11175:3,11176:4,249430:2,249409:1,2289:4|Runed Silver Rod
-1248974|Talons of Wrath|249441|1|210|225|265|v|5250|249493|Beneris@1413@H;Alynsia@1433@A|11178:2,11175:4,11176:6,249430:2,249409:1,11291:1|Runed Silver Rod
-1249015|Totem of Ancestral Protection|249443|1|210|225|265|v|5250|249495|Beneris@1413@H;Alynsia@1433@A|11178:4,11175:2,11176:2,249432:4,249410:2,11291:2|Runed Silver Rod
+1249006|Libram of Invocation|249442|1|210|225|265|v|5250|249494|248199,256732|11178:3,11175:3,11176:4,249430:2,249409:1,2289:4|Runed Silver Rod
+1248974|Talons of Wrath|249441|1|210|225|265|v|5250|249493|248199,256732|11178:2,11175:4,11176:6,249430:2,249409:1,11291:1|Runed Silver Rod
+1249015|Totem of Ancestral Protection|249443|1|210|225|265|v|5250|249495|248199,256732|11178:4,11175:2,11176:2,249432:4,249410:2,11291:2|Runed Silver Rod
 1248509|Dreambough Wand|249234|1|215|235|275|o|0|249512||11174:2,11137:1,11291:1|Runed Truesilver Rod
 13836|Enchant Boots - Stamina|0|1|215|235|275|t|4600|0||11137:2|Runed Truesilver Rod
 13841|Enchant Gloves - Advanced Mining|0|1|215|235|275|o|0|11203||11137:2,6037:1|Runed Truesilver Rod
-1249064|Dreamstaff|249454|1|220|225|265|v|5500|249507|Beneris@1413@H;Alynsia@1433@A|11178:4,11177:4,11291:4,11175:6,11176:8,249409:2,249430:4|Runed Silver Rod
+1249064|Dreamstaff|249454|1|220|225|265|v|5500|249507|248199,256732|11178:4,11177:4,11291:4,11175:6,11176:8,249409:2,249430:4|Runed Silver Rod
 1248511|Enchant 2H Weapon - Lesser Strength|0|1|220|240|280|o|0|249513||11137:1,11139:1,11174:2|Runed Truesilver Rod
 13846|Enchant Bracer - Greater Spirit|0|1|220|240|280|o|0|11204||11174:1,11137:1|Runed Truesilver Rod
-1249071|Enchant Chest - Absorption|0|1|220|225|265|v|5500|249510|Beneris@1413@H;Alynsia@1433@A|11176:10,11175:4,11178:2|Runed Silver Rod
+1249071|Enchant Chest - Absorption|0|1|220|225|265|v|5500|249510|248199,256732|11176:10,11175:4,11178:2|Runed Silver Rod
 13858|Enchant Chest - Superior Stamina|0|1|220|240|280|t|4800|0||11137:3|Runed Truesilver Rod
-1249061|Radiant Staff|249453|1|220|225|265|v|5500|249506|Beneris@1413@H;Alynsia@1433@A|11178:6,11177:2,11291:4,11175:4,11176:6,249409:2,249430:4|Runed Silver Rod
-1249069|Truesilver Conduit|249455|1|220|225|265|v|5500|249508|Beneris@1413@H;Alynsia@1433@A|11178:3,11177:1,11291:2,11175:2,11176:3,249409:1,249430:2|Runed Silver Rod
-1249070|Twisting Essence Jar|249456|1|220|225|265|v|5500|249509|Beneris@1413@H;Alynsia@1433@A|6037:4,11175:12,11135:12,249409:1,249430:2|Runed Silver Rod
+1249061|Radiant Staff|249453|1|220|225|265|v|5500|249506|248199,256732|11178:6,11177:2,11291:4,11175:4,11176:6,249409:2,249430:4|Runed Silver Rod
+1249069|Truesilver Conduit|249455|1|220|225|265|v|5500|249508|248199,256732|11178:3,11177:1,11291:2,11175:2,11176:3,249409:1,249430:2|Runed Silver Rod
+1249070|Twisting Essence Jar|249456|1|220|225|265|v|5500|249509|248199,256732|6037:4,11175:12,11135:12,249409:1,249430:2|Runed Silver Rod
 13890|Enchant Boots - Minor Speed|0|1|225|245|285|t|5000|0||11177:1,7909:1,11174:1|Runed Truesilver Rod
 435903|Enchant Chest - Retricutioner|0|1|225|200|240|o|0|215138||11177:1,11176:2|Runed Golden Rod
 13882|Enchant Cloak - Lesser Agility|0|1|225|245|285|o|0|11206||11174:1|Runed Truesilver Rod
@@ -2288,7 +2288,7 @@ R[333] = [==[
 13905|Enchant Shield - Greater Spirit|0|1|230|250|290|t|5400|0||11174:2,11176:1|Runed Truesilver Rod
 13915|Enchant Weapon - Demonslaying|0|1|230|250|290|o|0|11208||11177:1,11176:1,9224:1|Runed Truesilver Rod
 13935|Enchant Boots - Agility|0|1|235|255|295|t|5800|0||11175:1|Runed Truesilver Rod
-13931|Enchant Bracer - Deflection|0|1|235|255|295|v|5800|11223|Banalash@1435@H;Mythrin'dir@1457@A|11174:2,11176:1|Runed Truesilver Rod
+13931|Enchant Bracer - Deflection|0|1|235|255|295|v|5800|11223|989,4229|11174:2,11176:1|Runed Truesilver Rod
 13933|Enchant Shield - Frost Resistance|0|1|235|255|295|o|0|11224||11178:1,3829:1|Runed Truesilver Rod
 13937|Enchant 2H Weapon - Greater Impact|0|1|240|260|300|t|6200|0||11178:1,11176:1|Runed Truesilver Rod
 1248500|Enchant Bracer - Greater Agility|0|1|240|260|300|o|0|249514||11176:3,11174:1|Runed Truesilver Rod
@@ -2302,80 +2302,80 @@ R[333] = [==[
 13947|Enchant Gloves - Riding Skill|0|1|250|270|310|o|0|11226||11178:1,11176:2|Runed Truesilver Rod
 17181|Enchanted Leather|12810|1|250|250|260|t|10000|0||8170:1,16202:1|Runed Truesilver Rod
 17180|Enchanted Thorium|12655|1|250|250|260|t|10000|0||12359:1,11176:3|Runed Truesilver Rod
-25127|Lesser Mana Oil|20747|1|250|260|280|v|10000|20754|Kania@1451@A;Kania@1451@H|11176:1,8831:1,8925:1|Runed Truesilver Rod
+25127|Lesser Mana Oil|20747|1|250|260|280|v|10000|20754|15419|11176:1,8831:1,8925:1|Runed Truesilver Rod
 20008|Enchant Bracer - Greater Intellect|0|1|255|275|315|o|0|16214||16202:2|Runed Truesilver Rod
 20020|Enchant Boots - Greater Stamina|0|1|260|280|320|o|0|16215||11176:6|Runed Truesilver Rod
 1249114|Dormant Heart of the Mountain|249473|1|265|285|325|o|0|249521||11382:1,7080:1,14343:3|Black Forge
 20014|Enchant Cloak - Greater Resistance|0|1|265|285|325|o|0|16216||16202:1,7077:1,7075:1,7079:1,7081:1,7972:1|Runed Truesilver Rod
-20017|Enchant Shield - Greater Stamina|0|1|265|285|325|v|12000|16217|Mythrin'dir@1457@A;Daniel Bartlett@1458@H|11176:6|Runed Truesilver Rod
+20017|Enchant Shield - Greater Stamina|0|1|265|285|325|v|12000|16217|4229,4561|11176:6|Runed Truesilver Rod
 13898|Enchant Weapon - Fiery Weapon|0|1|265|285|325|o|0|11207||11177:2,7078:1|Runed Truesilver Rod
 1249107|Frozen Heart of the Mountain|249469|1|265|285|325|o|0|249519||11382:1,12808:1,14343:3|Black Forge
 1249112|Molten Heart of the Mountain|249470|1|265|285|325|o|0|249520||11382:1,7076:1,14343:3|Black Forge
 15596|Smoking Heart of the Mountain|11811|1|265|285|325|o|0|11813||11382:1,7078:1,14343:3|Black Forge
 20009|Enchant Bracer - Superior Spirit|0|1|270|290|330|o|0|16218||16202:2,11176:7|Runed Truesilver Rod
 20012|Enchant Gloves - Greater Agility|0|1|270|290|330|o|0|16219||16202:2,16204:2|Runed Truesilver Rod
-1248650|Brilliant Wand|249385|1|275|320|360|v|6875|249537|Beneris@1413@H;Alynsia@1433@A|16203:1,16204:3,14344:2,11291:1|Runed Arcanite Rod, Arcane Forge
+1248650|Brilliant Wand|249385|1|275|320|360|v|6875|249537|248199,256732|16203:1,16204:3,14344:2,11291:1|Runed Arcanite Rod, Arcane Forge
 463869|Conductive Shield Coating|228980|1|275|285|305|o|0|228981||16204:2,4625:1,8925:1|Runed Truesilver Rod
 20024|Enchant Boots - Spirit|0|1|275|295|335|o|0|16220||16203:2,16202:1|Runed Truesilver Rod
-20026|Enchant Chest - Major Stamina|0|1|275|295|335|v|16000|16221|Qia@1452@A;Qia@1452@H|16204:6,14343:1|Runed Truesilver Rod
+20026|Enchant Chest - Major Stamina|0|1|275|295|335|v|16000|16221|11189|16204:6,14343:1|Runed Truesilver Rod
 1248515|Greater Eternal Wand|249237|1|275|285|305|o|0|249522||16203:2,16204:1,11291:1|Runed Truesilver Rod
-25128|Wizard Oil|20750|1|275|285|305|v|20000|20755|Kania@1451@A;Kania@1451@H|16204:3,4625:2,8925:1|Runed Truesilver Rod
+25128|Wizard Oil|20750|1|275|285|305|v|20000|20755|15419|16204:3,4625:2,8925:1|Runed Truesilver Rod
 1231139|Enchant 2H Weapon - Grand Arcanist|0|1|280|305|310|o|0|241195||14344:10,12811:4,20725:4,12938:1|Runed Arcanite Rod
 1232172|Enchant 2H Weapon - Grand Inquisitor|0|1|280|305|310|o|0|242361||14344:10,12811:6,20725:4,12938:1|Runed Arcanite Rod
-1328948|Enchant Boots - Speed|0|1|280|280|300|v|6200|289560|Beneris@1413@H;Alynsia@1433@A|11178:2,11176:8,11175:2,12361:1|Runed Truesilver Rod
+1328948|Enchant Boots - Speed|0|1|280|280|300|v|6200|289560|248199,256732|11178:2,11176:8,11175:2,12361:1|Runed Truesilver Rod
 20016|Enchant Shield - Superior Spirit|0|1|280|300|340|o|0|16222||16203:2,16204:4|Runed Truesilver Rod
 1231128|Enchant Weapon - Grand Crusader|0|1|280|305|310|o|0|241191||14344:5,12811:2,20725:2,12938:1|Runed Arcanite Rod
 1231164|Enchant Weapon - Grand Sorcerer|0|1|280|305|310|o|0|241201||14344:6,12811:3,20725:2,12938:1|Runed Arcanite Rod
-20015|Enchant Cloak - Superior Defense|0|1|285|305|345|v|20000|16224|Lorelae Wintersong@1450@A;Lorelae Wintersong@1450@H|16204:8|Runed Truesilver Rod
+20015|Enchant Cloak - Superior Defense|0|1|285|305|345|v|20000|16224|12022|16204:8|Runed Truesilver Rod
 20029|Enchant Weapon - Icy Chill|0|1|285|305|345|o|0|16223||14343:4,7080:1,7082:1,13467:1|Runed Truesilver Rod
-27837|Enchant 2H Weapon - Agility|0|1|290|310|350|v|25000|22392|Meilosh@1448@A;Meilosh@1448@H|14344:10,16203:6,16204:14,7082:4|Runed Arcanite Rod
+27837|Enchant 2H Weapon - Agility|0|1|290|310|350|v|25000|22392|11557|14344:10,16203:6,16204:14,7082:4|Runed Arcanite Rod
 1248668|Enchant 2H Weapon - Strength|0|1|290|295|300|o|0|249523||14344:8,16203:10,16204:8,12363:4|Runed Arcanite Rod
-23801|Enchant Bracer - Mana Regeneration|0|1|290|310|350|v|30000|19446|Argent Quartermaster Hasana@1420@A;Argent Quartermaster Hasana@1420@H|16204:16,16203:4,7080:2|Runed Arcanite Rod
+23801|Enchant Bracer - Mana Regeneration|0|1|290|310|350|v|30000|19446|10856,10857,11536|16204:16,16203:4,7080:2|Runed Arcanite Rod
 20028|Enchant Chest - Major Intellect|0|1|290|310|350|o|0|16242||16203:3,14343:1|Runed Truesilver Rod
-23800|Enchant Weapon - Agility|0|1|290|310|350|v|30000|19445|Meilosh@1448@A;Meilosh@1448@H|14344:6,16203:6,16204:4,7082:2|Runed Arcanite Rod
+23800|Enchant Weapon - Agility|0|1|290|310|350|v|30000|19445|11557|14344:6,16203:6,16204:4,7082:2|Runed Arcanite Rod
 23799|Enchant Weapon - Strength|0|1|290|310|350|v|30000|19444||14344:6,16203:6,16204:4,7076:2|Runed Arcanite Rod
-20051|Runed Arcanite Rod|16207|1|290|310|350|v|22000|16243|Lorelae Wintersong@1450@A;Lorelae Wintersong@1450@H|16206:1,13926:1,16204:10,16203:4,14343:4,14344:2|
+20051|Runed Arcanite Rod|16207|1|290|310|350|v|22000|16243|12022|16206:1,13926:1,16204:10,16203:4,14343:4,14344:2|
 463866|Sigil of Flowing Waters|228978|1|290|305|320|o|0|228979||16204:1|Runed Truesilver Rod
 20030|Enchant 2H Weapon - Superior Impact|0|1|295|315|355|o|0|16247||14344:4,16204:10|Runed Arcanite Rod
 20023|Enchant Boots - Greater Agility|0|1|295|315|355|o|0|16245||16203:8|Runed Truesilver Rod
 1248599|Enchant Bracer - Superior Agility|0|1|295|315|355|o|0|249524||16204:3,16203:3,14344:1|Runed Truesilver Rod
 20010|Enchant Bracer - Superior Strength|0|1|295|315|355|o|0|16246||16204:6,16203:6|Runed Truesilver Rod
 20013|Enchant Gloves - Greater Strength|0|1|295|315|355|o|0|16244||16203:4,16204:4|Runed Truesilver Rod
-1294054|Enchant Gloves - Lotus Claw|0|1|295|295|300|v|5000|274424|Dala Fairmaw@2482@A;Dala Fairmaw@2482@H|248822:1,14343:2,16204:12,16202:4|Runed Arcanite Rod
+1294054|Enchant Gloves - Lotus Claw|0|1|295|295|300|v|5000|274424|256629|248822:1,14343:2,16204:12,16202:4|Runed Arcanite Rod
 20033|Enchant Weapon - Unholy Weapon|0|1|295|315|355|o|0|16248||14344:4,12808:4|Runed Arcanite Rod
 1263082|Arcane Forge|279987|1|300|300|300|o|0|273116||273128:1,14344:2,16203:4|
-25130|Brilliant Mana Oil|20748|1|300|310|330|v|40000|20757|Rin'wosho the Trader@1434@A;Rin'wosho the Trader@1434@H|14344:2,8831:3,18256:1|Runed Arcanite Rod
-25129|Brilliant Wizard Oil|20749|1|300|310|330|v|40000|20756|Rin'wosho the Trader@1434@A;Rin'wosho the Trader@1434@H|14344:2,4625:3,18256:1|Runed Arcanite Rod
+25130|Brilliant Mana Oil|20748|1|300|310|330|v|40000|20757|14921|14344:2,8831:3,18256:1|Runed Arcanite Rod
+25129|Brilliant Wizard Oil|20749|1|300|310|330|v|40000|20756|14921|14344:2,4625:3,18256:1|Runed Arcanite Rod
 20036|Enchant 2H Weapon - Major Intellect|0|1|300|320|360|o|0|16249||16203:12,14344:2|Runed Arcanite Rod
 20035|Enchant 2H Weapon - Major Spirit|0|1|300|320|360|o|0|16255||16203:12,14344:2|Runed Arcanite Rod
-1248636|Enchant 2H Weapon - Mighty Healing Power|0|1|300|320|360|v|7500|249526|Beneris@1413@H;Alynsia@1433@A|248819:4,16203:6,249726:4,249274:4,20725:4,248820:4|Runed Arcanite Rod
-1248607|Enchant 2H Weapon - Mighty Spell Power|0|1|300|320|360|v|7500|249525|Beneris@1413@H;Alynsia@1433@A|248819:4,16203:6,7076:4,12808:4,20725:4,248820:2|Runed Arcanite Rod
-1219580|Enchant 2H Weapon - Spellblasting|0|1|300|320|360|v|7500|274394|Beneris@1413@H;Alynsia@1433@A|20725:3,16204:24,12938:1,8831:6|Runed Arcanite Rod
-1220624|Enchant Bracer - Greater Spellpower|0|1|300|320|360|v|7500|274401|Beneris@1413@H;Alynsia@1433@A|16203:3,16204:9,12808:12,8831:2|Runed Arcanite Rod
-23802|Enchant Bracer - Healing Power|0|1|300|320|360|v|60000|19447|Argent Quartermaster Hasana@1420@A;Argent Quartermaster Hasana@1420@H|14344:2,16204:20,16203:4,12803:6|Runed Arcanite Rod
-1248665|Enchant Bracer - Superior Deflection|0|1|300|320|360|v|7500|249539|Beneris@1413@H;Alynsia@1433@A|14344:3|Runed Truesilver Rod
-1248661|Enchant Bracer - Superior Intellect|0|1|300|320|360|v|7500|249538|Beneris@1413@H;Alynsia@1433@A|16203:10|Runed Truesilver Rod
+1248636|Enchant 2H Weapon - Mighty Healing Power|0|1|300|320|360|v|7500|249526|248199,256732|248819:4,16203:6,249726:4,249274:4,20725:4,248820:4|Runed Arcanite Rod
+1248607|Enchant 2H Weapon - Mighty Spell Power|0|1|300|320|360|v|7500|249525|248199,256732|248819:4,16203:6,7076:4,12808:4,20725:4,248820:2|Runed Arcanite Rod
+1219580|Enchant 2H Weapon - Spellblasting|0|1|300|320|360|v|7500|274394|248199,256732|20725:3,16204:24,12938:1,8831:6|Runed Arcanite Rod
+1220624|Enchant Bracer - Greater Spellpower|0|1|300|320|360|v|7500|274401|248199,256732|16203:3,16204:9,12808:12,8831:2|Runed Arcanite Rod
+23802|Enchant Bracer - Healing Power|0|1|300|320|360|v|60000|19447|10856,10857,11536|14344:2,16204:20,16203:4,12803:6|Runed Arcanite Rod
+1248665|Enchant Bracer - Superior Deflection|0|1|300|320|360|v|7500|249539|248199,256732|14344:3|Runed Truesilver Rod
+1248661|Enchant Bracer - Superior Intellect|0|1|300|320|360|v|7500|249538|248199,256732|16203:10|Runed Truesilver Rod
 20011|Enchant Bracer - Superior Stamina|0|1|300|320|360|o|0|16251||16204:15|Runed Truesilver Rod
 20025|Enchant Chest - Greater Stats|0|1|300|320|360|o|0|16253||14344:4,16204:15,16203:10|Runed Arcanite Rod
-1219587|Enchant Cloak - Agility|0|1|300|320|360|v|7500|274399|Beneris@1413@H;Alynsia@1433@A|16203:3,16204:9,7078:1|Runed Arcanite Rod
+1219587|Enchant Cloak - Agility|0|1|300|320|360|v|7500|274399|248199,256732|16203:3,16204:9,7078:1|Runed Arcanite Rod
 25086|Enchant Cloak - Dodge|0|1|300|320|360|o|0|20736||20725:3,14344:8,12809:8|Runed Arcanite Rod
-25081|Enchant Cloak - Greater Fire Resistance|0|1|300|320|360|v|100000|20732|Kania@1451@A;Kania@1451@H|20725:3,14344:8,7078:4|Runed Arcanite Rod
-25082|Enchant Cloak - Greater Nature Resistance|0|1|300|320|360|v|100000|20733|Kania@1451@A;Kania@1451@H|20725:2,14344:8,12803:4|Runed Arcanite Rod
+25081|Enchant Cloak - Greater Fire Resistance|0|1|300|320|360|v|100000|20732|15419|20725:3,14344:8,7078:4|Runed Arcanite Rod
+25082|Enchant Cloak - Greater Nature Resistance|0|1|300|320|360|v|100000|20733|15419|20725:2,14344:8,12803:4|Runed Arcanite Rod
 25083|Enchant Cloak - Stealth|0|1|300|320|360|o|0|20734||20725:3,14344:8,13468:2|Runed Arcanite Rod
 25084|Enchant Cloak - Subtlety|0|1|300|320|360|o|0|20735||20725:4,14344:6,11754:2|Runed Arcanite Rod
-1213626|Enchant Gloves - Arcane Power|0|1|300|320|360|v|7500|249534|Beneris@1413@H;Alynsia@1433@A|20725:2,14344:5,12753:2|Runed Arcanite Rod
+1213626|Enchant Gloves - Arcane Power|0|1|300|320|360|v|7500|249534|248199,256732|20725:2,14344:5,12753:2|Runed Arcanite Rod
 25078|Enchant Gloves - Fire Power|0|1|300|320|360|o|0|20729||20725:2,14344:10,7078:4|Runed Arcanite Rod
 25074|Enchant Gloves - Frost Power|0|1|300|320|360|o|0|20728||20725:3,14344:10,7080:4|Runed Arcanite Rod
 25079|Enchant Gloves - Healing Power|0|1|300|320|360|o|0|20730||20725:3,14344:8,12811:1|Runed Arcanite Rod
-1213622|Enchant Gloves - Holy Power|0|1|300|320|360|v|7500|249536|Beneris@1413@H;Alynsia@1433@A|20725:2,14344:5,13180:5,12735:2|Runed Arcanite Rod
-1248645|Enchant Gloves - Natural Power|0|1|300|320|360|v|7500|249535|Beneris@1413@H;Alynsia@1433@A|20725:2,14344:5,248822:4|Runed Arcanite Rod
+1213622|Enchant Gloves - Holy Power|0|1|300|320|360|v|7500|249536|248199,256732|20725:2,14344:5,13180:5,12735:2|Runed Arcanite Rod
+1248645|Enchant Gloves - Natural Power|0|1|300|320|360|v|7500|249535|248199,256732|20725:2,14344:5,248822:4|Runed Arcanite Rod
 25073|Enchant Gloves - Shadow Power|0|1|300|320|360|o|0|20727||20725:3,14344:10,12808:6|Runed Arcanite Rod
 25080|Enchant Gloves - Superior Agility|0|1|300|320|360|o|0|20731||20725:3,14344:8,7082:4|Runed Arcanite Rod
-1248640|Enchant Gloves - Superior Strength|0|1|300|320|360|v|7500|274398|Beneris@1413@H;Alynsia@1433@A|20725:4,16203:8,7076:4|Runed Arcanite Rod
+1248640|Enchant Gloves - Superior Strength|0|1|300|320|360|v|7500|274398|248199,256732|20725:4,16203:8,7076:4|Runed Arcanite Rod
 25072|Enchant Gloves - Threat|0|1|300|320|360|o|0|20726||20725:4,14344:6,18512:8|Runed Arcanite Rod
 1219578|Enchant Off-Hand - Excellent Spirit|0|1|300|320|360|o|0|274392||20725:2,16204:18,7080:2|Runed Arcanite Rod
 1219577|Enchant Off-Hand - Superior Intellect|0|1|300|320|360|o|0|274391||20725:2,16204:18,7082:2|Runed Arcanite Rod
-1219579|Enchant Off-Hand - Wisdom|0|1|300|320|360|v|7500|274393|Beneris@1413@H;Alynsia@1433@A|14344:6,16204:18,7082:1,7080:1|Runed Arcanite Rod
+1219579|Enchant Off-Hand - Wisdom|0|1|300|320|360|v|7500|274393|248199,256732|14344:6,16204:18,7082:1,7080:1|Runed Arcanite Rod
 1220623|Enchant Shield - Critical Strike|0|1|300|320|360|o|0|274400||14344:5,16204:15,12938:1|Runed Arcanite Rod
 1219581|Enchant Shield - Excellent Stamina|0|1|300|320|360|o|0|274395||14344:6,16204:18,7076:2|Runed Arcanite Rod
 463871|Enchant Shield - Law of Nature|0|1|300|320|360|o|0|228982||14344:4,16203:12,7078:4,7080:4,7076:1,12811:1|Runed Arcanite Rod
@@ -2387,14 +2387,14 @@ R[333] = [==[
 22749|Enchant Weapon - Spell Power|0|1|300|320|360|o|0|18259||14344:4,16203:12,7078:4,7080:4,7082:4,13926:2|Runed Arcanite Rod
 20031|Enchant Weapon - Superior Striking|0|1|300|320|360|o|0|16250||14344:2,16203:10|Runed Arcanite Rod
 1306524|Idol of Swiftness|279250|1|300|310|325|o|0|279299||274030:1,20725:1,16203:2,16204:12|Arcane Forge
-1249128|Idol of the Dream|220606|1|300|320|360|v|7500|249529|Beneris@1413@H;Alynsia@1433@A|14344:2,16203:4,16204:6,249431:8,249430:4,249409:2,11291:4|Runed Arcanite Rod, Arcane Forge
+1249128|Idol of the Dream|220606|1|300|320|360|v|7500|249529|248199,256732|14344:2,16203:4,16204:6,249431:8,249430:4,249409:2,11291:4|Runed Arcanite Rod, Arcane Forge
 1306525|Idol of the Ursine Twins|279251|1|300|310|325|o|0|279300||274030:1,20725:1,16203:2,16204:12|Arcane Forge
-1249152|Libram of Holy Alacrity|228175|1|300|320|360|v|7500|249530|Beneris@1413@H;Alynsia@1433@A|14344:4,16203:3,16204:4,249431:8,249430:4,249409:2,10308:4|Runed Arcanite Rod, Arcane Forge
+1249152|Libram of Holy Alacrity|228175|1|300|320|360|v|7500|249530|248199,256732|14344:4,16203:3,16204:4,249431:8,249430:4,249409:2,10308:4|Runed Arcanite Rod, Arcane Forge
 1306522|Libram of Infusion|279248|1|300|310|325|o|0|279297||274030:1,20725:1,16203:2,16204:12|Arcane Forge
 471400|Magnificent Trollshine|232611|1|300|310|330|o|0|232610||8151:3,8152:3,14344:2,18256:1|Runed Arcanite Rod
 1306521|Steadfast Libram|279247|1|300|310|325|o|0|279296||274030:1,20725:1,16203:2,16204:12|Arcane Forge
 1306520|Torch of Light|279246|1|300|310|325|o|0|279295||274030:2,20725:1,14344:6,16202:5|Arcane Forge
-1249154|Totem of Thunder|228176|1|300|320|360|v|7500|249532|Beneris@1413@H;Alynsia@1433@A|14344:1,16203:8,16204:10,249431:8,249430:4,249409:2,11291:4|Runed Arcanite Rod, Arcane Forge
+1249154|Totem of Thunder|228176|1|300|320|360|v|7500|249532|248199,256732|14344:1,16203:8,16204:10,249431:8,249430:4,249409:2,11291:4|Runed Arcanite Rod, Arcane Forge
 1306523|Totem of Urgency|279249|1|300|310|325|o|0|279298||274030:1,20725:1,16203:2,16204:12|Arcane Forge
 1217189|Enchant Bracer - Spell Power|0|1|320|320|360|o|0|235526||14344:2,16204:20,16203:4,7080:2,7078:2,7082:2|Runed Arcanite Rod
 ]==]
@@ -6514,4 +6514,276 @@ UF.RECIPE_ITEMS = [==[
 286152|Plated Armorfish|8|
 286153|Recipe: Plated Armorfish|0|
 289560|Formula: Enchant Boots - Speed|1550|
+]==]
+-- S: number|name|side (A, H or AH)|map|x|y, in percent of the map: who sells a recipe
+UF.SELLERS = [==[
+66|Tharynn Bouden|A|1429|41.8|67.2
+340|Kendor Kabonka|A|1453|77.5|52.7
+734|Corporal Bluth|A|1434|38|3
+777|Amy Davenport|A|1433|24|47.3
+843|Gina MacGregor|A|1436|57.6|54
+989|Banalash|H|1435|44.8|56.6
+1146|Vharr|H|1434|32.4|28
+1148|Nerrist|H|1434|32.7|29.2
+1149|Uthok|H|1434|31.6|28
+1250|Drake Lindgren|A|1429|83.3|66.7
+1304|Darian Singh|A|1453|42.4|76.9
+1313|Maria Lumere|A|1453|55.9|85.6
+1318|Jessara Cordell|A|1453|52.8|74.3
+1347|Alexandra Bolero|A|1453|53.1|81.8
+1454|Jennabink Powerseam|A|1437|8.1|55.8
+1465|Drac Roughcut|A|1432|35.6|49.2
+1471|Jannos Ironwill|A|1417|46|47.7
+1474|Rann Flamespinner|A|1432|36|45.9
+1669|Defias Profiteer|AH|1436|43.5|66.8
+1672|Lohgan Eva|A|1431|75.7|44.6
+1684|Khara Deepwater|A|1432|40.3|39.3
+1685|Xandar Goodbeard|A|1432|82.5|63.4
+2118|Abigail Shiel|H|1420|61|52.4
+2380|Nandar Branson|A|1424|50.9|57.1
+2381|Micha Yance|A|1424|48.9|55
+2383|Lindea Rabonne|A|1424|50.6|61
+2393|Christoph Jeffcoat|H|1416|61.1|80.7
+2394|Mallen Swain|H|1416|60.6|82.9
+2397|Derak Nightfall|H|1416|62|81.1
+2480|Bro'kin|AH|1416|38.2|38.9
+2481|Bliztik|AH|1431|18|54.4
+2482|Zarena Cromwind|AH|1434|28.3|75.5
+2483|Jaquilina Dramet|AH|1434|35.8|10.7
+2663|Narkk|AH|1434|28.1|74.4
+2664|Kelsey Yance|AH|1434|28.2|74.3
+2668|Danielle Zipstitch|A|1431|75.9|45.6
+2669|Sheri Zipstitch|A|1431|75.7|45.6
+2670|Xizk Goodstitch|AH|1434|28.7|76.9
+2672|Cowardly Crosby|AH|1434|27|82.5
+2679|Wenna Silkbeard|A|1437|25.6|25.8
+2682|Fradd Swiftgear|A|1437|26.4|25.8
+2683|Namdo Bizzfizzle|A|1426|21.9|31.9
+2684|Rizz Loosebolt|AH|1416|47.3|35.2
+2685|Mazk Snipeshot|AH|1434|28.5|75.1
+2687|Gnaz Blunderflame|AH|1434|51|35.2
+2688|Ruppo Zipcoil|AH|1425|34.3|37.8
+2697|Clyde Ranthal|A|1433|83.9|70.9
+2698|George Candarte|H|1417|28.1|11.8
+2699|Rikqiz|AH|1434|28.5|76
+2803|Malygen|A|1448|62.3|25.6
+2805|Deneb Walker|A|1417|27|58.8
+2806|Bale|H|1439|50.4|74.2
+2810|Hammon Karwn|A|1417|46.5|47.4
+2812|Drovnar Strongbrew|A|1417|46.3|47
+2816|Androd Fadran|A|1417|45.1|46.8
+2819|Tunkk|H|1417|74.8|34.6
+2821|Keena|H|1417|74.1|32.7
+2838|Crazk Sparks|AH|1434|28.4|76.7
+2843|Jutak|AH|1434|27.5|77.6
+2846|Blixrez Goodstitch|AH|1434|28.2|77.5
+2848|Glyx Brewright|AH|1434|28.1|78.1
+3005|Mahu|H|1456|43.8|45.1
+3012|Nata Dawnstrider|H|1456|45|38.8
+3027|Naal Mistrunner|H|1456|51|52.4
+3029|Sewa Mistrunner|H|1456|55.8|47
+3081|Wunna Darkmane|H|1412|45.6|61.7
+3085|Gloria Femmel|A|1433|21.6|43.5
+3091|Franklin Hamar|A|1433|22.1|45.5
+3096|Captured Servant of Azora|AH|1433|69.4|79.5
+3134|Kzixx|AH|1431|81.8|19.8
+3168|Flakk|H|1411|53|42
+3178|Stuart Fleming|A|1437|8|58.4
+3333|Shankys|H|1454|70|29.8
+3335|Hagrus|H|1454|46|45.7
+3346|Kithas|H|1454|53.9|38
+3348|Kor'geld|H|1454|56|34.1
+3356|Sumi|H|1454|82.6|24
+3364|Borya|H|1454|63.1|51.4
+3366|Tamar|H|1454|63|45.5
+3400|Xen'to|H|1454|57.6|52.9
+3413|Sovik|H|1454|75.5|25.4
+3482|Tari'qa|H|1413|51.7|30
+3485|Wrahk|H|1413|52.2|31.7
+3489|Zargh|H|1413|52.6|29.8
+3490|Hula'mahi|H|1413|51.4|30.2
+3495|Gagsprocket|AH|1413|62.6|36.3
+3497|Kilxx|AH|1413|62.8|38.2
+3499|Ranik|AH|1413|61.9|38.7
+3522|Constance Brisboise|H|1420|52.6|55.8
+3537|Zixil|AH|1424|55.4|34.7
+3550|Martine Tramblay|H|1420|65.9|59.6
+3556|Andrew Hilbert|H|1421|43.2|40.7
+3683|Kiknikle|AH|1413|41.8|38.7
+3881|Grimtak|H|1411|51.1|42.6
+3954|Dalria|A|1440|35.1|52.1
+3956|Harklan Moongrove|A|1440|50.8|67
+3958|Lardan|A|1440|34.8|49.8
+3960|Ulthaan|A|1440|50|66.6
+4083|Jeeda|H|1442|47.6|61.6
+4086|Veenix|AH|1442|58.2|51.7
+4168|Elynna|A|1457|64.6|21.6
+4186|Mavralyn|A|1439|37|41.2
+4189|Valdaron|A|1439|38.2|40.6
+4200|Laird|A|1439|36.8|44.3
+4223|Fyldan|A|1457|48.5|21.6
+4225|Saenorion|A|1457|63.7|22.3
+4226|Ulthir|A|1457|55.8|24.5
+4228|Vaean|A|1457|58.6|14.7
+4229|Mythrin'dir|A|1457|61|17.7
+4265|Nyoma|A|1438|57.2|61.3
+4305|Kriggon Talsone|A|1436|36.2|90.2
+4307|Heldan Galesong|A|1439|37|56.4
+4553|Ronald Burch|H|1458|62.3|43.1
+4561|Daniel Bartlett|H|1458|64|37.4
+4574|Lizbeth Cromwell|H|1458|81|30.8
+4577|Millie Gregorian|H|1458|70.6|30.1
+4589|Joseph Moore|H|1458|70.1|58.4
+4610|Algernon|H|1458|51.7|74.7
+4617|Thaddeus Webb|H|1458|62.4|61
+4782|Truk Wildbeard|A|1424|99.8|0.9
+4877|Jandia|H|1441|46.2|51.5
+4878|Montarr|H|1441|45.2|50.8
+4879|Ogg'marr|H|1413|54.5|70
+4897|Helenia Olden|A|1445|66.4|51.5
+5128|Bombus Finespindle|A|1455|39.6|34.5
+5154|Poranna Snowbraid|A|1455|42.9|28.3
+5158|Tilli Thistlefuzz|A|1455|61|44
+5160|Emrul Riknussun|A|1455|59.9|37.4
+5162|Tansy Puddlefizz|A|1455|48.2|6.5
+5175|Gearcutter Cogspinner|A|1455|67.8|42.5
+5178|Soolie Berryfizz|A|1455|66.2|54.5
+5411|Krinkle Goodsteel|AH|1446|51.5|28.8
+5483|Erika Tate|A|1453|78.5|52.9
+5494|Catherine Leland|A|1453|55.1|69.8
+5512|Kaita Deepforge|A|1453|63.3|37.7
+5565|Jillian Tanner|A|1453|71.6|62.8
+5594|Alchemist Pestlezugg|AH|1446|50.9|27
+5695|Vance Undergloom|H|1420|61.8|51.6
+5748|Killian Sanatha|H|1421|33|17.8
+5757|Lilly|H|1421|43|50.8
+5758|Leo Sarn|H|1421|53.9|82.2
+5783|Kalldan Felmoon|AH|1413|45.9|35.7
+5940|Harn Longcast|H|1412|46.7|59.1
+5942|Zansoa|H|1411|56.1|73.4
+5944|Yonada|H|1413|45|59.3
+6567|Ghok'kah|H|1413|53.7|69.9
+6568|Vizzklick|AH|1446|51|27.4
+6574|Jun'ha|H|1417|72.7|36.4
+6576|Brienna Starglow|A|1441|7|18
+6730|Jinky Twizzlefixxit|AH|1441|77.7|77.9
+6731|Harlown Darkweave|A|1440|18.2|60
+6777|Zan Shivsproket|AH|1416|86|80
+6779|Smudge Thunderwood|AH|1416|86.1|79.6
+7733|Innkeeper Fizzgrimble|AH|1446|52.5|27.9
+7852|Pratt McGrubben|A|1444|30.6|42.7
+7854|Jangdor Swiftstrider|H|1444|74.4|42.9
+7940|Darnall|AH|1450|51.5|33.2
+7947|Vivianna|A|1444|31.3|43.5
+8125|Dirge Quikcleave|AH|1446|52.6|28.1
+8131|Blizrik Buckshot|AH|1446|50.7|27.5
+8137|Gikkix|AH|1446|66.6|22.1
+8139|Jabbey|AH|1446|67|22
+8145|Sheendra Tallgrass|H|1444|74.5|42.7
+8150|Janet Hommers|A|1442|40.7|81.7
+8157|Logannas|A|1444|32.7|44
+8158|Bronk|H|1444|76.1|43.3
+8160|Nioma|A|1424|98.5|2.2
+8161|Harggan|A|1424|98.7|3.1
+8176|Gharash|H|1435|45.5|51.4
+8177|Rartar|H|1435|45.4|56.9
+8178|Nina Lightbrew|A|1419|66.9|18.2
+8307|Tarban Hearthgrain|H|1413|55.2|32.1
+8508|Gretta Ganter|A|1426|31.5|44.6
+8678|Jubie Gadgetspring|AH|1447|45.3|91
+8679|Knaz Blunderflame|AH|1434|51|35.2
+8681|Outfitter Eric|A|1455|43.4|29.3
+8878|Muuran|H|1443|55.6|56.5
+9179|Jazzrik|AH|1418|42.5|52.5
+9544|Yuka Screwspigot|AH|1418|4.9|94.7
+9636|Kireena|H|1443|51|53.6
+10118|Nessa Shadowsong|A|1438|56.3|92.4
+10856|Argent Quartermaster Hasana|AH|1420|83.3|68.1
+10857|Argent Quartermaster Lightspark|AH|1422|42.8|83.7
+11185|Xizzer Fizzbolt|AH|1452|60.8|38.6
+11187|Himmik|AH|1452|61.3|39.2
+11188|Evie Whirlbrew|AH|1452|60.8|37.8
+11189|Qia|AH|1452|61.2|37.2
+11278|Magnus Frostwake|AH|1422|68.1|77.6
+11536|Quartermaster Miranda Breechlock|AH|1423|71.8|50.2
+11557|Meilosh|AH|1448|65.7|2.8
+11874|Masat T'andr|AH|1435|26.5|31.5
+12022|Lorelae Wintersong|AH|1450|48.2|40.1
+12033|Wulan|H|1443|26.2|69.6
+12043|Kulwia|H|1442|45.4|59.3
+12245|Vendor-Tron 1000|AH|1443|60.3|38.1
+12246|Super-Seller 680|AH|1443|40.5|79.3
+12941|Jase Farlane|AH|1423|70.9|48.1
+12942|Leonard Porter|A|1422|43.1|84.3
+12943|Werg Thickblade|H|1420|83.3|69.7
+12956|Zannok Hidepiercer|AH|1449|23|16.4
+12957|Blimo Gadgetspring|AH|1447|45.2|90.8
+12958|Gigget Zipcoil|AH|1425|34.5|38.6
+12959|Nergal|AH|1449|43.3|7.7
+12962|Wik'Tar|H|1440|11.7|34.1
+13420|Penney Copperpinch|AH|1454|53.2|65.9
+13429|Nardstrum Copperpinch|AH|1458|68.2|38.9
+13432|Seersa Copperpinch|AH|1456|39|61.1
+13433|Wulmort Jinglepocket|AH|1455|33.7|67.2
+13435|Khole Jinglepocket|AH|1453|62.2|70.3
+13476|Balai Lok'Wein|H|1413|54.4|69.7
+14637|Zorbin Fandazzle|AH|1444|44.8|43.4
+14738|Otho Moji'ko|H|1425|79.4|79.1
+14828|Gelvas Grimegate|AH|1412|38.2|44.7
+14921|Rin'wosho the Trader|AH|1434|15.1|16
+15176|Vargus|AH|1451|51.2|38.9
+15179|Mishta|AH|1451|49.9|36.3
+15419|Kania|AH|1451|52|39.7
+32287|Archmage Alvareaux|A|1416|14|63.3
+216902|Wulmort Jinglepocket|A|1455|32.4|67.4
+227853|Pix Xizzix|AH|1434|28.5|75.9
+248196|Apothecary Durelle|H|1413|49.9|29.6
+248197|Gor'mak|H|1413|49.8|29.7
+248198|Aza'bek|H|1413|49.7|29.4
+248199|Beneris|H|1413|49.7|29.8
+248200|Fizzlefuse|H|1413|49.8|29.7
+248201|Pawani|H|1413|49.6|29.7
+248202|Jim'bek|H|1413|49.6|29.5
+251905|Zerril Softbreeze|AH|2521|43.8|43.8
+251973|Dominique Stefano|A|1416|17.6|60.2
+251991|Taleen Shimmerthread|AH|2521|44.9|44.3
+251997|Norvin Alderman|A|1416|16|65.6
+252083|Derek Odds|A|1416|12.5|65.9
+252380|Othesia Evengale|AH|2521|64.4|81.2
+253139|Gorhak|AH|1443|66.2|79.4
+253140|Molkar|AH|1443|35.7|92.2
+254151|Vayn Moongaze|AH|2521|63.8|35.9
+255894|Innkeeper Zizplink|AH|2548|78.8|54
+255895|Grizzek|AH|2548|76.6|53.2
+256629|Dala Fairmaw|AH|2482|21.1|78.5
+256728|Na'zok|H|2548|70.7|28.1
+256729|Nina Surefire|A|1433|10.9|72.4
+256730|Stondry Darkhammer|A|1433|10.4|74.8
+256731|Kalsey Sanden|A|1433|10.8|72.8
+256732|Alynsia|A|1433|11.2|71.5
+256733|Fritz Fizzle|A|1433|10.4|74.3
+256734|Daniel Stitchsong|A|1433|10|72.6
+256735|Mivin Shadowweave|A|1433|10|72.8
+257004|Eaysaa Brightgust|AH|2521|59.2|76.4
+257006|Nyalah Brightfire|AH|2521|60.6|72.7
+257020|Nasalanna Windsinger|AH|2521|43.2|43.2
+258415|Angela Ward|H|1458|70.5|29.8
+258463|Darah|H|1454|63.6|50.5
+258466|Boramu|H|1456|44.1|44.9
+258548|Ellie Stonebrow|A|1455|43.5|27.9
+258568|Antonio Bolero|A|1453|53.5|81.8
+258572|Dani'ill|A|1457|63.9|21.3
+259860|Martha Wellsworth|A|2548|64.2|84.1
+259962|Fimbo Greasemitz|AH|2548|79|54.2
+260487|Gritta Chumwater|AH|2548|78.4|55
+260565|Kor'gar|A|2548|77.6|50.9
+260566|Fizzix Boomshot|AH|2548|78.6|53.6
+260570|Stitch Pinwizzle|AH|2548|77.3|51.4
+261313|Naluk|H|2548|57.9|45.8
+263440|Hamur|H|2548|67.2|21.8
+264078|Sutara Plainstalker|H|1412|34.6|23
+266901|Pexmit|AH|2482|46.9|80.7
+267000|Paige|AH|1416|20.8|74.7
+270780|Qujo|AH|1425|78|77.8
+272646|Miranda Turner|A|2548|63.5|82.4
 ]==]

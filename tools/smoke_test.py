@@ -3730,6 +3730,61 @@ end""")()
 assert str(r) == "staggered:3:timers:1,one:321:timers:1,two:3:timers:1,+32,+321,+321:timers:0,next:one:Instant loop,two:Staggered loop", r
 print("Fast loot loops: Staggered one per tick, Instant all at once, newest first, loop button switches and is labelled: OK")
 
+# Recipe sellers (1.4.129): every recipe a vendor sells names sellers we have a spot for; A on its line leads the arrow to the nearest of your side,
+# the line then stops it, and it ends when that seller's window opens. FAKE: the sellers in the second half, places in yards
+r = L("""function()
+    local UF = UbermocForever
+    local C, T, G, Q = UF.Crafting, UF.Trainers, UF.QuestGuide, UF.QuestArrow
+    C._reset()
+    local n, without, known = 0, 0, {}
+    for id in UF.SELLERS:gmatch("\\n?(%d+)|") do known[id] = true end
+    for line in pairs(UF.RECIPES) do
+        for _, rec in ipairs(C.recipes(line)) do
+            if rec.kind == "v" then
+                n = n + 1
+                if rec.where == "" then without = without + 1 end
+                for id in rec.where:gmatch("%d+") do assert(known[id], id) end
+            end
+        end
+    end
+    assert(n > 100 and without * 10 < n, n .. " " .. without)
+    local kept, out = {}, {}
+    local names = { "here", "world", "data", "waypoint", "focused", "picked", "logQuests", "player" }
+    for _, k in ipairs(names) do kept[k] = G[k] end
+    local sellers, say, lv, db = UF.SELLERS, UF.say, UF.Leveling.nameOf, UbermocForeverDB
+    local me = { map = 0, cont = 0, wx = 0, wy = 0 }
+    UbermocForeverDB = { seedChecked = true }
+    UF.say = function() end
+    UF.Leveling.nameOf = function(m) return "map" .. m end
+    local quests = UF.QuestData
+    UF.QuestData = { Q = {}, N = {}, O = {}, I = {} }
+    G.data = function() return UF.QuestData end
+    G.here, G.world = function() return me end, function(m, x, y) return m, x, y end
+    G.waypoint, G.focused, G.picked, G.logQuests = function() end, function() end, function() return false end, function() return {} end
+    G.player = function() return { level = 10, race = 1, class = 9, faction = "A" } end
+    UF.SELLERS = "7|Far|A|0|9000|0\\n8|Near|AH|0|20000|0\\n9|Orc|H|0|100|0"
+    C._reset()
+    out[#out + 1] = C.how({ where = "7,8,9" }, 400, "vendor"):gsub("%(.-%)", "(x)")
+    local function look() G.invalidate(); G.again(); local a = G.search(); out[#out + 1] = a and a.mode == "sell" and a.point.label or "none" end
+    me.wx = 190; T.start("sell", "7,8,9"); look(); out[#out + 1] = tostring(G.STAY.sell) .. tostring(T.running())
+    me.wx = 0; T.met("sell"); out[#out + 1] = tostring(T.running()); me.wx = 195; T.met("sell"); out[#out + 1] = tostring(T.running())
+    out[#out + 1] = #C.sellers("9") .. ""
+    -- its line in the guide: A leads there, and again stops
+    UF.RECIPES[9197] = "4|Robe|6|1|1|300|300|v|400|77|7,8|1:9|"
+    local prof = { line = 9197, name = "Sewing", rank = 1, max = 75, mine = true }
+    local function row() for _, x in ipairs(C.levelRows(prof)) do if x.head and x.name:find("Robe") then return x end end end
+    local x = row(); out[#out + 1] = x.does; x.act(); out[#out + 1] = tostring(T.running())
+    x = row(); out[#out + 1] = x.does; x.act(); out[#out + 1] = tostring(T.running())
+    UF.RECIPES[9197] = nil
+    UF.SELLERS, UF.say, UF.Leveling.nameOf, UbermocForeverDB, UF.QuestData = sellers, say, lv, db, quests
+    G.again()
+    for _, k in ipairs(names) do G[k] = kept[k] end
+    C._reset()
+    return table.concat(out, "|")
+end""")()
+assert str(r) == "Recipe from Far, map0 (x), or 1 other.|Recipe seller: Near, map0|truesell|sell|nil|0|Take me there|sell|Stop leading me there|nil", r
+print("Recipe sellers: all of them have a spot; the arrow goes to the nearest of your side and ends at their window: OK")
+
 # What gear disenchants into (Disenchant.lua) against what was recorded in Forever (tools/build_disenchant.py says where): for each kind of gear and level
 # the material that comes most, and the chance of it. Weapons of level 26-30 said Greater Astral Essence until 1.4.128, which cost the author gold.
 STRANGE, SOUL, VISION, DREAM, ILLUSION = 10940, 11083, 11137, 11176, 16204
@@ -7960,7 +8015,7 @@ r = L("""function()
     end
     out[#out + 1] = holes .. tostring(steps > 40)
     -- line 9197: cloth 1 (auction 10), thread 2 (vendor 5), bolt 3 = 2 cloth, shirt 4 = bolt + thread, cape 5 = 3 bolts from a trainer at 20, robe 6 from a vendor's recipe
-    UF.RECIPES[9197] = "1|Bolt|3|1|1|10|20|a|0|0||1:2|Loom\\n2|Shirt|4|1|1|20|40|a|0|0||3:1,2:1|\\n3|Cape|5|1|20|60|80|t|50|0||3:3|\\n4|Robe|6|1|30|300|300|v|400|77|Ann@7@A|1:9|\\n5|Transmute: Air|1|1|1|300|300|a|0|0||2:1|"
+    UF.RECIPES[9197] = "1|Bolt|3|1|1|10|20|a|0|0||1:2|Loom\\n2|Shirt|4|1|1|20|40|a|0|0||3:1,2:1|\\n3|Cape|5|1|20|60|80|t|50|0||3:3|\\n4|Robe|6|1|30|300|300|v|400|77|7,8|1:9|\\n5|Transmute: Air|1|1|1|300|300|a|0|0||2:1|"
     UF.RECIPE_ITEMS = "1|Cloth|1|\\n2|Thread|1|5\\n3|Bolt|4|\\n4|Shirt|20|\\n5|Cape|30|\\n6|Robe|40|"
     C._reset()
     price = { [1] = { 10, 500 }, [5] = { 200, 30 }, [6] = { 9999, 1 } }
