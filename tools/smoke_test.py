@@ -2356,7 +2356,7 @@ r = L("""function()
     UbermocForeverDB, UnitClass, GetNumMacros = saved, class, macros
     return table.concat(out, ",")
 end""")()
-assert str(r) == "screen31/4,quests21/3,combat18/3,bags30/5,game26/5,combat24/4,bags31/5", r
+assert str(r) == "screen31/4,quests21/3,combat18/3,bags31/5,game26/5,combat24/4,bags32/5", r
 print("Pages: every line has a name and a value, switches and steps, and steps back to where it was: OK (%s)" % r)
 # Descriptions (Describe.lua): a title and text per button; the bottom panel follows the controller highlight, with a default
 # when nothing is highlighted or the highlighted button has none; the mouse tooltip uses the same words.
@@ -2531,7 +2531,7 @@ r = L("""function()
     w.showPage(1)
     return table.concat(out, ",")
 end""")()
-assert str(r) == "1of7,Game,Binds,Loot and vendors5,Fast loot10,Save auction prices8,Sell grey items,true,true,Sell grey items,Sell grey items,Loot and vendors,Loot and vendors5,10,5,Move the bars,Button size,1,Gamepad bar", r
+assert str(r) == "1of7,Game,Binds,Loot and vendors5,Fast loot10,Save auction prices9,Sell grey items,true,true,Sell grey items,Sell grey items,Loot and vendors,Loot and vendors5,10,5,Move the bars,Button size,1,Gamepad bar", r
 print("Options: tabs, headings, left and right change values, the highlight follows the page: OK")
 # Fading: the lines of a part, B back to the part, X undoes, Y hides; presets keep your own settings
 r = L("""function()
@@ -3696,6 +3696,17 @@ r = L("""function()
     -- more of the list comes while it is read
     d.pricesAt = nil; ev("REPLICATE_ITEM_LIST_UPDATE"); put(11, 1, 77); run(); out[#out + 1] = tostring((P.of(11)))
     rawset(_G, "AucAdvanced", kept)
+    -- Profession Planner asks for prices the way it asks TradeSkillMaster; not when it is not there, nor over a real one
+    local addons, tsm, atr, there = rawget(_G, "C_AddOns"), rawget(_G, "TSM_API"), rawget(_G, "Auctionator"), false
+    rawset(_G, "C_AddOns", { IsAddOnLoaded = function(n) return there and n == "ProfPlanner" end }); rawset(_G, "TSM_API", nil); rawset(_G, "Auctionator", nil)
+    local l = { tostring(P.share()) }
+    there = true; rawset(_G, "Auctionator", {}); l[#l + 1] = tostring(P.share()); rawset(_G, "Auctionator", nil)
+    l[#l + 1] = tostring(P.share()) .. tostring(P.share())
+    local ask = rawget(_G, "TSM_API").GetCustomPriceValue
+    l[#l + 1] = tostring(ask("DBMinBuyout", "i:11")) .. tostring((ask("DBMinBuyout", "i:8"))) .. tostring((ask("Other", "i:11")))
+    P.toggleShare(); l[#l + 1] = tostring((ask("DBMinBuyout", "i:11"))); P.toggleShare(); d.priceShare = nil
+    out[#out + 1] = table.concat(l, ",")
+    rawset(_G, "C_AddOns", addons); rawset(_G, "TSM_API", tsm); rawset(_G, "Auctionator", atr)
     -- the tooltip
     local lines, stack, bound = {}, 4, false
     local tip = { AddDoubleLine = function(_, a, b) lines[#lines + 1] = a .. "=" .. b end, AddLine = function(_, a) lines[#lines + 1] = a end,
@@ -3710,7 +3721,7 @@ r = L("""function()
     for _, n in ipairs(names) do rawset(_G, n, old[n]) end
     return table.concat(out, " | ")
 end""")()
-assert str(r) == ("None yet | 1trueAuction prices saved for 301 items.75/7/0nil | nil | 1 | 2:75/7/2:40/1/0 | 40/9999 | 40 | 1true1true40 11The game gives the prices again in 6 minutes. | 2 | 77 | "
+assert str(r) == ("None yet | 1trueAuction prices saved for 301 items.75/7/0nil | nil | 1 | 2:75/7/2:40/1/0 | 40/9999 | 40 | 1true1true40 11The game gives the prices again in 6 minutes. | 2 | 77 | false,false,truefalse,77nilnil,nil | "
     "[Auction house=0g 0s 75c;All 4=0g 3s 0c;7 for sale, seen 2 days ago] | [Auction house=0g 0s 40c;1 for sale, seen today][] | [] | [] | []"), r
 print("Auction prices: read in slices when the auction house opens, kept by realm and faction, shown in the tooltip: OK")
 

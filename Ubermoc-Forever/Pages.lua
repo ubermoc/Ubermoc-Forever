@@ -264,6 +264,7 @@ function S.loot()
         { head = "Auction house" },
         onOff("Save auction prices", UF.Prices.scanOn, UF.Prices.toggleScan, "When you open the auction house, the prices of everything for sale are read and saved, for each realm and faction. At most once in 15 minutes, as the game allows. With Auctioneer installed, the same scan fills Auctioneer too."),
         onOff("Auction price in tooltips", UF.Prices.tipOn, UF.Prices.toggleTip, "The tooltip of an item says what it goes for at the auction house: the lowest buyout for one, for all you have in that slot, how many were for sale, and when that was. Not on soulbound items in your bags."),
+        onOff("Prices for Profession Planner", UF.Prices.shareOn, UF.Prices.toggleShare, "The addon Profession Planner works out its costs with the auction prices saved here, so it needs no other auction addon. It calls them TSM. With Auctionator or TradeSkillMaster installed it uses theirs."),
         act("Saved auction prices", UF.Prices.text, UF.Prices.press, UF.Prices.about),
         { head = "Your bags" },
         onOff("Full bags: make room", UF.FullBags.enabled, UF.FullBags.toggle, "When loot does not fit and is worth more than something in your bags, a window shows both and offers to destroy the cheapest. Nothing goes without your press. Never quest items or rare ones. The D-pad moves the window. Items it must never offer: Y on the item, Never destroy. The list is in the menu of the bags window, the picture in its corner."),

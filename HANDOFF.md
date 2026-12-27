@@ -1,5 +1,7 @@
 # WHERE THINGS STAND (read this first), newest entry on top
 
+**2026-12-27 (1.4.115, branch ubermoc/polish; offline tests only):** Profession Planner (ProfPlanner 1.4.0) reads prices from Auctionator, else from `TSM_API.GetCustomPriceValue`; never from Auctioneer. `P.share` in `Vendor.lua` answers that call from our saved prices at login, only with ProfPlanner loaded and neither of the two there.
+
 **2026-12-27 (1.4.114, branch ubermoc/polish; offline tests only):** `Hints.lua` (`UF.Hints`): the legend of a game window goes inside it. `lanes` measures the free gaps of the bottom bar (only when `Inset` ends above it) and of `TitleContainer`; `H.pack` puts the prompts in, what a player knows (Move, Select, Close, Right-click) last. No room for the important ones: GameNav's bar outside, shortened by `H.short`. To see in the game: which windows still have it outside, and whether anything overlaps.
 
 **2026-12-27 (1.4.113, branch ubermoc/polish; offline tests only):** Auctioneer (Forever) 4.0.17 is installed on the author's computer. `P.auctioneer` in `Vendor.lua` starts its full scan (`AucAdvanced.Scan.StartScan`, sixth argument GetAll) in place of our own request; both read the same list from the game. While its 15 minutes run, neither asks.

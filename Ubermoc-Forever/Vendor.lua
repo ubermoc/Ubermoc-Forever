@@ -296,6 +296,24 @@ function P.press()
     else UF.say("Open the auction house first.") end
 end
 
+-- Our prices for Profession Planner (1.4.115). It asks Auctionator, else TradeSkillMaster's public TSM_API.GetCustomPriceValue("DBMinBuyout", "i:<item>"),
+-- the lowest buyout of the last scan, which is what we keep. With neither of them installed we answer that one question, and only while it is loaded.
+function P.shareOn() return UF.DB().priceShare ~= false end
+function P.toggleShare() UF.DB().priceShare = not P.shareOn() end
+function P.share()
+    local loaded = C_AddOns and C_AddOns.IsAddOnLoaded
+    if not (loaded and loaded("ProfPlanner")) or rawget(_G, "Auctionator") or rawget(_G, "TSM_API") then return false end
+    rawset(_G, "TSM_API", { GetCustomPriceValue = function(source, item)
+        if not P.shareOn() or source ~= "DBMinBuyout" and source ~= "DBMarket" then return nil end
+        local id = type(item) == "string" and item:match("^i:(%d+)")
+        return id and (P.of(tonumber(id))) or nil
+    end })
+    return true
+end
+local login = CreateFrame("Frame")
+login:RegisterEvent("PLAYER_LOGIN")      -- every addon that is going to be there is there
+login:SetScript("OnEvent", function() UF.try("Auction prices: for Profession Planner", P.share) end)
+
 -- The tooltip: only for an item you can sell, and not in a fight.
 local function stackAt(tip)
     local owner = tip.GetOwner and tip:GetOwner()

@@ -1,3 +1,6 @@
+Ubermoc-Forever 1.4.115
+Added: the addon Profession Planner works out its costs with the auction prices saved by this one, so it needs neither Auctionator nor TradeSkillMaster. Switch: "Prices for Profession Planner".
+
 Ubermoc-Forever 1.4.114
 Changed: the button hints of the game's windows stand inside the window, in its bottom bar or beside its title, so they no longer cover what is below. A window without room keeps the bar outside, now on one row. Switch: "Button hints inside windows".
 
