@@ -785,7 +785,10 @@ function C.refresh()
     show()
 end
 local function remember() if page == 2 and #C.recipes(data[now].line) > 0 then C.setList(data[now].line, scope); refused = nil end end
-function C.turn(dir) page = (page - 1 + dir) % #PAGES + 1; pick, top = 1, 1; UF.Look.sound("tab"); remember(); show() end
+function C.turn(dir)
+    if C.standing(win) and (page + dir < 1 or page + dir > #PAGES) then C.stepAuction(dir); return end      -- past its pages: the next tab of the auction house
+    page = (page - 1 + dir) % #PAGES + 1; pick, top = 1, 1; UF.Look.sound("tab"); remember(); show()
+end
 function C.other(dir) now = (now - 1 + dir) % #data + 1; pick, top = 1, 1; UF.Look.sound("tab"); remember(); show() end
 function C.move(dir) if #info > 0 then pick = math.max(1, math.min(#info, pick + dir)); draw() end end
 function C.act()
@@ -971,7 +974,12 @@ function C.auctionTabs()
     local f = rawget(_G, "AuctionHouseFrame")
     if not (f and f:IsShown()) then return {}, 1 end
     local list, at = {}, 1
-    local function add(b, on) if b and b.IsShown and b:IsShown() then list[#list + 1] = b; if on then at = #list end end end
+    local seen_ = {}      -- the game's template puts our tabs into f.Tabs as well (parentArray, SharedUIPanelTemplates.xml): each counts once (1.4.121)
+    local function add(b, on)
+        if not (b and b.IsShown and b:IsShown()) then return end
+        if not seen_[b] then list[#list + 1] = b; seen_[b] = #list end
+        if on then at = seen_[b] end
+    end
     for i, b in ipairs(f.Tabs or {}) do add(b, not standing and i == f.selectedTab) end
     for _, b in ipairs({ C.tab(f) or false, UF.DisenchantList and UF.DisenchantList.tab(f) or false }) do add(b, standing and standing[3] == b) end
     return list, at
@@ -979,7 +987,11 @@ end
 function C.stepAuction(dir)
     local list, at = C.auctionTabs()
     if #list < 2 then return end
-    UF.try("Auction house: the next tab", function() list[(at - 1 + dir) % #list + 1]:Click() end)
+    local f, to = _G.AuctionHouseFrame, list[(at - 1 + dir) % #list + 1]
+    UF.try("Auction house: the next tab", function()
+        if standing and to ~= C.tab(f) and to ~= UF.DisenchantList.tab(f) then standing[1]:Hide() end      -- to one of the game's
+        to:Click()
+    end)
 end
 -- the triggers in the buttons of one of our windows: only while it stands on the auction house
 function C.tabTriggers(w, map, bumpers)

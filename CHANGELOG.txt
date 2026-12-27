@@ -1,3 +1,6 @@
+Ubermoc-Forever 1.4.121
+Fixed: at the auction house the triggers and bumpers stopped at our tabs. They now go on through all of them, both ways. In the shopping list the bumpers turn its pages first, and past the last page they go to the next tab.
+
 Ubermoc-Forever 1.4.120
 Fixed: an item from the Disenchant list could not be found although it was for sale. The auction house's own filter (a level range, for example) hid it; the search from the list now clears that filter and says so.
 Added: the Disenchant list says how old its prices are, and warns when they are older than 30 minutes. What the last scan or your search does not find any more leaves the list. Opening the list reads the prices again when the game allows it.

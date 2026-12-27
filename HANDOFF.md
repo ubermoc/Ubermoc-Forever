@@ -1,5 +1,7 @@
 # WHERE THINGS STAND (read this first), newest entry on top
 
+**2026-12-27 (1.4.121, branch ubermoc/polish; offline tests only):** `PanelTabButtonTemplate` has parentArray="Tabs", so our tabs at the auction house are in the game's `f.Tabs` too and were counted twice; `C.auctionTabs` and GameNav's groups now take each once. `C.turn` goes to the next tab past the pages of the list.
+
 **2026-12-27 (1.4.120, branch ubermoc/polish; offline tests only):** The author found nothing for items on the Disenchant list: the game's saved filter `g_auctionHouseFilters` had maxLevel 16; `D.find` resets it. `b.gone` in the price book marks what the last whole scan or a search did not find (`P.isUp`, `P.found`, `D.answer`). GameNav: `G.auctionPick` chooses the auction under the highlight, `G.auctionBuy` (through `G.pressFor`) aims A at the game's Buyout or Bid button, `G.auctionStart` places the highlight when a buy page opens; the game's own question always stays. `C.auctionTabs`/`C.stepAuction`: the triggers go through all tabs of the auction house.
 
 **2026-12-27 (1.4.119, branch ubermoc/polish; offline tests only):** From the author's test of the Disenchant list: art on a button's HIGHLIGHT layer is drawn over its words and stays on with LockHighlight, so the auction row art now sits on BORDER with blend ADD, as Blizzard has it. `C.stand`/`C.unstand` (Crafting.lua) put our two windows on the bottom edge of the auction house so its tabs show, mark our tab as chosen, and close ours when the game's `SetDisplayMode` runs. The list shows the player's skill.
