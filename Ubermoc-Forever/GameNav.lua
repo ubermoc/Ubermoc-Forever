@@ -679,6 +679,10 @@ local function buttons()
             if idx then pcall(takeMail, idx); return end
             -- X on a bag item at the auction house: into the sell slot, the way the game's right click does it
             if UF.ItemMenu and UF.ItemMenu.postToAuction then UF.try("X puts an item up for auction", UF.ItemMenu.postToAuction, focus) end
+            if UF.ItemMenu and UF.ItemMenu.bagToPut and UF.ItemMenu.bagToPut(focus) then
+                if G.xAction(focus) then UF.try("X puts a bag on", UF.ItemMenu.equipBag, focus) end
+                return
+            end
             -- X on a bag item at a vendor whose button has no name: sold after the press (ItemMenu.lua, M.vendorSlot)
             if UF.ItemMenu and UF.ItemMenu.vendorSlot then
                 local bag, slot = UF.ItemMenu.vendorSlot(focus)
@@ -947,6 +951,7 @@ function G.xLabel(f)
     if UF.ItemMenu and UF.ItemMenu.auctionSlot and UF.ItemMenu.auctionSlot(f) then return "Auction" end
     local act = G.xAction(f)
     if not act then return nil end
+    if UF.ItemMenu and UF.ItemMenu.bagToPut and UF.ItemMenu.bagToPut(f) then return "Equip" end
     if act.type == "item" then return "Use" end       -- the secure use of the item (a recipe, a hearthstone)
     if act.type == "macro" and act.macrotext and act.macrotext:find("^/use ") then return "Use" end   -- the game's use command (1.3.154)
     return "Right-click"

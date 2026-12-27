@@ -1295,6 +1295,10 @@ r = L("""function()
     C_Item = { GetItemInfoInstant = function(id)
         if id == 1 then return id, "t", "s", "INVTYPE_BAG", 1, 1, 0 end      -- a bag
         if id == 2 then return id, "t", "s", "INVTYPE_BAG", 1, 1, 11 end     -- a reagent bag
+        if id == 4 then return id, "t", "s", "INVTYPE_BAG", 1, 1, 1 end      -- a soul bag
+        if id == 5 then return id, "t", "s", "INVTYPE_QUIVER", 1, 11, 2 end  -- a quiver
+        if id == 6 then return id, "t", "s", "INVTYPE_BAG", 1, 1, 2 end      -- a herb bag
+        if id == 7 then return id, "t", "s", "INVTYPE_NON_EQUIP_IGNORE", 1, 1, 0 end      -- a box, not worn
         return id, "t", "s", "INVTYPE_CHEST", 1, 4, 2 end }                 -- armour
     Enum = { BagIndex = { ReagentBag = 5 } }
     local sizes = { [1] = 6, [2] = 10, [3] = 0, [4] = 14, [5] = 0 }
@@ -1313,10 +1317,39 @@ r = L("""function()
     local r = M.bagSlotsFor(true)
     out[#out + 1] = #r .. ":" .. r[1].label
     out[#out + 1] = (M.bagGain(nil, slots[1]) == "") and "unknown" or "?"
+    for id = 1, 7 do local is, _, kind = M.isBag(id); out[#out + 1] = is and kind .. #M.bagSlotsFor(kind) or "no" end
+    -- putting it on: X takes a reagent bag into its slot, leaves a normal one to the game while a slot is free; a question of the game is waited for
+    local old = { ClearCursor, CursorHasItem, GetCursorInfo, PutItemInBag, StaticPopup_Visible, C_Timer, InCombatLockdown, UF_say = UbermocForever.say, NUM = NUM_BAG_SLOTS }
+    local held, later, put, question, said, item = nil, {}, {}, false, 0, 2
+    local real = { MerchantFrame, BankFrame, MailFrame, TradeFrame, AuctionHouseFrame, GuildBankFrame }
+    MerchantFrame, BankFrame, MailFrame, TradeFrame, AuctionHouseFrame, GuildBankFrame = nil, nil, nil, nil, nil, nil
+    NUM_BAG_SLOTS = 4
+    InCombatLockdown = function() return false end
+    ClearCursor = function() held = nil end
+    CursorHasItem = function() return held ~= nil end
+    GetCursorInfo = function() if held then return "item", held end end
+    C_Container.GetContainerItemInfo = function(b, s) if b == 0 and s == 1 then return { itemID = item, hyperlink = "|cff[It]|r" } end end
+    C_Container.PickupContainerItem = function() held = item end
+    PutItemInBag = function(inv) put[#put + 1] = inv; if question == nil then held = nil end end      -- nil: it goes in without a question
+    StaticPopup_Visible = function(n) return question and n == "EQUIP_BIND" end
+    C_Timer = { After = function(_, fn) later[#later + 1] = fn end }
+    local function run() local l = later; later = {}; for _, fn in ipairs(l) do fn() end end
+    local slot = { GetBagID = function() return 0 end, GetID = function() return 1 end, GetName = function() return "" end }
+    out[#out + 1] = "x:" .. M.rightClickAction(slot).macrotext
+    question = true; M.equipBag(slot); run(); run(); out[#out + 1] = put[1] .. tostring(held)      -- still held while it asks
+    held, question = nil, nil; run(); out[#out + 1] = #later .. tostring(held)                     -- answered with yes
+    question = true; M.equipBag(slot); run(); question = false; run(); out[#out + 1] = tostring(held)      -- answered with no
+    item = 1; out[#out + 1] = M.rightClickAction(slot).macrotext                                   -- slot 3 is free
+    sizes[3] = 8; local b, _, _, kind, empty = M.bagToPut(slot); out[#out + 1] = tostring(b) .. kind .. tostring(empty)
+    item = 4; _, _, _, kind, empty = M.bagToPut(slot); out[#out + 1] = kind .. empty.inv
+    MailFrame = { IsShown = function() return true end }; out[#out + 1] = tostring(M.bagToPut(slot))
+    MerchantFrame, BankFrame, MailFrame, TradeFrame, AuctionHouseFrame, GuildBankFrame = table.unpack(real, 1, 6)
+    ClearCursor, CursorHasItem, GetCursorInfo, PutItemInBag, StaticPopup_Visible, C_Timer, InCombatLockdown = table.unpack(old, 1, 7)
+    NUM_BAG_SLOTS = old.NUM
     C_Item, C_Container, Enum, GetInventoryItemLink = oldItem, oldC, oldEnum, oldLink
     return table.concat(out, "|")
 end""")()
-assert str(r) == "true/false/true/false|31:4:0,32:0:7,33:10:0,34:-4:0|1:Reagent bag slot|unknown", r
+assert str(r) == "true/false/true/false|31:4:0,32:0:7,33:10:0,34:-4:0|1:Reagent bag slot|unknown|bag4|reagent1|no|soul5|quiver4|bag4|no|x:|352|0nil|nil|/use 0 1|0bagnil|soul35|nil", r
 print("Bags: which slots a bag fits, the gain over each, items still in a bag: OK")
 # The bag bar can be moved to while bags are open (its fading is held then), and Y on one of its bag slots is a bag-slot menu
 r = L("""function()

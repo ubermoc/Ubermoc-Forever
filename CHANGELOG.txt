@@ -1,3 +1,8 @@
+Ubermoc-Forever 1.4.110
+Fixed: reagent bags, and every other bag that binds when you equip it, could not be put on from the Y menu: the game's question about binding was taken back at once.
+Fixed: X on a reagent bag puts it in the reagent bag slot. With no bag slot free, X on any bag lets you choose which one it replaces.
+Added: the bag menu knows quivers, ammo pouches and soul bags (a soul bag fits the reagent slot too), and works at a vendor.
+
 Ubermoc-Forever 1.4.109
 Added: a third button on the world map for profession trainers. It opens a list of the professions you have; pick one and the quest arrow leads you to the nearest trainer who can still teach you something. "Profession trainer button" on the Quests page switches it.
 

@@ -136,7 +136,7 @@ function FB.couldGo(bag, slot) return offer(bag, slot) ~= nil end
 -- How many Soul Shards you carry, a soul bag's too.
 function FB.shardCount()
     local n = 0
-    for bag = 0, (NUM_BAG_SLOTS or 4) do
+    for bag = 0, (NUM_BAG_SLOTS or 4) + 1 do      -- a soul bag may sit in the reagent slot
         for slot = 1, (C_Container.GetContainerNumSlots(bag) or 0) do
             local i = C_Container.GetContainerItemInfo(bag, slot)
             if i and i.itemID == FB.SHARD then n = n + (i.stackCount or 1) end
