@@ -7649,10 +7649,83 @@ r = L("""function()
     return table.concat(out, " | ")
 end""")()
 print("map list:", r)
-assert str(r) == ("[Where to go],Best zones for my level,Dungeons and grinding spots,Dungeon and raid maps,[Quest arrow],Goes to: Everything,[Quests and map],Drop unfinished quests of a zone,"
+assert str(r) == ("[Where to go],Best zones for my level,Dungeons and grinding spots,Dungeon quests and their chains,Dungeon and raid maps,[Quest arrow],Goes to: Everything,[Quests and map],Drop unfinished quests of a zone,"
                   "Flight paths I have not found,Choose the buttons here | [Best zones for my level],Hills  9 quests, level 10 to 14 | map1 | truefalse | Ready to turn infalse | Everything | 4true | false | false | true | "
                   "Elwynn  1:Elwynn | [Ubermoc Forever],Look for upgrades in my bags,Never destroy list (1) | [Never destroy: press one to take it off],Old Boot,Back to how it came | 0 | macro122nil"), r
 print("The list on the world map, the menu of the bags window, Y on a macro: OK")
+
+# The quests of a dungeon with their chains (DungeonQuests.lua)
+r = L("""function()
+    local UF = UbermocForever
+    local M, V, G, out = UF.DungeonQuests, UF.Grind, UF.QuestGuide, {}
+    local names = { "here", "world", "data", "waypoint", "focused", "picked", "logQuests", "targetsFor", "player", "pickupPoints" }
+    local kept, dungeons, quests, log0, say, lock, after = {}, UF.DUNGEONS, UF.DUNGEON_QUESTS, C_QuestLog, UF.say, InCombatLockdown, C_Timer.After
+    for _, n in ipairs(names) do kept[n] = G[n] end
+    local done, have, ready, said, level = {}, {}, {}, nil, 15
+    UF.say = function(s) said = s end
+    InCombatLockdown = function() return false end
+    local me = { map = 0, cont = 0, wx = 0, wy = 0 }
+    UF.DUNGEONS = { { 0, 90000, 0, 10, 20, "Mine", 1, home = "N" }, { 0, 90000, 0, 10, 20, "Empty", 2, home = "N" } }
+    UF.DUNGEON_QUESTS = { [1] = { { 1, "Alone", 15, 10, 0, 0 }, { 5, "Five", 15, 10, 0, 0 }, { 8, "Eight", 18, 17, 0, 0 }, { 9, "Found", 15, 10, 0, 0 } } }
+    local function q(n, more) more = more or {}; more.n, more.r, more.s = n, more.r or 1, more.s or { { 1 } }; return more end
+    -- Five comes after Four and (Three or Other); Three after Two; Other is for the other side; Loop and Two name each other
+    local Q = { [1] = q("Alone"), [2] = q("Two", { ps = { 7 } }), [3] = q("Three", { ps = { 2 } }), [4] = q("Four"), [5] = q("Five", { pg = { 4 }, ps = { 6, 3 } }), [6] = q("Other", { ra = 2 }),
+        [7] = q("Loop", { ps = { 2 } }), [8] = q("Eight", { r = 17 }), [9] = q("Found", { s = { nil, nil, { 5 } } }) }
+    G.data = function() return { Q = Q, N = { [1] = { n = "Ann" } }, O = {}, I = { [5] = { n = "Old Map" } } } end
+    local at = { [1] = 100, [2] = 200, [3] = 300, [4] = 400, [5] = 500, [7] = 700, [8] = 800 }
+    G.pickupPoints = function(ids) return { { map = 0, x = at[ids[1]], y = 0, quest = ids[1], kind = "pickup", label = "Pick up " .. ids[1] } } end
+    G.here, G.world = function() return me end, function(m, x, y) return m, x, y end
+    G.waypoint, G.focused, G.picked = function() end, function() end, function() return false end
+    G.player = function() return { level = level, race = 1, class = 1, faction = "A" } end
+    G.logQuests = function() local l = {}; for id in pairs(have) do l[#l + 1] = id end return l end
+    G.targetsFor = function(id) return { { map = 0, x = at[id] + 50, y = 0, quest = id, kind = "kill", label = "Do " .. id } } end
+    C_QuestLog = { IsQuestFlaggedCompleted = function(id) return done[id] or false end, IsOnQuest = function(id) return have[id] or false end, IsComplete = function() return false end,
+        ReadyForTurnIn = function(id) return ready[id] or false end }
+    Q[2].ps = nil; Q[7].ps = { 2 }
+    local function chain(id) local l = {}; for i, s in ipairs(M.chain(id, G.player())) do l[i] = s.q.n .. ":" .. s.state end return table.concat(l, ">") end
+    out[#out + 1] = chain(5)
+    Q[2].ps = { 7 }; out[#out + 1] = tostring(#M.chain(5, G.player()) < 7); Q[2].ps = nil           -- a circle in the data does not hang
+    M.open(UF.DUNGEONS[1])
+    local win, rows, steps = M._parts()
+    local top = UF.Nav._stack[#UF.Nav._stack].map
+    local function left() local l = {}; for i, r in ipairs(rows) do if r:IsShown() then l[#l + 1] = r.name:GetText() .. "=" .. r.info:GetText() end end return table.concat(l, ",") end
+    out[#out + 1] = left()
+    top.PADDDOWN(); out[#out + 1] = steps[4].name:GetText() .. steps[4].info:GetText() .. " " .. win.words:GetText()
+    -- A: the nearest open step, then the next, until you have the quest
+    local function look() G.invalidate(); G.again(); local a = G.search(); out[#out + 1] = a and a.mode == "dungeon" and a.point.label or "-" end
+    top.PAD1(); look(); out[#out + 1] = V.away()
+    have[2] = true; look(); have[2], done[2] = nil, true; look(); done[3] = true; look(); done[4] = true; look()
+    M.refresh(); out[#out + 1] = left()
+    have[5] = true; look(); out[#out + 1] = tostring(said) .. tostring((V.run())); M.refresh()
+    top.PAD1(); out[#out + 1] = said                                      -- you have it: nothing to lead to
+    top.PADDDOWN(); top.PAD1(); out[#out + 1] = said .. tostring((V.run()))      -- too high yet
+    top.PADDDOWN(); top.PAD1(); out[#out + 1] = said .. tostring((V.run()))      -- starts from an item
+    top.PADDUP(); top.PADDUP(); top.PADDUP(); top.PAD1(); look(); top.PAD1(); out[#out + 1] = tostring((V.run()))      -- and stop
+    top.PAD3(); look(); top.PAD3(); out[#out + 1] = tostring((V.run()))
+    top.PADDRIGHT(); out[#out + 1] = tostring(win.none:IsShown()) .. left(); top.PAD1(); top.PAD3(); top.PAD2(); out[#out + 1] = tostring(win:IsShown())
+    out[#out + 1] = table.concat({ M.part(10, 5, 15) }, "-") .. " " .. table.concat({ M.part(40, 20, 15) }, "-") .. " " .. table.concat({ M.part(40, 39, 15) }, "-")
+    for _, n in ipairs(names) do G[n] = kept[n] end
+    UF.DUNGEONS, UF.DUNGEON_QUESTS = dungeons, quests
+    -- every quest of every dungeon for both sides: each has a chain that ends with it, and no error
+    local bad, longest, hidden = 0, 0, 0
+    local saw = {}
+    for _, who in ipairs({ { 1, 1, "A" }, { 2, 1, "H" }, { 5, 9, "H" }, { 4, 11, "A" } }) do
+        local p = { level = 60, race = who[1], class = who[2], faction = who[3], side = who[3] }
+        done, have = {}, {}
+        for _, d in ipairs(UF.DUNGEONS) do for _, e in ipairs(M.list(d, p)) do
+            longest = math.max(longest, #e.chain)
+            local todo = M.now(e.chain)
+            if e.chain[#e.chain].id ~= e.id or #todo == 0 and not M.why(e.chain) then bad = bad + 1; saw[#saw + 1] = who[3] .. e.name end
+        end end
+    end
+    out[#out + 1] = bad .. "/" .. longest .. " " .. table.concat(saw, ";")
+    C_QuestLog, UF.say, InCombatLockdown = log0, say, lock
+    G.invalidate(); G.again()
+    return table.concat(out, " | ")
+end""")()
+print("dungeon quests:", r)
+assert str(r) == "Four:open>Two:open>Three:locked>Five:locked | true | Alone=Pick it up,Five=Step 1 of 4,Eight=From level 17,Found=From an item | Five Next: pick up Four from Ann, map 0. | Pick up 2 | the way to Five | Do 2 | Pick up 3 | Pick up 4 | Pick up 5 | Alone=Pick it up,Five=Step 4 of 4,Eight=From level 17,Found=From an item | - | You have Five now. The quest arrow goes on as before.nil | You have it. It is done in the dungeon. | Eight can be taken from level 17.nil | Found starts from an item you find (Old Map), so there is nobody to lead you to.nil | Pick up 1 | nil | Pick up 1 | nil | true | false | 1-10 17-31 26-40 | 0/26 ", r
+print("Dungeon quests: the chain of each, where you are in it, and the arrow from pickup to pickup: OK")
 
 # The item of a quest (QuestGuide.questItem): at the stop or in the area, only when carried and usable; on the button, used by a long press on Start
 r = L("""function()

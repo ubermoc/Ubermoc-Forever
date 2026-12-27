@@ -74,6 +74,7 @@ function M.entries(_, root)
     root:CreateTitle("Where to go")
     line(root, "Best zones for my level", function() then_(M.zones) end)
     line(root, "Dungeons and grinding spots", GR.open)
+    line(root, "Dungeon quests and their chains", function() UF.DungeonQuests.open() end)
     line(root, "Dungeon and raid maps", function() UF.BossMap.open() end)
     if on then
         root:CreateTitle("Quest arrow")

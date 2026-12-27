@@ -2,7 +2,7 @@
 -- Ubermoc Forever: grinding spots for your level (UF.Grind), 1.4.24. A window with the best spots on the left and, for the highlighted one, a
 -- small map, the area and every mob worth killing there with its level on the right. A puts your waypoint on it, the bumpers change the level, X on a
 -- dungeon has the quest arrow fetch its quests first, Y gives the arrow back to the leveling guide.
--- The right trigger on a dungeon opens its map with the bosses (BossMap.lua, 1.4.108).
+-- The right trigger on a dungeon opens its map with the bosses (BossMap.lua, 1.4.108), the left one its quests with their chains (DungeonQuests.lua, 1.4.112).
 -- Above the spots stand the two best dungeons for the level (1.4.36), with the quests you have not done there.
 -- The spots are in GrindSpots.lua and the dungeons in Dungeons.lua (both generated); where they come from: docs/RESEARCH-GRINDING.md.
 -- Only the game's own art: its window, its zone maps (C_Map.GetMapArtLayerTextures, drawn like Blizzard_MapCanvasDetailLayer.lua) and its waypoint pin.
@@ -128,13 +128,15 @@ function V.stop()
     all[me] = nil
     UF.QuestGuide.again()
 end
-function V.start(d)
+-- quest: only that one, through what comes before it, until you have it (DungeonQuests.lua)
+function V.start(d, quest)
     local all, me = runs()
-    all[me] = { name = d[6], way = wayKey() }
+    all[me] = { name = d[6], way = wayKey(), quest = quest }
     UF.Trainers.stop()
     if UF.QuestGuide.focused() then UF.try("Dungeon: no quest is focused now", C_SuperTrack.SetSuperTrackedQuestID, 0) end
     UF.QuestGuide.again()
-    UF.say("The quest arrow leads you to the quests of " .. d[6] .. ", then to its entrance." .. (UF.QuestArrow.cfg().on and "" or " It is switched off: turn it on, on the Quests page."))
+    local q = quest and UF.QuestGuide.data().Q[quest]
+    UF.say((q and "The quest arrow leads you to " .. q.n .. ", through the quests before it." or "The quest arrow leads you to the quests of " .. d[6] .. ", then to its entrance.") .. (UF.QuestArrow.cfg().on and "" or " It is switched off: turn it on, on the Quests page."))
 end
 
 -- Back to what the arrow does by itself, the leveling guide or your quests: the waypoint, the way to a dungeon and a quest you focused all go before it.
@@ -143,7 +145,11 @@ function V.away()
     local G, d = UF.QuestGuide, V.run()
     if UF.Trainers.running() then return UF.Trainers.KINDS[UF.Trainers.running()].away end
     if G.focused() and G.picked() then return "a quest you focused" end
-    if d and (not wayKey() or wayKey() == select(2, V.run()).way) then return "the way to " .. d[6] end
+    if d and (not wayKey() or wayKey() == select(2, V.run()).way) then
+        local id = select(2, V.run()).quest
+        local q = id and G.data() and G.data().Q[id]
+        return "the way to " .. (q and q.n or d[6])
+    end
     if G.focused() then return "the focused quest" end
     return wayKey() and "your map waypoint" or nil
 end
@@ -210,6 +216,15 @@ function V.guide(here, log)
     if not d or wayKey() and wayKey() ~= r.way then return nil end
     local data = G.data()
     if not (data and data.Q) then return nil end
+    if r.quest then
+        local a, over, words = UF.DungeonQuests.guide(here, log, r.quest)
+        if over then
+            local all, who = runs()
+            all[who] = nil
+            if words then UF.say(words) end
+        end
+        return a
+    end
     local me = G.player()
     me.side = me.faction
     local out, skip = {}, UF.Leveling and UF.Leveling.mine().quests or {}
@@ -326,7 +341,8 @@ local function showDetail(s)
     for i, r in ipairs(detail.mobs) do
         local m = rows[i]
         local have = m and m.id and C_QuestLog and C_QuestLog.IsOnQuest and C_QuestLog.IsOnQuest(m.id)
-        r.name:SetText(m and (have and HAVE or "") .. m[1] or "")
+        local step = m and m.id and not have and UF.QuestGuide.data() and UF.DungeonQuests.step(m.id)      -- where you are in its chain
+        r.name:SetText(m and (have and HAVE or "") .. m[1] .. (step or "") or "")
         r.level:SetText(m and m[2] and V.range(m[2], m[3] or m[2]) or "")
         if m and m[2] then r.level:SetTextColor(levelColor(m[3] or m[2])) end
     end
@@ -387,8 +403,15 @@ function hint(s)
     local t, e = { PAD1 = "Take me there", PAD2 = "Back", PADLSHOULDER = "", PADRSHOULDER = "Level" }, detail.dungeon[s]
     if s and V.run() == s then t.PAD3 = "Stop" elseif e and #e.quests > 0 then t.PAD3 = "Its quests first" end
     if V.away() then t.PAD4 = V.homeName() end
+    if e then t.PADLTRIGGER = "Quests" end
     if e and UF.BossMap.named(s[6]) then t.PADRTRIGGER = "Boss map" end
     legend:Set(t)
+end
+-- after another window changed where the arrow goes
+function V.refresh()
+    if not (win and win:IsShown()) then return end
+    mark()
+    if detail.now then hint(detail.now) end
 end
 -- X on a dungeon: the way to its quests and then to it, or no longer
 function V.lead(s)
@@ -534,6 +557,10 @@ local function build()
         PAD3 = function() local b = UF.Nav.focus; if b and b.spot then V.lead(b.spot) end end,
         PAD4 = function()
             if V.goBack() then marked = nil; UF.Look.sound("place"); mark(); hint(UF.Nav.focus and UF.Nav.focus.spot) end
+        end,
+        PADLTRIGGER = function()
+            local s = UF.Nav.focus and UF.Nav.focus.spot
+            if s and detail.dungeon[s] then UF.DungeonQuests.open(s) end
         end,
         PADRTRIGGER = function()
             local s = UF.Nav.focus and UF.Nav.focus.spot
