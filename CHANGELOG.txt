@@ -1,3 +1,6 @@
+Ubermoc-Forever 1.4.113
+Added: with Auctioneer installed, the scan at the auction house fills Auctioneer too, so one scan does both. Keep the window open until Auctioneer says it is finished.
+
 Ubermoc-Forever 1.4.112
 Added: the quests of a dungeon with their chains. Press the left trigger on a dungeon in the list of dungeons, or pick "Dungeon quests and their chains" in the list on the world map. You see every quest for you there, which step of its chain you are at, and who gives the next one. A has the quest arrow lead you from one to the next until you have it, X fetches them all.
 Added: the short list beside a dungeon says which step you are at.

@@ -3683,6 +3683,19 @@ r = L("""function()
     out[#out + 1] = tostring((P.of(9))) .. "/" .. d.prices["Realm-Goblin"].p[9]
     -- the list goes away while it is read: nothing is written
     clock = clock + 1000; map = 1453; for i = 1, 400 do put(9, 1, 5) end; ev("AUCTION_HOUSE_SHOW"); ev("REPLICATE_ITEM_LIST_UPDATE"); P.work(); list = {}; run(); out[#out + 1] = tostring((P.of(9)))
+    -- with Auctioneer: its scan makes the one request and both read it; while the game makes it wait, nobody asks
+    local kept, scans, on, cool = rawget(_G, "AucAdvanced"), {}, false, 0
+    d.pricesAt, list = nil, {}; put(9, 1, 40); asks = 0
+    rawset(_G, "AucAdvanced", { Scan = { IsScanning = function() return on end, GetAllCooldown = function() return cool end,
+        StartScan = function(...) scans[#scans + 1] = tostring(select(6, ...)); on = true; C_AuctionHouse.ReplicateItems() end } })
+    ev("AUCTION_HOUSE_SHOW"); local told = said:find("Auctioneer", 1, true) ~= nil; ev("REPLICATE_ITEM_LIST_UPDATE"); run()
+    local a = #scans .. scans[1] .. asks .. tostring(told) .. tostring((P.of(9)))
+    d.pricesAt, on, cool = nil, false, 301; ev("AUCTION_HOUSE_SHOW"); P.press()
+    out[#out + 1] = a .. " " .. #scans .. asks .. said
+    cool = 0; _G.AucAdvanced.Scan.StartScan = function() error("changed") end; P.press(); out[#out + 1] = asks .. ""      -- it fails: we ask ourselves
+    -- more of the list comes while it is read
+    d.pricesAt = nil; ev("REPLICATE_ITEM_LIST_UPDATE"); put(11, 1, 77); run(); out[#out + 1] = tostring((P.of(11)))
+    rawset(_G, "AucAdvanced", kept)
     -- the tooltip
     local lines, stack, bound = {}, 4, false
     local tip = { AddDoubleLine = function(_, a, b) lines[#lines + 1] = a .. "=" .. b end, AddLine = function(_, a) lines[#lines + 1] = a end,
@@ -3697,7 +3710,7 @@ r = L("""function()
     for _, n in ipairs(names) do rawset(_G, n, old[n]) end
     return table.concat(out, " | ")
 end""")()
-assert str(r) == ("None yet | 1trueAuction prices saved for 301 items.75/7/0nil | nil | 1 | 2:75/7/2:40/1/0 | 40/9999 | 40 | "
+assert str(r) == ("None yet | 1trueAuction prices saved for 301 items.75/7/0nil | nil | 1 | 2:75/7/2:40/1/0 | 40/9999 | 40 | 1true1true40 11The game gives the prices again in 6 minutes. | 2 | 77 | "
     "[Auction house=0g 0s 75c;All 4=0g 3s 0c;7 for sale, seen 2 days ago] | [Auction house=0g 0s 40c;1 for sale, seen today][] | [] | [] | []"), r
 print("Auction prices: read in slices when the auction house opens, kept by realm and faction, shown in the tooltip: OK")
 

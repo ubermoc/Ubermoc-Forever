@@ -137,6 +137,8 @@ f:SetScript("OnEvent", function() V.onMerchantShow() end)
 -- It leaves the auction window alone, unlike a search. Another addon's scan is used as well. The list is read in slices of a few milliseconds.
 -- Kept: the lowest buyout for one, how many are up, and the day, for each realm and faction; the goblins' auction houses apart. An item that is not up
 -- now keeps its last price.
+-- Auctioneer (Auc-Advanced), 1.4.113: the game's list is one for all addons, so with Auctioneer loaded its own full scan makes the request
+-- (AucAdvanced.Scan.StartScan with GetAll, what its button calls) and both read the answer. It wants the window open until it is through.
 ----------------------------------------------------------------------
 local P = {}
 UF.Prices = P
@@ -227,6 +229,7 @@ function P.work()
         if j.i >= j.total then break end
         if not P.read(j.i, j.out) then j.bad = j.bad + 1 end
         j.i = j.i + 1
+        if j.i == j.total then j.total = math.max(j.total, C_AuctionHouse.GetNumReplicateItems() or 0) end      -- more of it came meanwhile
         if stop and k % 50 == 0 and clock() > stop then break end
     end
     if j.i < j.total then return end
@@ -243,9 +246,27 @@ worker:SetScript("OnUpdate", function()
 end)
 
 function P.ready() return now() - (UF.DB().pricesAt or 0) >= P.WAIT end
+-- Auctioneer's full scan: true when it runs, false when there is none to start; second: seconds until the game answers it again
+function P.auctioneer()
+    local A = _G.AucAdvanced
+    local S = type(A) == "table" and A.Scan
+    if not (type(S) == "table" and S.StartScan and S.IsScanning) then return false, 0 end
+    if S.IsScanning() then return true, 0 end
+    local wait = S.GetAllCooldown and S.GetAllCooldown() or 0
+    if wait > 0 then return false, wait end
+    UF.try("Auction prices: Auctioneer", function() S.StartScan(nil, nil, nil, nil, nil, true) end)
+    return S.IsScanning() and true or false, 0
+end
+-- second, when it could not: seconds to wait
 function P.ask()
     if P.job or not (P.open and C_AuctionHouse and C_AuctionHouse.ReplicateItems) then return false end
+    local runs, wait = P.auctioneer()
+    if wait > 0 then return false, wait end
     P.asked = now()
+    if runs then
+        UF.say("Reading the auction house for Auctioneer as well. Keep the window open until Auctioneer says it is finished.")
+        return true
+    end
     UF.try("Auction prices: asking", C_AuctionHouse.ReplicateItems)
     return true
 end
@@ -269,7 +290,9 @@ function P.about()
     return "Prices of " .. n .. " items are saved, last read " .. when .. ". Each visit to the auction house reads them again, at most once in 15 minutes. Press at the auction house to read them now."
 end
 function P.press()
-    if P.ask() then UF.say("Asking for the auction prices. The game answers at most once in 15 minutes.")
+    local ok, wait = P.ask()
+    if ok then UF.say("Asking for the auction prices. The game answers at most once in 15 minutes.")
+    elseif wait then UF.say(("The game gives the prices again in %d minutes."):format(math.ceil(wait / 60)))
     else UF.say("Open the auction house first.") end
 end
 

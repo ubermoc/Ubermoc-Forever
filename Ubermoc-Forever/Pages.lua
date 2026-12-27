@@ -262,7 +262,7 @@ function S.loot()
         onOff("Repair", function() return V.cfg().repair end, V.toggleRepair, "Repairs all your gear when you open a vendor that repairs, and says what it cost."),
         onOff("Guild bank pays first", function() return V.cfg().guild end, V.toggleGuild, "Uses the guild bank for repairs when your guild allows it and it covers the whole cost. Otherwise you pay.", function() return V.cfg().repair end),
         { head = "Auction house" },
-        onOff("Save auction prices", UF.Prices.scanOn, UF.Prices.toggleScan, "When you open the auction house, the prices of everything for sale are read and saved, for each realm and faction. At most once in 15 minutes, as the game allows."),
+        onOff("Save auction prices", UF.Prices.scanOn, UF.Prices.toggleScan, "When you open the auction house, the prices of everything for sale are read and saved, for each realm and faction. At most once in 15 minutes, as the game allows. With Auctioneer installed, the same scan fills Auctioneer too."),
         onOff("Auction price in tooltips", UF.Prices.tipOn, UF.Prices.toggleTip, "The tooltip of an item says what it goes for at the auction house: the lowest buyout for one, for all you have in that slot, how many were for sale, and when that was. Not on soulbound items in your bags."),
         act("Saved auction prices", UF.Prices.text, UF.Prices.press, UF.Prices.about),
         { head = "Your bags" },
