@@ -379,6 +379,63 @@ function C.money(line, rank, learnable)
 end
 
 ----------------------------------------------------------------------
+-- Buying gear to disenchant (1.4.118): what is for sale for less than what its dust, essence and shards bring
+----------------------------------------------------------------------
+local groups, groupOf
+local function readGroups()
+    if groups then return end
+    groups, groupOf = {}, {}
+    for row in (UF.DISENCHANT or ""):gmatch("[^\n]+") do
+        local cl, q, lo, hi, s, gives, ids = row:match("^(%d+)|(%d+)|(%d+)|(%d+)|(%d*)|([^|]*)|(.*)$")
+        local g = { class = tonumber(cl), quality = tonumber(q), lo = tonumber(lo), hi = tonumber(hi), skill = tonumber(s), gives = {} }
+        for id, chance, from, to in gives:gmatch("(%d+),([%d.]+),(%d+),(%d+)") do g.gives[#g.gives + 1] = { tonumber(id), tonumber(chance) / 100, tonumber(from), tonumber(to) } end
+        groups[#groups + 1] = g
+        for id in ids:gmatch("%d+") do groupOf[tonumber(id)] = g end
+    end
+    for id in (UF.DISENCHANT_NEVER or ""):gmatch("%d+") do groupOf[tonumber(id)] = false end
+end
+-- the group of an item, false for one that cannot be disenchanted; nil with true: the game has to be asked for it first
+local function groupFor(id)
+    readGroups()
+    if groupOf[id] ~= nil then return groupOf[id] end
+    local I = C_Item
+    local instant = I and I.GetItemInfoInstant
+    local class = instant and select(6, instant(id))
+    if class ~= 2 and class ~= 4 then return false end
+    local name, _, quality, level = I.GetItemInfo(id)
+    if type(name) ~= "string" or type(level) ~= "number" then return nil, true end
+    groupOf[id] = false
+    for _, g in ipairs(groups) do if g.class == class and g.quality == quality and level >= g.lo and level <= g.hi then groupOf[id] = g end end
+    return groupOf[id]
+end
+-- what one of a group brings on average after the cut, and whether hardly any of a main material is for sale; nil while one of its materials has no price
+function C.dust(g)
+    local sum, doubt = 0, false
+    for _, m in ipairs(g.gives) do
+        local p, up = UF.Prices.of(m[1])
+        if not p then return nil end
+        if up <= 3 and m[2] >= 0.15 then doubt = true end
+        sum = sum + p * m[2] * (m[3] + m[4]) / 2
+    end
+    return sum * (1 - C.CUT), doubt
+end
+-- { { id, price, up, days, g, value, gain, doubt } }, the most money for one first and the doubtful ones last, and the items to ask the game for. all: also those your Enchanting is too low for
+function C.deals(skill, all)
+    local out, ask_, worth, doubt = {}, {}, {}, {}
+    for _, id in ipairs(UF.Prices.ids()) do
+        local g, unknown = groupFor(id)
+        if unknown then ask_[#ask_ + 1] = id
+        elseif g and (all or g.skill and g.skill <= skill) then
+            if worth[g] == nil then worth[g], doubt[g] = C.dust(g); worth[g] = worth[g] or false end
+            local price, up, days = UF.Prices.of(id)
+            if worth[g] and price < worth[g] then out[#out + 1] = { id = id, price = price, up = up, days = days, g = g, value = worth[g], gain = worth[g] - price, doubt = doubt[g] } end
+        end
+    end
+    table.sort(out, function(a, b) if a.doubt ~= b.doubt then return b.doubt end if a.gain ~= b.gain then return a.gain > b.gain end return a.id < b.id end)
+    return out, ask_
+end
+
+----------------------------------------------------------------------
 -- Buying
 ----------------------------------------------------------------------
 local function coin(n) n = math.floor(n + 0.5); return n < 0 and "-" .. UF.Vendor.coinText(-n) or UF.Vendor.coinText(n) end
@@ -653,6 +710,10 @@ end
 function C.moneyRows(p)
     if #C.recipes(p.line) == 0 then return gathered(p, {}), GATHER[p.line] and "" or "Sell what you catch: the tooltip of a fish has its auction price." end
     local out, M = {}, C.market(p.line, p.rank)
+    if p.line == 333 and UF.DisenchantList then
+        out[1] = { name = "Buy gear to disenchant", info = #C.deals(p.mine and p.rank or 0, not p.mine) .. " worth it", tint = "gold", title = "Buy gear to disenchant",
+            words = "Gear for sale for less than its dust, essence and shards bring.", list = {}, act = function() win:Hide(); UF.DisenchantList.open(atAuction() and _G.AuctionHouseFrame or nil) end, does = "Show the list" }
+    end
     for _, e in ipairs(C.money(p.line, p.rank, learnable or not p.mine)) do
         local r, l = e.r, {}
         for i, m in ipairs(r.mats) do
@@ -873,29 +934,29 @@ local function sideTab(f)
     place()
     return b
 end
-local function bottomTab(f)
+function C.bottomTab(f, label, last, click)
     local ok, b = pcall(CreateFrame, "Button", nil, f, "PanelTabButtonTemplate")
     if not ok then ok, b = pcall(CreateFrame, "Button", nil, f, "CharacterFrameTabButtonTemplate") end
     if not ok then return nil end
-    b:SetText("Shopping list")
+    b:SetText(label)
     if PanelTemplates_DeselectTab then PanelTemplates_DeselectTab(b) end
     local function size() if PanelTemplates_TabResize then PanelTemplates_TabResize(b, 20, nil, 70) end end
     size()
     b:SetScript("OnShow", size)
-    b:SetScript("OnClick", function() UF.Look.sound("tab"); C.open(2, nil, f) end)
-    local last = f.AuctionsTab
+    b:SetScript("OnClick", function() UF.Look.sound("tab"); click() end)
     if last then
         local _, _, _, x = last:GetPoint(1)         -- as far from the one before as the game's own
         b:SetPoint("LEFT", last, "RIGHT", type(x) == "number" and x or 0, 0)
     else b:SetPoint("TOPLEFT", f, "BOTTOMLEFT", 20, 2) end
     return b
 end
+local function shoppingTab(f) return C.bottomTab(f, "Shopping list", f.AuctionsTab, function() C.open(2, nil, f) end) end
 function C.tab(f)              -- ours on this window, for the bumpers and triggers
     for name, b in pairs(made) do if rawget(_G, name) == f then return b end end
     return nil
 end
 function C.buttons()
-    for name, make in pairs({ ProfessionsFrame = sideTab, AuctionHouseFrame = bottomTab }) do
+    for name, make in pairs({ ProfessionsFrame = sideTab, AuctionHouseFrame = shoppingTab }) do
         local f = rawget(_G, name)
         if f and not made[name] and C.enabled() then
             local ok, b = UF.try("Profession guide: " .. name, make, f)
@@ -903,6 +964,7 @@ function C.buttons()
         end
         if made[name] then made[name]:SetShown(C.enabled()) end
     end
+    if made.AuctionHouseFrame and UF.DisenchantList then UF.try("Disenchant list: the tab", UF.DisenchantList.button, _G.AuctionHouseFrame, made.AuctionHouseFrame) end
 end
 
 local f = CreateFrame("Frame")

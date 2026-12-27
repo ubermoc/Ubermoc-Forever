@@ -182,6 +182,11 @@ function P.of(id)
     local n = b.n[id] or 0
     return price, n % MANY, math.max(0, math.floor(now() / 86400) - math.floor(n / MANY))
 end
+function P.ids()             -- every item with a price
+    local b, out = P.book(P.key()), {}
+    for id in pairs(b and b.p or {}) do out[#out + 1] = id end
+    return out
+end
 function P.count()
     local b, n = P.book(P.key()), 0
     for _ in pairs(b and b.p or {}) do n = n + 1 end

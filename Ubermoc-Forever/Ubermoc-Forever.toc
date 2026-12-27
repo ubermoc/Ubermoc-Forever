@@ -2,7 +2,7 @@
 ## Title: Ubermoc Forever
 ## Notes: A controller-first interface for World of Warcraft Forever, built for the Steam Deck and Steam Controller, and working with PlayStation, Xbox and Nintendo Switch controllers. Uses only the game's own art.
 ## Author: Marcos
-## Version: 1.4.117
+## Version: 1.4.118
 ## SavedVariables: UbermocForeverDB
 
 Core.lua
@@ -36,7 +36,9 @@ Zoom.lua
 Loot.lua
 Vendor.lua
 Recipes.lua
+Disenchant.lua
 Crafting.lua
+DisenchantList.lua
 FullBags.lua
 GearScore.lua
 GearUp.lua

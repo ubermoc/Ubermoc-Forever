@@ -1435,6 +1435,8 @@ local function collectGroups(f, depth, out, seen)
         for _, b in ipairs(f.Tabs) do if usable(b) then list[#list + 1] = b end end
         local ours = UF.Crafting and UF.Crafting.tab(f)
         if #list > 0 and usable(ours) then list[#list + 1] = ours end
+        local second = UF.DisenchantList and UF.DisenchantList.tab(f)
+        if #list > 0 and usable(second) then list[#list + 1] = second end
         add(list)
     end
     if type(f.rightProfessionTabs) == "table" then
