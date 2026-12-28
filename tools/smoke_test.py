@@ -8905,7 +8905,7 @@ r = L("""function()
         assert(not W.isOpen() and n_() == 0 and R.on == false, "still open")
         assert(R.run("hold", false) == "nothing")
     end
-    -- round the edge from the top to the right, then let go of the held button there: only closed
+    -- round the edge from the top to the right, then let go of the held button there: that one is chosen, once
     R.run("hold", true); R.to(0, 1); R.to(r7, r7); out[#out + 1] = "edge " .. R.at.spot; R.to(1, 0); out[#out + 1] = R.at.spot .. " let go " .. R.run("hold", false) .. tostring(W.isOpen()) .. R.to(0, 0)
     -- a button, and nothing by the stick after it
     R.run("hold", true); R.run("direct", true); R.to(0, 1); out[#out + 1] = "pressed " .. R.to(0, 0) .. R.run("hold", false)
@@ -8936,7 +8936,7 @@ r = L("""function()
     for _, n__ in ipairs(names) do _G[n__] = was[n__] end
     return table.concat(out, " | ")
 end""")()
-assert str(r).replace("\n", "/") == ('SHIFT-PADPADDLE2,CTRL-PADPADDLE2,CTRL-PADPADDLE4;PADPADDLE1 + PADPADDLE2;PADPADDLE3 + PADPADDLE2;truetrue10 | truetruefalsefalse | 1Attack=PAD1,2Move to=PAD3,3Passive=PADDRIGHT,4Defensive=PADDUP,5Assist=PADDLEFT,6Sacrifice=PADRSHOULDER,7Torment=PADLSHOULDER,8Follow=PAD2 | nothingOpenedtrue52UbermocForeverPetWheelDo1UbermocForeverPetWheelWay1true | nothingClosedfalse0false | old way pet:1:nil | looking round nothing | edge 2 | 3 let go nothingfalsenothing | pressed nothingnothing | Torment/Turn off/Triangle Use pet:4:nilfalse | lost nothing0false | Torment7PADLSHOULDER,Sacrifice6PADRSHOULDER,Third-PADLTRIGGER,Fourth-PADRTRIGGER | empty nothing | false0true | truePassivetruefalsetrue | Move it here/Triangle Remove | macro:nil:/clearworldmarker 8//worldmarker [@cursor] 8 | macro:nil:/clearworldmarker 5//worldmarker [@cursor] 5 | macro:nil:/clearworldmarker 1 | macro:nil:/clearworldmarker all | CTRL-PADPADDLE2 SHIFT-PADPADDLE2 | falsefalse01 | 0nil | falsenone free | 100,190 310,50 310,350 50,10'), r
+assert str(r).replace("\n", "/") == ('SHIFT-PADPADDLE2,CTRL-PADPADDLE2,CTRL-PADPADDLE4;PADPADDLE1 + PADPADDLE2;PADPADDLE3 + PADPADDLE2;truetrue10 | truetruefalsefalse | 1Attack=PAD1,2Move to=PAD3,3Passive=PADDRIGHT,4Defensive=PADDUP,5Assist=PADDLEFT,6Sacrifice=PADRSHOULDER,7Torment=PADLSHOULDER,8Follow=PAD2 | nothingOpenedtrue52UbermocForeverPetWheelDo1UbermocForeverPetWheelWay1true | nothingClosedfalse0false | old way pet:1:nil | looking round nothing | edge 2 | 3 let go pet:10:nilfalsenothing | pressed nothingnothing | Torment/Turn off/Triangle Use pet:4:nilfalse | lost nothing0false | Torment7PADLSHOULDER,Sacrifice6PADRSHOULDER,Third-PADLTRIGGER,Fourth-PADRTRIGGER | empty nothing | false0true | truePassivetruefalsetrue | Move it here/Triangle Remove | macro:nil:/clearworldmarker 8//worldmarker [@cursor] 8 | macro:nil:/clearworldmarker 5//worldmarker [@cursor] 5 | macro:nil:/clearworldmarker 1 | macro:nil:/clearworldmarker all | CTRL-PADPADDLE2 SHIFT-PADPADDLE2 | falsefalse01 | 0nil | falsenone free | 100,190 310,50 310,350 50,10'), r
 print("Wheels: a flick chooses, letting go closes, walking goes on, the buttons on it, the pet and the ground markers: OK")
 
 # Professions in the Y menu: disenchanting by the tooltip, locked boxes, and the professions whose recipes use the item

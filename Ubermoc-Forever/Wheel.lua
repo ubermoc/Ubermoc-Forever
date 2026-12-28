@@ -1,14 +1,15 @@
 ----------------------------------------------------------------------
 -- Ubermoc Forever: a wheel that opens while a button is held and works in a fight (UF.Wheel, 1.4.135). The pet's orders (PetWheel.lua) and the markers on
 -- the ground (GroundMarkers.lua) are such wheels.
---   * Flick the right stick to a place and back to the middle: that is the choice. Letting go of the held button only closes the wheel. You go on running:
+--   * Flick the right stick to a place and back to the middle: that is the choice. Letting go of the held button over a place chooses it too (1.4.137), with
+--     the stick in the middle it only closes the wheel. You go on running:
 --     only the right stick is taken, the left one is passed on (what OnGamePadStick answers, as in Blizzard_SharedXML/Blizzard_RadialWheel.lua).
 --   * A place can also have a controller button of its own, and Y does a second thing with the one pointed at.
 -- In a fight only secure code may act, and nothing secure hears a stick. The game's setting GamePadStickAxisButtons makes the four directions of a stick
 -- into buttons (PADRSTICKUP and so on), and those can be bound to secure buttons while the wheel is open. Their snippet keeps which directions are pressed:
 -- that is one of eight places; when the last one comes up the stick is back in the middle, and the place it had is clicked. On the way back from a corner one
 -- direction comes up before the other: while the stick is no longer at its edge that changes nothing.
--- Until such a button was heard once, letting go chooses what is pointed at, so the wheel is of use even where the game does not send them.
+-- Until such a button was heard once, the place is read from the stick itself when you let go, so the wheel is of use even where the game does not send them.
 -- What each place does is written into attributes out of combat (sync); what is drawn is what the snippets say was picked.
 -- The held button is an override binding under a condition (a pet, a group): the character's own binds are not touched, and it takes one that with a
 -- modifier only repeats what the button does alone.
@@ -75,7 +76,7 @@ local ACT = [[
     self:SetAttribute("macrotext", owner:GetAttribute("macro" .. spot))
 ]]
 Wh.SNIPPET = {
-    -- The held button. Down: the wheel opens, the right stick is taken off the camera and the other buttons get their work. Up: it closes.
+    -- The held button. Down: the wheel opens, the right stick is taken off the camera and the other buttons get their work. Up: what is pointed at is done, and it closes.
     -- A stick that already pointed there when the button went down is somebody looking round, not choosing.
     hold = SPOT .. [[
         if down then
@@ -92,9 +93,9 @@ Wh.SNIPPET = {
             owner:CallMethod("Opened")
             return false
         end
-        local open, used, from, heard = owner:GetAttribute("open"), owner:GetAttribute("used"), owner:GetAttribute("from"), owner:GetAttribute("flick")
+        local open, used, from = owner:GetAttribute("open"), owner:GetAttribute("used"), owner:GetAttribute("from")
     ]] .. CLOSE .. [[
-        if heard == 1 or open ~= 1 or used == 1 or not spot or spot == from or not owner:GetAttribute("type" .. spot) then return false end
+        if open ~= 1 or used == 1 or not spot or spot == from or not owner:GetAttribute("type" .. spot) then return false end
     ]] .. ACT,
     -- a direction of the stick, pressed or let go: 1 up, 2 right, 3 down, 4 left
     flick = SPOT .. [[
