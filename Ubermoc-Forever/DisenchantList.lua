@@ -148,8 +148,9 @@ local function draw()
         local c = TINT[v and v[3] or "white"]
         x.name:SetTextColor(c[1], c[2], c[3])
     end
-    if e and rows[pick - top + 1] then UF.Nav.SetFocus(rows[pick - top + 1]) else UF.Nav.ClearFocus() end
-    legend:Set({ PAD1 = e and atAuction() and "Search for it" or nil, PAD2 = "Back", PAD3 = mine() and (all and "Only my skill" or "Any skill") or nil, PADLTRIGGER = C.standing(win) and "" or nil, PADRTRIGGER = C.standing(win) and "Tab" or nil, PADDUP = "Item, page" })
+    if not entry then UF.Nav.ClearFocus()      -- the highlight is in the bags
+    elseif e and rows[pick - top + 1] then UF.Nav.SetFocus(rows[pick - top + 1]) else UF.Nav.ClearFocus() end
+    legend:Set({ PAD1 = e and atAuction() and "Search for it" or nil, PAD2 = "Back", PAD3 = mine() and (all and "Only my skill" or "Any skill") or nil, PADLTRIGGER = C.standing(win) and "" or nil, PADRTRIGGER = C.standing(win) and "Tab" or nil, PADDUP = (UF.GameNav.bagsBeside(win, "RIGHT") or UF.GameNav.bagsBeside(win, "LEFT")) and "Item, bags" or "Item" })
 end
 function D.refresh()
     if not (win and win:IsShown()) then return end
@@ -244,8 +245,17 @@ local function build()
     end
     legend = UF.CreateLegend(win)
     legend:SetPoint("BOTTOMLEFT", win, "BOTTOMLEFT", 12, 4)
-    local navMap = { PADDUP = function() D.move(-1) end, PADDDOWN = function() D.move(1) end, PADDLEFT = function() D.move(-D.ROWS) end, PADDRIGHT = function() D.move(D.ROWS) end,
+    local navMap = { PADDUP = function() D.move(-1) end, PADDDOWN = function() D.move(1) end, PADDLEFT = function() D.aside("LEFT") end, PADDRIGHT = function() D.aside("RIGHT") end,
         PAD1 = D.act, PAD3 = D.more, PAD2 = function() win:Hide() end }
+    -- left and right go to the bags, when they are open on that side; the pages turn by themselves with up and down
+    function D.aside(dir)
+        UF.GameNav.goBeside(win, dir, rows[pick - top + 1], function()
+            if entry then UF.Nav.Pop(entry); entry = nil end
+            UF.Nav.ClearFocus()
+        end, function()
+            if win:IsShown() and not entry then entry = UF.Nav.Push(navMap); draw() end
+        end)
+    end
     win:SetScript("OnShow", function()
         UF.Look.sound("open")
         back = UF.Nav.focus

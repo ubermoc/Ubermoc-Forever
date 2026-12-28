@@ -1,3 +1,6 @@
+Ubermoc-Forever 1.4.132
+Fixed: left and right on the D-pad turned the pages of the Disenchant list, so your bags beside it could not be reached. They now go to the bags and back to the list. Up and down go through the whole list.
+
 Ubermoc-Forever 1.4.131
 Added: with Enchanting, the tooltip of gear says what it disenchants into, and whether disenchanting it, a vendor or the auction house brings the most. It has a switch ("Disenchant or sell").
 Added: a quest reward that is worth more disenchanted than at a vendor has the enchanting picture on it.

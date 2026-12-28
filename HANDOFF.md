@@ -1,5 +1,7 @@
 # WHERE THINGS STAND (read this first), newest entry on top
 
+**2026-12-27 (1.4.132, branch ubermoc/polish; offline tests only):** Asked: the D-pad's left and right on the Disenchant list should not turn pages but let the highlight reach the bags. `G.goBeside`/`G.beside` in GameNav.lua: the list gives its buttons up and stays open, GameNav looks at the bags only, and the edge of the bags (or closing them) gives the list its buttons back. The author confirmed what the enchanting picture on a quest reward means (worth more disenchanted than sold).
+
 **2026-12-27 (1.4.131, branch ubermoc/polish; offline tests only):** Asked: disenchant-or-sell in item tooltips, an enchanting symbol on quest rewards, and auction house, flight master and repair buttons on the map. `C.advise`/`C.adviceTip` in Crafting.lua (setting `deTip`, only with Enchanting), the mark in BestReward.lua (shown when disenchanting is worth MORE than the vendor; the request could be read the other way round, so ask), kinds "auction", "flight", "repair" in Grind.lua with D.A, D.F, D.R from tools/build_trainers.py. Not seen in the game.
 
 **2026-12-27 (1.4.130, branch ubermoc/polish; offline tests only):** The author noticed Better gear had no weight for health per 5 seconds. Added "HP5" in GearScore.lua (keys ITEM_MOD_HEALTH_REGEN_SHORT and ITEM_MOD_HEALTH_REGENERATION_SHORT, as in Forever++; suggested weights: warlock and tank 0.5, melee 0.4, casters 0.2, healers 0.1, our estimates). Not seen on a real item yet.
