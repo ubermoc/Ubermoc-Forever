@@ -1985,9 +1985,59 @@ local function moveInList(dir, cur, nxt)
 end
 
 local release
+local function backToList()          -- from the bags to our list that stands beside them
+    local B = G.beside
+    G.beside, G.tap = nil, nil
+    release()
+    UF.try("GameNav: back to the list", B.back)
+end
+
+-- Left or right pressed twice quickly at the auction house: over to the bags when they are on that side, from wherever the highlight is, and the same way
+-- back to where it was (the author's wish, 1.4.136). The first press moves as always. A held button is no second press.
+G.TWICE = 0.35
+function G.twice(dir, from)          -- true for the second press, and what was highlighted before the first
+    local t, now = G.tap, GetTime and GetTime() or 0
+    G.tap = nil
+    if UF.Nav.repeating then return false end
+    if t and t.dir == dir and now - t.at <= G.TWICE then return true, t.from end
+    G.tap = { dir = dir, at = now, from = from }
+    return false
+end
+local function acrossAuction(dir, from)
+    local house = _G.AuctionHouseFrame
+    local r, cur = shown(house) and rectOf(house), focus and rectOf(focus)
+    if not (r and cur) then return false end
+    local n
+    if G.inside(focus, house) then
+        local open = G.bagsBeside(house, dir)
+        n = open and G.nearest(G.scan(open), dir == "RIGHT" and r.r or r.l, cur.cy)
+        if n then G.auctionFrom = from and G.inside(from, house) and from or focus end
+    else
+        local inBag = false
+        for _, b in ipairs(G.bagsBeside(house, dir == "RIGHT" and "LEFT" or "RIGHT") or {}) do inBag = inBag or G.inside(focus, b) end
+        if not inBag then return false end
+        n = G.auctionFrom and nodeOf(G.auctionFrom)
+        if not n then
+            local own = {}
+            for _, o in ipairs(nodes) do if G.inside(o.frame, house) then own[#own + 1] = o end end
+            n = G.nearest(own, dir == "RIGHT" and r.l or r.r, cur.cy)
+        end
+    end
+    if not n then return false end
+    setFocus(n.frame)
+    return true
+end
+
 local function move(dir)
     G.userMoved = true
     rescan()
+    if dir == "UP" or dir == "DOWN" then G.tap = nil
+    elseif not popup and #openMenus() == 0 and wins[1] ~= _G.UbermocForeverItemMenu and not G.flyout() then
+        local second, from = G.twice(dir, focus)
+        if second and G.beside then
+            if dir == G.beside.home then backToList(); return end
+        elseif second and acrossAuction(dir, from) then return end
+    end
     if G.direct then
         local a = G.direct
         G.direct = nil
@@ -2007,10 +2057,7 @@ local function move(dir)
     if (dir == "UP" or dir == "DOWN") and moveInList(dir, cur, nxt) then return end
     if nxt then setFocus(nxt.frame); G.ranTo = nxt.frame; return end
     if G.beside and dir == G.beside.home and not popup and #openMenus() == 0 and wins[1] ~= _G.UbermocForeverItemMenu and not G.flyout() then     -- the edge of the bags: back to our list
-        local B = G.beside
-        G.beside = nil
-        release()
-        UF.try("GameNav: back to the list", B.back)
+        backToList()
         return
     end
     -- nothing further in view: a list that can still scroll that way scrolls half a page, then the move is tried again

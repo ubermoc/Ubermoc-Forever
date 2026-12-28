@@ -1126,7 +1126,7 @@ local function draw()          -- a move of the highlight only draws; the sums a
         local c = TINT[x and x[3] or "white"]
         l.name:SetTextColor(c[1], c[2], c[3])
     end
-    if e and rows[pick - top + 1] then UF.Nav.SetFocus(rows[pick - top + 1]) else UF.Nav.ClearFocus() end
+    if entry and e and rows[pick - top + 1] then UF.Nav.SetFocus(rows[pick - top + 1]) else UF.Nav.ClearFocus() end      -- without its buttons: the highlight is in the bags
     legend:Set({ PAD1 = e and e.act and e.does or nil, PAD2 = "Back", PAD3 = page == 2 and #C.recipes(p.line) > 0 and "How far" or page == 3 and e and e.less and "One less" or page == 4 and p.mine and #C.recipes(p.line) > 0 and (learnable and "Only mine" or "What I could learn") or nil,
         PADLSHOULDER = (C.standing(win) or C.besideTabs(win)) and "" or nil, PADRSHOULDER = C.standing(win) and "Page" or C.besideTabs(win) and "Side tab" or nil, PADLTRIGGER = "", PADRTRIGGER = "Tab", PADDUP = "Line, profession" })
 end
@@ -1251,9 +1251,24 @@ local function build()
     legend = UF.CreateLegend(win)
     legend:SetPoint("BOTTOMLEFT", win, "BOTTOMLEFT", 12, 4)
     local navMap = {
-        PADDUP = function() C.move(-1) end, PADDDOWN = function() C.move(1) end, PADDLEFT = function() C.other(-1) end, PADDRIGHT = function() C.other(1) end,
+        PADDUP = function() C.move(-1) end, PADDDOWN = function() C.move(1) end, PADDLEFT = function() C.aside("LEFT") end, PADDRIGHT = function() C.aside("RIGHT") end,
         PADLSHOULDER = function() C.turn(-1) end, PADRSHOULDER = function() C.turn(1) end, PAD1 = C.act, PAD3 = C.more, PAD2 = function() win:Hide() end,
     }
+    -- left and right go through your professions; twice quickly at the auction house: to the bags on that side, with the profession as it was before
+    function C.aside(dir)
+        local step, was = dir == "RIGHT" and 1 or -1, now
+        local second, from = UF.GameNav.twice(dir, now)
+        if second and atAuction() and UF.GameNav.goBeside(win, dir, nil, function()
+            if entry then UF.Nav.Pop(entry); entry = nil end
+            UF.Nav.ClearFocus()
+        end, function()
+            if win:IsShown() and not entry then entry = UF.Nav.Push(navMap); draw() end
+        end) then
+            if type(from) == "number" and from ~= was and data[from] then now = from; pick, top = 1, 1; remember(); show(); UF.Nav.ClearFocus() end
+            return
+        end
+        C.other(step)
+    end
     win:SetScript("OnShow", function()
         UF.Look.sound("open")
         back = UF.Nav.focus

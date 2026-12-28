@@ -8185,8 +8185,40 @@ r = L("""function()
         G.testMove("RIGHT"); say_[#say_ + 1] = tostring(G.focusFrame() == slot_[2]); G.testMove("LEFT"); say_[#say_ + 1] = where(); G.testMove("LEFT"); say_[#say_ + 1] = where() .. tostring(G.active())
         G.update(); say_[#say_ + 1] = where() .. tostring(n_ == dw.count:GetText())
         top.PADDRIGHT(); G.update(); say_[#say_ + 1] = where(); bag:Hide(); G.update(); G.update(); say_[#say_ + 1] = where() .. tostring(G.beside)
-        for _, n in ipairs(names) do _G[n] = was_[n] end
         _G.besideSaid = table.concat(say_, ",")
+        do      -- twice quickly in the game's own auction window: to the bags and back to where it was; slowly, held or to the side without bags: one step at a time
+            local tw, clock, gt_ = {}, 1000, GetTime; GetTime = function() return clock end
+            dw:Hide(); bag:Show()
+            local house = put(CreateFrame("Frame", "UbfTestHouse", UIParent), 300, 500, 600, 400); house:Show(); for _, k in ipairs({ "BuyDialog", "CommoditiesBuyFrame", "ItemBuyFrame", "BrowseResultsFrame", "ItemSellFrame", "CommoditiesSellFrame", "AuctionsFrame", "Tabs", "SearchBar" }) do house[k] = false end
+            local hb = {}
+            for i = 1, 4 do local b = put(CreateFrame("Button", nil, house), 60 + i * 100, 420, 60, 30); b:Show(); b.IsVisible = function() return true end; b.IsObjectType = function(_, k) return k == "Button" end; b.IsMouseEnabled = function() return true end; hb[i] = b end
+            for _, b in ipairs(hb) do b.GetParent = function() return house end end; for _, b in ipairs(slot_) do b.GetParent = function() return bag end end
+            house.GetChildren = function() return table.unpack(hb) end
+            AuctionHouseFrame = house; UISpecialFrames = { "UbfTestHouse" }; G.tap = nil
+            G.update(); G.testMove("LEFT"); clock = clock + 1
+            local function at() local f = G.focusFrame(); for i, b in ipairs(hb) do if b == f then return "h" .. i end end for i, b in ipairs(slot_) do if b == f then return "b" .. i end end return "?" end
+            local function go(dir, wait) clock = clock + (wait or 1); G.testMove(dir); tw[#tw + 1] = at() end
+            for _ = 1, 4 do go("LEFT") end; tw = { at() }
+            go("RIGHT"); go("RIGHT"); go("LEFT"); go("LEFT", 0.2)                       -- slowly to the third, back twice quickly: no bags on the left
+            go("RIGHT"); go("RIGHT", 0.2)                                               -- twice: the bags
+            go("RIGHT"); go("LEFT"); go("LEFT", 0.2)                                    -- in the bags, and twice back to the first
+            UF.Nav.repeating = true; go("RIGHT"); go("RIGHT", 0.1); UF.Nav.repeating = nil     -- held
+            go("RIGHT"); go("UP", 0.1); go("RIGHT", 0.1)
+            _G.twiceSaid = table.concat(tw, ",")
+            -- the shopping list: the same, and the profession stays
+            house:Hide(); AuctionHouseFrame = { IsShown = function() return true end }; UISpecialFrames = { "UbermocForeverCrafting" }; G.update()
+            mine = { { line = 333, name = "Enchanting", rank = 1, max = 75 }, { line = 197, name = "Tailoring", rank = 1, max = 75 } }
+            C.open(2, 333); put(win, 300, 500, 600, 400); local m_ = UF.Nav._stack[#UF.Nav._stack].map; local head_ = win.title:GetText()
+            local function where_() local s_ = UF.Nav._stack; return #s_ > 0 and s_[#s_].map == m_ and "list" or G.active() and "bags" or "none" end
+            clock = clock + 1; m_.PADDRIGHT(); clock = clock + 1; m_.PADDLEFT(); clock = clock + 1; tw = { where_() }
+            local line_ = UF.DB().craftLine
+            m_.PADDRIGHT(); clock = clock + 0.1; m_.PADDRIGHT(); G.update(); tw[2] = where_() .. tostring(win:IsShown()) .. tostring(win.title:GetText() == head_)
+            clock = clock + 1; G.testMove("RIGHT"); tw[3] = where_(); clock = clock + 1; G.testMove("LEFT"); clock = clock + 0.1; G.testMove("LEFT"); tw[4] = where_(); win:Hide()
+            _G.twiceSaid = _G.twiceSaid .. " | " .. table.concat(tw, ","); mine = { { line = 333, name = "Enchanting", rank = 1, max = 75 } }
+            GetTime = gt_; G.tap = nil; UF.DB().shopList = nil
+        end
+        for _, n in ipairs(names) do _G[n] = was_[n] end
+        D.open(AuctionHouseFrame); top = UF.Nav._stack[#UF.Nav._stack].map
     end
     top.PAD3(); out[#out + 1] = dw.count:GetText() .. dw.head:GetText() .. dw.words:GetText(); top.PADDDOWN(); out[#out + 1] = dw.count:GetText(); top.PAD3()
     top.PAD1(); out[#out + 1] = table.concat(typed, ",") .. tostring(dw:IsShown()) .. said
@@ -8788,6 +8820,7 @@ end""")()
 assert str(r) == ("vendor142|auction142 vendor142|vendor1|nil-1|vendor142 50|nil|Disenchants into:  Mat11 x1-2=80%;Best: sell it at the auction house|nil|"
     "trueAuctioneer: trueFlight master: trueRepairs: ") or print("GOT", r), r
 lot = L("lottery")
+assert str(L("twiceSaid")) == "h1,h2,h3,h2,h1,h2,b1,b2,b1,h1,h2,h3,h4,h4,b1 | list,bagstruetrue,bags,list", L("twiceSaid")
 assert str(lot) == "2 10001 2.0 10 3.0 2 63", lot
 print("Disenchant or sell, and the auction house, flight master and repair buttons: OK")
 

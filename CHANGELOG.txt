@@ -1,3 +1,6 @@
+Ubermoc-Forever 1.4.136
+- Added: at the auction house, press left or right twice quickly on the D-pad to jump to your bags when they are open on that side, and twice the other way to jump back to where you were. It works in the game's own auction window and in the shopping list.
+
 Ubermoc-Forever 1.4.135
 - Changed: the pet wheel is worked with the right stick, so you keep running with the left. Flick the stick to an order and back to the middle to choose it. Letting go of the held button only closes the wheel.
 - Added: markers on the ground. In a group, hold R5 + L4 (Ctrl + the interact button) for a wheel with the game's eight markers and flick to one: it goes where the pointer dot is. Y takes one away, or all of them. Switch and button: Options, Combat.
