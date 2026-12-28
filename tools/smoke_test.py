@@ -2371,7 +2371,7 @@ r = L("""function()
     UbermocForeverDB, UnitClass, GetNumMacros = saved, class, macros
     return table.concat(out, ",")
 end""")()
-assert str(r) == "screen31/4,quests22/3,combat18/3,bags32/5,game26/5,combat24/4,bags33/5", r
+assert str(r) == "screen31/4,quests22/3,combat18/3,bags32/5,game26/5,combat25/5,bags33/5", r
 print("Pages: every line has a name and a value, switches and steps, and steps back to where it was: OK (%s)" % r)
 # Descriptions (Describe.lua): a title and text per button; the bottom panel follows the controller highlight, with a default
 # when nothing is highlighted or the highlighted button has none; the mouse tooltip uses the same words.
@@ -8790,6 +8790,79 @@ assert str(r) == ("vendor142|auction142 vendor142|vendor1|nil-1|vendor142 50|nil
 lot = L("lottery")
 print("lottery:", lot)
 print("Disenchant or sell, and the auction house, flight master and repair buttons: OK")
+
+# The pet wheel (PetWheel.lua): the places, the buttons, and the secure snippets themselves, run in a small copy of the game's restricted environment
+r = L("""function()
+    local UF = UbermocForever
+    local W, out = UF.PetWheel, {}
+    local names = { "GetPetActionInfo", "UnitExists", "C_GamePad", "InCombatLockdown", "GetBindingAction", "GetCVar", "SecureHandlerExecute", "PetFrame", "GetPetActionCooldown", "ClearOverrideBindings" }
+    local was = {}; for _, n in ipairs(names) do was[n] = rawget(_G, n) end
+    local d = UF.DB()
+    PETICON = "claws"
+    local bar = { { "PET_ACTION_ATTACK", "PETICON", true }, { "PET_ACTION_FOLLOW", "PETICON", true, true }, { "PET_ACTION_MOVE_TO", "PETICON", true }, { "Torment", 11, false, false, true, true }, { "Sacrifice", 12, false, false, false, false },
+        [8] = { "PET_MODE_ASSIST", "PETICON", true }, [9] = { "PET_MODE_DEFENSIVEASSIST", "PETICON", true, true }, [10] = { "PET_MODE_PASSIVE", "PETICON", true } }
+    GetPetActionInfo = function(i) local b = bar[i]; if b then return table.unpack(b, 1, 6) end end
+    UnitExists = function() return true end; GetPetActionCooldown = function() return 0, 0, 1 end; PetFrame = CreateFrame("Frame", nil, UIParent)
+    local uw, uh = rawget(UIParent, "GetWidth"), rawget(UIParent, "GetHeight"); UIParent.GetWidth = function() return 1920 end; UIParent.GetHeight = function() return 1080 end
+    local fight = false; InCombatLockdown = function() return fight end
+    GetCVar = function(n) return n == "GamePadEmulateShift" and "PADPADDLE1" or n == "GamePadEmulateCtrl" and "PADPADDLE3" or "0" end
+    local acts = { PADPADDLE2 = "INTERACTTARGET", ["SHIFT-PADPADDLE2"] = "INTERACTTARGET", PADPADDLE4 = "JUMP", ["SHIFT-PADPADDLE4"] = "TOGGLEMAP", ["CTRL-PADPADDLE4"] = "JUMP" }
+    GetBindingAction = function(k) return acts[k] or "" end
+    local pads, sticks, down = { "PAD1", "PADPADDLE2" }, { "Movement", "Left" }, true
+    local x, y = 0, 0
+    C_GamePad = { StickIndexToConfigName = function(i) return sticks[i + 1] end, ButtonIndexToBinding = function(i) return pads[i + 1] end,
+        GetDeviceMappedState = function() return { buttons = { false, down }, sticks = { { x = 0, y = 0 }, { x = x, y = y } } } end }
+    out[#out + 1] = table.concat(W.free(), ",") .. ";" .. tostring(W.sync()); d.petWheelKey = nil
+    local header, items, keys = W._parts()
+    local l = {}; for i, e in ipairs(items) do l[i] = e.name .. "=" .. (keys[i] or "-") end; out[#out + 1] = table.concat(l, ",")
+    -- the snippets: the game refuses the words it forbids, so they are looked for as well
+    local bound, art, on = {}, "", nil
+    local at = header.__attr
+    local owner = { GetAttribute = function(_, k) return at[k] end, SetAttribute = function(_, k, v) at[k] = v end, ClearBindings = function() bound = {} end,
+        SetBindingClick = function(_, _, k, to) bound[k] = to end, CallMethod = function(_, n) art = n; header[n](header) end, GetFrameRef = function() return { EnableGamePadStick = function(_, v) on = v end } end }
+    local function run(which, isDown)
+        local text = W.SNIPPET[which]
+        assert(not text:find("[{}]") and not text:find("function"), which)
+        local me = {}
+        local self_ = { SetAttribute = function(_, k, v) me[k] = v end, GetAttribute = function(_, k) return me[k] end }
+        local fn = assert(load("local self, button, down, owner = ... " .. text, which, "t", { math = math, GetGamePadState = C_GamePad.GetDeviceMappedState, tostring = tostring }))
+        local go = fn(self_, "LeftButton", isDown, owner)
+        return go == false and "nothing" or tostring(me.type) .. ":" .. tostring(me.action) .. ":" .. tostring(me.macrotext), me
+    end
+    local function n_() local n = 0; for _ in pairs(bound) do n = n + 1 end return n end
+    local function press(px, py) x, y = 0, 0; run("hold", true); x, y = px, py; if W.isOpen() then W.look() end local a = run("hold", false); return a end
+    x, y = 0, 0; out[#out + 1] = run("hold", true) .. art .. tostring(on) .. n_() .. tostring(bound["SHIFT-PAD1"]) .. tostring(bound["PAD4"]) .. tostring(W.isOpen())
+    out[#out + 1] = run("hold", false) .. art .. tostring(on) .. n_() .. tostring(W.isOpen())            -- the stick in the middle: nothing
+    out[#out + 1] = press(0, 1) .. " " .. press(1, 0.6)
+    -- every place by the stick: the snippet, the drawing and the plan agree
+    local n = #items
+    for i = 1, n do local a = (i - 1) * 2 * math.pi / n; local got = press(math.sin(a), math.cos(a)); assert(got:find(":" .. items[i].slot .. ":", 1, true) and W.pointed(math.sin(a), math.cos(a), n) == i, i .. got) end
+    x, y = 0, 1; run("hold", true); out[#out + 1] = "running " .. run("hold", false)                      -- pointed there already
+    x, y = 0, 0; run("hold", true); run("direct", true); x, y = 0, 1; out[#out + 1] = "pressed " .. run("hold", false)      -- a button did it, the stick is not asked any more
+    local s
+    for i, e in ipairs(items) do if e.name == "Torment" then s = i end end
+    local a = (s - 1) * 2 * math.pi / n
+    x, y = 0, 0; run("hold", true); x, y = math.sin(a), math.cos(a); W.look(); local _, _, _, wheel = W._parts()
+    out[#out + 1] = wheel.name:GetText() .. "/" .. wheel.hint:GetText():gsub("|A.-|a", "Y") .. " " .. run("use", true) .. " " .. run("hold", false)
+    x, y = 0, 0; run("hold", true); down = false; out[#out + 1] = "lost " .. tostring(run("direct", true)) .. n_() .. tostring(on); down = true
+    bar = {}; W.sync(); out[#out + 1] = "empty " .. run("hold", true)
+    -- in a fight nothing is written; the drawing follows the pet all the same
+    fight = true; out[#out + 1] = tostring(W.sync()) .. #(select(2, W._parts())); fight = false
+    bar = { [4] = { "Torment", 11, false, false, true, false }, [9] = { "PET_MODE_PASSIVE", "PETICON", true, true } }; W.refresh()
+    local _, _, _, _, _, badge, row, word = W._parts(); out[#out + 1] = tostring(badge:IsShown()) .. word:GetText() .. tostring(row[1]:IsShown()) .. tostring(row[2]:IsShown()) .. tostring(UF.Fade.forced.petbar())
+    out[#out + 1] = W.keyWords(); W.nextKey(); out[#out + 1] = tostring(d.petWheelKey)
+    W.toggle(); out[#out + 1] = tostring(UF.Fade.forced.petbar()) .. tostring(badge:IsShown()) .. #(select(2, W._parts())); W.toggle()
+    acts = {}; out[#out + 1] = tostring(W.on()) .. W.keyWords()                                           -- no free button: the game's bar stays
+    local function pl(...) local a_, b_ = W.place(...); return math.floor(a_) .. "," .. math.floor(b_) end
+    out[#out + 1] = pl(200, 1000, 600, { 100, 400, 300, 500 }, {}) .. " " .. pl(200, 1000, 600, { 100, 100, 300, 200 }, {}) .. " " .. pl(200, 1000, 600, { 100, 400, 300, 500 }, { { 0, 0, 250, 300 } }) .. " " .. pl(200, 300, 220, { 0, 0, 300, 220 }, {})
+    for _, name_ in ipairs(select(2, UF.failures())) do assert(not name_:find("Pet wheel"), name_ .. UF.failures()[name_].err) end
+    d.petWheel, d.petWheelKey = nil, nil; rawset(UIParent, "GetWidth", uw); rawset(UIParent, "GetHeight", uh)
+    for _, n__ in ipairs(names) do _G[n__] = was[n__] end
+    W.sync(); W.draw()
+    return table.concat(out, " | ")
+end""")()
+assert str(r).replace("\n", "/") == ('SHIFT-PADPADDLE2,CTRL-PADPADDLE2,CTRL-PADPADDLE4;true | Attack=PAD1,Move to=PAD3,Passive=PADDRIGHT,Defensive=PADDUP,Assist=PADDLEFT,Torment=PADLSHOULDER,Sacrifice=PADRSHOULDER,Follow=PAD2 | nothingOpenedtrue36UbermocForeverPetWheelDo1UbermocForeverPetWheelUsetrue | nothingClosedfalse0false | pet:1:nil pet:3:nil | running nothing | pressed nothing | Torment/Let go: off/Triangle Use pet:4:nil nothing | lost nothing0false | empty nothing | false0 | truePassivetruefalsetrue | PADPADDLE1 + PADPADDLE2 | CTRL-PADPADDLE2 | falsefalse0 | falsenone free | 100,190 310,50 310,350 50,10'), r
+print("Pet wheel: the stick, the buttons on it, switching abilities, the place beside the frames, in a fight and out of it: OK")
 
 # Professions in the Y menu: disenchanting by the tooltip, locked boxes, and the professions whose recipes use the item
 r = L("""function()

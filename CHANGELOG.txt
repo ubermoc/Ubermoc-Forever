@@ -1,3 +1,8 @@
+Ubermoc-Forever 1.4.134
+- Added: the pet wheel, in place of the game's pet bar. Your pet's stance and abilities stand beside its portrait: gold corners mean the pet uses it by itself, grey means it is switched off.
+- Hold R4 + L4 (Shift + the interact button) for a wheel with attack, follow, move to, the stances and the abilities. Point the left stick at one and let go, or press the button shown on it. Works in combat. It opens next to the unit frames, never over them.
+- Choosing an ability switches it on or off for the pet; Y uses the one you point at. Switch and button: Options, Combat, Your pet.
+
 Ubermoc-Forever 1.4.133
 - Fixed: buying gear to disenchant was a gamble: one rare, expensive result could make a bad buy look good. What comes seldom now counts for no more than what usually comes, and an item is only listed when it pays for itself at least half the time.
 - Added: the Disenchant list says how many times out of 100 you come out ahead.

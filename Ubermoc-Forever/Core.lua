@@ -175,7 +175,7 @@ end
 UF.SETTINGS = { "menuSide", "fadeMouse", "fadeMouseBy", "fadeMouseOff", "fade", "fadeOwn", "fadePreset", "gbar", "aim", "qarrow", "qarrowWaypoint", "arrowOnly",
     "flightPins", "trainerButton", "innButton", "profButton", "mapButtons", "dungeonMap", "cinema", "cinemaEdges", "cinemaBars", "chat", "plates", "platerange", "vendor", "ahScan", "ahTip", "priceShare", "crafting", "fastLoot", "fastLootLoop", "fullBags", "fullBagsPlace", "fullBagsReagents", "fullBagsShards", "gameNav", "navPointer", "hintsInside", "editPointer", "navApply", "navEnchant", "navCraft", "navPost", "stickFlip", "questItem", "hideTalentTip", "chatPick", "voidMacro", "succubusMacro",
     "targetMenu", "diag", "healthstone", "fearMacro", "drainMacro", "itemProfessions", "gearUp", "gearWeights", "gearRole",
-    "bestReward", "deTip", "ahButton", "flightButton", "repairButton", "leveling", "arrowArea", "zoom", "graphics", "sounds", "fishing", "fishSound" }
+    "petWheel", "petWheelKey", "bestReward", "deTip", "ahButton", "flightButton", "repairButton", "leveling", "arrowArea", "zoom", "graphics", "sounds", "fishing", "fishSound" }
 local function putSettings(from)
     local d = UF.DB()
     local onlyName, range = d.plates and d.plates.prevOnlyName, d.platerange and d.platerange.backup

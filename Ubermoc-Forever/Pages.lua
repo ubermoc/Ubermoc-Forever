@@ -278,6 +278,18 @@ function S.loot()
     return lines
 end
 
+function S.pet()
+    local W = UF.PetWheel
+    if not W.classHasPet() then return {} end
+    local l = {
+        { head = "Your pet" },
+        onOff("Pet wheel", W.enabled, W.toggle, "Your pet's stance and abilities stand beside its portrait, in place of the game's pet bar. Gold corners: the pet uses it by itself. Grey: switched off. Hold the pet button for a wheel with its orders, stances and abilities: point the left stick at one and let go, or press the button shown on it."),
+    }
+    -- nothing to choose with only one that is free
+    if #W.free() > 1 then l[3] = step("Pet button", function() return W.keyWords() end, W.nextKey, "The button you hold for the pet wheel, while you have a pet. Only buttons that do the same with and without the modifier are offered, so nothing you use is lost.", { enabled = W.enabled }) end
+    return l
+end
+
 function S.macros()
     local HS, FE, DL, VW, SU = UF.Healthstone, UF.Fear, UF.DrainLife, UF.Demons.void, UF.Demons.succubus
     if not HS.mine() then return {} end
@@ -415,6 +427,6 @@ local function pageOf(key, preview, ...)
 end
 pageOf("screen", nil, "bars", "chat")
 pageOf("quests", questPreview, "quests")
-pageOf("combat", nil, "nameplates", "dot", "macros")
+pageOf("combat", nil, "nameplates", "dot", "pet", "macros")
 pageOf("bags", nil, "loot", "gear")
 pageOf("game", nil, "controller", "camera", "tools")
