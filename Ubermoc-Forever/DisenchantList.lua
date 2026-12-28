@@ -106,9 +106,11 @@ function D.details(e)
         l[#l + 1] = { "   for sale at", coin(price), "grey" }
         deposit = deposit + C.deposit(m[1], 1) * m[2] * (m[3] + m[4]) / 2
     end
-    l[#l + 1] = { "Materials, on average", coin(e.value), "gold" }
+    l[#l + 1] = { "Worth, without luck", coin(e.value), "gold" }
+    l[#l + 1] = { "On average, luck and all", coin(e.average), "grey" }
     l[#l + 1] = { "It costs", coin(e.price) }
-    l[#l + 1] = { "Profit, on average", "|cff40d040+" .. coin(e.gain) .. "|r", "gold" }
+    l[#l + 1] = { "Profit, without luck", "|cff40d040+" .. coin(e.gain) .. "|r", "gold" }
+    l[#l + 1] = { "You come out ahead", C.odds(e.g, e.price) .. " of 100 times", "gold" }
     l[#l + 1] = { "Deposit, back when they sell", coin(deposit) }
     l[#l + 1] = { "Never pay more than", coin(e.value), "gold" }
     return l

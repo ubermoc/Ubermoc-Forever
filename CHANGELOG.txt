@@ -1,3 +1,8 @@
+Ubermoc-Forever 1.4.133
+- Fixed: buying gear to disenchant was a gamble: one rare, expensive result could make a bad buy look good. What comes seldom now counts for no more than what usually comes, and an item is only listed when it pays for itself at least half the time.
+- Added: the Disenchant list says how many times out of 100 you come out ahead.
+- Changed: "disenchant or sell" in tooltips and on quest rewards weighs the chances the same way.
+
 Ubermoc-Forever 1.4.132
 Fixed: left and right on the D-pad turned the pages of the Disenchant list, so your bags beside it could not be reached. They now go to the bags and back to the list. Up and down go through the whole list.
 

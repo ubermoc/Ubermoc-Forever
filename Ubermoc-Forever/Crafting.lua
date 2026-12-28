@@ -438,16 +438,47 @@ local function groupFor(id)
     for _, g in ipairs(groups) do if g.class == class and g.quality == quality and level >= g.lo and level <= g.hi then groupOf[id] = g end end
     return groupOf[id]
 end
--- what one of a group brings on average after the cut, and whether hardly any of a main material is for sale; nil while one of its materials has no price
-function C.dust(g)
-    local sum, doubt = 0, false
+-- What one of a group is worth after the cut, and whether hardly any of a main material is for sale; nil while one of its materials has no price.
+-- Not the plain average (1.4.133): a shard that comes once in twenty and sells for a fortune made anything look like a good buy, while the money was lost
+-- nearly every time. So what comes seldom counts for no more than the best of what usually comes, and it is never worth more than the material you get
+-- at least half the time. Third: the plain average, luck and all. Fourth: what to pay at most, which also takes the smaller number of pieces into
+-- account: for less than that you come out ahead at least half the time.
+C.SELDOM = 0.15
+local function outcomes(g, each)          -- { { money after the cut, chance, seldom } }, a material with its average number of pieces, or (each) every number by itself
+    local l, doubt, keep = {}, false, 1 - C.cut()
     for _, m in ipairs(g.gives) do
         local p, up = UF.Prices.of(m[1])
         if not p then return nil end
-        if up <= 3 and m[2] >= 0.15 then doubt = true end
-        sum = sum + p * m[2] * (m[3] + m[4]) / 2
+        if up <= 3 and m[2] >= C.SELDOM then doubt = true end
+        local seldom = m[2] < C.SELDOM
+        if each then for n = m[3], m[4] do l[#l + 1] = { p * n * keep, m[2] / (m[4] - m[3] + 1), seldom } end
+        else l[#l + 1] = { p * (m[3] + m[4]) / 2 * keep, m[2], seldom } end
     end
-    return sum * (1 - C.cut()), doubt
+    return l, doubt
+end
+local function half(l)                    -- what at least half of them bring
+    table.sort(l, function(x, y) return x[1] > y[1] end)
+    local n = 0
+    for _, o in ipairs(l) do n = n + o[2]; if n >= 0.4999 then return o[1] end end
+    return 0
+end
+function C.dust(g)
+    local l, doubt = outcomes(g)
+    if not l then return nil end
+    local usual, average, sum = 0, 0, 0
+    for _, o in ipairs(l) do if not o[3] then usual = math.max(usual, o[1]) end end
+    for _, o in ipairs(l) do
+        average = average + o[1] * o[2]
+        sum = sum + (o[3] and math.min(o[1], usual) or o[1]) * o[2]
+    end
+    local value = math.min(sum, half(l))
+    return value, doubt, average, math.min(value, half(outcomes(g, true)))
+end
+-- how often, of 100, one bought for this price brings more than it cost
+function C.odds(g, price)
+    local n = 0
+    for _, o in ipairs(outcomes(g, true) or {}) do if o[1] > price then n = n + o[2] end end
+    return math.floor(n * 100 + 0.5)
 end
 -- What the game says on the item itself: whether it can be disenchanted at all, and the skill it asks for when yours is too low. Read once for a skill.
 local says, saysAt = {}, nil
@@ -462,19 +493,19 @@ function C.gameSays(id, g, skill)
     end
     return says[id][1], says[id][2]
 end
--- { { id, price, up, days, g, value, gain, doubt } }, the most money for one first and the doubtful ones last, and the items to ask the game for. all: also those your Enchanting is too low for
+-- { { id, price, up, days, g, value, gain, doubt, average (what it is worth with luck) } }, the most money for one first and the doubtful ones last, and the items to ask the game for. all: also those your Enchanting is too low for
 function C.deals(skill, all)
-    local out, ask_, worth, doubt = {}, {}, {}, {}
+    local out, ask_, worth, doubt, average = {}, {}, {}, {}, {}
     for _, id in ipairs(UF.Prices.ids()) do
         local g, unknown = groupFor(id)
         if unknown then ask_[#ask_ + 1] = id
         elseif g and UF.Prices.isUp(id) and (all or g.skill and g.skill <= skill) then
-            if worth[g] == nil then worth[g], doubt[g] = C.dust(g); worth[g] = worth[g] or false end
+            if worth[g] == nil then local _; _, doubt[g], average[g], worth[g] = C.dust(g); worth[g] = worth[g] or false end
             local price, up, days = UF.Prices.of(id)
             if worth[g] and price < worth[g] then
                 local can, need = C.gameSays(id, g, skill)
                 if can and (all or not need) then
-                    out[#out + 1] = { id = id, price = price, up = up, days = days, g = g, need = need or g.skill, value = worth[g], gain = worth[g] - price, doubt = doubt[g] }
+                    out[#out + 1] = { id = id, price = price, up = up, days = days, g = g, need = need or g.skill, value = worth[g], gain = worth[g] - price, doubt = doubt[g], average = average[g] }
                 end
             end
         end
@@ -534,7 +565,7 @@ function C.adviceTip(tip, data)
         tip:AddDoubleLine("  " .. C.itemName(m[1]) .. (m[3] == m[4] and "" or " x" .. m[3] .. "-" .. m[4]), ("%d%%"):format(math.floor(m[2] * 100 + 0.5)), 1, 1, 1, 0.7, 0.7, 0.7)
     end
     if a.need then tip:AddLine(("Needs Enchanting %d, yours is %d"):format(a.need, a.skill), 1, 0.3, 0.3) end
-    if a.disenchant then tip:AddDoubleLine("Disenchanted, on average", coin(a.disenchant), 1, 0.82, 0, 1, 1, 1)
+    if a.disenchant then tip:AddDoubleLine("Disenchanted, without luck", coin(a.disenchant), 1, 0.82, 0, 1, 1, 1)
     else tip:AddLine("No price for its materials yet: open the auction house.", 0.5, 0.5, 0.5) end
     tip:AddDoubleLine("Vendor", coin(a.vendor), 1, 0.82, 0, 1, 1, 1)
     if a.auction then tip:AddDoubleLine("Auction house, after its cut", coin(a.auction), 1, 0.82, 0, 1, 1, 1) end
