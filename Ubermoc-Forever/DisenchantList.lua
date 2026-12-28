@@ -11,7 +11,7 @@ UF.DisenchantList = D
 
 local W, H, LIST_W, ROW_H = 860, 596, 556, 26
 local ENCHANTING = 333
-local COLUMNS = { { "Item", 260, "LEFT" }, { "Price", 98, "RIGHT" }, { "Materials", 98, "RIGHT" }, { "Profit", 100, "RIGHT" } }
+local COLUMNS = { { "Item", 260, "LEFT" }, { "Price", 98, "RIGHT" }, { "Pay up to", 98, "RIGHT" }, { "Profit", 100, "RIGHT" } }
 local win, legend, entry, back, rows, lines, list, tab
 local pick, top, all, tries = 1, 1, false, 0
 
@@ -106,9 +106,11 @@ function D.details(e)
         l[#l + 1] = { "   for sale at", coin(price), "grey" }
         deposit = deposit + C.deposit(m[1], 1) * m[2] * (m[3] + m[4]) / 2
     end
-    l[#l + 1] = { "Materials, on average", coin(e.value), "gold" }
+    l[#l + 1] = { "Worth, without luck", coin(e.value), "gold" }
+    l[#l + 1] = { "On average, luck and all", coin(e.average), "grey" }
     l[#l + 1] = { "It costs", coin(e.price) }
-    l[#l + 1] = { "Profit, on average", "|cff40d040+" .. coin(e.gain) .. "|r", "gold" }
+    l[#l + 1] = { "Profit, without luck", "|cff40d040+" .. coin(e.gain) .. "|r", "gold" }
+    l[#l + 1] = { "You come out ahead", C.odds(e.g, e.price) .. " of 100 times", "gold" }
     l[#l + 1] = { "Deposit, back when they sell", coin(deposit) }
     l[#l + 1] = { "Never pay more than", coin(e.value), "gold" }
     return l
@@ -148,8 +150,9 @@ local function draw()
         local c = TINT[v and v[3] or "white"]
         x.name:SetTextColor(c[1], c[2], c[3])
     end
-    if e and rows[pick - top + 1] then UF.Nav.SetFocus(rows[pick - top + 1]) else UF.Nav.ClearFocus() end
-    legend:Set({ PAD1 = e and atAuction() and "Search for it" or nil, PAD2 = "Back", PAD3 = mine() and (all and "Only my skill" or "Any skill") or nil, PADLTRIGGER = C.standing(win) and "" or nil, PADRTRIGGER = C.standing(win) and "Tab" or nil, PADDUP = "Item, page" })
+    if not entry then UF.Nav.ClearFocus()      -- the highlight is in the bags
+    elseif e and rows[pick - top + 1] then UF.Nav.SetFocus(rows[pick - top + 1]) else UF.Nav.ClearFocus() end
+    legend:Set({ PAD1 = e and atAuction() and "Search for it" or nil, PAD2 = "Back", PAD3 = mine() and (all and "Only my skill" or "Any skill") or nil, PADLTRIGGER = C.standing(win) and "" or nil, PADRTRIGGER = C.standing(win) and "Tab" or nil, PADDUP = (UF.GameNav.bagsBeside(win, "RIGHT") or UF.GameNav.bagsBeside(win, "LEFT")) and "Item, bags" or "Item" })
 end
 function D.refresh()
     if not (win and win:IsShown()) then return end
@@ -244,8 +247,17 @@ local function build()
     end
     legend = UF.CreateLegend(win)
     legend:SetPoint("BOTTOMLEFT", win, "BOTTOMLEFT", 12, 4)
-    local navMap = { PADDUP = function() D.move(-1) end, PADDDOWN = function() D.move(1) end, PADDLEFT = function() D.move(-D.ROWS) end, PADDRIGHT = function() D.move(D.ROWS) end,
+    local navMap = { PADDUP = function() D.move(-1) end, PADDDOWN = function() D.move(1) end, PADDLEFT = function() D.aside("LEFT") end, PADDRIGHT = function() D.aside("RIGHT") end,
         PAD1 = D.act, PAD3 = D.more, PAD2 = function() win:Hide() end }
+    -- left and right go to the bags, when they are open on that side; the pages turn by themselves with up and down
+    function D.aside(dir)
+        UF.GameNav.goBeside(win, dir, rows[pick - top + 1], function()
+            if entry then UF.Nav.Pop(entry); entry = nil end
+            UF.Nav.ClearFocus()
+        end, function()
+            if win:IsShown() and not entry then entry = UF.Nav.Push(navMap); draw() end
+        end)
+    end
     win:SetScript("OnShow", function()
         UF.Look.sound("open")
         back = UF.Nav.focus

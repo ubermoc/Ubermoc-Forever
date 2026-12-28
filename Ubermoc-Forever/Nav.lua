@@ -218,7 +218,9 @@ repeater:SetScript("OnUpdate", function(_, dt)
     if heldT >= 0.1 then
         heldT = 0
         local fn = handlerFor(held)
+        Nav.repeating = true                       -- a held button, not another press
         if fn then UF.try("Nav: " .. held, fn) end
+        Nav.repeating = nil
     end
 end)
 

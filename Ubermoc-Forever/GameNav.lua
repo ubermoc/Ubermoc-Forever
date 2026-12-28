@@ -353,7 +353,7 @@ function G.windows()
             if shown(f) and not seen[f] then seen[f] = true; list[#list + 1] = f end
         end
     end
-    return list, nil
+    return G.onlyBeside(list), nil
 end
 
 ----------------------------------------------------------------------
@@ -404,6 +404,46 @@ local function visit(f, out, depth, clip)
         for _, c in ipairs({ f:GetChildren() }) do visit(c, out, depth + 1, clip) end
     end
 end
+
+-- One of our lists stands in the place of a game's window and has the buttons to itself (Buy to disenchant). Left or right there goes over to the bags
+-- when they are on that side, and back again from their edge (the author's wish, 1.4.132). While the highlight is in the bags the list stays open, only
+-- the bags are looked at, and what lies under the list is left alone. G.beside: win = the list, home = the way back to it, back = gives it the buttons.
+local BAGS = { "ContainerFrameCombinedBags" }
+for i = 1, 13 do BAGS[#BAGS + 1] = "ContainerFrame" .. i end
+function G.bagsBeside(win, dir)
+    if not win or not G.enabled() then return nil end
+    local open, at = {}, nil
+    for _, n in ipairs(BAGS) do
+        local f = _G[n]
+        local r = shown(f) and rectOf(f)
+        at = at or r and rectOf(win)
+        if r and at and (dir == "RIGHT" and r.cx > at.cx or dir == "LEFT" and r.cx < at.cx) then open[#open + 1] = f end
+    end
+    return #open > 0 and open or nil
+end
+function G.goBeside(win, dir, from, let, back)       -- from: the line the highlight is on; let: gives the buttons up
+    local open = not InCombatLockdown() and G.bagsBeside(win, dir)
+    local at = open and (from and rectOf(from) or rectOf(win))
+    local n = at and G.nearest(G.scan(open), dir == "RIGHT" and rectOf(win).r or rectOf(win).l, at.cy)
+    if not n then return false end
+    G.beside = { win = win, home = dir == "RIGHT" and "LEFT" or "RIGHT", back = back, first = n.frame }
+    let()
+    G.kick()
+    return true
+end
+local function besideWindows(list)
+    local B = G.beside
+    if not B then return list end
+    if not shown(B.win) then G.beside = nil; return list end
+    local only = {}
+    for _, w in ipairs(list) do
+        for _, n in ipairs(BAGS) do if w == _G[n] then only[#only + 1] = w end end
+    end
+    if #only == 0 and not InCombatLockdown() then G.beside = nil; UF.try("GameNav: back to the list", B.back) end     -- the bags were closed
+    return only
+end
+
+G.onlyBeside = besideWindows
 
 function G.scan(windows)
     local out = {}
@@ -1944,9 +1984,60 @@ local function moveInList(dir, cur, nxt)
     return false
 end
 
+local release
+local function backToList()          -- from the bags to our list that stands beside them
+    local B = G.beside
+    G.beside, G.tap = nil, nil
+    release()
+    UF.try("GameNav: back to the list", B.back)
+end
+
+-- Left or right pressed twice quickly at the auction house: over to the bags when they are on that side, from wherever the highlight is, and the same way
+-- back to where it was (the author's wish, 1.4.136). The first press moves as always. A held button is no second press.
+G.TWICE = 0.35
+function G.twice(dir, from)          -- true for the second press, and what was highlighted before the first
+    local t, now = G.tap, GetTime and GetTime() or 0
+    G.tap = nil
+    if UF.Nav.repeating then return false end
+    if t and t.dir == dir and now - t.at <= G.TWICE then return true, t.from end
+    G.tap = { dir = dir, at = now, from = from }
+    return false
+end
+local function acrossAuction(dir, from)
+    local house = _G.AuctionHouseFrame
+    local r, cur = shown(house) and rectOf(house), focus and rectOf(focus)
+    if not (r and cur) then return false end
+    local n
+    if G.inside(focus, house) then
+        local open = G.bagsBeside(house, dir)
+        n = open and G.nearest(G.scan(open), dir == "RIGHT" and r.r or r.l, cur.cy)
+        if n then G.auctionFrom = from and G.inside(from, house) and from or focus end
+    else
+        local inBag = false
+        for _, b in ipairs(G.bagsBeside(house, dir == "RIGHT" and "LEFT" or "RIGHT") or {}) do inBag = inBag or G.inside(focus, b) end
+        if not inBag then return false end
+        n = G.auctionFrom and nodeOf(G.auctionFrom)
+        if not n then
+            local own = {}
+            for _, o in ipairs(nodes) do if G.inside(o.frame, house) then own[#own + 1] = o end end
+            n = G.nearest(own, dir == "RIGHT" and r.l or r.r, cur.cy)
+        end
+    end
+    if not n then return false end
+    setFocus(n.frame)
+    return true
+end
+
 local function move(dir)
     G.userMoved = true
     rescan()
+    if dir == "UP" or dir == "DOWN" then G.tap = nil
+    elseif not popup and #openMenus() == 0 and wins[1] ~= _G.UbermocForeverItemMenu and not G.flyout() then
+        local second, from = G.twice(dir, focus)
+        if second and G.beside then
+            if dir == G.beside.home then backToList(); return end
+        elseif second and acrossAuction(dir, from) then return end
+    end
     if G.direct then
         local a = G.direct
         G.direct = nil
@@ -1965,6 +2056,10 @@ local function move(dir)
     local nxt = G.pick(nodes, cur, dir, G.columnFor(cur, dir))
     if (dir == "UP" or dir == "DOWN") and moveInList(dir, cur, nxt) then return end
     if nxt then setFocus(nxt.frame); G.ranTo = nxt.frame; return end
+    if G.beside and dir == G.beside.home and not popup and #openMenus() == 0 and wins[1] ~= _G.UbermocForeverItemMenu and not G.flyout() then     -- the edge of the bags: back to our list
+        backToList()
+        return
+    end
     -- nothing further in view: a list that can still scroll that way scrolls half a page, then the move is tried again
     if (dir == "UP" or dir == "DOWN") and focus then
         local sc, kind = scrollerOf(focus)
@@ -2137,7 +2232,7 @@ end
 ----------------------------------------------------------------------
 -- Active or not
 ----------------------------------------------------------------------
-local function release()
+function release()
     if entry and UF.diag then UF.diag("ours", "window buttons given back") end
     if entry then UF.Nav.Pop(entry); entry = nil end
     focus = nil
@@ -2666,7 +2761,7 @@ function G.update()
         engage()
         G.known = {}
         for _, w in ipairs(wins) do G.known[w] = true end
-        if not G.placing then rescan(); startFocus() end
+        if not G.placing then rescan(); if G.beside then setFocus(G.beside.first) else startFocus() end end
         G.settle, G.userMoved = (GetTime and GetTime() or 0) + 2.5, false
         UF.try("GameNav.updateBar", updateBar)
     elseif not want and entry then
@@ -2735,7 +2830,7 @@ function G.update()
             G.restore = G.restore or G.flyoutFrom
             G.flyoutFrom = nil
         end
-        if not popup and not G.placing and G.shortcutsOn() then
+        if not popup and not G.placing and not G.beside and G.shortcutsOn() then
             local page, at = G.auctionStart()
             if not page then G.auctionAt = nil
             elseif page ~= G.auctionAt and at then G.auctionAt, G.restore = page, at end

@@ -1,3 +1,27 @@
+Ubermoc-Forever 1.4.137
+- Changed: on the pet wheel and the marker wheel, letting go of the held button while pointing at a choice selects it too. With the stick in the middle it only closes the wheel.
+
+Ubermoc-Forever 1.4.136
+- Added: at the auction house, press left or right twice quickly on the D-pad to jump to your bags when they are open on that side, and twice the other way to jump back to where you were. It works in the game's own auction window and in the shopping list.
+
+Ubermoc-Forever 1.4.135
+- Changed: the pet wheel is worked with the right stick, so you keep running with the left. Flick the stick to an order and back to the middle to choose it. Letting go of the held button only closes the wheel.
+- Added: markers on the ground. In a group, hold R5 + L4 (Ctrl + the interact button) for a wheel with the game's eight markers and flick to one: it goes where the pointer dot is. Y takes one away, or all of them. Switch and button: Options, Combat.
+- Changed: the price to pay for gear to disenchant leans harder on what you will most likely get: at that price you come out ahead at least two times out of three (it was half). The list calls it "Pay up to".
+
+Ubermoc-Forever 1.4.134
+- Added: the pet wheel, in place of the game's pet bar. Your pet's stance and abilities stand beside its portrait: gold corners mean the pet uses it by itself, grey means it is switched off.
+- Hold R4 + L4 (Shift + the interact button) for a wheel with attack, follow, move to, the stances and the abilities. Point the left stick at one and let go, or press the button shown on it. Works in combat. It opens next to the unit frames, never over them.
+- Choosing an ability switches it on or off for the pet; Y uses the one you point at. Switch and button: Options, Combat, Your pet.
+
+Ubermoc-Forever 1.4.133
+- Fixed: buying gear to disenchant was a gamble: one rare, expensive result could make a bad buy look good. What comes seldom now counts for no more than what usually comes, and an item is only listed when it pays for itself at least half the time.
+- Added: the Disenchant list says how many times out of 100 you come out ahead.
+- Changed: "disenchant or sell" in tooltips and on quest rewards weighs the chances the same way.
+
+Ubermoc-Forever 1.4.132
+Fixed: left and right on the D-pad turned the pages of the Disenchant list, so your bags beside it could not be reached. They now go to the bags and back to the list. Up and down go through the whole list.
+
 Ubermoc-Forever 1.4.131
 Added: with Enchanting, the tooltip of gear says what it disenchants into, and whether disenchanting it, a vendor or the auction house brings the most. It has a switch ("Disenchant or sell").
 Added: a quest reward that is worth more disenchanted than at a vendor has the enchanting picture on it.
