@@ -1,3 +1,8 @@
+Ubermoc-Forever 1.4.135
+- Changed: the pet wheel is worked with the right stick, so you keep running with the left. Flick the stick to an order and back to the middle to choose it. Letting go of the held button only closes the wheel.
+- Added: markers on the ground. In a group, hold R5 + L4 (Ctrl + the interact button) for a wheel with the game's eight markers and flick to one: it goes where the pointer dot is. Y takes one away, or all of them. Switch and button: Options, Combat.
+- Changed: the price to pay for gear to disenchant leans harder on what you will most likely get: at that price you come out ahead at least two times out of three (it was half). The list calls it "Pay up to".
+
 Ubermoc-Forever 1.4.134
 - Added: the pet wheel, in place of the game's pet bar. Your pet's stance and abilities stand beside its portrait: gold corners mean the pet uses it by itself, grey means it is switched off.
 - Hold R4 + L4 (Shift + the interact button) for a wheel with attack, follow, move to, the stances and the abilities. Point the left stick at one and let go, or press the button shown on it. Works in combat. It opens next to the unit frames, never over them.

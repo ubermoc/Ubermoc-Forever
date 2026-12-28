@@ -442,8 +442,9 @@ end
 -- Not the plain average (1.4.133): a shard that comes once in twenty and sells for a fortune made anything look like a good buy, while the money was lost
 -- nearly every time. So what comes seldom counts for no more than the best of what usually comes, and it is never worth more than the material you get
 -- at least half the time. Third: the plain average, luck and all. Fourth: what to pay at most, which also takes the smaller number of pieces into
--- account: for less than that you come out ahead at least half the time.
+-- account: for less than that you come out ahead at least two times out of three.
 C.SELDOM = 0.15
+C.SURE = 2 / 3          -- 1.4.135, it was half: the author wants the price to lean on what you will likely get
 local function outcomes(g, each)          -- { { money after the cut, chance, seldom } }, a material with its average number of pieces, or (each) every number by itself
     local l, doubt, keep = {}, false, 1 - C.cut()
     for _, m in ipairs(g.gives) do
@@ -456,10 +457,10 @@ local function outcomes(g, each)          -- { { money after the cut, chance, se
     end
     return l, doubt
 end
-local function half(l)                    -- what at least half of them bring
+local function sure(l, share)             -- what at least this share of them brings
     table.sort(l, function(x, y) return x[1] > y[1] end)
     local n = 0
-    for _, o in ipairs(l) do n = n + o[2]; if n >= 0.4999 then return o[1] end end
+    for _, o in ipairs(l) do n = n + o[2]; if n >= share - 0.0001 then return o[1] end end
     return 0
 end
 function C.dust(g)
@@ -471,8 +472,8 @@ function C.dust(g)
         average = average + o[1] * o[2]
         sum = sum + (o[3] and math.min(o[1], usual) or o[1]) * o[2]
     end
-    local value = math.min(sum, half(l))
-    return value, doubt, average, math.min(value, half(outcomes(g, true)))
+    local value = math.min(sum, sure(l, 0.5))
+    return value, doubt, average, math.min(value, sure(outcomes(g, true), C.SURE))
 end
 -- how often, of 100, one bought for this price brings more than it cost
 function C.odds(g, price)

@@ -2371,7 +2371,7 @@ r = L("""function()
     UbermocForeverDB, UnitClass, GetNumMacros = saved, class, macros
     return table.concat(out, ",")
 end""")()
-assert str(r) == "screen31/4,quests22/3,combat18/3,bags32/5,game26/5,combat25/5,bags33/5", r
+assert str(r) == "screen31/4,quests22/3,combat19/4,bags32/5,game26/5,combat26/5,bags33/5", r
 print("Pages: every line has a name and a value, switches and steps, and steps back to where it was: OK (%s)" % r)
 # Descriptions (Describe.lua): a title and text per button; the bottom panel follows the controller highlight, with a default
 # when nothing is highlighted or the highlighted button has none; the mouse tooltip uses the same words.
@@ -8246,7 +8246,7 @@ print("beside:", beside)
 assert beside == "list,list,bagstruetrue,true,bags,listfalse,listtrue,bags,listnil", beside
 print("Disenchant list: left and right go to the bags and back: OK")
 print("profession guide:", r)
-assert str(r) == "0true | Shirt1-30x33known,Cape30-70x44trainer,Robe70-100x30vendor | 20.0/craft 5/vendor guess | 13xClothauction,10xThreadvendor | Shirt,Cape,Journeyman,Robe | Transmute: Airauction4,Shirtvendor-5.0,Boltvendor-16 Capeauction130.0,Transmute: Airauction4,Shirtvendor-5.0,Boltvendor-16,Robeauction9409? | 18~ 1~ 42 210 70 2 Transmute: Airvendor-4,Shirtvendor-5.0,Boltvendor-16 | 33 x Shirt=Skill 1 to 30,33 x Bolt=make it,66 x Cloth=you ha Bolt0 of 33 Make about 33. | 9197/2false | 375 x Cloth=0g 37s 50c,33 x Thread=0g 1s 65c, vendor,First make 165 x Bolt= 9197rank | Open your Sewing window once: your recipes are not known yet 66 x Cloth=0g 6s 60c,33 x Thread=0g 1s 65c, vendor,First make 33 x Bolt= | show1,Amount66 66 Cloth to buy, about 0g 6s 60c. | trueYou have bought everything on your shopping list that the auction house has. It is in your mail. | truenil | UBERMOCFOREVER_SHOP:33 Thread:0g 1s 98c 6.0 | nil | 1x20,1x13Bought from your shopping list for 0g 1s 98c. | 0You do not have the money for that. | nilfalse | Transmute: Air=AH |cff40d040+0g 0s 3c|r,Shirt=Vendor |cffff5040-0g 0s 6c|r,Bolt=Vendor |cffff5040-0g 0s 16c|r | Cape=AH |cff40d040+0g 1s 30c|r,Transmute: Air=AH |cff40d040+0g 0s 3c|r,Shirt=Vendor |cffff5040-0g 0s 6c|r,Bolt=Vendor |cffff5040-0g 0s 16c|r,Robe=AH |cff40d040+0g 94s 9c|r | or buy 33=0g 1s 65c more auction house. Making it is cheaper, by 0g 1s 65c. Only 9 for sale. The cheaper way is used unless you choose the other. / 33 x Shirt=Skill 1 to 30,33 x Bolt=you have 0,or make: 66 x Cloth=0g 1s 65c less,33 x Thread=you have 0,30 x Cape=Skill 30 to 60,9buy / nil / or buy 33=0g 1s 65c more auction house. Making it is cheaper, by 0g 1s 65c. Only 9 for sale. The cheaper way is used unless you choose the other. / 33 x Bolt=0g 8s 25c,or make: 66 x Cloth=0g 1s 65c less,33 x Thread=0g 1s 98c, vendorbuy / nil | Cape=|cff40d040+0g 1s 30c|r each,First make 3 x Bolt=,Transmute: Air=|cff40d040+0g 0s 3c|r each,1 x Thread=0g 0s 6c, vendor / rank / 2 x Cape=|cff40d040+0g 2s 60c|r,First make 6 x Bolt=,Transmute: Air=|cff40d040+0g 0s 3c|r each,1 x Thread=0g 0s 6c, vendor / money / nil / What you make to sell, and what to buy for it / 1 x Cape=|cff40d040+0g 1s 30c|r,First make 3 x Bolt=,Transmute: Air=|cff40d040+0g 0s 3c|r each,1 x Thread=0g 0s 6c, vendor / nil | Train Apprentice AlchemyTrainer | prof171 | Item 2447no price yet | Learn Fishing=Trainer,Fish anywhere= | false | 1009+134/1 890001+815,1009+134/1 /1 890001+815,1009+134/1 | 1009+134,890004+132?,890002+102?/0 | 890004+132?,890002+102?/0 1009+134,890004+132?,890002+102?/0 80 890004+132?,890002+102?/0 1009+134,890004+132?,890002+102?/0 gone 1009+114/0 | nil | truenil | falsetrue | false-Buy,-Sell,+D,-D,game,-Buy,-Sell,+S,-S,gameADDADD | Sell,Shop,Dis,Buy,Sell,falsefalse,Shop,Dis,Shop,Dis,Buy,nil,left,Dis,Shop,Sell,Buy,Dis,bumpers,Shop,Dis,Shop,Sell,false | Your Enchanting: 1. Showing what you can disenchant | 0g 0s 56c>0g 1s 90c=|cff40d040+0g 1s 34c|r 1-2 x Item 1094020% Needs Enchanting 1, you have 1. 3 for sale, seen today. | 1 of 3Your Enchanting: 1. Showing gear for any skillNeeds Enchanting 1, you have 1. 3 for sale, seen today. | 2 of 3 | Item 1009,gofalseItem 1009: worth buying for up to 0g 1s 90c. | 1009:60x3,,1009:900x1,Item 1009 now costs 0g 9s 0c, more than its materials bring. Leave it.,1009:nilxnil,Item 1009 is sold: nobody has it up any more. It is off the list., | 0 | 1The auction house's own filter was on and could hide it, so it is cleared. | 2 | Needs Enchanting 1, you have 1. 3 for sale, seen today. |cffff8040The prices are 2 hours old: it may be sold.|r | Nothing you can disenchant is for sale for less than its materials bring. X also shows what needs more skill. | falsetruetrue,truetrue,cook,falsetrue,over,false,false", r
+assert str(r) == "0true | Shirt1-30x33known,Cape30-70x44trainer,Robe70-100x30vendor | 20.0/craft 5/vendor guess | 13xClothauction,10xThreadvendor | Shirt,Cape,Journeyman,Robe | Transmute: Airauction4,Shirtvendor-5.0,Boltvendor-16 Capeauction130.0,Transmute: Airauction4,Shirtvendor-5.0,Boltvendor-16,Robeauction9409? | 18~ 1~ 42 210 70 2 Transmute: Airvendor-4,Shirtvendor-5.0,Boltvendor-16 | 33 x Shirt=Skill 1 to 30,33 x Bolt=make it,66 x Cloth=you ha Bolt0 of 33 Make about 33. | 9197/2false | 375 x Cloth=0g 37s 50c,33 x Thread=0g 1s 65c, vendor,First make 165 x Bolt= 9197rank | Open your Sewing window once: your recipes are not known yet 66 x Cloth=0g 6s 60c,33 x Thread=0g 1s 65c, vendor,First make 33 x Bolt= | show1,Amount66 66 Cloth to buy, about 0g 6s 60c. | trueYou have bought everything on your shopping list that the auction house has. It is in your mail. | truenil | UBERMOCFOREVER_SHOP:33 Thread:0g 1s 98c 6.0 | nil | 1x20,1x13Bought from your shopping list for 0g 1s 98c. | 0You do not have the money for that. | nilfalse | Transmute: Air=AH |cff40d040+0g 0s 3c|r,Shirt=Vendor |cffff5040-0g 0s 6c|r,Bolt=Vendor |cffff5040-0g 0s 16c|r | Cape=AH |cff40d040+0g 1s 30c|r,Transmute: Air=AH |cff40d040+0g 0s 3c|r,Shirt=Vendor |cffff5040-0g 0s 6c|r,Bolt=Vendor |cffff5040-0g 0s 16c|r,Robe=AH |cff40d040+0g 94s 9c|r | or buy 33=0g 1s 65c more auction house. Making it is cheaper, by 0g 1s 65c. Only 9 for sale. The cheaper way is used unless you choose the other. / 33 x Shirt=Skill 1 to 30,33 x Bolt=you have 0,or make: 66 x Cloth=0g 1s 65c less,33 x Thread=you have 0,30 x Cape=Skill 30 to 60,9buy / nil / or buy 33=0g 1s 65c more auction house. Making it is cheaper, by 0g 1s 65c. Only 9 for sale. The cheaper way is used unless you choose the other. / 33 x Bolt=0g 8s 25c,or make: 66 x Cloth=0g 1s 65c less,33 x Thread=0g 1s 98c, vendorbuy / nil | Cape=|cff40d040+0g 1s 30c|r each,First make 3 x Bolt=,Transmute: Air=|cff40d040+0g 0s 3c|r each,1 x Thread=0g 0s 6c, vendor / rank / 2 x Cape=|cff40d040+0g 2s 60c|r,First make 6 x Bolt=,Transmute: Air=|cff40d040+0g 0s 3c|r each,1 x Thread=0g 0s 6c, vendor / money / nil / What you make to sell, and what to buy for it / 1 x Cape=|cff40d040+0g 1s 30c|r,First make 3 x Bolt=,Transmute: Air=|cff40d040+0g 0s 3c|r each,1 x Thread=0g 0s 6c, vendor / nil | Train Apprentice AlchemyTrainer | prof171 | Item 2447no price yet | Learn Fishing=Trainer,Fish anywhere= | false | 1009+134/1 890001+815,1009+134/1 /1 890001+815,1009+134/1 | 1009+134,890004+85?,890002+55?/0 | 890004+85?,890002+55?/0 1009+134,890004+85?,890002+55?/0 80 890004+85?,890002+55?/0 1009+134,890004+85?,890002+55?/0 gone 1009+114/0 | nil | truenil | falsetrue | false-Buy,-Sell,+D,-D,game,-Buy,-Sell,+S,-S,gameADDADD | Sell,Shop,Dis,Buy,Sell,falsefalse,Shop,Dis,Shop,Dis,Buy,nil,left,Dis,Shop,Sell,Buy,Dis,bumpers,Shop,Dis,Shop,Sell,false | Your Enchanting: 1. Showing what you can disenchant | 0g 0s 56c>0g 1s 90c=|cff40d040+0g 1s 34c|r 1-2 x Item 1094020% Needs Enchanting 1, you have 1. 3 for sale, seen today. | 1 of 3Your Enchanting: 1. Showing gear for any skillNeeds Enchanting 1, you have 1. 3 for sale, seen today. | 2 of 3 | Item 1009,gofalseItem 1009: worth buying for up to 0g 1s 90c. | 1009:60x3,,1009:900x1,Item 1009 now costs 0g 9s 0c, more than its materials bring. Leave it.,1009:nilxnil,Item 1009 is sold: nobody has it up any more. It is off the list., | 0 | 1The auction house's own filter was on and could hide it, so it is cleared. | 2 | Needs Enchanting 1, you have 1. 3 for sale, seen today. |cffff8040The prices are 2 hours old: it may be sold.|r | Nothing you can disenchant is for sale for less than its materials bring. X also shows what needs more skill. | falsetruetrue,truetrue,cook,falsetrue,over,false,false", r
 print("Profession guide: the cheapest way to 300, the shopping list, buying at the auction house and at vendors, and what your crafts earn: OK")
 
 # Buying at the auction house with A (GameNav.lua). FAKE: the game's buy pages
@@ -8788,81 +8788,123 @@ end""")()
 assert str(r) == ("vendor142|auction142 vendor142|vendor1|nil-1|vendor142 50|nil|Disenchants into:  Mat11 x1-2=80%;Best: sell it at the auction house|nil|"
     "trueAuctioneer: trueFlight master: trueRepairs: ") or print("GOT", r), r
 lot = L("lottery")
-print("lottery:", lot)
+assert str(lot) == "2 10001 2.0 10 3.0 2 63", lot
 print("Disenchant or sell, and the auction house, flight master and repair buttons: OK")
 
-# The pet wheel (PetWheel.lua): the places, the buttons, and the secure snippets themselves, run in a small copy of the game's restricted environment
+# The wheels (Wheel.lua): the pet's (PetWheel.lua) and the ground markers (GroundMarkers.lua). The secure snippets themselves run in a small copy of the game's restricted environment
 r = L("""function()
     local UF = UbermocForever
-    local W, out = UF.PetWheel, {}
-    local names = { "GetPetActionInfo", "UnitExists", "C_GamePad", "InCombatLockdown", "GetBindingAction", "GetCVar", "SecureHandlerExecute", "PetFrame", "GetPetActionCooldown", "ClearOverrideBindings" }
+    local Wh, W, M, out = UF.Wheel, UF.PetWheel, UF.GroundMarkers, {}
+    local names = { "GetPetActionInfo", "UnitExists", "UnitClass", "C_GamePad", "InCombatLockdown", "GetBindingAction", "GetCVar", "SetCVar", "PetFrame", "GetPetActionCooldown", "ClearOverrideBindings", "IsRaidMarkerActive" }
     local was = {}; for _, n in ipairs(names) do was[n] = rawget(_G, n) end
     local d = UF.DB()
     PETICON = "claws"
-    local bar = { { "PET_ACTION_ATTACK", "PETICON", true }, { "PET_ACTION_FOLLOW", "PETICON", true, true }, { "PET_ACTION_MOVE_TO", "PETICON", true }, { "Torment", 11, false, false, true, true }, { "Sacrifice", 12, false, false, false, false },
-        [8] = { "PET_MODE_ASSIST", "PETICON", true }, [9] = { "PET_MODE_DEFENSIVEASSIST", "PETICON", true, true }, [10] = { "PET_MODE_PASSIVE", "PETICON", true } }
+    local function pet(more)
+        local b = { { "PET_ACTION_ATTACK", "PETICON", true }, { "PET_ACTION_FOLLOW", "PETICON", true, true }, { "PET_ACTION_MOVE_TO", "PETICON", true }, { "Torment", 11, false, false, true, true }, { "Sacrifice", 12, false, false, false, false },
+            [8] = { "PET_MODE_ASSIST", "PETICON", true }, [9] = { "PET_MODE_DEFENSIVEASSIST", "PETICON", true, true }, [10] = { "PET_MODE_PASSIVE", "PETICON", true } }
+        for k, v in pairs(more or {}) do b[k] = v end
+        return b
+    end
+    local bar = pet()
     GetPetActionInfo = function(i) local b = bar[i]; if b then return table.unpack(b, 1, 6) end end
-    UnitExists = function() return true end; GetPetActionCooldown = function() return 0, 0, 1 end; PetFrame = CreateFrame("Frame", nil, UIParent)
+    UnitExists = function() return true end; UnitClass = function() return "Warlock", "WARLOCK" end; GetPetActionCooldown = function() return 0, 0, 1 end; PetFrame = CreateFrame("Frame", nil, UIParent)
     local uw, uh = rawget(UIParent, "GetWidth"), rawget(UIParent, "GetHeight"); UIParent.GetWidth = function() return 1920 end; UIParent.GetHeight = function() return 1080 end
-    local fight = false; InCombatLockdown = function() return fight end
-    GetCVar = function(n) return n == "GamePadEmulateShift" and "PADPADDLE1" or n == "GamePadEmulateCtrl" and "PADPADDLE3" or "0" end
+    local fight, cvars = false, { GamePadEmulateShift = "PADPADDLE1", GamePadEmulateCtrl = "PADPADDLE3", GamePadStickAxisButtons = "0" }
+    InCombatLockdown = function() return fight end; GetCVar = function(n) return cvars[n] or "0" end; SetCVar = function(n, v) cvars[n] = v end
     local acts = { PADPADDLE2 = "INTERACTTARGET", ["SHIFT-PADPADDLE2"] = "INTERACTTARGET", PADPADDLE4 = "JUMP", ["SHIFT-PADPADDLE4"] = "TOGGLEMAP", ["CTRL-PADPADDLE4"] = "JUMP" }
     GetBindingAction = function(k) return acts[k] or "" end
-    local pads, sticks, down = { "PAD1", "PADPADDLE2" }, { "Movement", "Left" }, true
+    local pads, sticks, down = { "PAD1", "PADPADDLE2" }, { "Movement", "Right" }, true
     local x, y = 0, 0
     C_GamePad = { StickIndexToConfigName = function(i) return sticks[i + 1] end, ButtonIndexToBinding = function(i) return pads[i + 1] end,
         GetDeviceMappedState = function() return { buttons = { false, down }, sticks = { { x = 0, y = 0 }, { x = x, y = y } } } end }
-    out[#out + 1] = table.concat(W.free(), ",") .. ";" .. tostring(W.sync()); d.petWheelKey = nil
-    local header, items, keys = W._parts()
-    local l = {}; for i, e in ipairs(items) do l[i] = e.name .. "=" .. (keys[i] or "-") end; out[#out + 1] = table.concat(l, ",")
-    -- the snippets: the game refuses the words it forbids, so they are looked for as well
-    local bound, art, on = {}, "", nil
-    local at = header.__attr
-    local owner = { GetAttribute = function(_, k) return at[k] end, SetAttribute = function(_, k, v) at[k] = v end, ClearBindings = function() bound = {} end,
-        SetBindingClick = function(_, _, k, to) bound[k] = to end, CallMethod = function(_, n) art = n; header[n](header) end, GetFrameRef = function() return { EnableGamePadStick = function(_, v) on = v end } end }
-    local function run(which, isDown)
-        local text = W.SNIPPET[which]
-        assert(not text:find("[{}]") and not text:find("function"), which)
-        local me = {}
-        local self_ = { SetAttribute = function(_, k, v) me[k] = v end, GetAttribute = function(_, k) return me[k] end }
-        local fn = assert(load("local self, button, down, owner = ... " .. text, which, "t", { math = math, GetGamePadState = C_GamePad.GetDeviceMappedState, tostring = tostring }))
-        local go = fn(self_, "LeftButton", isDown, owner)
-        return go == false and "nothing" or tostring(me.type) .. ":" .. tostring(me.action) .. ":" .. tostring(me.macrotext), me
+    local ways = { "Up", "Right", "Down", "Left" }
+    local function rig(w)          -- one wheel with its snippets
+        local R = { bound = {} }
+        local header = w._parts()
+        header.__attr = header.__attr or {}
+        local at = header.__attr
+        local owner = { GetAttribute = function(_, k) return at[k] end, SetAttribute = function(_, k, v) at[k] = v end, ClearBindings = function() R.bound = {} end,
+            SetBindingClick = function(_, _, k, to) R.bound[k] = to end, CallMethod = function(_, n, ...) R.said = n; header[n](header, ...) end, GetFrameRef = function() return { EnableGamePadStick = function(_, v) R.on = v end } end }
+        header.GetAttribute = function(_, k) return at[k] end
+        function R.run(which, isDown, way)
+            local me = { way = way }
+            local self_ = { SetAttribute = function(_, k, v) me[k] = v end, GetAttribute = function(_, k) return me[k] end }
+            local text = Wh.SNIPPET[which]; assert(not text:find("[{}]") and not text:find("function"), which)
+            local fn = assert(load("local self, button, down, owner = ... " .. text, which, "t", { math = math, GetGamePadState = C_GamePad.GetDeviceMappedState, tostring = tostring }))
+            if fn(self_, "LeftButton", isDown, owner) == false then return "nothing" end
+            return tostring(me.type) .. ":" .. tostring(me.action) .. ":" .. tostring(me.macrotext)
+        end
+        R.at = at
+        -- the stick goes to a spot over one or two directions, the way the game would send them, and comes back
+        local press_ = { false, false, false, false }
+        function R.to(nx, ny)
+            local got = {}
+            x, y = nx, ny
+            local want = { ny > 0.5, nx > 0.5, ny < -0.5, nx < -0.5 }
+            for i = 1, 4 do if want[i] and not press_[i] then press_[i] = true; got[#got + 1] = R.run("flick", true, i) end end
+            for i = 1, 4 do if not want[i] and press_[i] then press_[i] = false; got[#got + 1] = R.run("flick", false, i) end end
+            for _, g_ in ipairs(got) do if g_ ~= "nothing" then return g_ end end
+            return "nothing"
+        end
+        return R
     end
-    local function n_() local n = 0; for _ in pairs(bound) do n = n + 1 end return n end
-    local function press(px, py) x, y = 0, 0; run("hold", true); x, y = px, py; if W.isOpen() then W.look() end local a = run("hold", false); return a end
-    x, y = 0, 0; out[#out + 1] = run("hold", true) .. art .. tostring(on) .. n_() .. tostring(bound["SHIFT-PAD1"]) .. tostring(bound["PAD4"]) .. tostring(W.isOpen())
-    out[#out + 1] = run("hold", false) .. art .. tostring(on) .. n_() .. tostring(W.isOpen())            -- the stick in the middle: nothing
-    out[#out + 1] = press(0, 1) .. " " .. press(1, 0.6)
-    -- every place by the stick: the snippet, the drawing and the plan agree
-    local n = #items
-    for i = 1, n do local a = (i - 1) * 2 * math.pi / n; local got = press(math.sin(a), math.cos(a)); assert(got:find(":" .. items[i].slot .. ":", 1, true) and W.pointed(math.sin(a), math.cos(a), n) == i, i .. got) end
-    x, y = 0, 1; run("hold", true); out[#out + 1] = "running " .. run("hold", false)                      -- pointed there already
-    x, y = 0, 0; run("hold", true); run("direct", true); x, y = 0, 1; out[#out + 1] = "pressed " .. run("hold", false)      -- a button did it, the stick is not asked any more
-    local s
-    for i, e in ipairs(items) do if e.name == "Torment" then s = i end end
-    local a = (s - 1) * 2 * math.pi / n
-    x, y = 0, 0; run("hold", true); x, y = math.sin(a), math.cos(a); W.look(); local _, _, _, wheel = W._parts()
-    out[#out + 1] = wheel.name:GetText() .. "/" .. wheel.hint:GetText():gsub("|A.-|a", "Y") .. " " .. run("use", true) .. " " .. run("hold", false)
-    x, y = 0, 0; run("hold", true); down = false; out[#out + 1] = "lost " .. tostring(run("direct", true)) .. n_() .. tostring(on); down = true
-    bar = {}; W.sync(); out[#out + 1] = "empty " .. run("hold", true)
-    -- in a fight nothing is written; the drawing follows the pet all the same
-    fight = true; out[#out + 1] = tostring(W.sync()) .. #(select(2, W._parts())); fight = false
+    out[#out + 1] = table.concat(W.free(), ",") .. ";" .. W.keyWords() .. ";" .. M.keyWords() .. ";" .. tostring(W.sync()) .. tostring(M.sync()) .. cvars.GamePadStickAxisButtons .. d.stickButtons
+    out[#out + 1] = tostring(W.passes("Left")) .. tostring(W.passes("Movement")) .. tostring(W.passes("Right")) .. tostring(W.passes("Camera"))
+    local _, items = W._parts()
+    local l = {}; for i, e in ipairs(items) do l[i] = e.spot .. e.name .. "=" .. (e.pad or "-") end; table.sort(l); out[#out + 1] = table.concat(l, ",")
+    local R = rig(W)
+    local function n_() local n = 0; for _ in pairs(R.bound) do n = n + 1 end return n end
+    -- before a direction was ever heard: letting go chooses
+    x, y = 0, 0; out[#out + 1] = R.run("hold", true) .. R.said .. tostring(R.on) .. n_() .. tostring(R.bound["SHIFT-PAD1"]) .. tostring(R.bound["PADRSTICKUP"]) .. tostring(W.isOpen())
+    out[#out + 1] = R.run("hold", false) .. R.said .. tostring(R.on) .. n_() .. tostring(W.isOpen())
+    R.run("hold", true); x, y = 0, 1; W.look(); out[#out + 1] = "old way " .. R.run("hold", false)
+    R.run("hold", true); out[#out + 1] = "looking round " .. R.run("hold", false); x, y = 0, 0
+    -- flicks: out, held there, back; every place, straight and over the corners, on the way back one direction first
+    local r7 = math.sqrt(0.5)
+    local dirs = { { 0, 1 }, { r7, r7 }, { 1, 0 }, { r7, -r7 }, { 0, -1 }, { -r7, -r7 }, { -1, 0 }, { -r7, r7 } }
+    local by = {}; for _, e in ipairs(items) do by[e.spot] = e end
+    for i, v in ipairs(dirs) do
+        R.run("hold", true)
+        assert(R.to(v[1], v[2]) == "nothing", "chosen too early " .. i)
+        assert(R.at.spot == i and W.isOpen(), i .. " picked " .. tostring(R.at.spot))
+        local half = R.to(v[1] * 0.75, v[2] * 0.6); local got = half ~= "nothing" and half or R.to(0, 0)
+        assert(got:find(":" .. tostring(by[i].slot) .. ":", 1, true), i .. " gave " .. got)
+        assert(not W.isOpen() and n_() == 0 and R.on == false, "still open")
+        assert(R.run("hold", false) == "nothing")
+    end
+    -- round the edge from the top to the right, then let go of the held button there: only closed
+    R.run("hold", true); R.to(0, 1); R.to(r7, r7); out[#out + 1] = "edge " .. R.at.spot; R.to(1, 0); out[#out + 1] = R.at.spot .. " let go " .. R.run("hold", false) .. tostring(W.isOpen()) .. R.to(0, 0)
+    -- a button, and nothing by the stick after it
+    R.run("hold", true); R.run("direct", true); R.to(0, 1); out[#out + 1] = "pressed " .. R.to(0, 0) .. R.run("hold", false)
+    R.run("hold", true); R.to(-1, 0); local _, _, wheel = W._parts()
+    out[#out + 1] = wheel.name:GetText() .. "/" .. wheel.hint:GetText():gsub("|A.-|a", "Y") .. " " .. R.run("second", true) .. tostring(W.isOpen()); R.to(0, 0); R.run("hold", false)
+    R.run("hold", true); down = false; out[#out + 1] = "lost " .. R.run("direct", true) .. n_() .. tostring(R.on); down = true
+    -- four abilities: ten things, eight places, the others by button
+    bar = pet({ [6] = { "Third", 13, false, false, true, false }, [7] = { "Fourth", 14, false, false, true, false } }); W.sync(); _, items = W._parts()
+    l = {}; for i, e in ipairs(items) do if not e.token then l[#l + 1] = e.name .. (e.spot or "-") .. tostring(e.pad) end end; out[#out + 1] = table.concat(l, ","); W.paint()
+    bar = {}; W.sync(); out[#out + 1] = "empty " .. R.run("hold", true)
+    fight = true; out[#out + 1] = tostring(W.sync()) .. #(select(2, W._parts())) .. tostring(W.late()); fight = false
     bar = { [4] = { "Torment", 11, false, false, true, false }, [9] = { "PET_MODE_PASSIVE", "PETICON", true, true } }; W.refresh()
-    local _, _, _, _, _, badge, row, word = W._parts(); out[#out + 1] = tostring(badge:IsShown()) .. word:GetText() .. tostring(row[1]:IsShown()) .. tostring(row[2]:IsShown()) .. tostring(UF.Fade.forced.petbar())
-    out[#out + 1] = W.keyWords(); W.nextKey(); out[#out + 1] = tostring(d.petWheelKey)
-    W.toggle(); out[#out + 1] = tostring(UF.Fade.forced.petbar()) .. tostring(badge:IsShown()) .. #(select(2, W._parts())); W.toggle()
+    local badge, row, word = W._frame(); out[#out + 1] = tostring(badge:IsShown()) .. word:GetText() .. tostring(row[1]:IsShown()) .. tostring(row[2]:IsShown()) .. tostring(UF.Fade.forced.petbar())
+    -- the markers: skull on top, the numbers of the ground, one that is down moves or goes, all go with none pointed at
+    IsRaidMarkerActive = function(n) return n == 8 end; M.sync(); local G = rig(M); G.at.flick = 1
+    G.run("hold", true); G.to(0, 1); local _, _, mw = M._parts(); out[#out + 1] = mw.hint:GetText():gsub("|A.-|a", "Y"); out[#out + 1] = G.to(0, 0); G.run("hold", false)
+    G.run("hold", true); G.to(-r7, r7); out[#out + 1] = G.to(0, 0); G.run("hold", false)
+    G.run("hold", true); G.to(1, 0); out[#out + 1] = G.run("second", true); G.to(0, 0); G.run("hold", false); G.run("hold", true); out[#out + 1] = G.run("second", true); G.run("hold", false)
+    -- the buttons: the marker's makes way for the pet's
+    W.nextKey(); out[#out + 1] = W.key() .. " " .. M.key(); d.petWheelKey = nil
+    W.toggle(); out[#out + 1] = tostring(UF.Fade.forced.petbar()) .. tostring(badge:IsShown()) .. #(select(2, W._parts())) .. cvars.GamePadStickAxisButtons; M.toggle(); out[#out + 1] = cvars.GamePadStickAxisButtons .. tostring(d.stickButtons); M.toggle(); W.toggle()
     acts = {}; out[#out + 1] = tostring(W.on()) .. W.keyWords()                                           -- no free button: the game's bar stays
-    local function pl(...) local a_, b_ = W.place(...); return math.floor(a_) .. "," .. math.floor(b_) end
+    local function pl(...) local a_, b_ = Wh.place(...); return math.floor(a_) .. "," .. math.floor(b_) end
     out[#out + 1] = pl(200, 1000, 600, { 100, 400, 300, 500 }, {}) .. " " .. pl(200, 1000, 600, { 100, 100, 300, 200 }, {}) .. " " .. pl(200, 1000, 600, { 100, 400, 300, 500 }, { { 0, 0, 250, 300 } }) .. " " .. pl(200, 300, 220, { 0, 0, 300, 220 }, {})
-    for _, name_ in ipairs(select(2, UF.failures())) do assert(not name_:find("Pet wheel"), name_ .. UF.failures()[name_].err) end
-    d.petWheel, d.petWheelKey = nil, nil; rawset(UIParent, "GetWidth", uw); rawset(UIParent, "GetHeight", uh)
+    W.refresh(); M.refresh()
+    for _, name_ in ipairs(select(2, UF.failures())) do assert(not name_:find("Wheel"), name_ .. UF.failures()[name_].err) end
+    d.petWheel, d.petWheelKey, d.groundMarkers, d.groundMarkersKey, d.stickButtons = nil, nil, nil, nil, nil; rawset(UIParent, "GetWidth", uw); rawset(UIParent, "GetHeight", uh)
     for _, n__ in ipairs(names) do _G[n__] = was[n__] end
-    W.sync(); W.draw()
     return table.concat(out, " | ")
 end""")()
-assert str(r).replace("\n", "/") == ('SHIFT-PADPADDLE2,CTRL-PADPADDLE2,CTRL-PADPADDLE4;true | Attack=PAD1,Move to=PAD3,Passive=PADDRIGHT,Defensive=PADDUP,Assist=PADDLEFT,Torment=PADLSHOULDER,Sacrifice=PADRSHOULDER,Follow=PAD2 | nothingOpenedtrue36UbermocForeverPetWheelDo1UbermocForeverPetWheelUsetrue | nothingClosedfalse0false | pet:1:nil pet:3:nil | running nothing | pressed nothing | Torment/Let go: off/Triangle Use pet:4:nil nothing | lost nothing0false | empty nothing | false0 | truePassivetruefalsetrue | PADPADDLE1 + PADPADDLE2 | CTRL-PADPADDLE2 | falsefalse0 | falsenone free | 100,190 310,50 310,350 50,10'), r
-print("Pet wheel: the stick, the buttons on it, switching abilities, the place beside the frames, in a fight and out of it: OK")
+assert str(r).replace("\n", "/") == ('SHIFT-PADPADDLE2,CTRL-PADPADDLE2,CTRL-PADPADDLE4;PADPADDLE1 + PADPADDLE2;PADPADDLE3 + PADPADDLE2;truetrue10 | truetruefalsefalse | 1Attack=PAD1,2Move to=PAD3,3Passive=PADDRIGHT,4Defensive=PADDUP,5Assist=PADDLEFT,6Sacrifice=PADRSHOULDER,7Torment=PADLSHOULDER,8Follow=PAD2 | nothingOpenedtrue52UbermocForeverPetWheelDo1UbermocForeverPetWheelWay1true | nothingClosedfalse0false | old way pet:1:nil | looking round nothing | edge 2 | 3 let go nothingfalsenothing | pressed nothingnothing | Torment/Turn off/Triangle Use pet:4:nilfalse | lost nothing0false | Torment7PADLSHOULDER,Sacrifice6PADRSHOULDER,Third-PADLTRIGGER,Fourth-PADRTRIGGER | empty nothing | false0true | truePassivetruefalsetrue | Move it here/Triangle Remove | macro:nil:/clearworldmarker 8//worldmarker [@cursor] 8 | macro:nil:/clearworldmarker 5//worldmarker [@cursor] 5 | macro:nil:/clearworldmarker 1 | macro:nil:/clearworldmarker all | CTRL-PADPADDLE2 SHIFT-PADPADDLE2 | falsefalse01 | 0nil | falsenone free | 100,190 310,50 310,350 50,10'), r
+print("Wheels: a flick chooses, letting go closes, walking goes on, the buttons on it, the pet and the ground markers: OK")
 
 # Professions in the Y menu: disenchanting by the tooltip, locked boxes, and the professions whose recipes use the item
 r = L("""function()

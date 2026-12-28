@@ -11,7 +11,7 @@ UF.DisenchantList = D
 
 local W, H, LIST_W, ROW_H = 860, 596, 556, 26
 local ENCHANTING = 333
-local COLUMNS = { { "Item", 260, "LEFT" }, { "Price", 98, "RIGHT" }, { "Materials", 98, "RIGHT" }, { "Profit", 100, "RIGHT" } }
+local COLUMNS = { { "Item", 260, "LEFT" }, { "Price", 98, "RIGHT" }, { "Pay up to", 98, "RIGHT" }, { "Profit", 100, "RIGHT" } }
 local win, legend, entry, back, rows, lines, list, tab
 local pick, top, all, tries = 1, 1, false, 0
 
